@@ -1,6 +1,6 @@
 import Foundation
 
-/// A signpost of the port, as `log stream --style ndjson` prints it.
+/// A signpost of the port.
 public struct Signpost: Equatable, Sendable {
     public let name: String
     public let pid: Int32
@@ -8,16 +8,6 @@ public struct Signpost: Equatable, Sendable {
     public let ticks: UInt64
 
     public static let subsystem = "com.jkrumm.basaltlab"
-
-    /// Nil for a line that is no signpost (the stream's header, a lost-events note).
-    public init?(line: String) {
-        guard line.hasPrefix("{"), let o = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-              let name = o["signpostName"] as? String, let pid = o["processID"] as? NSNumber, let ticks = o["machTimestamp"] as? NSNumber
-        else { return nil }
-        self.name = name
-        self.pid = pid.int32Value
-        self.ticks = ticks.uint64Value
-    }
 
     public init(name: String, pid: Int32, ticks: UInt64) {
         self.name = name

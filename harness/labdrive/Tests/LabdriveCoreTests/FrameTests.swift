@@ -1,3 +1,6 @@
+import Foundation
+import os
+import SignpostTap
 import Testing
 @testable import LabdriveCore
 
@@ -49,12 +52,6 @@ private func ticks(_ n: Int, _ hash: (Int) -> UInt64?) -> [FrameTick] {
 }
 
 @Suite struct LineTests {
-    @Test func signpostOfLogStream() {
-        let line = #"{"eventType":"signpostEvent","subsystem":"com.jkrumm.basaltlab","signpostName":"lab.ready","machTimestamp":15193574905985,"processID":94572}"#
-        #expect(Signpost(line: line) == Signpost(name: "lab.ready", pid: 94572, ticks: 15_193_574_905_985))
-        #expect(Signpost(line: "Filtering the log data using ...") == nil)
-    }
-
     @Test func usageOfAWatch() throws {
         let lines = (0...10).map { #"{"t_ms":\#($0 * 1000).0,"footprint_mib":\#($0 == 2 ? 300 : 100 + $0).0,"cpu_s":\#(Double($0) * 0.05),"procs":1}"# }
         let u = try #require(Usage(jsonl: lines.joined(separator: "\n") + "\n{\"t_ms\":99", from: 4000, to: 10_000))
@@ -66,5 +63,26 @@ private func ticks(_ n: Int, _ hash: (Int) -> UInt64?) -> [FrameTick] {
     @Test func stallsOfTheFixture() {
         #expect(stallTimes(log: "hello\nstall n=1 mct_ms=812.250\nstall n=2 mct_ms=1312.500\n") == [812.25, 1312.5])
         #expect(withinTenPercent(counted: 55, forced: 50) && !withinTenPercent(counted: 56, forced: 50) && !withinTenPercent(counted: 0, forced: 0))
+    }
+}
+
+/// Against the real log store: the interface is private, so a macOS that changed it has to show up here.
+@Suite struct SignpostTapTests {
+    @Test func aSignpostArrivesWithItsOwnTime() async throws {
+        let tap = SignpostTap(), (posts, post) = AsyncStream.makeStream(of: Signpost.self)
+        try tap.start(withSubsystem: Signpost.subsystem) { name, pid, ticks in post.yield(Signpost(name: name, pid: pid, ticks: ticks)) }
+        defer { tap.stop() }
+        let log = OSLog(subsystem: Signpost.subsystem, category: "test"), before = mach_continuous_time()
+        let posting = Task {
+            for _ in 0..<40 {
+                os_signpost(.event, log: log, name: "lab.test")
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            post.finish()
+        }
+        defer { posting.cancel() }
+        let mine = await posts.first { $0.name == "lab.test" && $0.pid == getpid() }
+        let found = try #require(mine)
+        #expect(found.ticks >= before && found.ticks <= mach_continuous_time())
     }
 }

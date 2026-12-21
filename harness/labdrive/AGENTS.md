@@ -26,7 +26,8 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - **Layers.** `LabdriveCore` decides (files, frame analysis, the campaign loop behind the `CampaignHost` port) and has the tests; `labdrive` holds the adapters.
 - **Clock.** Everything is ms of `mach_continuous_time`. Frames carry the display time of the capture, signposts their own stamp, events the time of the post.
 - **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
-- **Signposts** come live from `log stream` with `type == signpostEvent`, through a pseudo terminal: into a pipe `log` buffers whole blocks.
+- **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
+  switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run".
 - **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails.
 
 ## Definitions fixed here (the protocol leaves them open)
@@ -37,7 +38,7 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - **Hitch count:** intervals of 25 ms or more (docs/spikes/session.md). **Hitch ratio:** the time beyond one refresh of every interval over 1.5 refreshes, per second of motion.
 - **Wheel:** 240 events a second, never under the floor speed, so a fluid arm has a new picture for every refresh.
 - **Stall control:** forced stalls = changed frames / 60. The port does not report its stalls.
-- **Time to interactive** holds the driver's own reaction, the same for every arm: the delay of `log stream` and the pointer's move.
+- **Time to interactive** holds the driver's own reaction, the same for every arm: the wake-up after `lab.ready` and the pointer's move.
 - **Session check:** once a round, before the first run that needs it, and again when it fails; its verdict holds for the round. The other gates run before every run.
 - **A cell with no accepted run** is "not run" with the last reason. A run that fails twice, by a gate or on its own, is recorded as rejected.
 - **The ballast control** is its own short journey (Photos, 10 s), with and without the ballast.

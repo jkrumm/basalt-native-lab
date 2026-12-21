@@ -1,52 +1,32 @@
-import Darwin
 import Foundation
 import LabdriveCore
+import os
+import SignpostTap
 
-/// The port's signposts, live from `log stream`. Each carries its own mach_continuous_time, so the stream's delay costs
-/// waiting, not accuracy.
+/// The port's signposts as they are posted. Each carries its own mach_continuous_time, so the delivery costs waiting, not
+/// accuracy. Starting it proves it: a signpost of this process has to come back, else no arm is started.
 final class SignpostStream {
-    private let process = Process()
+    private let tap = SignpostTap()
     private let condition = NSCondition()
     private var seen: [Signpost] = []
-    private var listening = false
 
     init() throws {
-        // `log` block-buffers into a pipe; into a terminal it prints line by line.
-        var primary: Int32 = 0, secondary: Int32 = 0
-        guard openpty(&primary, &secondary, nil, nil, nil) == 0 else { throw LabError.failed("no pseudo terminal for log stream") }
-        let reader = FileHandle(fileDescriptor: primary, closeOnDealloc: true)
-        let writer = FileHandle(fileDescriptor: secondary, closeOnDealloc: true)
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
-        process.arguments = ["stream", "--style", "ndjson", "--predicate", "subsystem == \"\(Signpost.subsystem)\" AND type == signpostEvent"]
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = writer
-        process.standardError = writer
-        try process.run()
-        try? writer.close()
-        Thread.detachNewThread { [weak self] in
-            var rest = Data()
-            while true {
-                let chunk = reader.availableData
-                if chunk.isEmpty { return }
-                rest.append(chunk)
-                while let newline = rest.firstIndex(of: 0x0A) {
-                    let line = String(decoding: rest[rest.startIndex..<newline], as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-                    rest = Data(rest[rest.index(after: newline)...])
-                    self?.take(line)
-                }
-            }
+        do {
+            try tap.start(withSubsystem: Signpost.subsystem) { [weak self] name, pid, ticks in self?.take(Signpost(name: name, pid: pid, ticks: ticks)) }
+        } catch { throw LabError.notRun("signposts: \(error.localizedDescription)") }
+        let start = Clock.now(), log = OSLog(subsystem: Signpost.subsystem, category: "labdrive")
+        for _ in 0..<20 {
+            os_signpost(.event, log: log, name: "lab.probe")
+            if wait("lab.probe", pid: getpid(), after: start, ms: 250) != nil { return }
         }
-        condition.lock()
-        defer { condition.unlock() }
-        let deadline = Date().addingTimeInterval(20)
-        while !listening { guard condition.wait(until: deadline) else { process.terminate(); throw LabError.failed("log stream did not start") } }
+        tap.stop()
+        throw LabError.notRun("signposts: none of labdrive's own arrives")
     }
 
-    private func take(_ line: String) {
+    private func take(_ post: Signpost) {
         condition.lock()
         defer { condition.unlock() }
-        if line.hasPrefix("Filtering") { listening = true }
-        if let post = Signpost(line: line) { seen.append(post) }
+        seen.append(post)
         condition.broadcast()
     }
 
@@ -61,8 +41,5 @@ final class SignpostStream {
         }
     }
 
-    func stop() {
-        process.terminate()
-        process.waitUntilExit()
-    }
+    func stop() { tap.stop() }
 }
