@@ -15,7 +15,7 @@ Result: every Apple arm builds through one wrapper, `scripts/apple-slot`, and on
 | Xcode, Swift | 27.1, 6.4 |
 | Mac | Mac14,12, macOS 26.7 |
 
-`make doctor` checks all of it (`scripts/doctor.d/toolchain.sh`); `uniffi-bindgen` must report 0.32.
+`make doctor` (`scripts/doctor.d/toolchain.sh`) checks that each tool is present and that `uniffi-bindgen` reports 0.32; the other versions are recorded here.
 
 ## Path
 
@@ -31,7 +31,7 @@ Result: every Apple arm builds through one wrapper, `scripts/apple-slot`, and on
 
 - The iPhone build needs no phone at hand (generic destination); install and launch need its screen on and the passcode entered. With a destination naming the device, `xcodebuild` waited a minute and failed because the device was locked.
 - The hello app exits by itself after 12 s (`--lab-exit-after <s>`), so a `--console` launch returns.
-- No portal step was needed: the team's wildcard development profile signed the app. A row that needs an App Group or push needs the App ID and the portal steps in `apple-signing`.
+- No portal step was needed: the team's wildcard development profile signed the app. A row that needs an App Group or push first needs the App ID and that capability set in the Apple developer portal.
 - The shared Apple lock path is not in git: `APPLE_LOCK=<path>` in `~/.config/basalt-native-lab/env`, or in the environment. `scripts/apple-slot` exits 2 without it, 75 when the lock or slot does not come in `APPLE_LOCK_WAIT` seconds.
 - A factory test slot for an Apple step waited 2 to 21 minutes on a busy host. Run all Apple steps of a session in one `apple-slot` call.
 
