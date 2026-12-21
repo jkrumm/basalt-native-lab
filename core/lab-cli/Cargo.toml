@@ -1,0 +1,22 @@
+[package]
+name = "lab-cli"
+description = "The lab command: seed the database, fetch and verify the dataset, print the stats."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "lab"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+lab-core.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

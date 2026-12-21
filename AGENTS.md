@@ -14,6 +14,13 @@ an arm's change never edits them.
 a11y.md) · `arms/<rune|swift|tauri|expo>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
 sampler, stats) · `results/` · `report/` · `scripts/`.
 
+## Core
+
+`core/` is one Cargo workspace (toolchain pinned in `rust-toolchain.toml`): `lab-core` (SQLite db, photos, board with undo,
+reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab` binary: `seed`, `stats`,
+`dataset fetch|verify`). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. The image
+files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
+
 ## Rules
 
 - **Public repo.** No hostnames, IPs, private repo names, personal data or secrets in files, commits or issues. Code copied
