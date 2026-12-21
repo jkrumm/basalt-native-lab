@@ -9,7 +9,7 @@ Result: every Apple arm builds through one wrapper, `scripts/apple-slot`, and on
 | rustc | 1.99.1, pinned by `rust-toolchain.toml`, which now also lists the targets `aarch64-apple-ios` and `aarch64-apple-ios-sim` |
 | uniffi crate and `uniffi-bindgen` | 0.32.0 (`cargo install --locked uniffi@0.32.0 --features cli`; 0.33.0 exists, 0.32 matches OpenBoard and is the version every arm shares until a row bumps it) |
 | tokei | 15.0.0 (`cargo install --locked tokei@15.0.0`) |
-| cargo-nextest | 0.9.151 |
+| cargo-nextest | 0.9.152 |
 | xcodegen | 2.49.1 |
 | sccache | 0.21.0 |
 | Xcode, Swift | 27.1, 6.4 |
