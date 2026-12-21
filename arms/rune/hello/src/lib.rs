@@ -29,6 +29,7 @@ pub struct State {
     frames: u32,
     walked: bool,
     walked_late: bool,
+    #[cfg(target_os = "macos")]
     fronted: bool,
 }
 
