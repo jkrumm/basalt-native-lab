@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/* Hand-written spike themes; nl-tok-builders emits the generated shape later. */
+@layer theme {
+  :root {
+    @variant light {
+      --color-background: #ffffff;
+      --color-foreground: #1a1a1a;
+      --color-primary: #3b6ea8;
+      --color-card: #f3f4f6;
+      --color-border: #d1d5db;
+    }
+    @variant dark {
+      --color-background: #121212;
+      --color-foreground: #f2f2f2;
+      --color-primary: #7aa7dc;
+      --color-card: #1e1e1e;
+      --color-border: #3a3a3a;
+    }
+    @variant light-contrast {
+      --color-background: #ffffff;
+      --color-foreground: #000000;
+      --color-primary: #0b3d91;
+      --color-card: #ffffff;
+      --color-border: #000000;
+    }
+    @variant dark-contrast {
+      --color-background: #000000;
+      --color-foreground: #ffffff;
+      --color-primary: #9ec5ff;
+      --color-card: #000000;
+      --color-border: #ffffff;
+    }
+  }
+}

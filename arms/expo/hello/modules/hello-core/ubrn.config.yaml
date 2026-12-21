@@ -1,0 +1,4 @@
+---
+rust:
+  directory: ../../../../../build/expo/hello-core
+  manifestPath: Cargo.toml

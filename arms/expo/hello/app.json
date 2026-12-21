@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Basalt Lab Hello",
+    "slug": "basalt-lab-expo-hello",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.jkrumm.basaltlab.expo.hello",
+      "supportsTablet": false
+    },
+    "newArchEnabled": true,
+    "platforms": [
+      "ios"
+    ]
+  }
+}
