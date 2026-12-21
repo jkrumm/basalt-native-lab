@@ -9,12 +9,12 @@
 #                         unknown id fails. Empty output with ids given means "none of them": the caller skips that part
 #   select [id...]        the named Mac arms (commas or spaces), or all of them; an unknown or non-Mac id fails
 #   field <id> <key>      a top-level string of the arm's file
-#   dir <id>              the arm directory below arms/
+#   dir <id>              the arm directory below arms/ (tauri/cef for arms/tauri/cef/arm.toml)
 #   app <id>              absolute path of the built .app (arm.toml app_path)
 #   bundle <id>           the arm's bundle id (arm.toml bundle_id)
 #   key <id>              the id as it travels in a zip name and installed.json: '-' becomes '_' (the installer reads
 #                         app-<arm>-<version>.zip and cuts the arm at the first '-')
-#   version <id>          0.1.N, N = commits that touched arms/<dir>, core or tokens
+#   version <id>          0.1.N, N = commits that touched arms/<dir> (its first path segment), core or tokens
 #   sha                   short HEAD sha (the LabSha stamp)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,7 +23,7 @@ die() { echo "arms: $*" >&2; exit 1; }
 
 arm_files() {
   local f
-  for f in "$root"/arms/*/arm*.toml; do
+  for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm.toml; do
     [[ -f "$f" ]] && printf '%s\n' "$f"
   done
 }
@@ -113,7 +113,7 @@ case "$verb" in
     f="$(file_of "${1:?id}")" || exit 1
     toml_get "$f" "${2:?key}"
     ;;
-  dir) basename "$(dirname "$(file_of "${1:?id}")")" ;;
+  dir) f="$(file_of "${1:?id}")"; d="$(dirname "$f")"; printf '%s\n' "${d#"$root"/arms/}" ;;
   app)
     path="$(toml_get "$(file_of "${1:?id}")" app_path)"
     [[ -n "$path" ]] || die "arm $1 has no app_path"
@@ -126,7 +126,8 @@ case "$verb" in
     ;;
   key) file_of "${1:?id}" >/dev/null; printf '%s\n' "${1//-/_}" ;;
   version)
-    dir="$(basename "$(dirname "$(file_of "${1:?id}")")")"
+    dir="$("$0" dir "${1:?id}")"
+    dir="${dir%%/*}"  # an arm directory below another (arms/tauri/cef) counts the commits of arms/tauri
     printf '0.1.%s\n' "$(git -C "$root" rev-list --count HEAD -- "arms/$dir" core tokens)"
     ;;
   sha) git -C "$root" rev-parse --short HEAD ;;

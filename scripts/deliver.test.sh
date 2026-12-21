@@ -20,6 +20,14 @@ key="$("$arms" key "$id")"
 "$arms" select "$id" >/dev/null
 if "$arms" select no-such-arm >/dev/null 2>&1; then fail "select accepted an unknown arm"; fi
 
+# an arm directory below another (arms/tauri/cef) is found, runs make in its own directory and counts its parent's commits
+for tid in tauri-cef tauri-wry; do
+  expect_eq "$("$arms" field "$tid" id)" "$tid" "arm.toml of $tid"
+  expect_eq "$("$arms" dir "$tid")" "${tid/tauri-/tauri/}" "dir of $tid"
+  expect_eq "$("$arms" version tauri-cef)" "$("$arms" version "$tid")" "$tid shares the version of arms/tauri"
+  expect_eq "$("$arms" key "$tid")" "${tid//-/_}" "key of $tid"
+done
+
 fixture() { # <version> <quarantine>
   printf '{"apps":[{"arm":"%s","name":"X.app","bundle":"b","version":"%s","build":"1","labsha":"abc1234","installed_at":"2026-12-21T10:00:00Z","quarantine":"%s"}]}\n' "$key" "$1" "$2" >"$tmp/installed.json"
 }

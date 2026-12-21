@@ -1,7 +1,8 @@
 # Arms
 
-Each arm directory holds one `arm.toml` per measured arm id (`arms/tauri/` holds two). The harness discovers arms only
-through these files.
+Each arm directory holds one `arm.toml` per measured arm id. `arms/tauri/` holds two, one level down
+(`arms/tauri/cef/arm.toml`, `arms/tauri/wry/arm.toml`): an arm file sits in `arms/<dir>/` or `arms/<dir>/<sub>/`. The harness
+discovers arms only through these files.
 
 ```toml
 id = "swift-mac"            # PROTOCOL.md section 1
@@ -18,7 +19,7 @@ pins = { xcode = "27.1", swift = "6.4" }       # every stack pin the arm uses, e
 Delivery reads `id`, `platform` and `app_path` (relative to the repo root: where the release recipe leaves the .app) of
 each Mac arm. An arm directory holds a Makefile with a `release` target, run as `make -C arms/<dir> release ARM=<id>` inside
 the Apple slot (`make arm-release ARM=<id>`); it builds the app at `app_path`, ad-hoc or unsigned, and `make deploy` stamps
-the version and Developer ID signs it.
+the version and Developer ID signs it. The version counts the commits of the first path segment (`arms/tauri` for both Tauri arms).
 
 An iPhone arm's file (`arm-ios.toml`, `platform = "ios"`) carries the same keys plus `bundle_id`, which delivery matches against the
 apps the phone reports; `app_path` is the development-signed .app. Its directory's Makefile has a `device` target, run as
