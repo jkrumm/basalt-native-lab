@@ -1,0 +1,42 @@
+[package]
+name = "imageio"
+description = "Display-size JPEG thumbnails: ImageIO on macOS and iOS, a portable decoder everywhere, and a disk cache that hands out file paths."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+image.workspace = true
+thiserror.workspace = true
+zune-core.workspace = true
+zune-jpeg.workspace = true
+
+# The ImageIO bindings exist only where ImageIO does; every other OS builds the portable backend alone.
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+objc2.workspace = true
+objc2-core-foundation.workspace = true
+objc2-core-graphics.workspace = true
+objc2-image-io.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+# Not `workspace = true`: the workspace forbids `unsafe_code`, and `forbid` cannot be relaxed further down. This crate
+# denies it instead, so the one FFI module can `#![allow(unsafe_code)]` and nothing else can. Otherwise identical to
+# the workspace table, plus two clippy lints that make every unsafe block carry its own SAFETY proof.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"

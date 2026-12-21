@@ -18,7 +18,8 @@ sampler, stats) · `results/` · `report/` · `scripts/`.
 
 `core/` is one Cargo workspace (toolchain pinned in `rust-toolchain.toml`): `lab-core` (SQLite db, photos, board with undo,
 reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab` binary: `seed`, `stats`,
-`dataset fetch|verify`). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. The image
+`dataset fetch|verify`), plus `imageio` (display-size JPEG thumbnails: ImageIO on macOS and iOS, a portable decoder
+everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. The image
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
 
 ## Rules
