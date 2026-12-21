@@ -83,6 +83,6 @@ on content.
 
 ## Change C1 (the change-cost exercise)
 
-Each arm, after its screens are done, applies the same change: cards get an `estimate` field (0 to 13) stored in the
-core, shown as a badge on the card, editable inline, and a column menu item "Sort by estimate". The change row records
+Each arm, after its screens are done, applies the same change: cards show the `estimate` field (0 to 13) that the core
+already stores (it is in the core from the start, so C1 measures only the arm), shown as a badge on the card, editable inline, and a column menu item "Sort by estimate". The change row records
 files touched, lines changed and minutes to green (PROTOCOL.md section 2).

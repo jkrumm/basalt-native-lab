@@ -1,0 +1,11 @@
+# LOC per screen (PROTOCOL.md section 2). Globs relative to the repo root; tokei counts code lines.
+# Each arm's shell row fills its section; a screen row adds its globs. Excluded everywhere: generated code,
+# tokens/out, core/, tests, hello twins.
+exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*Tests/**", "**/hello/**"]
+
+[rune]
+[swift-mac]
+[swift-ios]
+[swift-shared]
+[tauri]
+[expo]
