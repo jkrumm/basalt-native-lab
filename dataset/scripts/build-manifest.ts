@@ -101,23 +101,18 @@ async function candidates(): Promise<Candidate[]> {
   return out;
 }
 
-// A download that succeeds is kept; a file already on disk is reused. Each file is anchored by the sha256 recorded here.
+// A download that succeeds is kept. Every file is fetched in this run: a file on disk is never trusted to match a url.
+// Each file is anchored by the sha256 recorded here.
 const written: string[] = [];
 
 async function acquire(args: { c: Candidate; url: string }): Promise<Got | null> {
-  const path = localPath(args.c.id);
-  const cached = Bun.file(path);
-  if (await cached.exists()) {
-    const buf = new Uint8Array(await cached.arrayBuffer());
-    return { url: args.url, sha256: sha256(buf), bytes: buf.length };
-  }
   let buf: Buffer;
   try {
     buf = await download(args.url);
   } catch {
     return null;
   }
-  await writeAtomic(path, buf);
+  await writeAtomic(localPath(args.c.id), buf);
   written.push(args.c.id);
   return { url: args.url, sha256: sha256(buf), bytes: buf.length };
 }
@@ -168,7 +163,8 @@ async function main(): Promise<void> {
     const batch = cands.slice(idx, idx + BATCH);
     idx += batch.length;
     const results = await pool(batch, CONCURRENCY, async (c) => {
-      const done = got.get(c.id);
+      // A probe success is reused only when its url is the run's source; a CVDF run re-fetches those from CVDF.
+      const done = source === "original" ? got.get(c.id) : undefined;
       if (done) return done;
       if (probeFailed.has(c.id) && source === "original") return null;
       return acquire({ c, url: source === "original" ? c.originalUrl : c.cvdfUrl });
