@@ -174,14 +174,20 @@ impl Cache {
         }
     }
 
-    /// Deletes the oldest thumbnails until the cache fits its cap; never the one just written (`keep`).
+    /// Deletes the oldest thumbnails until the cache is down to 90 % of its cap, so a full cache is scanned once per
+    /// batch of writes and not on every miss; never deletes the one just written (`keep`).
     fn evict(&self, keep: &Path) -> Result<(), CacheError> {
         let _sweep = lock_ignoring_poison(&self.sweep);
+        if self.used.load(Ordering::Relaxed) <= self.cap_bytes {
+            // Another caller swept while this one waited for the lock.
+            return Ok(());
+        }
+        let low_water = self.cap_bytes / 10 * 9;
         let mut files = self.scan(false)?;
         let mut total: u64 = files.iter().map(|f| f.len).sum();
         files.sort_by_key(|f| f.modified);
         for file in files {
-            if total <= self.cap_bytes {
+            if total <= low_water {
                 break;
             }
             if file.path == keep {

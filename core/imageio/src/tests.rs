@@ -473,6 +473,36 @@ fn the_oldest_files_are_evicted_above_the_cap() {
 }
 
 #[test]
+fn eviction_frees_a_batch_so_a_full_cache_is_not_rescanned_on_every_miss() {
+    let dir = tempfile::tempdir().unwrap();
+    let jpeg = smooth_fixture(800, 600);
+    let probe = tempfile::tempdir().unwrap();
+    let one = std::fs::metadata(
+        Cache::open(probe.path(), 1 << 30)
+            .unwrap()
+            .thumb_path("aa11", 200, || Ok(jpeg.clone()))
+            .unwrap(),
+    )
+    .unwrap()
+    .len();
+
+    // Room for ten files; the eleventh triggers a sweep that leaves at most nine (90 %), so the twelfth does not.
+    let cache = Cache::open(dir.path(), one * 10 + one / 2).unwrap();
+    for n in 0..11 {
+        cache
+            .thumb_path(&format!("k{n:02}"), 200, || Ok(jpeg.clone()))
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(
+        cache.used_bytes() <= one * 9,
+        "{} > {}",
+        cache.used_bytes(),
+        one * 9
+    );
+}
+
+#[test]
 fn the_file_just_written_survives_a_cap_smaller_than_itself() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::open(dir.path(), 1).unwrap();
