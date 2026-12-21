@@ -81,7 +81,12 @@ wait_installed() { # <zip name>: until the installer moved the zip out of the in
     (( rc == 0 )) || die "the MacBook inbox cannot be listed (macbook-file exit $rc): $listing"
     names="$(awk '{ print $NF }' <<<"$listing" | sed 's|.*/||')"
     if ! grep -Fxq "$base" <<<"$names"; then
-      listing="$(macbook-file ls "$inbox/rejected" --newer $(( (SECONDS - started) / 60 + 2 )) 2>/dev/null || true)"
+      rc=0
+      listing="$(macbook-file ls "$inbox/rejected" --newer $(( (SECONDS - started) / 60 + 2 )) 2>&1)" || rc=$?
+      # no rejected/ folder yet is the usual case (exit 1, notfound); anything else is an unknown outcome
+      if (( rc != 0 )) && ! { (( rc == 1 )) && grep -q notfound <<<"$listing"; }; then
+        die "the MacBook's rejected folder cannot be listed (macbook-file exit $rc): $listing"
+      fi
       if grep -Fq "$base.why" <<<"$listing"; then
         tmp="$(mktemp -d "${TMPDIR:-/tmp}/lab-why.XXXXXX")"
         macbook-file get "$inbox/rejected/$base.why" "$tmp" >/dev/null 2>&1 || true
@@ -98,7 +103,7 @@ wait_installed() { # <zip name>: until the installer moved the zip out of the in
 }
 
 push() { # <id>
-  local id="$1" app ver key base
+  local id="$1" app ver key base have
   app="$("$arms" app "$id")"
   ver="$("$arms" version "$id")"
   key="$("$arms" key "$id")"
@@ -112,6 +117,8 @@ push() { # <id>
   macbook-file put "$out/$base" --into basalt-lab
   macbook-file put "$out/$base.sha256" --into basalt-lab
   wait_installed "$base"
+  have="$("$here/lab-verify.sh" json | jq -r --arg k "$key" '[.apps[] | select(.arm == $k)] | first | .version // ""')"
+  [[ "$have" == "$ver" ]] || die "$id: the MacBook's installed.json says '$have' after the push, expected $ver"
 }
 
 run() { # [id...]
