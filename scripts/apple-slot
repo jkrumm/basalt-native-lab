@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# apple-slot [--sim] <cmd…>: run an Apple build, test or device step inside the dev host's machine budget.
+#
+#   on the dev host  `lockf` on the host-wide Apple lock (one Apple job at a time across repos), then
+#                    `factory slot run --name basalt-native-lab-apple` (the host's load budget)
+#   elsewhere        (hosted CI, the MacBook; no `factory`): the bare command
+#
+# The lock path is APPLE_LOCK from the environment or from ~/.config/basalt-native-lab/env (outside git; see scripts/lab-env.sh).
+# --sim   the command may boot a simulator: shut every simulator down when it ends, success or failure
+#         (KEEP_SIM=1 keeps it for the next step of a hands-on session).
+# Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare.
+# Exit 75 = no lock or slot within the wait (APPLE_LOCK_WAIT seconds, default 1800 for the lock; FACTORY_SLOT_WAIT_MS for the slot).
+# Exit 2 = no lock path configured. Every run appends to APPLE_WAIT_LOG (default ~/Library/Logs/apple-slot.log, shared across
+# repos): a `queued` line, then a `waited=<n>s` line once it holds the lock; a queued line with no waited line is a run that
+# gave up (75) or died in the queue.
+set -u
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lab-env.sh
+source "$here/lab-env.sh"
+
+sim=0
+if [[ "${1:-}" == "--sim" ]]; then
+  sim=1
+  shift
+fi
+[[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim] <cmd…>" >&2; exit 2; }
+
+run() {
+  if (( sim )) && [[ "${KEEP_SIM:-}" != 1 ]]; then
+    trap 'xcrun simctl shutdown all >/dev/null 2>&1 || true' EXIT
+    trap 'exit 143' TERM HUP INT
+  fi
+  "$@"
+}
+
+if [[ -n "${LAB_APPLE_SLOT:-}" ]]; then
+  run "$@"
+  exit $?
+fi
+
+if ! command -v factory >/dev/null 2>&1; then
+  run "$@"
+  exit $?
+fi
+
+lock="${APPLE_LOCK:-$(lab_env_get APPLE_LOCK || true)}"
+if [[ -z "$lock" ]]; then
+  echo "apple-slot: no Apple lock path: set APPLE_LOCK or put APPLE_LOCK=<path> in $LAB_ENV_FILE" >&2
+  exit 2
+fi
+
+export LAB_APPLE_SLOT=1
+if (( sim )); then
+  inner=("$0" --sim "$@")
+else
+  inner=("$@")
+fi
+
+APPLE_WAIT_FROM=$(date +%s); APPLE_WAIT_PID=$$; APPLE_WAIT_NAME=basalt-native-lab-apple
+APPLE_WAIT_LOG="${APPLE_WAIT_LOG:-$HOME/Library/Logs/apple-slot.log}"
+export APPLE_WAIT_FROM APPLE_WAIT_PID APPLE_WAIT_NAME APPLE_WAIT_LOG
+mkdir -p "$(dirname "$APPLE_WAIT_LOG")" 2>/dev/null
+echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$$ queued" >>"$APPLE_WAIT_LOG" 2>/dev/null
+# shellcheck disable=SC2016
+held='waited=$(( $(date +%s) - APPLE_WAIT_FROM )); echo "apple-slot: waited ${waited}s for the Apple lock" >&2; echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$APPLE_WAIT_PID waited=${waited}s" >>"$APPLE_WAIT_LOG" 2>/dev/null; exec "$@"'
+if command -v lockf >/dev/null 2>&1; then
+  exec lockf -t "${APPLE_LOCK_WAIT:-1800}" "$lock" sh -c "$held" apple-slot factory slot run --name "$APPLE_WAIT_NAME" -- "${inner[@]}"
+fi
+exec factory slot run --name "$APPLE_WAIT_NAME" -- "${inner[@]}"

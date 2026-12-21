@@ -1,0 +1,15 @@
+[package]
+name = "hello-core"
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[lib]
+name = "hello_core"
+crate-type = ["lib", "staticlib"]
+
+[dependencies]
+uniffi = "=0.32.0"
+
+# Not part of any workspace: the toolchain spike's own crate; nl-core-ffi builds the real core.
+[workspace]

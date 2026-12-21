@@ -1,0 +1,24 @@
+# Toolchain spike (nl-spike-toolchain): the hello core and the Swift hello apps. Apple steps run through scripts/apple-slot.
+HELLO := arms/swift/hello/build.sh
+SLOT := scripts/apple-slot
+
+.PHONY: toolchain-check hello-core hello-mac hello-ios hello-ios-run toolchain-time
+
+toolchain-check: ## Scripts parse, hello-core tests pass (under a factory slot)
+	@for f in scripts/apple-slot scripts/lab-doctor.sh scripts/lab-env.sh scripts/lab-device.sh scripts/doctor.d/*.sh $(HELLO) spikes/hello-core/time.sh; do bash -n "$$f" || exit 1; done
+	@. scripts/lab-env.sh; if command -v factory >/dev/null 2>&1; then factory slot run --name basalt-native-lab-check -- cargo test --locked --manifest-path spikes/hello-core/Cargo.toml; else cargo test --locked --manifest-path spikes/hello-core/Cargo.toml; fi
+
+hello-core: ## Static libs, Swift bindings, XCFramework
+	$(SLOT) $(HELLO) core
+
+hello-mac: ## SwiftPM Mac hello, run once
+	$(SLOT) $(HELLO) mac
+
+hello-ios: ## Development-signed iPhone hello build
+	$(SLOT) $(HELLO) ios
+
+hello-ios-run: ## Install on the paired iPhone, launch with --console, screenshot
+	$(SLOT) $(HELLO) ios-run
+
+toolchain-time: ## Clean hello-core build time, sccache off and on
+	$(SLOT) spikes/hello-core/time.sh
