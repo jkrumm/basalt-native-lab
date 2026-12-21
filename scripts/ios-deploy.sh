@@ -64,18 +64,19 @@ installed_version() { # <bundle id>: the version the phone holds, empty when the
   jq -r --arg b "$1" '[.result.apps[]? | select(.bundleIdentifier == $b)] | first | .version // ""' "$apps_file"
 }
 
-release() { # <id>
+release() { # <id>: returns 1 with a message when the recipe or a stamp check fails (run records that as "build failed")
   local id="$1" dir app ver sha bundle
   dir="$("$arms" dir "$id")"
   app="$("$arms" app "$id")"
   ver="$("$arms" version "$id")"
   sha="$("$arms" sha)"
   bundle="$("$arms" bundle "$id")"
-  "$here/apple-slot" env LAB_VERSION="$ver" LAB_SHA="$sha" make -C "$root/arms/$dir" device ARM="$id"
-  [[ -d "$app" ]] || die "$id: the device recipe left no app at $app"
-  [[ "$(plist_get "$app" CFBundleShortVersionString)" == "$ver" ]] || die "$id: the built app is not at $ver (the recipe must stamp LAB_VERSION)"
-  [[ "$(plist_get "$app" LabSha)" == "$sha" ]] || die "$id: the built app does not carry LabSha $sha (the recipe must stamp LAB_SHA)"
-  [[ "$(plist_get "$app" CFBundleIdentifier)" == "$bundle" ]] || die "$id: the built app is $(plist_get "$app" CFBundleIdentifier), arm.toml says $bundle"
+  "$here/apple-slot" env LAB_VERSION="$ver" LAB_SHA="$sha" make -C "$root/arms/$dir" device ARM="$id" \
+    || { echo "ios-deploy: $id: the device recipe failed" >&2; return 1; }
+  [[ -d "$app" ]] || { echo "ios-deploy: $id: the device recipe left no app at $app" >&2; return 1; }
+  [[ "$(plist_get "$app" CFBundleShortVersionString)" == "$ver" ]] || { echo "ios-deploy: $id: the built app is not at $ver (the recipe must stamp LAB_VERSION)" >&2; return 1; }
+  [[ "$(plist_get "$app" LabSha)" == "$sha" ]] || { echo "ios-deploy: $id: the built app does not carry LabSha $sha (the recipe must stamp LAB_SHA)" >&2; return 1; }
+  [[ "$(plist_get "$app" CFBundleIdentifier)" == "$bundle" ]] || { echo "ios-deploy: $id: the built app is $(plist_get "$app" CFBundleIdentifier), arm.toml says $bundle" >&2; return 1; }
   echo "device: $id $ver ($sha) $app"
 }
 
@@ -95,7 +96,7 @@ build() { # <id>
     echo "build: $id is already built and signed at $("$arms" version "$id")"
     return 0
   fi
-  release "$id"
+  release "$id" || return 1
 }
 
 install_arm() { # <id>: install and prove the phone now reports the built version
@@ -174,7 +175,7 @@ verb="${1:-run}"
 [[ $# -gt 0 ]] && shift
 case "$verb" in
   run) run "$@" ;;
-  device) release "${1:?usage: ios-deploy.sh device <id>}" ;;
+  device) release "${1:?usage: ios-deploy.sh device <id>}" || exit 1 ;;
   table) table "$@" ;;
   *) echo "usage: ios-deploy.sh run|device|table [id...]" >&2; exit 2 ;;
 esac
