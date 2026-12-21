@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.jkrumm.basaltlab.inbox-watch</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>@HOME@/Library/Application Support/Basalt Lab Delivery/watch.sh</string>
+  </array>
+  <key>WatchPaths</key>
+  <array>
+    <string>@HOME@/Inbox/mini/basalt-lab</string>
+  </array>
+  <key>ThrottleInterval</key><integer>5</integer>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/basalt-lab-watch.err</string>
+</dict>
+</plist>
