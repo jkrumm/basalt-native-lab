@@ -6,7 +6,7 @@
 doctor: ## Toolchain check for the dev host: runs scripts/doctor.d/*.sh, last line "doctor: ok"
 	@scripts/lab-doctor.sh
 
-check-fast: core-fmt core-clippy toolchain-check ## Lead tier
+check-fast: ci-core toolchain-check ## Lead tier
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "check-fast: ok"
 
 check: check-fast core-test ## Full gate
