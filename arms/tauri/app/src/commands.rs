@@ -1,0 +1,122 @@
+//! The commands the page calls, and the one dispatcher the menu, the tray and the page share.
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, State};
+
+use crate::{
+    actions::{self, EVENT},
+    image,
+    port::{Control, Screen},
+    runner,
+    signpost::{self, Signpost},
+    state::{Counts, Lab},
+    tray,
+};
+
+/// What the page needs from the launch arguments.
+#[derive(Debug, Serialize)]
+pub struct PortView {
+    /// The screen to open first.
+    pub goto: Option<Screen>,
+    /// The control the page takes part in (stall, input delay; ballast is Rust's alone).
+    pub control: Option<Control>,
+}
+
+/// The origin of the `lab` scheme in the form this runtime serves.
+#[tauri::command]
+pub fn lab_image_base(lab: State<'_, Lab>) -> String {
+    image::origin(lab.engine)
+}
+
+/// The launch arguments.
+#[tauri::command]
+pub fn lab_port(lab: State<'_, Lab>) -> PortView {
+    PortView {
+        goto: lab.port.goto,
+        control: lab.port.control,
+    }
+}
+
+/// The photo and card counts.
+#[tauri::command]
+pub fn lab_counts(lab: State<'_, Lab>) -> Result<CountsView, String> {
+    lab.counts().map(Into::into).map_err(|e| e.to_string())
+}
+
+/// The counts as the page reads them.
+#[derive(Debug, Serialize)]
+pub struct CountsView {
+    /// Photos in the catalogue.
+    pub photos: u64,
+    /// Cards on the board.
+    pub cards: u64,
+}
+
+impl From<Counts> for CountsView {
+    fn from(c: Counts) -> Self {
+        Self {
+            photos: c.photos,
+            cards: c.cards,
+        }
+    }
+}
+
+/// Emits `lab.ready` or `lab.presented`.
+#[tauri::command]
+pub fn lab_signpost(name: String) -> Result<(), String> {
+    let signpost = Signpost::parse(&name).ok_or_else(|| format!("unknown signpost {name:?}"))?;
+    signpost::emit(signpost);
+    Ok(())
+}
+
+/// The stall control: milliseconds the page holds its thread for this frame.
+#[tauri::command]
+pub fn lab_control_stall(lab: State<'_, Lab>) -> u64 {
+    lab.stall_ms()
+}
+
+/// The input-delay control: milliseconds the page holds the reaction to an input.
+#[tauri::command]
+pub fn lab_control_input_delay(lab: State<'_, Lab>) -> u64 {
+    lab.input_delay_ms()
+}
+
+/// Rewrites the tray's counts.
+#[tauri::command]
+pub fn lab_refresh_tray(app: AppHandle) {
+    tray::refresh(&app);
+}
+
+/// Runs an action Rust owns (the page's palette reaches the same code as the menu).
+#[tauri::command]
+pub fn lab_run_action(app: AppHandle, id: String) -> Result<(), String> {
+    if dispatch(&app, &id) {
+        Ok(())
+    } else {
+        Err(format!("unknown action {id:?}"))
+    }
+}
+
+/// Runs the item of the menu bar or the tray with `id`: what Rust owns runs here, the rest goes to the page as
+/// `lab-action`. Returns whether the id is known.
+pub fn dispatch(app: &AppHandle, id: &str) -> bool {
+    match id {
+        actions::QUIT | tray::QUIT => app.exit(0),
+        tray::OPEN => tray::open(app),
+        actions::RUN_MEASUREMENT => match runner::start(std::env::var_os("LAB_RUNNER"), arm(app)) {
+            None => eprintln!("lab: LAB_RUNNER is not set, nothing to run"),
+            Some(Err(e)) => eprintln!("lab: LAB_RUNNER failed to start: {e}"),
+            Some(Ok(_)) => {}
+        },
+        known if actions::table().actions.iter().any(|a| a.id == known) => {
+            let _ = app.emit(EVENT, known);
+        }
+        _ => return false,
+    }
+    true
+}
+
+fn arm(app: &AppHandle) -> &'static str {
+    use tauri::Manager;
+    app.state::<Lab>().engine.arm()
+}
