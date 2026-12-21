@@ -1,0 +1,20 @@
+{
+  "name": "Basalt Lab dark-contrast (hello)",
+  "blend": {
+    "mode": "srgb",
+    "over": "bg"
+  },
+  "dark": {
+    "bg": "#000000",
+    "bg-raised": "#1c1c1e",
+    "text": "#ffffff",
+    "text-secondary": "#f2f2f7",
+    "border": "#ffffff",
+    "accent": "#409cff",
+    "accent-text": "#000000"
+  },
+  "numbers": {
+    "radius-control": 8,
+    "radius-panel": 14
+  }
+}

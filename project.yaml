@@ -9,6 +9,8 @@ ciWorkflow: check.yml # the CI run `factory land` waits for and the merge guard 
 checks: { fast: make check-fast, full: make check, ci: true } # both on the dev host; check.yml runs `make ci-core` on ubuntu and the merge guard demands its green run
 steps:
   core: { make: ci-core, needs: [network], remote: true, dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS
+slots:
+  run: 3h # a cold Rune build on the loaded host ran 30 to 50 min; the default 30m killed the first one
 lanes:
   apple: 4 # as the other Apple repos: leads code side by side while every Apple build queues on scripts/apple-slot, the host-wide lock
 signals:
