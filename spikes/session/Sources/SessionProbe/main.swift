@@ -48,6 +48,7 @@ final class Probe: NSObject, NSApplicationDelegate {
             logFile = FileHandle(forWritingAtPath: path)
         }
         // App Nap would throttle the sampler timer; the display link is the thing under test, not the timer.
+        // .userInitiated also defers idle system sleep for the run (documented in docs/spikes/session.md).
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "session probe")
         NSApp.setActivationPolicy(.regular)
         window.makeKeyAndOrderFront(nil)

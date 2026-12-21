@@ -1,7 +1,7 @@
 # Session spike: what the dev host's GUI session can run
 
 Row `nl-spike-session`, 2026-12-21. Question: can the agent lane run scroll and key-to-screen (PROTOCOL.md section 1: "only when
-the session check passes"), and what does that check consist of? Observed only: the probe never changes the display's lock or sleep state.
+the session check passes"), and what does that check consist of? Observed only: the probe never changes the display's lock or sleep state. It does hold one activity assertion while it runs (App Nap off, which also defers idle system sleep): the dev host does not idle-sleep, and a sleeping host would not run the lane anyway.
 
 ## Verdict
 
