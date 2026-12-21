@@ -15,4 +15,9 @@ photos = "virtualized"      # PROTOCOL.md section 3, idioms
 pins = { xcode = "27.1", swift = "6.4" }       # every stack pin the arm uses, exact
 ```
 
+Delivery reads `id`, `platform` and `app_path` (relative to the repo root: where the release recipe leaves the .app) of
+each Mac arm. An arm directory holds a Makefile with a `release` target, run as `make -C arms/<dir> release ARM=<id>` inside
+the Apple slot (`make arm-release ARM=<id>`); it builds the app at `app_path`, ad-hoc or unsigned, and `make deploy` stamps
+the version and Developer ID signs it.
+
 Bundle ids: `com.jkrumm.basaltlab.<rune|swift|tauri-cef|tauri-wry|expo>`, the hello twins add `.hello`.

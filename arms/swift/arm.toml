@@ -1,0 +1,6 @@
+# The hello twin stands in until the swift shell row replaces build, app_path and the release recipe.
+id = "swift-mac"
+platform = "macos"
+stack = "swiftui-appkit"
+bundle_id = "com.jkrumm.basaltlab.swift"
+app_path = "build/hello/mac/Basalt Lab Hello Swift.app"

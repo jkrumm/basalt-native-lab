@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# arms.sh <verb> [args]: the arms delivery knows, read from arms/*/arm*.toml (arms/README.md).
+#   files                 every arm file
+#   ids [platform]        arm ids, one per line (platform: macos | ios; default all)
+#   macos                 the Mac arm ids
+#   select [id...]        the named Mac arms (commas or spaces), or all of them; an unknown or non-Mac id fails
+#   field <id> <key>      a top-level string of the arm's file
+#   dir <id>              the arm directory below arms/
+#   app <id>              absolute path of the built .app (arm.toml app_path)
+#   key <id>              the id as it travels in a zip name and installed.json: '-' becomes '_' (the installer reads
+#                         app-<arm>-<version>.zip and cuts the arm at the first '-')
+#   version <id>          0.1.N, N = commits that touched arms/<dir>, core or tokens
+#   sha                   short HEAD sha (the LabSha stamp)
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+die() { echo "arms: $*" >&2; exit 1; }
+
+arm_files() {
+  local f
+  for f in "$root"/arms/*/arm*.toml; do
+    [[ -f "$f" ]] && printf '%s\n' "$f"
+  done
+}
+
+toml_get() { # <file> <key>: a top-level "key = \"value\"", comments dropped
+  awk -v k="$2" '
+    /^\[/ { exit }
+    $0 ~ "^" k "[ \t]*=" { sub(/^[^=]*=[ \t]*/, ""); sub(/[ \t]*#.*$/, ""); gsub(/^"|"$/, ""); print; exit }
+  ' "$1"
+}
+
+file_of() { # <id>
+  local f
+  while IFS= read -r f; do
+    if [[ "$(toml_get "$f" id)" == "$1" ]]; then
+      printf '%s\n' "$f"
+      return
+    fi
+  done < <(arm_files)
+  die "no arm with id $1 in arms/*/arm*.toml"
+}
+
+ids() { # [platform]
+  local f
+  while IFS= read -r f; do
+    if [[ -z "${1:-}" || "$(toml_get "$f" platform)" == "$1" ]]; then
+      toml_get "$f" id
+    fi
+  done < <(arm_files)
+}
+
+verb="${1:-}"
+[[ $# -gt 0 ]] && shift
+case "$verb" in
+  files) arm_files ;;
+  ids) ids "${1:-}" ;;
+  macos) ids macos ;;
+  select)
+    want=()
+    for a in "$@"; do
+      for id in ${a//,/ }; do want+=("$id"); done
+    done
+    if [[ ${#want[@]} -eq 0 ]]; then
+      ids macos
+      exit 0
+    fi
+    macos="$(ids macos)"
+    for id in "${want[@]}"; do
+      grep -Fxq -- "$id" <<<"$macos" || die "$id is not a Mac arm (Mac arms: $(tr '\n' ' ' <<<"$macos"))"
+      printf '%s\n' "$id"
+    done
+    ;;
+  field) toml_get "$(file_of "${1:?id}")" "${2:?key}" ;;
+  dir) basename "$(dirname "$(file_of "${1:?id}")")" ;;
+  app)
+    path="$(toml_get "$(file_of "${1:?id}")" app_path)"
+    [[ -n "$path" ]] || die "arm $1 has no app_path"
+    printf '%s/%s\n' "$root" "$path"
+    ;;
+  key) file_of "${1:?id}" >/dev/null; printf '%s\n' "${1//-/_}" ;;
+  version)
+    dir="$(basename "$(dirname "$(file_of "${1:?id}")")")"
+    printf '0.1.%s\n' "$(git -C "$root" rev-list --count HEAD -- "arms/$dir" core tokens)"
+    ;;
+  sha) git -C "$root" rev-parse --short HEAD ;;
+  *) echo "usage: arms.sh files|ids|macos|select|field|dir|app|key|version|sha" >&2; exit 2 ;;
+esac

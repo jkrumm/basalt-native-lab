@@ -22,6 +22,17 @@ reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab`
 everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. The image
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
 
+## Delivery
+
+`make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching `arms/<dir>`,
+`core`, `tokens`) differs from the MacBook's `installed.json`; `make arm-release ARM=id` is its build door (the arm's
+`make -C arms/<dir> release ARM=id` in the Apple slot, then the version and `LabSha` stamped, never committed).
+`make notarize TAG=campaign-<n>` notarizes, staples and pushes the arms and writes `results/<tag>/notarize.json`;
+`make verify` prints what the MacBook holds and fails on a stale arm. The MacBook's alias is `MACBOOK_SSH` (env or
+`~/.config/basalt-native-lab/env`). An arm's name in a zip and in `installed.json` is its id with `-` as `_` (the installer
+cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `mac-deploy.sh`, `mac-sign.sh`, `mac-notarize.sh`,
+`lab-verify.sh`, `verify-signature.sh`, `apple-credentials.sh`; targets in `mk/deliver.mk`.
+
 ## Rules
 
 - **Public repo.** No hostnames, IPs, private repo names, personal data or secrets in files, commits or issues. Code copied

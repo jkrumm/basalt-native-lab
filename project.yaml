@@ -13,5 +13,10 @@ slots:
   run: 3h # a cold Rune build on the loaded host ran 30 to 50 min; the default 30m killed the first one
 lanes:
   apple: 4 # as the other Apple repos: leads code side by side while every Apple build queues on scripts/apple-slot, the host-wide lock
+deploy:
+  mode: make # `make deploy` signs each changed Mac arm with Developer ID and pushes it to the MacBook; `make version` is the LabSha of the newest install there
+  paths: ["arms/**", "core/**", "tokens/**"] # what a Mac arm's version is counted from; a change elsewhere ships nothing to the MacBook
+  targets:
+    - { name: macbook, host: mini, verify: make verify }
 signals:
   github: { author: jkrumm, since: 2026-12-21 } # the owner's new GitHub issues come in
