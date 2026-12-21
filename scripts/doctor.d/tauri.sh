@@ -1,6 +1,7 @@
 #!/bin/sh
 # Toolchain for the Tauri arm (nl-spike-tauri): cargo-tauri 3 alpha, cmake and ninja (the CEF build), bun, a Developer ID identity.
 fail=0
+PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "tauri: missing $1 ($2)"; fail=1; }; }
 need cargo "rustup"
 need cmake "brew install cmake"
