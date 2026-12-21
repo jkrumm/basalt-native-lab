@@ -206,8 +206,12 @@ pub fn record(r: &Record) -> Result<PathBuf> {
             "a rejected run or a status other than ok needs --reason",
         ));
     }
-    if r.samples.iter().any(|v| !v.is_finite()) {
-        return Err(Error::usage("samples must be finite numbers"));
+    if r.samples
+        .iter()
+        .chain(r.value.iter())
+        .any(|v| !v.is_finite())
+    {
+        return Err(Error::usage("samples and value must be finite numbers"));
     }
     let value = if r.rejected {
         None
@@ -386,6 +390,11 @@ mod tests {
         assert!(record(&r).is_err());
         let mut r = rec(d.path(), "loc", vec![1.0]);
         r.arm = "../x";
+        assert!(record(&r).is_err());
+        let mut r = rec(d.path(), "loc", vec![1.0]);
+        r.value = Some(f64::NAN);
+        assert!(record(&r).is_err());
+        r.value = Some(f64::INFINITY);
         assert!(record(&r).is_err());
         let mut r = rec(d.path(), "loc", vec![]);
         r.status = Some("not run");
