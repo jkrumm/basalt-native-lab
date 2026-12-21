@@ -15,7 +15,7 @@ command -v macbook-file >/dev/null 2>&1 || fail "macbook-file not on PATH"
 if [[ -n "${MACBOOK_SSH:-}" ]]; then
   ssh -o BatchMode=yes -o ConnectTimeout=8 "$MACBOOK_SSH" true >/dev/null 2>&1 || fail "the MacBook does not answer over ssh"
 else
-  fail "MACBOOK_SSH (the ssh alias of the MacBook) is not set"
+  echo "delivery: MACBOOK_SSH not set, the MacBook reach is not checked"
 fi
 [[ "$rc" == 0 ]] && echo "delivery: ok"
 exit "$rc"

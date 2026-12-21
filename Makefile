@@ -5,7 +5,7 @@
 
 doctor: ## Toolchain check for the dev host (grows with nl-spike-toolchain)
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "doctor: ok"
-	@for f in scripts/doctor.d/*.sh; do [ -f "$$f" ] && "$$f"; done; true
+	@rc=0; for f in scripts/doctor.d/*.sh; do [ -f "$$f" ] || continue; "$$f" || rc=1; done; exit $$rc
 
 check-fast: ## Lead tier
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "check-fast: ok (no code yet)"
