@@ -26,8 +26,18 @@ pem_normalize() {
   printf -- '-----BEGIN %s-----\n%s\n-----END %s-----\n' "$label" "$(printf '%s' "$body" | fold -w 64)" "$label"
 }
 
+# The signing keychain: SIGNING_KEYCHAIN, else the first user keychain named *-signing.keychain-db (no name committed).
+signing_keychain() {
+  if [[ -n "${SIGNING_KEYCHAIN:-}" ]]; then
+    printf '%s' "$SIGNING_KEYCHAIN"
+    return
+  fi
+  security list-keychains -d user | tr -d ' "' | grep -m1 -- '-signing\.keychain-db$' || true
+}
+
 unlock_signing_keychain() {
-  local keychain="${SIGNING_KEYCHAIN:-$HOME/Library/Keychains/iris-signing.keychain-db}"
+  local keychain
+  keychain="$(signing_keychain)"
   local pass_file="${SIGNING_KEYCHAIN_PASS_FILE:-$HOME/.local/state/apple-developer/signing-keychain.pass}"
   [[ -r "$pass_file" && -e "$keychain" ]] || return 0
   security unlock-keychain -p "$(cat "$pass_file")" "$keychain"
