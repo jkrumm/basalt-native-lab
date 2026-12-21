@@ -1,0 +1,3 @@
+{"campaign":"fixture-mixed","lane":"agent","arm":"tauri-cef","kpi":"bundle-size","value":300,"unit":"MiB","n":1,"samples":[300],"env":"a"}
+{"campaign":"fixture-mixed","lane":"agent","arm":"tauri-cef","kpi":"bundle-size","value":302,"unit":"MiB","n":1,"samples":[302],"env":"b"}
+{"campaign":"fixture-mixed","lane":"agent","arm":"tauri-cef","kpi":"bundle-size","value":301,"unit":"MiB","n":1,"samples":[301],"env":"a"}

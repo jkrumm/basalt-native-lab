@@ -1,0 +1,5 @@
+{"campaign":"fixture-clean","lane":"agent","arm":"tauri-cef","kpi":"mem-10k","value":520,"unit":"MiB","n":1,"samples":[520],"env":"a"}
+{"campaign":"fixture-clean","lane":"agent","arm":"tauri-cef","kpi":"mem-10k","value":530,"unit":"MiB","n":1,"samples":[530],"env":"b"}
+{"campaign":"fixture-clean","lane":"agent","arm":"tauri-cef","kpi":"mem-10k","value":525,"unit":"MiB","n":1,"samples":[525],"env":"a"}
+{"campaign":"fixture-clean","lane":"agent","arm":"tauri-cef","kpi":"mem-10k","value":535,"unit":"MiB","n":1,"samples":[535],"env":"b"}
+{"campaign":"fixture-clean","lane":"agent","arm":"tauri-cef","kpi":"mem-10k","value":528,"unit":"MiB","n":1,"samples":[528],"env":"a"}

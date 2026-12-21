@@ -1,0 +1,53 @@
+# The lab's external sampler and the results pipeline (nl-harness-sampler). Its own workspace: the core's checks and lockfile stay apart.
+[workspace]
+
+[package]
+name = "sampler"
+description = "External process sampler, run gates, env.json, results files and the campaign summary of the Basalt Native Lab."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+publish = false
+default-run = "sampler"
+
+[lib]
+name = "sampler"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sampler"
+path = "src/main.rs"
+
+# Test helper: a process that allocates and touches a ballast on request (the footprint control and its test).
+[[bin]]
+name = "sampler-ballast"
+path = "src/bin/ballast.rs"
+
+[dependencies]
+clap = { version = "=4.6.10", features = ["derive"] }
+flate2 = "=1.1.11"
+libc = "=0.2.192"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.11.3"
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+# The bootstrap runs 10,000 resamples per cell.
+[profile.dev]
+opt-level = 1
+
+# `unsafe` only in src/sys.rs (`#![allow(unsafe_code)]` there), every block with a SAFETY proof.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"
+todo = "warn"

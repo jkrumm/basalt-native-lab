@@ -1,0 +1,36 @@
+# sampler: agent notes
+
+The external sampler and the results pipeline (plan row `nl-harness-sampler`). Definitions are `docs/PROTOCOL.md`'s (sections 2, 3, 7); this crate only counts. Its own Cargo workspace (`Cargo.lock` here), macOS only. Check: `make harness-check` (part of `make check-fast`; fmt, clippy with warnings as errors, nextest). Run cargo under `factory slot run`.
+
+## Commands
+
+| Command | Does | Exit |
+|-|-|-|
+| `watch --pid P --family single\|cef\|wry --interval-ms 200 --seconds N --out f.jsonl [--baseline b.json]` | one line per tick: `t_ms` (mach_continuous_time), `footprint_mib`, `cpu_s`, `procs` | 2 when the pid does not exist |
+| `baseline --out b.json` | the WebKit helpers that exist now; run before launching a wry arm. `watch --family wry` refuses to run without it | |
+| `gates [--session] [--load-secs 10] [--exclude-pid P]` | AC power, Low Power Mode off, no thermal warning, no other process at 5 % of a core; `--session` adds `make session-check` | 3, naming the gate: `power`, `low-power-mode`, `thermal`, `load`, `session` |
+| `env --out results/C/env/ID.json [--core-sha S] [--set key=value]` | the env fields of PROTOCOL.md section 3; the file stem is the id a record names | |
+| `record --campaign C --lane L --arm A --kpi K --unit U --samples '[..]' --env ID` | appends one run to `results/C/L/A/K.jsonl` | 2 on a bad id, a missing env |
+| `control --campaign C --lane L --arm A --kind stall\|ballast\|input-delay --env ID ...` | judges a positive control, appends it to `controls.jsonl`, prints the verdict | 0 either way: the verdict is data |
+| `pack --campaign C` | gzips the `.jsonl` and env files in place; readers take plain, gzip or both | |
+| `report-data --campaign C [--results results]` | writes `results/C/summary.json` | 1 when env files differ in `core_sha`, `dataset_hash` or `rune_rev`, or a run names a missing env |
+
+`make report-data CAMPAIGN=C` runs the last one (a campaign absent from `results/` is looked up in `tests/fixtures/`). Make reports any failed recipe as its own error 2: read the sampler's exit code with `cargo run -- report-data` when it matters.
+
+labdrive passes `--session` for agent-lane scroll and key-to-screen runs only. Build, size, LOC and testability never need it. A run that fails a gate is retried once, then recorded with `--rejected --reason`; a cell that cannot run is recorded with `--status "not run" --reason ...` (`blocked`, `not comparable` and `pending` the same way).
+
+## Definitions this crate fixed (the protocol leaves them open)
+
+- **Quantiles:** linear interpolation between order statistics (R type 7). Bootstrap: percentile interval of the median, 10,000 resamples of the runs, seed `BOOTSTRAP_SEED`, so a summary is byte-for-byte reproducible.
+- **Gap:** |a - b| / max(|a|, |b|) of the medians, in percent. "No call" when the intervals overlap (touching counts) or the gap is under 10 %. Which way is better is per KPI (`kpi.rs`): higher for testability, voiceover, blind-rating; lower otherwise. A comparison pairs arms of one platform (`ios` in the arm id, else Mac) in one lane, both cells `ok`; `basis` is `guard` for a runtime KPI in the agent lane (PROTOCOL.md section 1), which the Report does not rank.
+- **Run value** (`record` without `--value`): the median of the run's samples; scroll-p95 takes the p95 of its frame intervals. The first 2 cold and warm launches are recorded with `--warmup` and skipped by the statistics.
+- **Cell status:** an explicit mark wins (blocked, not comparable, not run, pending); else "not comparable" when the control that guards the KPI failed for that arm and lane (ballast: idle-mem, mem-10k, mem-retained; stall: scroll-p95, hitch-ratio; input-delay: key-to-screen), "pending" when that control was never recorded or the runs are fewer than the protocol's repeats (18 for cold, warm and tti, 10 for scroll, hitch and key-to-screen, 5 for idle and memory, else 1), else "ok". The latest verdict of a control wins.
+- **Load gate:** per process, not summed: any process other than the sampler, its ancestors and the `top` it runs at 5 % of one core or more over the window fails and is named. A process that started and ended inside the window is not seen.
+- **CPU of a family:** summed over every process the family has had; an exited process keeps its last reading, so `cpu_s` never falls. Idle CPU is `(cpu_s end - cpu_s start) / seconds`.
+- **Core sha:** the last commit that touched `core/`, unless the arm reports its own (`--core-sha`). A device lane replaces host fields with `--set` (hw_model, display).
+
+## Rules
+
+- `unsafe` only in `src/sys.rs`, every block with a `// SAFETY:` line. Everything else is safe and testable without the host.
+- Parsers of host command output (`parse.rs`) have fixtures in their tests; gates run through the `Host` port with a fake in the tests.
+- No host, device or private repo names in code, fixtures or docs.

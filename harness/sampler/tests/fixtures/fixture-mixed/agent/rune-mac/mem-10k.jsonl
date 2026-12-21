@@ -1,0 +1,5 @@
+{"campaign":"fixture-mixed","lane":"agent","arm":"rune-mac","kpi":"mem-10k","value":500,"unit":"MiB","n":1,"samples":[500],"env":"a"}
+{"campaign":"fixture-mixed","lane":"agent","arm":"rune-mac","kpi":"mem-10k","value":505,"unit":"MiB","n":1,"samples":[505],"env":"b"}
+{"campaign":"fixture-mixed","lane":"agent","arm":"rune-mac","kpi":"mem-10k","value":510,"unit":"MiB","n":1,"samples":[510],"env":"a"}
+{"campaign":"fixture-mixed","lane":"agent","arm":"rune-mac","kpi":"mem-10k","value":498,"unit":"MiB","n":1,"samples":[498],"env":"b"}
+{"campaign":"fixture-mixed","lane":"agent","arm":"rune-mac","kpi":"mem-10k","value":502,"unit":"MiB","n":1,"samples":[502],"env":"a"}
