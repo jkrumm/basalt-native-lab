@@ -20,4 +20,9 @@ each Mac arm. An arm directory holds a Makefile with a `release` target, run as 
 the Apple slot (`make arm-release ARM=<id>`); it builds the app at `app_path`, ad-hoc or unsigned, and `make deploy` stamps
 the version and Developer ID signs it.
 
+An iPhone arm's file (`arm-ios.toml`, `platform = "ios"`) carries the same keys plus `bundle_id`, which delivery matches against the
+apps the phone reports; `app_path` is the development-signed .app. Its directory's Makefile has a `device` target, run as
+`make -C arms/<dir> device ARM=<id> LAB_VERSION=0.1.N LAB_SHA=<sha>` inside the Apple slot (`make arm-device ARM=<id>`): the build
+itself stamps `CFBundleShortVersionString` and `LabSha`, because a stamp after signing would break the signature.
+
 Bundle ids: `com.jkrumm.basaltlab.<rune|swift|tauri-cef|tauri-wry|expo>`, the hello twins add `.hello`.

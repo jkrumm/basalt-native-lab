@@ -72,8 +72,10 @@ ios() {
   trap 'rm -f "${KEY_FILE:-}"' EXIT
   paid_signing_setup
   # A generic destination: the build needs no unlocked phone (the device is already registered with the team).
+  # LAB_VERSION and LAB_SHA come from scripts/ios-deploy.sh (arms.sh version, short HEAD sha); a hand build keeps the defaults.
   xcodebuild -quiet -project "$here/HelloIOS.xcodeproj" -scheme HelloIOS -configuration Debug -derivedDataPath "$out/dd" \
-    -destination "generic/platform=iOS" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" build
+    -destination "generic/platform=iOS" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" \
+    MARKETING_VERSION="${LAB_VERSION:-0.0.1}" LAB_SHA="${LAB_SHA:-dev}" build
   echo "ios: $out/dd/Build/Products/Debug-iphoneos/HelloIOS.app"
 }
 

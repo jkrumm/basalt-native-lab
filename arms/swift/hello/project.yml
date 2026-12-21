@@ -10,6 +10,10 @@ targets:
   HelloIOS:
     type: application
     platform: iOS
+    info:
+      path: Generated/Info-ios.plist
+      properties:
+        LabSha: $(LAB_SHA)
     sources:
       - Sources/HelloIOS
       - Generated/swift/hello_core.swift
@@ -24,4 +28,5 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Basalt Lab Hello
         MARKETING_VERSION: "0.0.1"
+        LAB_SHA: dev
         CURRENT_PROJECT_VERSION: "1"

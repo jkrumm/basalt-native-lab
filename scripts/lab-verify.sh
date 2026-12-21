@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # lab-verify.sh [id...]   print each Mac arm as the MacBook holds it (arm, version, LabSha, quarantine); exit 1 when a
-#                         Mac arm is missing or on another version than this checkout builds, or the MacBook does not answer
+#                         Mac arm is missing or on another version than this checkout builds, or the MacBook does not answer.
+#                         Then the iPhone table (scripts/ios-deploy.sh table): an away phone prints "iphone: unreachable
+#                         (pending)" and does not fail. Named ids of one platform leave the other platform's part out
 # lab-verify.sh json      the MacBook's installed.json on stdout ({"apps":[]} when nothing is installed yet)
 # lab-verify.sh version   the LabSha of the newest install (make version), "none" and exit 1 without one
 # Test seam: LAB_INSTALLED_JSON=<file> reads that file instead of the MacBook.
@@ -39,9 +41,10 @@ case "$verb" in
     [[ -n "$sha" ]]
     ;;
   *)
-    state="$(installed_json)"
-    ids="$("$here/arms.sh" select "$@")"
+    ids="$("$here/arms.sh" pick macos "$@")"
+    ios_ids="$("$here/arms.sh" pick ios "$@")"
     stale=0
+    if [[ -n "$ids" || $# -eq 0 ]]; then state="$(installed_json)"; fi
     for id in $ids; do
       key="$("$here/arms.sh" key "$id")"
       want="$("$here/arms.sh" version "$id")"
@@ -60,6 +63,10 @@ case "$verb" in
       fi
       printf '%-12s version=%s labsha=%s quarantine=%s  %s\n' "$id" "$have" "$labsha" "$quarantine" "$verdict"
     done
+    if [[ -n "$ios_ids" ]]; then
+      # shellcheck disable=SC2086  # ids are arm ids: no spaces, one word each
+      "$here/ios-deploy.sh" table $ios_ids || stale=1
+    fi
     exit "$stale"
     ;;
 esac

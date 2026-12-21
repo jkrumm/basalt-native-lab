@@ -1,0 +1,6 @@
+# The hello twin stands in until the swift shell row replaces build, app_path, bundle_id and the device recipe.
+id = "swift-ios"
+platform = "ios"
+stack = "swiftui"
+bundle_id = "com.jkrumm.basaltlab.swift.hello.ios"
+app_path = "build/hello/dd/Build/Products/Debug-iphoneos/HelloIOS.app"

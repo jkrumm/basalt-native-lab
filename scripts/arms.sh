@@ -3,10 +3,15 @@
 #   files                 every arm file
 #   ids [platform]        arm ids, one per line (platform: macos | ios; default all)
 #   macos                 the Mac arm ids
+#   ios                   the iPhone arm ids
+#   select-ios [id...]    the named iPhone arms (commas or spaces), or all of them; an unknown or non-iPhone id fails
+#   pick <platform> [id...]  of the named arms the ones on that platform (all of the platform when none is named); an
+#                         unknown id fails. Empty output with ids given means "none of them": the caller skips that part
 #   select [id...]        the named Mac arms (commas or spaces), or all of them; an unknown or non-Mac id fails
 #   field <id> <key>      a top-level string of the arm's file
 #   dir <id>              the arm directory below arms/
 #   app <id>              absolute path of the built .app (arm.toml app_path)
+#   bundle <id>           the arm's bundle id (arm.toml bundle_id)
 #   key <id>              the id as it travels in a zip name and installed.json: '-' becomes '_' (the installer reads
 #                         app-<arm>-<version>.zip and cuts the arm at the first '-')
 #   version <id>          0.1.N, N = commits that touched arms/<dir>, core or tokens
@@ -56,6 +61,39 @@ case "$verb" in
   files) arm_files ;;
   ids) ids "${1:-}" ;;
   macos) ids macos ;;
+  ios) ids ios ;;
+  pick)
+    plat="${1:?platform}"
+    shift
+    want=()
+    for a in "$@"; do
+      for id in ${a//,/ }; do want+=("$id"); done
+    done
+    if [[ ${#want[@]} -eq 0 ]]; then
+      ids "$plat"
+      exit 0
+    fi
+    for id in "${want[@]}"; do
+      f="$(file_of "$id")" || exit 1
+      if [[ "$(toml_get "$f" platform)" == "$plat" ]]; then printf '%s\n' "$id"; fi
+    done
+    exit 0
+    ;;
+  select-ios)
+    want=()
+    for a in "$@"; do
+      for id in ${a//,/ }; do want+=("$id"); done
+    done
+    if [[ ${#want[@]} -eq 0 ]]; then
+      ids ios
+      exit 0
+    fi
+    iphones="$(ids ios)"
+    for id in "${want[@]}"; do
+      grep -Fxq -- "$id" <<<"$iphones" || die "$id is not an iPhone arm (iPhone arms: $(tr '\n' ' ' <<<"$iphones"))"
+      printf '%s\n' "$id"
+    done
+    ;;
   select)
     want=()
     for a in "$@"; do
@@ -71,12 +109,20 @@ case "$verb" in
       printf '%s\n' "$id"
     done
     ;;
-  field) toml_get "$(file_of "${1:?id}")" "${2:?key}" ;;
+  field)
+    f="$(file_of "${1:?id}")" || exit 1
+    toml_get "$f" "${2:?key}"
+    ;;
   dir) basename "$(dirname "$(file_of "${1:?id}")")" ;;
   app)
     path="$(toml_get "$(file_of "${1:?id}")" app_path)"
     [[ -n "$path" ]] || die "arm $1 has no app_path"
     printf '%s/%s\n' "$root" "$path"
+    ;;
+  bundle)
+    b="$(toml_get "$(file_of "${1:?id}")" bundle_id)"
+    [[ -n "$b" ]] || die "arm $1 has no bundle_id"
+    printf '%s\n' "$b"
     ;;
   key) file_of "${1:?id}" >/dev/null; printf '%s\n' "${1//-/_}" ;;
   version)
@@ -84,5 +130,5 @@ case "$verb" in
     printf '0.1.%s\n' "$(git -C "$root" rev-list --count HEAD -- "arms/$dir" core tokens)"
     ;;
   sha) git -C "$root" rev-parse --short HEAD ;;
-  *) echo "usage: arms.sh files|ids|macos|select|field|dir|app|key|version|sha" >&2; exit 2 ;;
+  *) echo "usage: arms.sh files|ids|macos|ios|select|select-ios|pick|field|dir|app|bundle|key|version|sha" >&2; exit 2 ;;
 esac
