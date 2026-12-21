@@ -23,7 +23,7 @@ Every direct dependency in `arms/expo/hello/package.json` is exact; `bun.lock` p
 ## Path
 
 1. `make expo-core`: copy `spikes/hello-core` to `build/expo/hello-core` with `uniffi = "=0.31.0"`, then `ubrn build ios --and-generate --release` from `arms/expo/hello/modules/hello-core`: static libs for `aarch64-apple-ios` and `-sim`, an XCFramework, the TypeScript and C++ bindings and a turbo module (podspec, `ios/HelloCore.mm`, `src/index.tsx`). All of it is generated and untracked; `package.json` (with `codegenConfig`) and `ubrn.config.yaml` are tracked.
-2. `make expo-prebuild`: `expo prebuild --platform ios --clean`. Autolinking finds the `HelloCore` pod through the app's `file:./modules/hello-core` dependency; no Expo config plugin is needed.
+2. `make expo-prebuild`: `expo prebuild --platform ios --clean`. Autolinking finds the `HelloCore` pod through the app's `file:./modules/hello-core` dependency; the bridge needs no Expo config plugin.
 3. `make expo-ios`: Release build with the JS bundled in, development-signed headless with the team key (as the Swift hello), bundle id `com.jkrumm.basaltlab.expo.hello`.
 4. `make expo-ios-run`: `devicectl device install app`, then `device process launch --console --terminate-existing`.
 
@@ -52,7 +52,7 @@ Four themes in free Uniwind: `light` and `dark` plus `light-contrast` and `dark-
 
 ## Console output in a Release build
 
-A Release build prints no JS `console.*` to `devicectl --console`: React Native logs only when `RCT_DEBUG` is on or a log function is set (`React/Base/RCTLog.mm`). The first Release launch evaluated the bundle and printed nothing from JS. Debug is no way out either: its `AppDelegate` takes the bundle from Metro only, so without a dev server the app shows "No script URL provided" (tried, `FORCE_BUNDLING=1` embeds nothing for it). The fix is `plugins/console-log.js`, a short Expo config plugin that calls `RCTSetLogFunction` in `AppDelegate.swift` and writes every console line to stderr. It is harness code, not part of the app under test, and `nl-expo-shell` keeps it for `--console` runs; its lines stay out of the LOC count.
+A Release build prints no JS `console.*` to `devicectl --console`: React Native logs only when `RCT_DEBUG` is on or a log function is set (`React/Base/RCTLog.mm`). The first Release launch evaluated the bundle and printed nothing from JS. Debug is no way out. Its `AppDelegate` takes the bundle from Metro only, so without a dev server the app shows "No script URL provided", even with `FORCE_BUNDLING=1`. The fix is `plugins/console-log.js`, a short Expo config plugin that calls `RCTSetLogFunction` in `AppDelegate.swift` and writes every console line to stderr. It is harness code, not part of the app under test, and `nl-expo-shell` keeps it for `--console` runs; its lines stay out of the LOC count.
 
 ## Failures
 
@@ -61,12 +61,12 @@ A Release build prints no JS `console.*` to `devicectl --console`: React Native 
 | A1 | ubrn over `spikes/hello-core` at uniffi 0.32.0 | `Error: Failed to extract data from archive member 'hello_core-….rcgu.o'`, `extracting metadata for '_UNIFFI_META_HELLO_CORE_FUNC_HELLO'`, `Invalid string data`, `invalid utf-8 sequence of 1 bytes from index 49` |
 | A2 | same crate copied with `uniffi = "=0.31.0"` | worked |
 
-ubrn 0.31.0-8 pins `uniffi_bindgen = "=0.31"`; the 0.32 metadata layout does not parse. Upstream tracks the bump in uniffi-bindgen-react-native issues 449 (0.32) and 549 (0.33), so none was filed. Path B (an Expo Module in Swift) was not needed. Other failures, none of them in the bridge: the first launch hit "device was not, or could not be, unlocked" (the phone must be unlocked for the launch, an owner step), and the Debug build above.
+ubrn 0.31.0-8 pins `uniffi_bindgen = "=0.31"`; the 0.32 metadata layout does not parse. Upstream tracks the bump in uniffi-bindgen-react-native issues 449 (0.32) and 549 (0.33), so none was filed. Path B (an Expo Module in Swift) was not needed. Other failures, none of them in the bridge: the first launch failed with the `Locked` error because the phone was asleep; a launch needs the phone awake and past its passcode, an owner step. The Debug build above failed too.
 
 ## Facts the later rows need
 
-- The toolchain row pins uniffi 0.32 for the Swift arms. One core for both bridges means either `nl-core-ffi` pins uniffi 0.31 and every arm generates with a 0.31 `uniffi-bindgen`, or the RN step builds from a 0.31 copy as `build.sh` does here. Until ubrn supports 0.32, a single version is 0.31.
+- The toolchain row pins uniffi 0.32 for the Swift arms. One core for both bridges means one of two things. Either `nl-core-ffi` pins uniffi 0.31 and every arm generates with a 0.31 `uniffi-bindgen`, or the RN step builds from a 0.31 copy as `build.sh` does here. Until ubrn supports 0.32, the only single version is 0.31.
 - ubrn runs through `cargo run` inside its npm package: the first call compiles the ubrn CLI (about a minute), and a Rust toolchain is needed beside Xcode.
 - The Release build embeds the JS bundle, so the app starts without Metro.
-- The installed app launches only with the phone unlocked, as for the Swift hello. A launch needs no build, so a harness can retry `devicectl` outside `scripts/apple-slot` until the owner has unlocked the phone; behind a busy slot the unlock would lapse before the launch.
+- The installed app launches only with the phone awake and past its passcode, as for the Swift hello. A launch needs no build, so a harness can retry `devicectl` outside `scripts/apple-slot` until the phone is awake. Behind a busy slot the owner's passcode entry would lapse before the launch.
 - The generated `HelloCore.podspec` names the pod `HelloCore`; autolinking needs the library as a `file:` dependency of the app and `uniffi-bindgen-react-native` in `node_modules`.
