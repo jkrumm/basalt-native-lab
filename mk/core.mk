@@ -2,10 +2,10 @@
 .PHONY: core-fmt core-clippy core-test
 
 core-fmt: ## rustfmt check of the core workspace
-	cd core && cargo fmt --all --check
+	. scripts/lab-env.sh; cd core && cargo fmt --all --check
 
 core-clippy: ## clippy of the core workspace, warnings are errors
-	cd core && cargo clippy --workspace --all-targets --locked -- -D warnings
+	. scripts/lab-env.sh; cd core && cargo clippy --workspace --all-targets --locked -- -D warnings
 
 core-test: ## Tests of the core workspace
-	cd core && cargo nextest run --workspace --locked
+	. scripts/lab-env.sh; cd core && cargo nextest run --workspace --locked
