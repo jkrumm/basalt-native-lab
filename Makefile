@@ -1,4 +1,5 @@
 # Basalt Native Lab. Targets grow with the rows that add them; see docs/PROTOCOL.md.
+.DEFAULT_GOAL := doctor
 .PHONY: doctor check-fast check
 
 -include mk/*.mk

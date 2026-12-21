@@ -36,7 +36,8 @@ for rt in $runtimes; do
   for _ in 1 2 3 4 5; do
     SPIKE_EXIT=1 "$bin" 2>/dev/null | sed -n 's/^image ok ms=\([0-9.]*\) url=\([^ ]*\).*/\1 \2/p' | head -1 >> "$dir/target/probe.txt" || true
   done
-  ms=$(cut -d' ' -f1 "$dir/target/probe.txt" | sort -n | sed -n 3p)
+  ok_runs=$(wc -l < "$dir/target/probe.txt" | tr -d ' ')
+  if [ "$ok_runs" = 5 ]; then ms=$(cut -d' ' -f1 "$dir/target/probe.txt" | sort -n | sed -n 3p); else ms=""; echo "$rt: only $ok_runs of 5 probe runs printed image ok" >&2; fi
   transport=$(cut -d' ' -f2 "$dir/target/probe.txt" | sed -n 1p)
   if [ "$rt" = cef ]; then
     codesign --verify --deep --strict "$app" && echo "cef codesign_verify=ok" >&2
