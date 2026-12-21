@@ -10,14 +10,14 @@ check-fast: harness-check
 harness-check: harness-fmt harness-clippy harness-test ## Sampler: fmt, clippy with warnings as errors, nextest
 
 harness-fmt:
-	cd $(SAMPLER_DIR) && cargo fmt --check
+	. scripts/lab-env.sh; cd $(SAMPLER_DIR) && cargo fmt --check
 
 harness-clippy:
-	cd $(SAMPLER_DIR) && cargo clippy --all-targets --locked -- -D warnings
+	. scripts/lab-env.sh; cd $(SAMPLER_DIR) && cargo clippy --all-targets --locked -- -D warnings
 
 harness-test:
-	cd $(SAMPLER_DIR) && cargo nextest run --locked
+	. scripts/lab-env.sh; cd $(SAMPLER_DIR) && cargo nextest run --locked
 
 report-data: ## Write results/<campaign>/summary.json (CAMPAIGN=c); exit 1 when the campaign mixes core sha, dataset hash or Rune rev
 	@test -n "$(CAMPAIGN)" || { echo "report-data: CAMPAIGN=<tag> is required" >&2; exit 2; }
-	@cargo run --quiet --locked --manifest-path $(SAMPLER_DIR)/Cargo.toml -- report-data --campaign "$(CAMPAIGN)" --results "$(RESULTS)"
+	@. scripts/lab-env.sh; cargo run --quiet --locked --manifest-path $(SAMPLER_DIR)/Cargo.toml -- report-data --campaign "$(CAMPAIGN)" --results "$(RESULTS)"
