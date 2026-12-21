@@ -8,4 +8,21 @@ exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "*
 [swift-ios]
 [swift-shared]
 [tauri]
+shell = [
+  "arms/tauri/web/src/main.tsx",
+  "arms/tauri/web/src/lib/nav.tsx",
+  "arms/tauri/web/src/routes/__root.tsx",
+  "arms/tauri/web/src/routes/_app.tsx",
+  "arms/tauri/web/src/routes/_app/index.tsx",
+  "arms/tauri/web/src/components/route-*.tsx",
+  "arms/tauri/web/src/lab/actions.ts",
+  "arms/tauri/web/src/lab/commands.tsx",
+  "arms/tauri/web/src/lab/image.ts",
+  "arms/tauri/web/src/lab/native.ts",
+  "arms/tauri/web/src/lab/port.ts",
+  "arms/tauri/app/src/**/*.rs",
+  "arms/tauri/app/src/signpost.c",
+  "arms/tauri/cef/src/**/*.rs",
+  "arms/tauri/wry/src/**/*.rs",
+]
 [expo]

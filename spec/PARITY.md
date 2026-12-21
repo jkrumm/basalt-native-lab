@@ -87,10 +87,10 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
-| SH3 | todo | |
-| SH4 | todo | |
+| SH1 | done | |
+| SH2 | done | |
+| SH3 | done | |
+| SH4 | done | |
 | SH5 | n/a | |
 | SH6 | todo | |
 | SH7 | todo | |
@@ -126,10 +126,10 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
-| SH3 | todo | |
-| SH4 | todo | |
+| SH1 | done | |
+| SH2 | done | |
+| SH3 | done | |
+| SH4 | done | |
 | SH5 | n/a | |
 | SH6 | todo | |
 | SH7 | todo | |

@@ -13,3 +13,4 @@ arms/swift/hello/Generated/
 .session-runs/
 .session-build.log
 harness/sampler/tests/fixtures/*/summary.json
+arms/tauri/*/gen/

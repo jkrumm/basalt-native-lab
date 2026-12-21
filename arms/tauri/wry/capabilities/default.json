@@ -1,0 +1,10 @@
+{
+  "identifier": "default",
+  "description": "The page listens for the native menu's lab-action events.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}

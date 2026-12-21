@@ -1,4 +1,31 @@
-# Tauri arm (nl-spike-tauri). `make tauri-spike` builds the cef and wry hello twins in the Apple slot and prints the result lines.
-.PHONY: tauri-spike
+# Tauri arm (nl-spike-tauri, nl-tauri-shell). The two binaries share arms/tauri/web (React and basalt-ui) and arms/tauri/app
+# (the lab-tauri crate); arms/tauri/cef and arms/tauri/wry each add one runtime. Apple builds run through scripts/apple-slot.
+.PHONY: tauri-spike tauri-web-check tauri-test tauri-build tauri-parse
+
+TAURI_WEB := arms/tauri/web
+TAURI_APP := arms/tauri/app
+TAURI_SLOT := factory slot run --name basalt-native-lab-tauri --
+
 tauri-spike: ## Build, sign and probe both Tauri hello twins (slow: CEF compiles)
 	scripts/apple-slot scripts/tauri-spike.sh
+
+tauri-web-check: ## The frontend: bun check (basalt-ui lint, build, types), basalt-ui doctor, bun test
+	cd $(TAURI_WEB) && bun install --frozen-lockfile && bun run check && ./node_modules/.bin/basalt-ui doctor && bun test src
+
+tauri-test: ## The lab-tauri crate: rustfmt, clippy with warnings as errors, nextest (under a factory slot where there is one)
+	cd $(TAURI_APP) && export PATH="$$HOME/.cargo/bin:$$PATH"; \
+	slot=""; if command -v factory >/dev/null 2>&1; then slot="$(TAURI_SLOT)"; fi; \
+	cargo fmt --check && $$slot cargo clippy --all-targets --locked -- -D warnings && $$slot cargo nextest run -p lab-tauri --locked
+
+tauri-build: ## Release .app of one binary: make tauri-build ARM=cef|wry (run as scripts/apple-slot make tauri-build ARM=cef)
+	@test -n "$(ARM)" || { echo "tauri-build: ARM=cef|wry is required" >&2; exit 2; }
+	scripts/tauri-build.sh $(ARM)
+
+# The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
+toolchain-check: tauri-parse
+tauri-parse:
+	@for f in scripts/tauri-build.sh scripts/tauri-spike.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/tauri-build.sh || exit 1; fi
+
+check-fast: tauri-web-check
+check: tauri-test
