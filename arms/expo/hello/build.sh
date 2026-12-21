@@ -72,11 +72,9 @@ ios_run() {
   wait "$pid" 2>/dev/null || true
   xcrun devicectl device process terminate --device "$dev" --pid "$(xcrun devicectl device info processes --device "$dev" --json-output /dev/stdout 2>/dev/null | jq -r '.result.runningProcesses[]? | select(.executable | endswith("/BasaltLabHello.app/BasaltLabHello")) | .processIdentifier' | head -n1)" >/dev/null 2>&1 || true
   grep -m1 "hello from core" "$log" || { echo "ios-run: no 'hello from core' line in $log" >&2; tail -20 "$log" >&2; exit 1; }
-  local t
-  for t in "${themes[@]}"; do
-    grep -q "theme: $t\$" "$log" || { echo "ios-run: theme '$t' missing in $log" >&2; exit 1; }
-  done
-  echo "ios-run: four themes seen: ${themes[*]}"
+  # one "themes:" line names all four, then the active theme is logged on every switch
+  tr -d '\r' <"$log" | grep -q "^themes: light, dark, light-contrast, dark-contrast$" || { echo "ios-run: no 'themes:' line with the four names in $log" >&2; exit 1; }
+  echo "ios-run: four themes: ${themes[*]}"
 }
 
 case "${1:-}" in

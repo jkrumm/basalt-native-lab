@@ -10,6 +10,7 @@
       "supportsTablet": false
     },
     "newArchEnabled": true,
+    "plugins": ["./plugins/console-log"],
     "platforms": [
       "ios"
     ]
