@@ -39,7 +39,7 @@ transport. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/w
 
 ## Delivery
 
-`make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching `arms/<dir>`,
+`make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching the first path segment of the arm directory (`arms/tauri` for both Tauri arms),
 `core`, `tokens`) differs from the MacBook's `installed.json`; `make arm-release ARM=id` is its build door (the arm's
 `make -C arms/<dir> release ARM=id` in the Apple slot, then the version and `LabSha` stamped, never committed).
 `make notarize TAG=campaign-<n>` notarizes, staples and pushes the arms and writes `results/<tag>/notarize.json`;

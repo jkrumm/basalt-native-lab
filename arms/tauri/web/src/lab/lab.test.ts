@@ -30,6 +30,12 @@ describe('actions', () => {
     expect(keys['scheme.toggle']).toBe('CmdOrCtrl+Shift+L')
   })
 
+  test('every action has a key equivalent in the table (SH4) and no two share one', () => {
+    const keys = table.actions.map((a) => ('accelerator' in a ? a.accelerator : undefined))
+    expect(keys.every((k) => typeof k === 'string')).toBe(true)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
   test('no command binds a chord: the native menu owns the key equivalents', () => {
     for (const entry of COMMANDS.entries.filter((e) => !e.builtin)) expect(entry.steps).toHaveLength(0)
   })

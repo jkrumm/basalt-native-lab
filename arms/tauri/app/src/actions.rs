@@ -52,57 +52,5 @@ pub fn parse(source: &str) -> Result<Table, serde_json::Error> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_table_holds_the_actions_of_the_row() {
-        let ids: Vec<&str> = table().actions.iter().map(|a| a.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            [
-                "screen.photos",
-                "screen.board",
-                "screen.reader",
-                "screen.theme",
-                "scheme.toggle",
-                RUN_MEASUREMENT,
-                QUIT
-            ]
-        );
-    }
-
-    #[test]
-    fn ids_are_unique_and_every_action_has_a_known_menu() {
-        let t = table();
-        for (i, a) in t.actions.iter().enumerate() {
-            assert!(
-                t.actions[i + 1..].iter().all(|b| b.id != a.id),
-                "{} twice",
-                a.id
-            );
-            assert!(
-                t.menus.contains(&a.menu),
-                "{} names the unknown menu {}",
-                a.id,
-                a.menu
-            );
-        }
-    }
-
-    #[test]
-    fn the_screens_take_cmd_1_to_4_and_the_scheme_toggle_cmd_shift_l() {
-        let key = |id: &str| {
-            table()
-                .actions
-                .iter()
-                .find(|a| a.id == id)
-                .and_then(|a| a.accelerator.clone())
-        };
-        assert_eq!(key("screen.photos").as_deref(), Some("CmdOrCtrl+1"));
-        assert_eq!(key("screen.board").as_deref(), Some("CmdOrCtrl+2"));
-        assert_eq!(key("screen.reader").as_deref(), Some("CmdOrCtrl+3"));
-        assert_eq!(key("screen.theme").as_deref(), Some("CmdOrCtrl+4"));
-        assert_eq!(key("scheme.toggle").as_deref(), Some("CmdOrCtrl+Shift+L"));
-    }
-}
+#[path = "tests/actions.rs"]
+mod tests;

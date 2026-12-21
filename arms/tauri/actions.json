@@ -44,7 +44,8 @@
     {
       "id": "lab.run-measurement",
       "label": "Run Measurement",
-      "menu": "Lab"
+      "menu": "Lab",
+      "accelerator": "CmdOrCtrl+Shift+R"
     },
     {
       "id": "app.quit",
