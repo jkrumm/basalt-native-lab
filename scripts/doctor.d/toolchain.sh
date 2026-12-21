@@ -6,6 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$here/scripts/lab-env.sh"
 # shellcheck source=../lab-device.sh
 source "$here/scripts/lab-device.sh"
+cd "$here" || exit 1 # rustup resolves the pinned toolchain (rust-toolchain.toml) from here
 rc=0
 fail() { echo "toolchain: $*"; rc=1; }
 

@@ -38,7 +38,8 @@ core() {
   rm -rf "$gen"
   mkdir -p "$gen/swift" "$gen/headers"
   local lib="$CARGO_TARGET_DIR/aarch64-apple-darwin/release/libhello_core.a"
-  uniffi-bindgen generate --library "$lib" --language swift --out-dir "$gen/raw" >/dev/null
+  # library mode asks cargo for the crate's metadata, so it runs from inside the crate
+  (cd "$crate" && uniffi-bindgen generate --library "$lib" --language swift --out-dir "$gen/raw" >/dev/null)
   cp "$gen/raw/hello_core.swift" "$gen/swift/"
   cp "$gen/raw/hello_coreFFI.h" "$gen/headers/"
   cp "$gen/raw/hello_coreFFI.modulemap" "$gen/headers/module.modulemap"
@@ -70,10 +71,9 @@ ios() {
   (cd "$here" && xcodegen generate --spec project.yml --quiet)
   trap 'rm -f "${KEY_FILE:-}"' EXIT
   paid_signing_setup
-  local dev
-  dev="$(device_id)"
-  xcodebuild -project "$here/HelloIOS.xcodeproj" -scheme HelloIOS -configuration Debug -derivedDataPath "$out/dd" \
-    -destination "id=$dev" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" build
+  # A generic destination: the build needs no unlocked phone (the device is already registered with the team).
+  xcodebuild -quiet -project "$here/HelloIOS.xcodeproj" -scheme HelloIOS -configuration Debug -derivedDataPath "$out/dd" \
+    -destination "generic/platform=iOS" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" build
   echo "ios: $out/dd/Build/Products/Debug-iphoneos/HelloIOS.app"
 }
 
@@ -88,6 +88,13 @@ ios_run() {
   local pid=$!
   sleep 8
   xcrun devicectl device capture screenshot --device "$dev" --destination "$shot" >/dev/null || echo "ios-run: screenshot failed" >&2
+  # The status bar shows the owner's other apps and calls, and the repo is public: keep the middle (170 px off top and bottom).
+  if [[ -f "$shot" ]]; then
+    local w h
+    w="$(sips -g pixelWidth "$shot" | awk '/pixelWidth/ {print $2}')"
+    h="$(sips -g pixelHeight "$shot" | awk '/pixelHeight/ {print $2}')"
+    sips -c "$((h - 340))" "$w" "$shot" >/dev/null
+  fi
   wait "$pid" || true
   grep -m1 "hello from core" "$log" || { echo "ios-run: no 'hello from core' line in $log" >&2; tail -20 "$log" >&2; exit 1; }
 }
