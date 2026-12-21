@@ -1,0 +1,10 @@
+target/
+node_modules/
+.build/
+DerivedData/
+build/
+*.xcodeproj/
+.expo/
+ios/Pods/
+/dataset/files/
+.DS_Store

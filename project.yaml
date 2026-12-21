@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jkrumm/software-factory/master/schema/project.schema.json
+# How the factory ships this project (software-factory docs/project.md).
+apiVersion: factory/v2
+name: basalt-native-lab
+doctor: make doctor
+ship:
+  - { via: push }
+checks: { fast: make check-fast, full: make check } # both on the dev host until nl-ci-base adds hosted CI and the core's remote step
+lanes:
+  apple: 4 # as iris: leads code side by side while every Apple build queues on scripts/apple-slot, the host-wide lock
+signals:
+  github: { author: jkrumm, since: 2026-12-21 } # the owner's new GitHub issues come in
