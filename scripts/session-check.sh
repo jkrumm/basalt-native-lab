@@ -24,7 +24,9 @@ echo "session-check: locked=${locked:-?} (observed, not gated)"
 check occlusion "$([ "$occ" = visible ] && echo 0 || echo 1)" "${occ:-none}"
 check displaylink_hz "$(awk -v h="${hz:-0}" 'BEGIN{print (h>=110)?0:1}')" "${hz:-none}"
 check events "$([ "$ev" = 100/100 ] && echo 0 || echo 1)" "${ev:-none}"
-check capture "$([ "$cap" = ok ] && echo 0 || echo 1)" "${cap:-none}"
+capline=$(grep -E '^capture=' "$summary" | head -1)
+nb=$(sed -nE 's/.* nonblank_distinct=([0-9]+).*/\1/p' <<<"$capline"); bl=$(sed -nE 's/.* blank=([0-9]+).*/\1/p' <<<"$capline")
+check capture "$([ "$cap" = ok ] && [ "${nb:-0}" -ge 10 ] && [ "${bl:-1}" = 0 ] && echo 0 || echo 1)" "${cap:-none} nonblank_distinct=${nb:-0} blank=${bl:-?}"
 h=${hit%%/*}; s=${hit##*/}
 check hitches "$(awk -v h="${h:-0}" -v s="${s:-0}" 'BEGIN{d=h-s; if(d<0)d=-d; print (s>0 && h>=0 && d<=0.1*s)?0:1}')" "${hit:-none}"
 echo "session-check: logs in $out"

@@ -1,5 +1,12 @@
 # Session probe: what the dev host's GUI session can run (docs/spikes/session.md).
-.PHONY: session-build session-check session-run
+.PHONY: session-build session-check session-run session-lint
+
+# Syntax of the session scripts, part of the lead tier (the probe itself builds under the Apple slot)
+check-fast: session-lint
+session-lint:
+	@for s in scripts/session-*.sh scripts/doctor.d/session.sh; do bash -n "$$s" || exit 1; done
+	@python3 -I -c "import ast,sys; ast.parse(open('scripts/session-hitches.py').read())"
+	@echo "session-lint: ok"
 
 session-build: ## Build, sign and install the session probe (under the Apple slot)
 	scripts/session-build.sh
