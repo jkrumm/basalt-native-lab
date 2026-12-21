@@ -10,3 +10,5 @@ ios/Pods/
 /dataset/files/
 .DS_Store
 arms/swift/hello/Generated/
+.session-runs/
+.session-build.log

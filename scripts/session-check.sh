@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# The session gate: can this host's GUI session run a window, input, capture and a hitch instrument?
+# Exits 0 exactly when occlusion=visible, displaylink_hz >= 110, events=100/100, capture has distinct non-blank
+# frames and the counted hitches are within 10 % of the logged stalls (docs/spikes/session.md).
+# Observes the lock state, never changes it.
+#   scripts/session-check.sh [bundle|bare]
+set -uo pipefail
+mode=${1:-bundle}
+root=$(cd "$(dirname "$0")/.." && pwd)
+out=${SESSION_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/session-check.XXXXXX")}
+
+"$root/scripts/session-run.sh" "$mode" 40 "$out" >/dev/null || { echo "session-check: probe run failed (see $out)" >&2; exit 2; }
+summary=$out/summary.txt
+
+val() { grep -E "^$1=" "$summary" | head -1 | sed -E "s/^$1=([^ ]*).*/\1/"; }
+fail=0
+check() { # <name> <ok 0|1> <detail>
+  if [ "$2" = 0 ]; then echo "session-check: ok   $1 ($3)"; else echo "session-check: FAIL $1 ($3)"; fail=1; fi
+}
+
+occ=$(val occlusion); hz=$(val displaylink_hz); ev=$(val events); cap=$(val capture); hit=$(val hitches)
+locked=$(val locked)
+echo "session-check: locked=${locked:-?} (observed, not gated)"
+check occlusion "$([ "$occ" = visible ] && echo 0 || echo 1)" "${occ:-none}"
+check displaylink_hz "$(awk -v h="${hz:-0}" 'BEGIN{print (h>=110)?0:1}')" "${hz:-none}"
+check events "$([ "$ev" = 100/100 ] && echo 0 || echo 1)" "${ev:-none}"
+check capture "$([ "$cap" = ok ] && echo 0 || echo 1)" "${cap:-none}"
+h=${hit%%/*}; s=${hit##*/}
+check hitches "$(awk -v h="${h:-0}" -v s="${s:-0}" 'BEGIN{d=h-s; if(d<0)d=-d; print (s>0 && h>=0 && d<=0.1*s)?0:1}')" "${hit:-none}"
+echo "session-check: logs in $out"
+exit $fail
