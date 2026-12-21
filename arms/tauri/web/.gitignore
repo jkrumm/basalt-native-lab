@@ -1,0 +1,7 @@
+.basalt/sources.css
+shots-*/
+.basalt/last-shot.json
+test-results/
+playwright-report/
+dist/
+tsconfig.tsbuildinfo

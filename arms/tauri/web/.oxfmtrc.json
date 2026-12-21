@@ -1,0 +1,17 @@
+{
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "semi": false,
+  "ignorePatterns": [
+    ".basalt/**",
+    ".claude/**",
+    "tokens.css",
+    "basalt.tokens.css",
+    ".oxlintrc.basalt.json",
+    ".stylelintrc.basalt.json",
+    "src/routeTree.gen.ts"
+  ]
+}

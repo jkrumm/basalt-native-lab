@@ -26,6 +26,17 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 
 `harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast`.
 
+## Tauri arm
+
+`arms/tauri/` builds two binaries from one frontend: `web/` (React 19 and basalt-ui 3, Vite), `app/` (the `lab-tauri` crate: the
+shell, the port, the image scheme, linked to `lab-core`), `cef/` and `wry/` (a thin binary and an `arm.toml` each, one
+runtime per Cargo workspace and `target/`). `actions.json` is the one action table: the native menu is built from it
+(`app/src/actions.rs`) and the frontend registers the same ids with `defineCommands` (`web/src/lab/commands.tsx`); the
+accelerators are the menu's, no command carries a chord. `thumbSrc(id, px)` (`web/src/lab/image.ts`) is the one image
+transport. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and
+[arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-test`; builds:
+`scripts/apple-slot make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins.
+
 ## Delivery
 
 `make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching `arms/<dir>`,

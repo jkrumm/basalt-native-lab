@@ -1,0 +1,56 @@
+{
+  "note": "The one action table of the Tauri arm (SH4). src/lab/commands.tsx registers each id with defineCommands; app/src/actions.rs builds the menu bar from it. Accelerators are muda strings: the native menu owns the key equivalents.",
+  "menus": [
+    "App",
+    "Go",
+    "View",
+    "Lab"
+  ],
+  "actions": [
+    {
+      "id": "screen.photos",
+      "label": "Photos",
+      "menu": "Go",
+      "accelerator": "CmdOrCtrl+1",
+      "route": "/photos"
+    },
+    {
+      "id": "screen.board",
+      "label": "Board",
+      "menu": "Go",
+      "accelerator": "CmdOrCtrl+2",
+      "route": "/board"
+    },
+    {
+      "id": "screen.reader",
+      "label": "Reader",
+      "menu": "Go",
+      "accelerator": "CmdOrCtrl+3",
+      "route": "/reader"
+    },
+    {
+      "id": "screen.theme",
+      "label": "Theme",
+      "menu": "Go",
+      "accelerator": "CmdOrCtrl+4",
+      "route": "/theme"
+    },
+    {
+      "id": "scheme.toggle",
+      "label": "Toggle Color Scheme",
+      "menu": "View",
+      "accelerator": "CmdOrCtrl+Shift+L"
+    },
+    {
+      "id": "lab.run-measurement",
+      "label": "Run Measurement",
+      "menu": "Lab"
+    },
+    {
+      "id": "app.quit",
+      "label": "Quit Basalt Lab",
+      "menu": "App",
+      "accelerator": "CmdOrCtrl+Q"
+    }
+  ]
+}
