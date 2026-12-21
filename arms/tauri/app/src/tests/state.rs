@@ -37,10 +37,8 @@ fn reset_wipes_the_database_and_the_thumbnails() {
     )
     .unwrap();
     {
-        let mut db = lab_core::Db::open(&db_path(&data)).unwrap_or_else(|_| {
-            fs::create_dir_all(&data).unwrap();
-            lab_core::Db::open(&data.join("lab.db")).unwrap()
-        });
+        fs::create_dir_all(&data).unwrap();
+        let mut db = lab_core::Db::open(&db_path(&data)).unwrap();
         lab_core::seed(&mut db, &manifest).unwrap();
         let thumb = data.join("thumbs").join("ab");
         fs::create_dir_all(&thumb).unwrap();
