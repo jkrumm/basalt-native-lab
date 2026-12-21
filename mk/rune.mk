@@ -5,7 +5,12 @@ RUNE_SLOT := scripts/apple-slot
 RUNE_JOBS ?= 4
 RUNE_CARGO := cd $(RUNE_DIR) && PATH="$$HOME/.cargo/bin:$$PATH" taskpolicy -b cargo
 
-.PHONY: rune-hello-mac rune-hello-ios rune-headless rune-test
+.PHONY: rune-hello-mac rune-hello-ios rune-headless rune-test rune-parse
+
+# The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
+toolchain-check: rune-parse
+rune-parse:
+	@bash -n scripts/rune-ios.sh
 
 rune-hello-mac: ## Release build of the Mac hello (tooling on: --snap, --tree, --script)
 	$(RUNE_SLOT) bash -c '$(RUNE_CARGO) build --locked --release -p hello --features tooling -j $(RUNE_JOBS)'
