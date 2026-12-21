@@ -92,13 +92,13 @@ What the finding needed:
 2. `scripts/ios-app --manifest-path arms/rune/Cargo.toml -p hello --target device --release --sign <identity> --provisioning-profile <profile> --entitlements <from the profile>` builds `aarch64-apple-ios`, writes the `Info.plist` (120 Hz key, scene delegate `RuneIosSceneDelegate`, deployment target 15.0) and signs.
 3. `xcrun devicectl device install app`.
 
-The bundle is 55 MiB (executable 54 MiB, release without LTO and 16 codegen units: that run was told `CARGO_PROFILE_RELEASE_LTO=off` to save time, a measured build uses the workspace profile). The cold device build took 40 min under the slot at load 25 to 30. Credentials come from the secrets cache through `APPLE_DEV_ITEM` (env or the ignored `arms/rune/.local.env`); the team, key and device id never reach a tracked file. Result row: no row of the "iPhone hello fails twice" kind came true, so `rune-ios` stays `todo` in PARITY.
+The bundle is 55 MiB (executable 54 MiB, release without LTO and 16 codegen units: that run was told `CARGO_PROFILE_RELEASE_LTO=off` to save time, a measured build uses the workspace profile). The cold device build took 40 min under the slot at load 25 to 30. The device and the signing credentials resolve at run time through `scripts/lab-device.sh` (`device_id`, `paid_signing_setup`); the team, key and device id never reach a tracked file. Result row: no row of the "iPhone hello fails twice" kind came true, so `rune-ios` stays `todo` in PARITY.
 
 Not shown: the hello drawing on the phone. `devicectl device process launch` answered `Locked`; the rune-ios shell row launches it under XCUITest.
 
 ## Findings for the rows after this one
 
-- **Build cost.** A cold Mac build of the hello took about 35 min (debug) and 50 min (release, thin LTO) on a host at load 20 to 30, through `taskpolicy -b` in a factory slot. The default slot limit of 30 min killed the first run; `project.yaml` now sets `slots.run: 3h`. Warm rebuilds of the hello crate take 30 s to 15 min depending on load and link. A build with the `tooling` feature and one without are different artifacts: do not mix them in a measured run.
+- **Build cost.** A cold Mac build of the hello took about 35 min (debug) and 50 min (release, thin LTO) on a host at load 20 to 30, through `taskpolicy -b` in the Apple slot. The default slot limit of 30 min killed the first run; `project.yaml` now sets `slots.run: 3h`. Warm rebuilds of the hello crate take 30 s to 15 min depending on load and link. A build with the `tooling` feature and one without are different artifacts: do not mix them in a measured run.
 - **Debug binary 220 MB, release 44 MB** (hello, thin LTO, tooling on).
 - **Rune's bundler** (`scripts/ios-app`) lives in the Rune repo, not in the crate: `scripts/rune-ios.sh src` clones it at the pinned rev into `arms/rune/.rune-src` (ignored by git). It runs cargo from the repo root, so the script exports the pinned toolchain by hand.
 - **No `rust-toolchain.toml` effect from outside `arms/rune`**: any other directory builds with the host default (1.97.1), which has no iOS target.
