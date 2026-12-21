@@ -4,6 +4,7 @@ Result: every Apple arm builds through one wrapper, `scripts/apple-slot`, and on
 
 ## Pins
 
+| tool | version |
 |-|-|
 | rustc | 1.99.1, pinned by `rust-toolchain.toml`, which now also lists the targets `aarch64-apple-ios` and `aarch64-apple-ios-sim` |
 | uniffi crate and `uniffi-bindgen` | 0.32.0 (`cargo install --locked uniffi@0.32.0 --features cli`; 0.33.0 exists, 0.32 matches OpenBoard and is the version every arm shares until a row bumps it) |
@@ -28,7 +29,7 @@ Result: every Apple arm builds through one wrapper, `scripts/apple-slot`, and on
 
 ## Facts the later rows need
 
-- The iPhone build needs no unlocked phone (generic destination); install and launch do. With a destination naming the device, `xcodebuild` waited a minute and failed with "needs to be unlocked".
+- The iPhone build needs no phone at hand (generic destination); install and launch need its screen on and the passcode entered. With a destination naming the device, `xcodebuild` waited a minute and failed because the device was locked.
 - The hello app exits by itself after 12 s (`--lab-exit-after <s>`), so a `--console` launch returns.
 - No portal step was needed: the team's wildcard development profile signed the app. A row that needs an App Group or push needs the App ID and the portal steps in `apple-signing`.
 - The shared Apple lock path is not in git: `APPLE_LOCK=<path>` in `~/.config/basalt-native-lab/env`, or in the environment. `scripts/apple-slot` exits 2 without it, 75 when the lock or slot does not come in `APPLE_LOCK_WAIT` seconds.
@@ -38,6 +39,7 @@ Result: every Apple arm builds through one wrapper, `scripts/apple-slot`, and on
 
 Measured under a host load near 40 (other leads building), so read the ratios, not the seconds.
 
+| run | wall time |
 |-|-|
 | sccache off | 23 s |
 | sccache on, empty cache | 24 s |
