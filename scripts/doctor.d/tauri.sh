@@ -13,4 +13,5 @@ if command -v cargo >/dev/null 2>&1; then
 fi
 security find-identity -v -p codesigning | grep -q 'Developer ID Application' \
   || { echo "tauri: no Developer ID Application identity in the keychain"; fail=1; }
+[ $fail = 0 ] && echo "tauri: ok"
 exit $fail
