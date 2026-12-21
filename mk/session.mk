@@ -6,6 +6,7 @@ check-fast: session-lint
 session-lint:
 	@for s in scripts/session-*.sh scripts/doctor.d/session.sh; do bash -n "$$s" || exit 1; done
 	@python3 -I -c "import ast,sys; ast.parse(open('scripts/session-hitches.py').read())"
+	@scripts/session-run.test.sh
 	@echo "session-lint: ok"
 
 session-build: ## Build, sign and install the session probe (under the Apple slot)

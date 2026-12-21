@@ -70,4 +70,78 @@ fi
 grep -q 'pending' "$tmp/measure.out" || fail "measure did not say pending: $(cat "$tmp/measure.out")"
 expect_eq "$(jq -r .status "$tmp/results/testlane/phone/lane.json")" pending "lane status"
 [[ -n "$(jq -r .reason "$tmp/results/testlane/phone/lane.json")" ]] || fail "lane.json has no reason"
+# Traces stay in the run's directory. A recording's scratch goes to the run's own xctrace-tmp (not TMPDIR), the trace is
+# dropped once its table is exported, and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
+# the run hands them; TMPDIR is a directory of the test's own.
+bin="$tmp/bin"; usertmp="$tmp/usertmp"; export FIXTURES="$tmp/fixtures" HANG_STARTED="$tmp/hang-started"
+mkdir -p "$bin" "$usertmp" "$FIXTURES" "$tmp/dd/Build/Products"
+: >"$tmp/dd/Build/Products/LabRunner.xctestrun"
+cp "$tmp/info.xml" "$tmp/hitches-proc.xml" "$FIXTURES/"
+echo '{"marks":{},"ops":[{"t0_ms":100500,"t1_ms":104000}]}' >"$FIXTURES/ops.json"
+echo '{"result":{"apps":[{"url":"file:///Applications/Demo.app/"}]}}' >"$FIXTURES/apps.json"
+echo '{"result":{"runningProcesses":[{"processIdentifier":35,"executable":"file:///Applications/Demo.app/Demo"}]}}' >"$FIXTURES/processes.json"
+echo '{"id":"t","launch":{"reset":false},"ops":[{"op":"wait","ms":500},{"op":"swipe","dir":"up"}]}' >"$tmp/scenario.json"
+cat >"$bin/xcrun" <<'SH'
+#!/usr/bin/env bash
+# Stand-in for xcrun: devicectl answers the app and its process, xctrace records its arguments and TMPDIR and leaves the
+# scratch file a real recorder writes in TMPDIR, xcresulttool exports the ops attachment.
+arg_after() { # <flag> <args...>: the word after the flag
+  local want=$1 prev=""; shift
+  for a in "$@"; do [[ "$prev" == "$want" ]] && { echo "$a"; return; }; prev=$a; done
+}
+case "$1" in
+  devicectl)
+    case " $* " in
+      *" apps "*) cp "$FIXTURES/apps.json" "$(arg_after --json-output "$@")" ;;
+      *" processes "*) cp "$FIXTURES/processes.json" "$(arg_after --json-output "$@")" ;;
+    esac ;;
+  xctrace)
+    out="$(arg_after --output "$@")"
+    mkdir -p "$out"
+    printf '%s\n' "$*" "TMPDIR=$TMPDIR" >>"$RECORDED"
+    printf 'scratch\n' >"$TMPDIR/instruments-stub.ktrace" ;;
+  xcresulttool)
+    att="$(arg_after --output-path "$@")"
+    mkdir -p "$att"
+    cp "$FIXTURES/ops.json" "$att/ops.json"
+    echo '[{"attachments":[{"exportedFileName":"ops.json","suggestedHumanReadableName":"ops.json"}]}]' >"$att/manifest.json" ;;
+esac
+exit 0
+SH
+cat >"$bin/xcodebuild" <<'SH'
+#!/usr/bin/env bash
+# Stand-in for the test run; STUB_HANG holds it open, as a run in progress is, and marks that it has started.
+if [[ -n "${STUB_HANG:-}" ]]; then touch "$HANG_STARTED"; sleep 5; fi
+exit 0
+SH
+cat >"$bin/xctrace" <<'SH'
+#!/usr/bin/env bash
+# Stand-in for xctrace export, which hitches.py calls: the trace's time-info and hitches tables.
+case " $* " in
+  *time-info*) cat "$FIXTURES/info.xml" ;;
+  *hitches*) cat "$FIXTURES/hitches-proc.xml" ;;
+esac
+SH
+chmod +x "$bin/xcrun" "$bin/xcodebuild" "$bin/xctrace"
+
+RECORDED="$tmp/run1.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --hitches --no-container --out "$tmp/run1" >"$tmp/run1.log" 2>&1 \
+  || { cat "$tmp/run1.log" >&2; fail "a harness run failed"; }
+grep -qx -- "TMPDIR=$tmp/run1/xctrace-tmp" "$tmp/run1.recorded" || fail "the recording's scratch is not in the run directory: $(cat "$tmp/run1.recorded")"
+grep -q -- "--time-limit 70s" "$tmp/run1.recorded" || fail "the recording has no time limit sized to its scenario: $(cat "$tmp/run1.recorded")"
+[[ -f "$tmp/run1/hitches.json" ]] || fail "a harness run left no hitches.json"
+[[ ! -e "$tmp/run1/hitches.trace" && ! -e "$tmp/run1/xctrace-tmp" ]] || fail "a finished run keeps its trace"
+expect_eq "$(ls -A "$usertmp")" "" "a finished run leaves TMPDIR empty"
+
+# A killed run: TERM once the test run has started; the recording already wrote its scratch.
+rm -f "$HANG_STARTED"
+STUB_HANG=1 RECORDED="$tmp/run2.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --hitches --no-container --out "$tmp/run2" >"$tmp/run2.log" 2>&1 &
+pid=$!
+for _ in $(seq 1 100); do [[ -e "$HANG_STARTED" ]] && break; sleep 0.1; done
+[[ -e "$HANG_STARTED" ]] || fail "the killed run never reached its test run"
+kill -TERM "$pid"
+wait "$pid" || true
+expect_eq "$(ls -A "$usertmp")" "" "a killed run leaves TMPDIR empty"
+[[ ! -e "$tmp/run2/hitches.trace" && ! -e "$tmp/run2/xctrace-tmp" ]] || fail "a killed run keeps its trace"
 echo "runner.test: ok"

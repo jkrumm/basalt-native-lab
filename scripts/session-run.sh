@@ -11,6 +11,12 @@ dest=${SESSION_PROBE_HOME:-$HOME/.local/share/basalt-native-lab}
 app=$dest/SessionProbe.app
 mkdir -p "$out"
 out=$(cd "$out" && pwd)   # open(1) starts the app elsewhere: every path handed to it is absolute
+scratch="$out/xctrace-tmp"
+# The recording's scratch is the run's own: TMPDIR points at it, and the exit removes it with the trace, killed or not.
+cleanup() { rm -rf "$out/hitches.trace" "$scratch"; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 case "$mode" in
   bundle) exe=$app/Contents/MacOS/SessionProbe ;;
@@ -33,7 +39,8 @@ launch "$out/probe.log" "${observe[@]}"
 
 # Hitches: the probe stalls 40 ms every 60 frames for 30 s while xctrace records it.
 rm -rf "$out/hitches.trace"
-xctrace record --template 'Animation Hitches' --time-limit 50s --no-prompt --output "$out/hitches.trace" \
+mkdir -p "$scratch"
+TMPDIR="$scratch" xctrace record --template 'Animation Hitches' --time-limit 50s --no-prompt --output "$out/hitches.trace" \
   --launch -- "$exe" --log "$out/stall.log" --stall --stall-secs 30 --duration 34 >"$out/xctrace.txt" 2>&1
 hitches=$(python3 -I "$(dirname "$0")/session-hitches.py" "$out/hitches.trace" "$out/stall.log" 2>"$out/hitches-err.txt" || echo "hitches=none/0 error=see_hitches-err.txt")
 

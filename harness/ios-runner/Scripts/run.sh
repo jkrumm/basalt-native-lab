@@ -24,6 +24,7 @@ dd="${IOS_RUNNER_DD:-$root/build/ios-runner/dd}"
 settings_id=com.apple.Preferences
 attach_wait=${LAB_ATTACH_WAIT:-8}
 trace_pid=""
+trace_out=""
 
 die() { echo "run.sh: $*" >&2; exit "${2:-1}"; }
 
@@ -54,7 +55,7 @@ app_process() { # <udid> <bundle id>
 # Attach Animation Hitches as soon as the app runs (the test holds LAB_ATTACH_WAIT seconds after launch for this).
 # An app of ours is development signed and attaches by name; a system app (the self-test's Settings) does not, so `system`
 # records every process and hitches.py keeps the rows of the app's process.
-record_hitches() { # <udid> <bundle id> <trace> <attach|system>
+record_hitches() { # <udid> <bundle id> <trace> <attach|system> <seconds>
   local proc=""
   for _ in $(seq 1 180); do
     proc="$(app_process "$1" "$2")"
@@ -63,12 +64,39 @@ record_hitches() { # <udid> <bundle id> <trace> <attach|system>
   done
   [[ -n "$proc" ]] || { echo "run.sh: $2 never showed up on the phone to attach to" >&2; return 1; }
   rm -rf "$3"
+  local scratch
+  scratch="$(dirname "$3")/xctrace-tmp"
+  mkdir -p "$scratch"
   printf '%s\n' "${proc#* }" >"$3.process"
   if [[ "$4" == system ]]; then
-    xcrun xctrace record --template 'Animation Hitches' --device "$1" --all-processes --output "$3" --no-prompt
+    TMPDIR="$scratch" xcrun xctrace record --template 'Animation Hitches' --device "$1" --all-processes --output "$3" --time-limit "$5"s --no-prompt
   else
-    xcrun xctrace record --template 'Animation Hitches' --device "$1" --attach "${proc#* }" --output "$3" --no-prompt
+    TMPDIR="$scratch" xcrun xctrace record --template 'Animation Hitches' --device "$1" --attach "${proc#* }" --output "$3" --time-limit "$5"s --no-prompt
   fi
+}
+
+# Seconds a scenario plays for: its waits and presses, a drag's ms, 1 s for any other gesture. Sizes the trace's time limit.
+scenario_seconds() { # <scenario>
+  jq -r 'def t: if .op == "repeat" then .n * ([.ops[] | t] | add // 0)
+      elif .op == "wait" or .op == "press" then (.ms // 0)
+      elif .op == "drag" then (.ms // 1000)
+      elif .op == "mark" or .op == "snap" then 0
+      else 1000 end;
+    ([.ops[] | t] | add // 0) / 1000 | ceil' "$1"
+}
+
+# SIGINT is how xctrace stops and saves a recording; the wait lets it finish the save.
+stop_trace() {
+  if [[ -n "$trace_pid" ]]; then
+    pkill -INT -P "$trace_pid" xctrace 2>/dev/null || true
+    wait "$trace_pid" 2>/dev/null || true
+    trace_pid=""
+  fi
+}
+
+# A trace is scratch once its table is exported: a run keeps hitches.json, never the 15 to 20 GiB recording.
+drop_trace() { # <run dir>
+  rm -rf "$1/hitches.trace" "$1/xctrace-tmp"
 }
 
 play() {
@@ -104,19 +132,16 @@ play() {
   local wait=0
   if (( hitches )); then
     wait="$attach_wait"
-    record_hitches "$udid" "$bundle" "$out/hitches.trace" "$attach" >"$out/xctrace.log" 2>&1 &
+    trace_out="$out"
+    # The recording ends at its scenario's length, the attach wait and a minute for the launch: never a run's whole day.
+    record_hitches "$udid" "$bundle" "$out/hitches.trace" "$attach" "$((attach_wait + $(scenario_seconds "$scenario") + 60))" >"$out/xctrace.log" 2>&1 &
     trace_pid=$!
   fi
   TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_SCENARIO="$json" TEST_RUNNER_LAB_CONTROL="$control" \
     TEST_RUNNER_LAB_ATTACH_WAIT="$wait" \
     xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -resultBundlePath "$out/run.xcresult" \
     -only-testing:LabRunnerUITests/LabScenarioTests/testScenario >"$out/xcodebuild.log" 2>&1 || rc=$?
-  if [[ -n "$trace_pid" ]]; then
-    # SIGINT is how xctrace stops and saves a recording.
-    pkill -INT -P "$trace_pid" xctrace 2>/dev/null || true
-    wait "$trace_pid" 2>/dev/null || true
-    trace_pid=""
-  fi
+  stop_trace
   if (( rc != 0 )); then
     tail -n 30 "$out/xcodebuild.log" >&2
     die "the scenario run failed (xcodebuild exit $rc, log $out/xcodebuild.log)"
@@ -133,6 +158,7 @@ play() {
     [[ -d "$out/hitches.trace" ]] || die "no hitches.trace was recorded (log $out/xctrace.log)"
     python3 -I "$here/hitches.py" --trace "$out/hitches.trace" --ops "$out/ops.json" --out "$out/hitches.json" --table-out "$out/hitches.xml" \
       --process "$(cat "$out/hitches.trace.process")"
+    drop_trace "$out"
   fi
 }
 
@@ -178,10 +204,14 @@ selftest() {
 }
 
 cleanup() {
-  [[ -z "$trace_pid" ]] || kill "$trace_pid" 2>/dev/null || true
+  stop_trace
+  [[ -z "$trace_out" ]] || drop_trace "$trace_out"
   rm -f "${KEY_FILE:-}"
 }
 trap cleanup EXIT
+# A signal ends the run through the exit trap, so a killed run drops its trace too.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 verb="${1:-}"
 [[ $# -gt 0 ]] && shift

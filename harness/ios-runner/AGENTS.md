@@ -13,7 +13,7 @@ below are meant to be called from it (`make ios-selftest`, `make measure LANE=ph
 | `Scripts/run.sh` | `generate`, `build` (signed build-for-testing), `play` (one scenario on one app), `selftest` |
 | `Scripts/hitches.py` | The Animation Hitches table of a trace, counted inside the scenario's window |
 | `Scripts/measure.sh` | The phone lane of `make measure`: rounds, gates, controls, results through `sampler record|control` |
-| `Scripts/runner.test.sh` | Hermetic tests (part of `make check-fast` through `ios-lint`): phone resolution, the hitch counter, the pending path |
+| `Scripts/runner.test.sh` | Hermetic tests (part of `make check-fast` through `ios-lint`): phone resolution, the hitch counter, the pending path, trace hygiene (stand-in xcrun) |
 | `selftest/settings-swipes.json` | 10 swipes against the system Settings app |
 | `scripts/ios-device.sh` | The paired phone: `udid`, `id`, `product`, `status`; reachable means paired and not "unavailable" |
 
@@ -62,5 +62,7 @@ stall control counts hitch events of 25 ms or more).
   fields; `hw_model` is the phone's and `display` is null.
 - xctrace attaches to a device process by name, not pid; `run.sh` resolves the name from the app's install path. The test
   holds `LAB_ATTACH_WAIT` seconds (8) after launch so the recorder attaches before the first op.
+- Traces: a recording writes its scratch to the run's own `xctrace-tmp`, never TMPDIR (xctrace would leave 15-20 GiB there), and
+  the trace is dropped once `hitches.json` is written; a killed run drops it too. Only `hitches.json` is kept.
 - Frames are cropped 170 px top and bottom (the status bar shows the owner's other apps; the repo is public).
 - No phone, host or account names in files: the selftest and fixtures use synthetic ids.
