@@ -1,0 +1,18 @@
+[package]
+name = "lab-hello-tauri-cef"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# its own workspace: one runtime per binary, one target dir per runtime
+[workspace]
+
+[dependencies]
+lab-hello-common = { path = "../common" }
+tauri = { version = "=3.0.0-alpha.7", features = [] }
+tauri-runtime-cef = "=3.0.0-alpha.8"
+[build-dependencies]
+tauri-build = { version = "=3.0.0-alpha.5", features = [] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,0 +1,19 @@
+[package]
+name = "lab-hello-tauri-wry"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# its own workspace: one runtime per binary, one target dir per runtime
+[workspace]
+
+[dependencies]
+lab-hello-common = { path = "../common" }
+tauri = { version = "=3.0.0-alpha.7", features = [] }
+tauri-runtime-wry = "=3.0.0-alpha.7"
+
+[build-dependencies]
+tauri-build = { version = "=3.0.0-alpha.5", features = [] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

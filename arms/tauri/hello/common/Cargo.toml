@@ -1,0 +1,9 @@
+[package]
+name = "lab-hello-common"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tauri = { version = "=3.0.0-alpha.7", default-features = false }
+serde = { version = "1", features = ["derive"] }
