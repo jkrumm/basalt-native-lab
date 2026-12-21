@@ -103,7 +103,7 @@ Apple Development identity, and installs the bundle and the bare executable at `
 
 ## Other findings
 
-- `make session-check` after the runs: the bundle passes all five (hitches 55/55, host quieter); `make session-check MODE=bare` exits 2 on events 0/100 and passes the other four.
+- `make session-check` after the runs: the bundle passes all five (hitches 55/55, host quieter); `make session-check MODE=bare` fails on events 0/100 and passes the other four (the script exits 1 for a failed check and 2 when the probe run itself fails; make reports either as its error 2).
 
 - `open -n -W` starts an app in another working directory: every path handed to it must be absolute.
 - Building the probe waited 4 to 45 min for the exclusive Apple slot on a busy host; the build itself takes 12 s.
