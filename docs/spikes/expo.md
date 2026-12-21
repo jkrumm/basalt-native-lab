@@ -22,7 +22,7 @@ Every direct dependency in `arms/expo/hello/package.json` is exact; `bun.lock` p
 
 ## Path
 
-1. `make expo-core`: copy `spikes/hello-core` to `build/expo/hello-core` with `uniffi = "=0.31.0"`, then `ubrn build ios --and-generate --release` from `arms/expo/hello/modules/hello-core`: static libs for `aarch64-apple-ios` and `-sim`, an XCFramework, the TypeScript and C++ bindings and a turbo module (podspec, `ios/HelloCore.mm`, `src/index.tsx`). All of it is generated and untracked; `package.json` (with `codegenConfig`) and `ubrn.config.yaml` are tracked.
+1. `make expo-core`: copy `spikes/hello-core` to `build/expo/hello-core` with `uniffi = "=0.31.0"` and the tracked lock `hello-core.uniffi031.lock`, then `ubrn build ios --and-generate --release` from `arms/expo/hello/modules/hello-core`: static libs for `aarch64-apple-ios` and `-sim`, an XCFramework, the TypeScript and C++ bindings and a turbo module (podspec, `ios/HelloCore.mm`, `src/index.tsx`). All of it is generated and untracked; `package.json` (with `codegenConfig`) and `ubrn.config.yaml` are tracked.
 2. `make expo-prebuild`: `expo prebuild --platform ios --clean`. Autolinking finds the `HelloCore` pod through the app's `file:./modules/hello-core` dependency; the bridge needs no Expo config plugin.
 3. `make expo-ios`: Release build with the JS bundled in, development-signed headless with the team key (as the Swift hello), bundle id `com.jkrumm.basaltlab.expo.hello`.
 4. `make expo-ios-run`: `devicectl device install app`, then `device process launch --console --terminate-existing`.

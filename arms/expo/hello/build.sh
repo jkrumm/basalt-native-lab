@@ -35,7 +35,9 @@ core_() {
   rm -rf "$out/hello-core"
   mkdir -p "$out"
   cp -R "$root/spikes/hello-core" "$out/hello-core"
-  rm -rf "$out/hello-core/target" "$out/hello-core/Cargo.lock"
+  rm -rf "$out/hello-core/target"
+  # the lock of that copy is tracked, so the build is --locked like the Swift arm's (cargo update -p uniffi --precise 0.31.0)
+  cp "$here/hello-core.uniffi031.lock" "$out/hello-core/Cargo.lock"
   sed -i '' 's/uniffi = "=0.32.0"/uniffi = "=0.31.0"/' "$out/hello-core/Cargo.toml"
   grep -q 'uniffi = "=0.31.0"' "$out/hello-core/Cargo.toml" || { echo "core: the uniffi pin in the copy did not change" >&2; exit 1; }
   rm -rf "$lib/cpp" "$lib/ios" "$lib/src/generated" "$lib/HelloCoreFramework.xcframework"
