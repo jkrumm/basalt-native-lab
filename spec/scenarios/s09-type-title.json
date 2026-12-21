@@ -1,0 +1,16 @@
+{
+  "id": "s09",
+  "title": "type 50 characters into a card title",
+  "repeats": 10,
+  "steps": [
+    { "op": "launch", "screen": "board" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "click", "target": "board.card", "clicks": 2, "watch": "board.card", "expect": "change" },
+    { "op": "settle", "seconds": 0.5 },
+    { "op": "key", "key": "cmd+a" },
+    { "op": "type", "text": "The quick brown fox jumps over the lazy dog today.", "interval_ms": 150, "watch": "board.card", "kpi": "key-to-screen" },
+    { "op": "key", "key": "return" },
+    { "op": "settle", "seconds": 0.5 }
+  ]
+}

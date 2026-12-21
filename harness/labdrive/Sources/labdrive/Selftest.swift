@@ -1,0 +1,55 @@
+import Foundation
+import LabdriveCore
+
+/// The instrument against a window that says when it stalled (PROTOCOL.md section 3, positive controls).
+enum Selftest {
+    static let seconds = 30.0
+
+    static func run(lane: Lane, root: URL?, sessionCheck: Bool) throws {
+        if lane == .agent, sessionCheck {
+            guard let root else { throw LabError.usage("selftest --lane agent runs the session check of a checkout: call it from one or pass --root") }
+            guard try self.sessionCheck(root) == 0 else { throw LabError.notRun("session") }
+        }
+        if let problem = Desktop.problem() {
+            say(problem)
+            throw LabError.notRun("session")
+        }
+
+        guard let bin = Bundle.main.executableURL?.deletingLastPathComponent() else { throw LabError.usage("labdrive does not know its own path") }
+        let log = FileManager.default.temporaryDirectory.appendingPathComponent("labdrive-selftest-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: log) }
+        let posts = try SignpostStream(), display = DisplayStream()
+        defer { posts.stop() }
+        try display.start()
+        defer { display.stop() }
+        let fixture = try ArmProcess(app: bin.appendingPathComponent("StallWindow"), arguments: [], environment: ["LAB_STALL": "1"], log: log)
+        defer { fixture.quit() }
+
+        guard posts.wait("lab.ready", pid: fixture.pid, after: fixture.execMs, ms: 15_000) != nil else { throw LabError.failed("StallWindow gave no lab.ready") }
+        Desktop.bringToFront(fixture.pid)
+        Clock.sleep(ms: 2000)
+        guard Desktop.isFront(fixture.pid), let window = Desktop.mainWindow(of: fixture.pid) else { throw LabError.failed("StallWindow is not frontmost") }
+        display.watch(window.bounds)
+        let start = Clock.now()
+        Clock.sleep(ms: seconds * 1000)
+        let end = Clock.now()
+        Clock.sleep(ms: 200)
+        guard Desktop.isFront(fixture.pid) else { throw LabError.failed("StallWindow lost the front") }
+
+        let stalls = stallTimes(log: (try? String(contentsOf: log, encoding: .utf8)) ?? "").filter { (start...end).contains($0) }.count
+        guard let stats = Frames.scroll(display.snapshot(), from: start, to: end, refreshMs: display.refreshMs) else { throw LabError.failed("the capture saw no motion") }
+        let pass = withinTenPercent(counted: stats.hitches, forced: stalls)
+        say("selftest: hitches=\(stats.hitches) stalls=\(stalls) frames=\(stats.frames) hitch_ratio=\(String(format: "%.1f", stats.hitchRatio))ms/s \(pass ? "within" : "NOT within") 10 %")
+        if !pass { throw LabError.failed("the hitch count is not within 10 % of the stalls") }
+    }
+
+    /// scripts/session-check.sh: the five checks and thresholds of docs/spikes/session.md. Its lines go through as they are.
+    static func sessionCheck(_ root: URL) throws -> Int32 {
+        let p = Process()
+        p.executableURL = root.appendingPathComponent("scripts/session-check.sh")
+        p.currentDirectoryURL = root
+        try p.run()
+        p.waitUntilExit()
+        return p.terminationStatus
+    }
+}

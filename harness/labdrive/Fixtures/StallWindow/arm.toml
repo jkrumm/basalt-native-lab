@@ -1,0 +1,14 @@
+# The fixture as an arm: `labdrive run <scenario> --arm harness/labdrive/Fixtures/StallWindow/arm.toml ...` proves the driver
+# without a built arm. It is no arm of a campaign (the harness finds those under arms/).
+id = "stall-window"
+platform = "macos"
+bundle_id = "com.jkrumm.basaltlab.stall-window"
+family = "single"
+app = "harness/labdrive/.build/release/StallWindow"
+
+[targets]
+nav.photos = [0.12, 0.98]
+nav.board = [0.37, 0.98]
+photos.grid = [0.0, 0.05, 0.4, 0.8]
+photos.cell = [0.5, 0.5]
+board.card = [0.0, 0.03, 0.5, 0.2]

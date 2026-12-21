@@ -1,10 +1,10 @@
-# The harness (nl-harness-sampler): the sampler and the results pipeline in harness/sampler, its own Cargo workspace.
-# Run under `factory slot run` on the dev host.
+# The harness: the sampler and the results pipeline in harness/sampler (its own Cargo workspace; run it under
+# `factory slot run` on the dev host) and the Mac driver in harness/labdrive (Swift; runs in the Apple slot).
 SAMPLER_DIR := harness/sampler
 # Fixture campaigns of the sampler's tests answer to the same target when results/ has no such campaign.
 RESULTS ?= $(if $(wildcard results/$(CAMPAIGN)),results,$(SAMPLER_DIR)/tests/fixtures)
 
-.PHONY: harness-fmt harness-clippy harness-test harness-check report-data ios-selftest ios-lint measure
+.PHONY: harness-fmt harness-clippy harness-test harness-check report-data ios-selftest ios-lint labdrive labdrive-lint labdrive-test labdrive-selftest measure
 
 check-fast: harness-check
 harness-check: harness-fmt harness-clippy harness-test ## Sampler: fmt, clippy with warnings as errors, nextest
@@ -28,11 +28,12 @@ IOS_RUNNER := harness/ios-runner
 ios-selftest: ## 10 swipes against the system Settings app by bundle id, then the Animation Hitches table (needs the phone; Apple slot)
 	scripts/apple-slot $(IOS_RUNNER)/Scripts/run.sh selftest
 
-measure: ## Measure one lane: make measure LANE=phone ARMS=<ids|all|none> CAMPAIGN=<tag> [ROUNDS=n]; a phone away marks every cell "pending", exit 0
+measure: ## Measure one lane: make measure LANE=agent|owner|phone ARMS=<ids|all> CAMPAIGN=<tag> [ROUNDS=20] (Apple slot; the Mac lanes about 2.5 h). LANE=phone also takes ARMS=none; a phone away marks every cell "pending", exit 0
 	@test -n "$(CAMPAIGN)" || { echo "measure: CAMPAIGN=<tag> is required" >&2; exit 2; }
 	@case "$(LANE)" in \
 	  phone) scripts/apple-slot $(IOS_RUNNER)/Scripts/measure.sh --campaign "$(CAMPAIGN)" --arms "$(or $(ARMS),all)" $(if $(ROUNDS),--rounds $(ROUNDS)) ;; \
-	  *) echo "measure: LANE=$(LANE) has no driver; the phone lane is LANE=phone" >&2; exit 2 ;; \
+	  agent|owner) scripts/apple-slot scripts/measure.sh "$(LANE)" "$(or $(ARMS),all)" "$(CAMPAIGN)" $(ROUNDS) ;; \
+	  *) echo "measure: LANE=$(LANE) has no driver; LANE is agent, owner or phone" >&2; exit 2 ;; \
 	esac
 
 # Part of the lead tier: the runner's scripts parse and the hermetic tests of the parts that need no phone pass.
@@ -42,3 +43,22 @@ ios-lint:
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/ios-device.sh $(IOS_RUNNER)/Scripts/*.sh || exit 1; fi
 	@python3 -I -c "import ast,sys; ast.parse(open('$(IOS_RUNNER)/Scripts/hitches.py').read())"
 	@$(IOS_RUNNER)/Scripts/runner.test.sh
+
+# The driver compiles in the Apple slot, whose queue can be long: the lead tier checks its scripts and the scenario files' syntax, the full gate runs its tests.
+LABDRIVE = "$(or $(BASALT_LAB_HOME),$(HOME)/BasaltLab)/bin/labdrive"
+check-fast: labdrive-lint
+check: labdrive-test
+
+labdrive-lint:
+	@for s in scripts/labdrive-build.sh scripts/measure.sh scripts/doctor.d/labdrive.sh; do bash -n "$$s" || exit 1; done
+	@for f in spec/scenarios/*.json; do python3 -I -m json.tool "$$f" >/dev/null || { echo "labdrive-lint: $$f" >&2; exit 1; }; done
+	@echo "labdrive-lint: ok"
+
+labdrive-test: ## Mac driver: swift test (Apple slot)
+	scripts/apple-slot swift test --package-path harness/labdrive
+
+labdrive: ## Build, sign and install the Mac driver at BASALT_LAB_HOME/bin (Apple slot)
+	scripts/apple-slot scripts/labdrive-build.sh
+
+labdrive-selftest: ## The driver counts the stalls of its own window (LANE=agent|owner); exit 3 when the session check fails
+	$(LABDRIVE) selftest --lane $(or $(LANE),agent)

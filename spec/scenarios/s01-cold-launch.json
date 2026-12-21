@@ -1,0 +1,12 @@
+{
+  "id": "s01",
+  "title": "cold launch into Photos",
+  "repeats": 20,
+  "warmup": 2,
+  "steps": [
+    { "op": "reset" },
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready", "timeout_s": 60, "kpi": "cold-start" },
+    { "op": "click", "target": "photos.cell", "expect": "change", "timeout_ms": 10000, "kpi": "tti" }
+  ]
+}

@@ -26,6 +26,10 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 
 `harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast`.
 
+`harness/labdrive` (Swift; before changing it, Read its `AGENTS.md`) drives any Mac arm from `spec/scenarios/*.json` and times its frames: `make labdrive` installs the signed
+bundle, `make labdrive-test` runs its tests, `make measure LANE=agent|owner ARMS=<ids|all> CAMPAIGN=<tag>` runs a lane. `spec/arm-toml.md` says what an
+arm file gives the harness: the targets, the process family, the testability commands.
+
 ## Tauri arm
 
 `arms/tauri/` builds two binaries from one frontend: `web/` (React 19 and basalt-ui 3, Vite), `app/` (the `lab-tauri` crate: the

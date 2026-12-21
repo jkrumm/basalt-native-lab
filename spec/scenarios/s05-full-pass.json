@@ -1,0 +1,12 @@
+{
+  "id": "s05",
+  "title": "pass over all 10,000 photos, settle 10 s",
+  "repeats": 5,
+  "steps": [
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 2 },
+    { "op": "wheel", "target": "photos.grid", "seconds": 300, "until": "end", "velocity": 6000 },
+    { "op": "settle", "seconds": 10, "kpi": "mem-10k" }
+  ]
+}

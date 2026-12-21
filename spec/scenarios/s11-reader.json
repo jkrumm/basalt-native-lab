@@ -1,0 +1,13 @@
+{
+  "id": "s11",
+  "title": "scroll the Reader to the end, select a paragraph",
+  "steps": [
+    { "op": "launch", "screen": "reader" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "wheel", "target": "reader.body", "seconds": 300, "until": "end", "velocity": 6000 },
+    { "op": "settle", "seconds": 1 },
+    { "op": "drag", "from": "reader.paragraph.start", "to": "reader.paragraph.end", "watch": "reader.body", "expect": "change" },
+    { "op": "snap", "name": "selected" }
+  ]
+}

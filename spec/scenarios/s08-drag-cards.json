@@ -1,0 +1,11 @@
+{
+  "id": "s08",
+  "title": "drag 20 cards between columns",
+  "steps": [
+    { "op": "launch", "screen": "board" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "drag", "from": "board.card", "to": "board.column2", "count": 20, "watch": "board.column2", "expect": "change" },
+    { "op": "snap", "name": "moved" }
+  ]
+}

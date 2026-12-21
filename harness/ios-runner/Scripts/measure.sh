@@ -119,6 +119,7 @@ run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
   local arm="$1" scn="$2" scroll="$3" control="$4" file bundle out rc args
   file="$(scenario_file "$scn")"
   if [[ -z "$file" ]]; then echo "scenario $scn is not in spec/scenarios yet (nl-harness-labdrive)" >"$work/why"; return 3; fi
+  if ! jq -e 'has("ops")' "$file" >/dev/null; then echo "scenario $scn is in the steps of spec/arm-toml.md, which the runner does not play yet" >"$work/why"; return 3; fi
   bundle="$(scripts/arms.sh field "$arm" bundle_id)"
   if ! gates_ok; then echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"; return 5; fi
   out="$work/last"

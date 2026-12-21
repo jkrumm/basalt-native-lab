@@ -1,0 +1,11 @@
+{
+  "id": "s12",
+  "title": "cycle scheme, contrast, accent and glass 10 times",
+  "steps": [
+    { "op": "launch", "screen": "theme" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "click", "targets": ["theme.scheme.dark", "theme.contrast.on", "theme.accent.2", "theme.glass.solid", "theme.scheme.light", "theme.contrast.off", "theme.accent.1", "theme.glass.on"], "count": 10, "expect": "change" },
+    { "op": "snap", "name": "cycled" }
+  ]
+}

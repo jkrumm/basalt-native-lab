@@ -13,6 +13,7 @@ build = "make -f mk/swift.mk build-mac"          # release build, run inside scr
 app_path = "arms/swift/build/Release/Basalt Lab.app"
 hello_build = "make -f mk/swift.mk build-mac-hello"
 photos = "virtualized"      # PROTOCOL.md section 3, idioms
+family = "single"           # what the harness reads, [targets] and [testability] too: spec/arm-toml.md
 pins = { xcode = "27.1", swift = "6.4" }       # every stack pin the arm uses, exact
 ```
 

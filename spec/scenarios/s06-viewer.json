@@ -1,0 +1,18 @@
+{
+  "id": "s06",
+  "title": "open a photo, zoom to 1:1, scrub the filmstrip",
+  "steps": [
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 2 },
+    { "op": "click", "target": "photos.cell", "clicks": 2, "expect": "change" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "click", "target": "viewer.image", "clicks": 2, "watch": "viewer.image", "expect": "change" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "snap", "name": "zoomed" },
+    { "op": "click", "target": "viewer.image", "clicks": 2, "watch": "viewer.image", "expect": "change" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "drag", "from": "viewer.filmstrip.start", "to": "viewer.filmstrip.end", "watch": "viewer.image", "expect": "change" },
+    { "op": "snap", "name": "scrubbed" }
+  ]
+}

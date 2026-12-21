@@ -1,0 +1,10 @@
+{
+  "id": "s02",
+  "title": "warm launch into Photos",
+  "repeats": 20,
+  "warmup": 2,
+  "steps": [
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready", "kpi": "warm-start" }
+  ]
+}

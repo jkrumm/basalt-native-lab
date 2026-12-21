@@ -1,0 +1,11 @@
+{
+  "id": "s04",
+  "title": "fling the grid for 20 s",
+  "repeats": 10,
+  "steps": [
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 2 },
+    { "op": "wheel", "target": "photos.grid", "seconds": 20, "velocity": 6000, "floor": 1200, "pulse_s": 2, "kpi": ["scroll-p95", "hitch-ratio"] }
+  ]
+}

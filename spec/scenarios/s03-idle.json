@@ -1,0 +1,11 @@
+{
+  "id": "s03",
+  "title": "idle 60 s on Photos",
+  "repeats": 5,
+  "steps": [
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 10 },
+    { "op": "settle", "seconds": 60, "kpi": ["idle-cpu", "idle-mem"] }
+  ]
+}

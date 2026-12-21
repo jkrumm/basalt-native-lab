@@ -1,0 +1,64 @@
+/// One refresh of the display as the capture stream reported it, on mach_continuous_time.
+public struct FrameTick: Equatable, Sendable {
+    public let timeMs: Double
+    /// Hash of the watched region; nil when the display had nothing new.
+    public let hash: UInt64?
+
+    public init(timeMs: Double, hash: UInt64?) {
+        self.timeMs = timeMs
+        self.hash = hash
+    }
+}
+
+/// Frame pacing of one scripted motion.
+public struct ScrollStats: Codable, Equatable, Sendable {
+    /// ms between consecutive different frames.
+    public let intervals: [Double]
+    /// Different frames shown.
+    public let frames: Int
+    /// Intervals of 25 ms or more (docs/spikes/session.md): what a 40 ms stall leaves.
+    public let hitches: Int
+    /// ms of hitch per second of motion: the time beyond one refresh of every interval over 1.5 refreshes.
+    public let hitchRatio: Double
+
+    /// A stall costs at least this long, on a 60 Hz panel as on a 120 Hz one.
+    public static let hitchMs = 25.0
+}
+
+public enum Frames {
+    /// Pacing between two times. An identical frame during the motion is a dropped frame, so only a changed one ends an
+    /// interval; a screen that froze before the end is one last interval. Nil when nothing moved.
+    public static func scroll(_ ticks: [FrameTick], from: Double, to: Double, refreshMs: Double) -> ScrollStats? {
+        var last = ticks.last(where: { $0.timeMs < from && $0.hash != nil })?.hash
+        var shown: [Double] = []
+        for t in ticks where t.timeMs >= from && t.timeMs <= to {
+            guard let hash = t.hash, hash != last else { continue }
+            shown.append(t.timeMs)
+            last = hash
+        }
+        guard shown.count > 1, let end = shown.last else { return nil }
+        var intervals = zip(shown.dropFirst(), shown).map { $0 - $1 }
+        if to - end >= ScrollStats.hitchMs { intervals.append(to - end) }
+        let late = intervals.filter { $0 > 1.5 * refreshMs }.reduce(0) { $0 + $1 - refreshMs }
+        return ScrollStats(
+            intervals: intervals, frames: shown.count, hitches: intervals.filter { $0 >= ScrollStats.hitchMs }.count,
+            hitchRatio: late / ((to - from) / 1000))
+    }
+
+    /// The first frame after `time` that differs from what was on screen at `time`.
+    public static func firstChange(_ ticks: [FrameTick], after time: Double) -> Double? {
+        guard let before = ticks.last(where: { $0.timeMs <= time && $0.hash != nil })?.hash else { return nil }
+        return ticks.first(where: { $0.timeMs > time && $0.hash != nil && $0.hash != before })?.timeMs
+    }
+
+    /// The first refresh at or after `time`, changed or not.
+    public static func firstRefresh(_ ticks: [FrameTick], atOrAfter time: Double) -> Double? {
+        ticks.first(where: { $0.timeMs >= time })?.timeMs
+    }
+}
+
+public func median(_ values: [Double]) -> Double? {
+    guard !values.isEmpty else { return nil }
+    let s = values.sorted()
+    return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
+}

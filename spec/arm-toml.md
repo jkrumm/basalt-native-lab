@@ -1,0 +1,86 @@
+# The arm file, as the harness reads it
+
+An arm is `arms/<dir>/arm*.toml` or `arms/<dir>/<sub>/arm*.toml`. `labdrive` (Mac) and the iPhone runner drive every arm with the
+same `spec/scenarios/*.json`; what differs between arms, the place of a control in the window, stands here. The arm conforms to
+the scenario, never the reverse. `labdrive` reads the keys below and ignores the others, which `arms/README.md` describes.
+
+| Key | Meaning |
+|-|-|
+| `id` | the arm id of PROTOCOL.md section 1 |
+| `platform` | `macos` or `ios` |
+| `bundle_id` | the app's bundle id; an open instance is quit before each launch |
+| `app` | the built app the harness starts, relative to the repo root. Without it, `app_path` (what delivery reads) |
+| `family` | which processes count as the arm: `single` (the pid), `cef` (the pid and its descendants), `wry` (the pid and new WebKit helpers). Required to be measured: a wrong family is a wrong memory figure, so without it every cell of the arm is "not run" |
+| `[targets]` | where the named targets are (below) |
+| `[testability]` | commands of the testability check, name = command; a command not declared scores 0 |
+
+The file is plain TOML without dates, multi-line strings and arrays of tables.
+
+```toml
+family = "cef"
+
+[targets]
+photos.grid = [0.20, 0.10, 0.80, 0.90]   # x, y, width, height
+photos.cell = [0.26, 0.18]               # x, y
+
+[testability]
+tree = "make -s swift-tree"
+```
+
+## Targets
+
+A target is a fraction of the window, title bar included, origin top left: `[x, y]` is a point, `[x, y, width, height]` a rectangle,
+whose centre takes the input. Where a scenario watches a target for a change, a rectangle is the watched region and a point
+watches the whole window. Give rectangles where the table says so. Every Mac arm opens its window at 1280 x 800 points, inside the
+main display; the window size is in each run's file.
+
+| Target | What is there |
+|-|-|
+| `nav.photos` | the sidebar or tab bar item of Photos |
+| `nav.board` | the item of Board |
+| `nav.reader` | the item of Reader |
+| `nav.theme` | the item of Theme |
+| `photos.grid` | rectangle: the grid's visible part |
+| `photos.cell` | a thumbnail in the first row. A click changes something on screen; a double click opens the viewer |
+| `viewer.image` | rectangle: the photo in the viewer. A double click toggles fit and 1:1 |
+| `viewer.filmstrip.start` | a thumbnail of the filmstrip near its left edge |
+| `viewer.filmstrip.end` | the filmstrip near its right edge: a drag from start to end scrubs |
+| `board.card` | rectangle: the first card of the first column. A double click on its centre edits the title |
+| `board.column2` | rectangle: the visible card area of the second column |
+| `reader.body` | rectangle: the text |
+| `reader.paragraph.start` | with the Reader scrolled to its end, the first word of a visible paragraph |
+| `reader.paragraph.end` | the last word of the same paragraph |
+| `theme.scheme.light` | the control that sets the light scheme |
+| `theme.scheme.dark` | sets the dark scheme |
+| `theme.contrast.on` | sets increased contrast on |
+| `theme.contrast.off` | sets it off |
+| `theme.accent.1` | the default accent preset |
+| `theme.accent.2` | another accent preset |
+| `theme.glass.on` | sets glass on |
+| `theme.glass.solid` | sets glass to solid |
+
+A scenario that names a target the arm does not place is "not run" for that arm, with the target in the reason. A name outside
+this table is refused.
+
+## Scenario files
+
+`spec/scenarios/sNN-<name>.json`: `id`, `title` (the journey of SPEC.md), `repeats` and `warmup` (runs in a campaign, PROTOCOL.md
+section 3) and `steps`. `labdrive validate spec/scenarios/*.json` checks them; an unknown key is an error. A step may carry `kpi`, the
+KPIs it times.
+
+| Op | Keys | Does |
+|-|-|-|
+| `reset` | | the next launch carries `--lab-reset` |
+| `launch` | `screen` | starts the arm with `--lab-goto <screen>` |
+| `wait_ready` | `timeout_s` (30) | waits for `lab.ready` and the frame that shows it; times `cold-start`, `warm-start` |
+| `goto` | `screen` | clicks `nav.<screen>` |
+| `settle` | `seconds` | waits; times `idle-cpu`, `idle-mem`, `mem-10k`, `mem-retained` |
+| `wheel` | `target`, `seconds`, `velocity`, `floor`, `pulse_s` (2), `until` | scrolls down at a speed that swings between `velocity` and `floor` (points a second). `until: "end"` stops when nothing moves for 1 s, and `seconds` is then the limit; times `scroll-p95`, `hitch-ratio` |
+| `key` | `key` (`cmd+k`), `count` | presses; times `tti` |
+| `click` | `target` or `targets`, `clicks`, `count` | clicks each target, `count` times round; times `tti` |
+| `drag` | `from`, `to`, `count` | presses, moves, releases |
+| `type` | `text`, `interval_ms` (150) | types; every character must change something in `watch`; times `key-to-screen` |
+| `snap` | `name` | a PNG of the window beside the run's files |
+
+`key`, `click` and `drag` take `expect: "change"` with `watch` (a target; default the window) and `timeout_ms` (2000): the step fails when nothing
+changes there.

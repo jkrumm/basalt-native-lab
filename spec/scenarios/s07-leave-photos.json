@@ -1,0 +1,13 @@
+{
+  "id": "s07",
+  "title": "leave Photos for Board, settle 10 s",
+  "repeats": 5,
+  "steps": [
+    { "op": "launch", "screen": "photos" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 10 },
+    { "op": "goto", "screen": "board" },
+    { "op": "wait_ready" },
+    { "op": "settle", "seconds": 10, "kpi": "mem-retained" }
+  ]
+}

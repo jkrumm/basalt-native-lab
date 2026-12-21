@@ -1,0 +1,51 @@
+# labdrive: agent notes
+
+The Mac driver of docs/PROTOCOL.md section 4: it starts an arm, posts CGEvents by window fractions and times frames from a ScreenCaptureKit stream.
+Arm-blind: it knows an arm by its arm file (`spec/arm-toml.md`) and the port, nothing else. Ops and targets: `spec/arm-toml.md`.
+
+## Commands
+
+`make labdrive` builds and installs `$BASALT_LAB_HOME/bin/labdrive.app` (default `~/BasaltLab`) and the command `$BASALT_LAB_HOME/bin/labdrive`.
+
+| Command | Does |
+|-|-|
+| `validate <json..>` | checks scenario files |
+| `run <scenario> --arm ID --lane L --out DIR` | one scenario; `<arm>-<scenario>.json` in DIR. `--arm` also takes the path of an arm file |
+| `snap <arm> --screen S --scheme light\|dark --out F.png` | one screen of an arm |
+| `campaign --arms a,b --lane L --campaign TAG [--rounds N]` | `make measure`: rounds, gates, controls, results |
+| `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
+| `session-check` | `scripts/session-check.sh` |
+| `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
+
+Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing).
+
+## How it works
+
+- **Grants.** Accessibility and Screen Recording belong to the bundle at its stable path with an identifier-only requirement. macOS judges a shell's child by
+  the terminal, so `main.swift` first re-executes itself disclaimed (`Processes.swift`); then the command works from any terminal. Arms start disclaimed too.
+- **Layers.** `LabdriveCore` decides (files, frame analysis, the campaign loop behind the `CampaignHost` port) and has the tests; `labdrive` holds the adapters.
+- **Clock.** Everything is ms of `mach_continuous_time`. Frames carry the display time of the capture, signposts their own stamp, events the time of the post.
+- **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
+- **Signposts** come live from `log stream` with `type == signpostEvent`, through a pseudo terminal: into a pipe `log` buffers whole blocks.
+- **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails.
+
+## Definitions fixed here (the protocol leaves them open)
+
+- **Start:** the stamp before `posix_spawn` to the first display refresh at or after `lab.ready`. The refresh counts whether or not it changed the picture: an arm may
+  post after its frame is up. A blank window fails the run. `reset` is `--lab-reset` on the timed launch, so every arm's cold start holds the same wipe.
+- **Interval:** from one changed frame of the watched region to the next. A freeze that lasts to the end of the motion counts as an interval.
+- **Hitch count:** intervals of 25 ms or more (docs/spikes/session.md). **Hitch ratio:** the time beyond one refresh of every interval over 1.5 refreshes, per second of motion.
+- **Wheel:** 240 events a second, never under the floor speed, so a fluid arm has a new picture for every refresh.
+- **Stall control:** forced stalls = changed frames / 60. The port does not report its stalls.
+- **Time to interactive** holds the driver's own reaction, the same for every arm: the delay of `log stream` and the pointer's move.
+- **Session check:** once a round, before the first run that needs it, and again when it fails; its verdict holds for the round. The other gates run before every run.
+- **A cell with no accepted run** is "not run" with the last reason. A run that fails twice, by a gate or on its own, is recorded as rejected.
+- **The ballast control** is its own short journey (Photos, 10 s), with and without the ballast.
+
+## Rules
+
+- A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.
+- The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.
+- `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`
+  proves a change to the driver without a built arm.
+- Swift builds and tests run through `scripts/apple-slot` (`make labdrive-test`).
