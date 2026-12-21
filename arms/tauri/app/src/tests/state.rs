@@ -30,20 +30,38 @@ fn an_opened_lab_is_empty_and_counts_zero() {
 fn reset_wipes_the_database_and_the_thumbnails() {
     let home = tempfile::tempdir().unwrap();
     let data = data_dir(home.path(), Engine::Wry);
+    let manifest = home.path().join("manifest.json");
+    fs::write(
+        &manifest,
+        r#"{"count":1,"totalBytes":1,"images":[{"id":"p1","url":"u","sha256":"ab","bytes":1,"author":"a","authorUrl":"u","landingUrl":"u","licence":"CC","title":"t"}]}"#,
+    )
+    .unwrap();
     {
-        let lab = lab_in(home.path(), Port::default());
+        let mut db = lab_core::Db::open(&db_path(&data)).unwrap_or_else(|_| {
+            fs::create_dir_all(&data).unwrap();
+            lab_core::Db::open(&data.join("lab.db")).unwrap()
+        });
+        lab_core::seed(&mut db, &manifest).unwrap();
         let thumb = data.join("thumbs").join("ab");
         fs::create_dir_all(&thumb).unwrap();
         fs::write(thumb.join("ab-64.jpg"), b"x").unwrap();
-        lab.with_db(|db| db.meta("k").map(|_| ())).unwrap();
     }
-    assert!(data.join("lab.db").exists());
-    let _ = lab_in(
+    let before = lab_in(home.path(), Port::default());
+    assert_eq!(before.counts().unwrap().photos, 1);
+    drop(before);
+    let after = lab_in(
         home.path(),
         Port {
             reset: true,
             ..Port::default()
         },
+    );
+    assert_eq!(
+        after.counts().unwrap(),
+        Counts {
+            photos: 0,
+            cards: 0
+        }
     );
     assert!(!data.join("thumbs").join("ab").exists());
 }
