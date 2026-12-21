@@ -18,7 +18,7 @@ sampler, stats) · `results/` · `report/` · `scripts/`.
 
 `core/` is one Cargo workspace (toolchain pinned in `rust-toolchain.toml`): `lab-core` (SQLite db, photos, board with undo,
 reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab` binary: `seed`, `stats`,
-`dataset fetch|verify`), plus `imageio` (display-size JPEG thumbnails: ImageIO on macOS and iOS, a portable decoder
+`dataset fetch|verify`), plus `theme` (the token sets as `ThemeSet` values over `include_str!` of `tokens/out/themes.json`) and `imageio` (display-size JPEG thumbnails: ImageIO on macOS and iOS, a portable decoder
 everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. The image
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
 
@@ -47,6 +47,17 @@ transport. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/w
 `spec/scenarios`. `make ios-selftest` plays 10 swipes against the system Settings app and prints the Animation Hitches
 count; `make measure LANE=phone ARMS=<ids|all|none> CAMPAIGN=<tag>` runs the phone lane (a phone away marks every cell
 "pending", exit 0). `scripts/ios-device.sh` resolves the paired phone. Both run in the Apple slot.
+
+## Tokens
+
+`tokens/dtcg/` is basalt-ui's DTCG export, committed, from the exact basalt-ui in `tokens/package.json`; `make tokens` re-exports it (network)
+and rebuilds `tokens/out/` with the lab's own builders (`tokens/build.ts`, `tokens/src/`: no Style Dictionary, no Terrazzo, no CSS
+parsing): `swift/BasaltTokens.swift` (dynamic NSColor and UIColor, accent presets, scalars), `uniwind/themes.css` (one
+`@variant` per set) and `themes.json` (what `core/theme` embeds). Never edit `tokens/out/` or `tokens/dtcg/` by hand: `make
+tokens-check` rebuilds from the committed export in a temp dir and fails naming the file that differs; `make tokens-export-check` does the same
+for the export against the pinned basalt-ui. Four sets ship (light, dark, light-contrast, dark-contrast); the two contrast sets are
+`pending` copies of light and dark until `USE_CONTRAST` in `tokens/build.ts` is flipped (plan row nl-tok-contrast). A gap in the export is
+filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` (both in `check-fast`).
 
 ## Delivery
 

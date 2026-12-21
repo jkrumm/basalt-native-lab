@@ -1,0 +1,56 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "name": "basalt-ui",
+  "description": "@generated basalt-ui — do not edit; regenerate with the command in $provenance — basalt-ui 3.41.0 — `basalt-ui tokens:css --format dtcg`",
+  "sets": {
+    "scalars": {
+      "sources": [
+        {
+          "$ref": "scalars.tokens.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "contexts": {
+        "light": [
+          {
+            "$ref": "light.tokens.json"
+          }
+        ],
+        "dark": [
+          {
+            "$ref": "dark.tokens.json"
+          }
+        ],
+        "light-contrast": [
+          {
+            "$ref": "light.tokens.json"
+          },
+          {
+            "$ref": "light-contrast.tokens.json"
+          }
+        ],
+        "dark-contrast": [
+          {
+            "$ref": "dark.tokens.json"
+          },
+          {
+            "$ref": "dark-contrast.tokens.json"
+          }
+        ]
+      },
+      "default": "light"
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/scalars"
+    },
+    {
+      "$ref": "#/modifiers/theme"
+    }
+  ]
+}

@@ -1,0 +1,1093 @@
+{
+  "version": 1,
+  "sets": [
+    {
+      "id": "light",
+      "scheme": "light",
+      "contrast": "standard",
+      "pending": false,
+      "roles": {
+        "surface.canvas": "#efeff3",
+        "surface.inset": "#ececf0",
+        "surface.field": "#fcfcff",
+        "surface.card": "#f6f6fa",
+        "surface.card-face": "#f3f3f7",
+        "surface.raised": "#f8f8fc",
+        "surface.segment": "#f8f8fc",
+        "ink.ink": "#262629",
+        "ink.ink-muted": "#525255",
+        "ink.ink-faint": "#656569",
+        "brand.brand": "#306495",
+        "brand.brand-fill": "#4374a6",
+        "brand.on-brand": "#ffffff",
+        "status.good": "#246d42",
+        "status.warn": "#875600",
+        "status.bad": "#aa3636",
+        "status.info": "#2c6192",
+        "viz.line": "#77777a",
+        "viz.dim-bar": "#a5a5a9",
+        "viz.chart-1": "#4374a6",
+        "viz.chart-2": "#ca6e00",
+        "viz.chart-3": "#e15759",
+        "viz.chart-4": "#50918c",
+        "viz.chart-5": "#509846",
+        "viz.seq-1": "#d8e3f4",
+        "viz.seq-2": "#b0c2de",
+        "viz.seq-3": "#87a3c8",
+        "viz.seq-4": "#5f84b0",
+        "viz.seq-5": "#326697",
+        "accent.violet.brand": "#7646c0",
+        "accent.violet.brand-fill": "#8856d2",
+        "accent.violet.info": "#7343bd",
+        "accent.violet.chart-1": "#8856d2",
+        "accent.violet.seq-1": "#eedbff",
+        "accent.violet.seq-2": "#d3b4f6",
+        "accent.violet.seq-3": "#b78ee8",
+        "accent.violet.seq-4": "#986bd5",
+        "accent.violet.seq-5": "#7848c2",
+        "accent.rose.brand": "#b03343",
+        "accent.rose.brand-fill": "#c34551",
+        "accent.rose.info": "#ad2f40",
+        "accent.rose.chart-1": "#c34551",
+        "accent.rose.chart-3": "#50918c",
+        "accent.rose.chart-4": "#509846",
+        "accent.rose.chart-5": "#934d92",
+        "accent.rose.seq-1": "#ffd9d8",
+        "accent.rose.seq-2": "#f5afaf",
+        "accent.rose.seq-3": "#e48688",
+        "accent.rose.seq-4": "#cc5f65",
+        "accent.rose.seq-5": "#b33544",
+        "accent.orange.brand": "#a54212",
+        "accent.orange.brand-fill": "#b95222",
+        "accent.orange.info": "#a23f0f",
+        "accent.orange.chart-1": "#b95222",
+        "accent.orange.chart-2": "#50918c",
+        "accent.orange.chart-3": "#509846",
+        "accent.orange.chart-4": "#934d92",
+        "accent.orange.chart-5": "#674a0c",
+        "accent.orange.seq-1": "#ffdaca",
+        "accent.orange.seq-2": "#f2b397",
+        "accent.orange.seq-3": "#de8c68",
+        "accent.orange.seq-4": "#c4683e",
+        "accent.orange.seq-5": "#a84414",
+        "accent.green.brand": "#187034",
+        "accent.green.brand-fill": "#2d8043",
+        "accent.green.info": "#146d31",
+        "accent.green.chart-1": "#2d8043",
+        "accent.green.chart-2": "#784916",
+        "accent.green.chart-3": "#71111a",
+        "accent.green.chart-5": "#934d92",
+        "accent.green.seq-1": "#d1e9d3",
+        "accent.green.seq-2": "#a4cba8",
+        "accent.green.seq-3": "#77ad7f",
+        "accent.green.seq-4": "#4d8f59",
+        "accent.green.seq-5": "#1b7236",
+        "accent.teal.brand": "#016d64",
+        "accent.teal.brand-fill": "#217e74",
+        "accent.teal.info": "#006b61",
+        "accent.teal.chart-1": "#217e74",
+        "accent.teal.chart-4": "#276528",
+        "accent.teal.chart-5": "#ae66ac",
+        "accent.teal.seq-1": "#d0e7e3",
+        "accent.teal.seq-2": "#a1c9c3",
+        "accent.teal.seq-3": "#73aba3",
+        "accent.teal.seq-4": "#478d84",
+        "accent.teal.seq-5": "#077066"
+      },
+      "scalars": {
+        "radius.card": {
+          "kind": "dimension",
+          "value": 14,
+          "unit": "px"
+        },
+        "radius.inset": {
+          "kind": "dimension",
+          "value": 10,
+          "unit": "px"
+        },
+        "radius.ctrl": {
+          "kind": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        "radius.chip": {
+          "kind": "dimension",
+          "value": 5,
+          "unit": "px"
+        },
+        "size.ctl-h": {
+          "kind": "dimension",
+          "value": 1.75,
+          "unit": "rem"
+        },
+        "size.row-h": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        },
+        "size.icon": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "size.hit": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.micro.size": {
+          "kind": "dimension",
+          "value": 0.6875,
+          "unit": "rem"
+        },
+        "text.micro.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.xs.size": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "text.xs.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.sm.size": {
+          "kind": "dimension",
+          "value": 0.8125,
+          "unit": "rem"
+        },
+        "text.sm.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.md.size": {
+          "kind": "dimension",
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "text.md.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.base.size": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.base.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.lg.size": {
+          "kind": "dimension",
+          "value": 1.125,
+          "unit": "rem"
+        },
+        "text.lg.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.display.size": {
+          "kind": "dimension",
+          "value": 1.875,
+          "unit": "rem"
+        },
+        "text.display.line-height": {
+          "kind": "number",
+          "value": 1
+        },
+        "dur.fast": {
+          "kind": "duration",
+          "value": 150,
+          "unit": "ms"
+        },
+        "dur.base": {
+          "kind": "duration",
+          "value": 250,
+          "unit": "ms"
+        },
+        "dur.slow": {
+          "kind": "duration",
+          "value": 400,
+          "unit": "ms"
+        },
+        "ease.standard": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.enter": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.exit": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            1,
+            1
+          ]
+        },
+        "stagger": {
+          "kind": "duration",
+          "value": 30,
+          "unit": "ms"
+        },
+        "space": {
+          "kind": "dimension",
+          "value": 0.25,
+          "unit": "rem"
+        },
+        "rhythm.1": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "rhythm.2": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "rhythm.3": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        }
+      }
+    },
+    {
+      "id": "dark",
+      "scheme": "dark",
+      "contrast": "standard",
+      "pending": false,
+      "roles": {
+        "surface.canvas": "#27272a",
+        "surface.inset": "#252528",
+        "surface.field": "#363639",
+        "surface.card": "#323235",
+        "surface.card-face": "#2d2d30",
+        "surface.raised": "#38383b",
+        "surface.segment": "#454548",
+        "ink.ink": "#e5e5e9",
+        "ink.ink-muted": "#d4d4d8",
+        "ink.ink-faint": "#a7a7aa",
+        "brand.brand": "#a2c3f0",
+        "brand.brand-fill": "#4374a6",
+        "brand.on-brand": "#ffffff",
+        "status.good": "#65d38d",
+        "status.warn": "#f3b148",
+        "status.bad": "#ffa59c",
+        "status.info": "#a2c3f0",
+        "viz.line": "#969699",
+        "viz.dim-bar": "#59595c",
+        "viz.chart-1": "#4374a6",
+        "viz.chart-2": "#ca864d",
+        "viz.chart-3": "#cb6c69",
+        "viz.chart-4": "#76b7b2",
+        "viz.chart-5": "#6b9c64",
+        "viz.seq-1": "#394351",
+        "viz.seq-2": "#485b73",
+        "viz.seq-3": "#5d799d",
+        "viz.seq-4": "#7a9ecb",
+        "viz.seq-5": "#98c4fc",
+        "accent.violet.brand": "#ceb8e6",
+        "accent.violet.brand-fill": "#8856d2",
+        "accent.violet.info": "#ceb8e6",
+        "accent.violet.chart-1": "#8856d2",
+        "accent.violet.seq-1": "#4b3c5c",
+        "accent.violet.seq-2": "#674e88",
+        "accent.violet.seq-3": "#8b65bb",
+        "accent.violet.seq-4": "#b485f2",
+        "accent.violet.seq-5": "#d6b1ff",
+        "accent.rose.brand": "#f2b0b0",
+        "accent.rose.brand-fill": "#c34551",
+        "accent.rose.info": "#f2b0b0",
+        "accent.rose.chart-1": "#c34551",
+        "accent.rose.chart-3": "#76b7b2",
+        "accent.rose.chart-4": "#6b9c64",
+        "accent.rose.chart-5": "#9e579c",
+        "accent.rose.seq-1": "#5b3939",
+        "accent.rose.seq-2": "#84484a",
+        "accent.rose.seq-3": "#b55d60",
+        "accent.rose.seq-4": "#ea7a7e",
+        "accent.rose.seq-5": "#ffaaaa",
+        "accent.orange.brand": "#ecb59d",
+        "accent.orange.brand-fill": "#b95222",
+        "accent.orange.info": "#ecb59d",
+        "accent.orange.chart-1": "#b95222",
+        "accent.orange.chart-2": "#76b7b2",
+        "accent.orange.chart-3": "#6b9c64",
+        "accent.orange.chart-4": "#9e579c",
+        "accent.orange.chart-5": "#d6af6e",
+        "accent.orange.seq-1": "#593b2d",
+        "accent.orange.seq-2": "#804c35",
+        "accent.orange.seq-3": "#ae6341",
+        "accent.orange.seq-4": "#e28257",
+        "accent.orange.seq-5": "#ffad87",
+        "accent.green.brand": "#a1cba6",
+        "accent.green.brand-fill": "#2d8043",
+        "accent.green.info": "#a1cba6",
+        "accent.green.chart-1": "#2d8043",
+        "accent.green.chart-2": "#c28954",
+        "accent.green.chart-3": "#ff908a",
+        "accent.green.chart-5": "#9e579c",
+        "accent.green.seq-1": "#334736",
+        "accent.green.seq-2": "#3e6144",
+        "accent.green.seq-3": "#4e8357",
+        "accent.green.seq-4": "#67aa72",
+        "accent.green.seq-5": "#81d38f",
+        "accent.teal.brand": "#83cfc4",
+        "accent.teal.brand-fill": "#217e74",
+        "accent.teal.info": "#83cfc4",
+        "accent.teal.chart-1": "#217e74",
+        "accent.teal.chart-4": "#86c47f",
+        "accent.teal.chart-5": "#ae66ac",
+        "accent.teal.seq-1": "#324643",
+        "accent.teal.seq-2": "#3c605b",
+        "accent.teal.seq-3": "#4a8179",
+        "accent.teal.seq-4": "#61a79e",
+        "accent.teal.seq-5": "#7ad0c4"
+      },
+      "scalars": {
+        "radius.card": {
+          "kind": "dimension",
+          "value": 14,
+          "unit": "px"
+        },
+        "radius.inset": {
+          "kind": "dimension",
+          "value": 10,
+          "unit": "px"
+        },
+        "radius.ctrl": {
+          "kind": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        "radius.chip": {
+          "kind": "dimension",
+          "value": 5,
+          "unit": "px"
+        },
+        "size.ctl-h": {
+          "kind": "dimension",
+          "value": 1.75,
+          "unit": "rem"
+        },
+        "size.row-h": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        },
+        "size.icon": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "size.hit": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.micro.size": {
+          "kind": "dimension",
+          "value": 0.6875,
+          "unit": "rem"
+        },
+        "text.micro.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.xs.size": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "text.xs.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.sm.size": {
+          "kind": "dimension",
+          "value": 0.8125,
+          "unit": "rem"
+        },
+        "text.sm.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.md.size": {
+          "kind": "dimension",
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "text.md.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.base.size": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.base.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.lg.size": {
+          "kind": "dimension",
+          "value": 1.125,
+          "unit": "rem"
+        },
+        "text.lg.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.display.size": {
+          "kind": "dimension",
+          "value": 1.875,
+          "unit": "rem"
+        },
+        "text.display.line-height": {
+          "kind": "number",
+          "value": 1
+        },
+        "dur.fast": {
+          "kind": "duration",
+          "value": 150,
+          "unit": "ms"
+        },
+        "dur.base": {
+          "kind": "duration",
+          "value": 250,
+          "unit": "ms"
+        },
+        "dur.slow": {
+          "kind": "duration",
+          "value": 400,
+          "unit": "ms"
+        },
+        "ease.standard": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.enter": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.exit": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            1,
+            1
+          ]
+        },
+        "stagger": {
+          "kind": "duration",
+          "value": 30,
+          "unit": "ms"
+        },
+        "space": {
+          "kind": "dimension",
+          "value": 0.25,
+          "unit": "rem"
+        },
+        "rhythm.1": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "rhythm.2": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "rhythm.3": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        }
+      }
+    },
+    {
+      "id": "light-contrast",
+      "scheme": "light",
+      "contrast": "increased",
+      "pending": true,
+      "roles": {
+        "surface.canvas": "#efeff3",
+        "surface.inset": "#ececf0",
+        "surface.field": "#fcfcff",
+        "surface.card": "#f6f6fa",
+        "surface.card-face": "#f3f3f7",
+        "surface.raised": "#f8f8fc",
+        "surface.segment": "#f8f8fc",
+        "ink.ink": "#262629",
+        "ink.ink-muted": "#525255",
+        "ink.ink-faint": "#656569",
+        "brand.brand": "#306495",
+        "brand.brand-fill": "#4374a6",
+        "brand.on-brand": "#ffffff",
+        "status.good": "#246d42",
+        "status.warn": "#875600",
+        "status.bad": "#aa3636",
+        "status.info": "#2c6192",
+        "viz.line": "#77777a",
+        "viz.dim-bar": "#a5a5a9",
+        "viz.chart-1": "#4374a6",
+        "viz.chart-2": "#ca6e00",
+        "viz.chart-3": "#e15759",
+        "viz.chart-4": "#50918c",
+        "viz.chart-5": "#509846",
+        "viz.seq-1": "#d8e3f4",
+        "viz.seq-2": "#b0c2de",
+        "viz.seq-3": "#87a3c8",
+        "viz.seq-4": "#5f84b0",
+        "viz.seq-5": "#326697",
+        "accent.violet.brand": "#7646c0",
+        "accent.violet.brand-fill": "#8856d2",
+        "accent.violet.info": "#7343bd",
+        "accent.violet.chart-1": "#8856d2",
+        "accent.violet.seq-1": "#eedbff",
+        "accent.violet.seq-2": "#d3b4f6",
+        "accent.violet.seq-3": "#b78ee8",
+        "accent.violet.seq-4": "#986bd5",
+        "accent.violet.seq-5": "#7848c2",
+        "accent.rose.brand": "#b03343",
+        "accent.rose.brand-fill": "#c34551",
+        "accent.rose.info": "#ad2f40",
+        "accent.rose.chart-1": "#c34551",
+        "accent.rose.chart-3": "#50918c",
+        "accent.rose.chart-4": "#509846",
+        "accent.rose.chart-5": "#934d92",
+        "accent.rose.seq-1": "#ffd9d8",
+        "accent.rose.seq-2": "#f5afaf",
+        "accent.rose.seq-3": "#e48688",
+        "accent.rose.seq-4": "#cc5f65",
+        "accent.rose.seq-5": "#b33544",
+        "accent.orange.brand": "#a54212",
+        "accent.orange.brand-fill": "#b95222",
+        "accent.orange.info": "#a23f0f",
+        "accent.orange.chart-1": "#b95222",
+        "accent.orange.chart-2": "#50918c",
+        "accent.orange.chart-3": "#509846",
+        "accent.orange.chart-4": "#934d92",
+        "accent.orange.chart-5": "#674a0c",
+        "accent.orange.seq-1": "#ffdaca",
+        "accent.orange.seq-2": "#f2b397",
+        "accent.orange.seq-3": "#de8c68",
+        "accent.orange.seq-4": "#c4683e",
+        "accent.orange.seq-5": "#a84414",
+        "accent.green.brand": "#187034",
+        "accent.green.brand-fill": "#2d8043",
+        "accent.green.info": "#146d31",
+        "accent.green.chart-1": "#2d8043",
+        "accent.green.chart-2": "#784916",
+        "accent.green.chart-3": "#71111a",
+        "accent.green.chart-5": "#934d92",
+        "accent.green.seq-1": "#d1e9d3",
+        "accent.green.seq-2": "#a4cba8",
+        "accent.green.seq-3": "#77ad7f",
+        "accent.green.seq-4": "#4d8f59",
+        "accent.green.seq-5": "#1b7236",
+        "accent.teal.brand": "#016d64",
+        "accent.teal.brand-fill": "#217e74",
+        "accent.teal.info": "#006b61",
+        "accent.teal.chart-1": "#217e74",
+        "accent.teal.chart-4": "#276528",
+        "accent.teal.chart-5": "#ae66ac",
+        "accent.teal.seq-1": "#d0e7e3",
+        "accent.teal.seq-2": "#a1c9c3",
+        "accent.teal.seq-3": "#73aba3",
+        "accent.teal.seq-4": "#478d84",
+        "accent.teal.seq-5": "#077066"
+      },
+      "scalars": {
+        "radius.card": {
+          "kind": "dimension",
+          "value": 14,
+          "unit": "px"
+        },
+        "radius.inset": {
+          "kind": "dimension",
+          "value": 10,
+          "unit": "px"
+        },
+        "radius.ctrl": {
+          "kind": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        "radius.chip": {
+          "kind": "dimension",
+          "value": 5,
+          "unit": "px"
+        },
+        "size.ctl-h": {
+          "kind": "dimension",
+          "value": 1.75,
+          "unit": "rem"
+        },
+        "size.row-h": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        },
+        "size.icon": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "size.hit": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.micro.size": {
+          "kind": "dimension",
+          "value": 0.6875,
+          "unit": "rem"
+        },
+        "text.micro.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.xs.size": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "text.xs.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.sm.size": {
+          "kind": "dimension",
+          "value": 0.8125,
+          "unit": "rem"
+        },
+        "text.sm.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.md.size": {
+          "kind": "dimension",
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "text.md.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.base.size": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.base.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.lg.size": {
+          "kind": "dimension",
+          "value": 1.125,
+          "unit": "rem"
+        },
+        "text.lg.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.display.size": {
+          "kind": "dimension",
+          "value": 1.875,
+          "unit": "rem"
+        },
+        "text.display.line-height": {
+          "kind": "number",
+          "value": 1
+        },
+        "dur.fast": {
+          "kind": "duration",
+          "value": 150,
+          "unit": "ms"
+        },
+        "dur.base": {
+          "kind": "duration",
+          "value": 250,
+          "unit": "ms"
+        },
+        "dur.slow": {
+          "kind": "duration",
+          "value": 400,
+          "unit": "ms"
+        },
+        "ease.standard": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.enter": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.exit": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            1,
+            1
+          ]
+        },
+        "stagger": {
+          "kind": "duration",
+          "value": 30,
+          "unit": "ms"
+        },
+        "space": {
+          "kind": "dimension",
+          "value": 0.25,
+          "unit": "rem"
+        },
+        "rhythm.1": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "rhythm.2": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "rhythm.3": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        }
+      }
+    },
+    {
+      "id": "dark-contrast",
+      "scheme": "dark",
+      "contrast": "increased",
+      "pending": true,
+      "roles": {
+        "surface.canvas": "#27272a",
+        "surface.inset": "#252528",
+        "surface.field": "#363639",
+        "surface.card": "#323235",
+        "surface.card-face": "#2d2d30",
+        "surface.raised": "#38383b",
+        "surface.segment": "#454548",
+        "ink.ink": "#e5e5e9",
+        "ink.ink-muted": "#d4d4d8",
+        "ink.ink-faint": "#a7a7aa",
+        "brand.brand": "#a2c3f0",
+        "brand.brand-fill": "#4374a6",
+        "brand.on-brand": "#ffffff",
+        "status.good": "#65d38d",
+        "status.warn": "#f3b148",
+        "status.bad": "#ffa59c",
+        "status.info": "#a2c3f0",
+        "viz.line": "#969699",
+        "viz.dim-bar": "#59595c",
+        "viz.chart-1": "#4374a6",
+        "viz.chart-2": "#ca864d",
+        "viz.chart-3": "#cb6c69",
+        "viz.chart-4": "#76b7b2",
+        "viz.chart-5": "#6b9c64",
+        "viz.seq-1": "#394351",
+        "viz.seq-2": "#485b73",
+        "viz.seq-3": "#5d799d",
+        "viz.seq-4": "#7a9ecb",
+        "viz.seq-5": "#98c4fc",
+        "accent.violet.brand": "#ceb8e6",
+        "accent.violet.brand-fill": "#8856d2",
+        "accent.violet.info": "#ceb8e6",
+        "accent.violet.chart-1": "#8856d2",
+        "accent.violet.seq-1": "#4b3c5c",
+        "accent.violet.seq-2": "#674e88",
+        "accent.violet.seq-3": "#8b65bb",
+        "accent.violet.seq-4": "#b485f2",
+        "accent.violet.seq-5": "#d6b1ff",
+        "accent.rose.brand": "#f2b0b0",
+        "accent.rose.brand-fill": "#c34551",
+        "accent.rose.info": "#f2b0b0",
+        "accent.rose.chart-1": "#c34551",
+        "accent.rose.chart-3": "#76b7b2",
+        "accent.rose.chart-4": "#6b9c64",
+        "accent.rose.chart-5": "#9e579c",
+        "accent.rose.seq-1": "#5b3939",
+        "accent.rose.seq-2": "#84484a",
+        "accent.rose.seq-3": "#b55d60",
+        "accent.rose.seq-4": "#ea7a7e",
+        "accent.rose.seq-5": "#ffaaaa",
+        "accent.orange.brand": "#ecb59d",
+        "accent.orange.brand-fill": "#b95222",
+        "accent.orange.info": "#ecb59d",
+        "accent.orange.chart-1": "#b95222",
+        "accent.orange.chart-2": "#76b7b2",
+        "accent.orange.chart-3": "#6b9c64",
+        "accent.orange.chart-4": "#9e579c",
+        "accent.orange.chart-5": "#d6af6e",
+        "accent.orange.seq-1": "#593b2d",
+        "accent.orange.seq-2": "#804c35",
+        "accent.orange.seq-3": "#ae6341",
+        "accent.orange.seq-4": "#e28257",
+        "accent.orange.seq-5": "#ffad87",
+        "accent.green.brand": "#a1cba6",
+        "accent.green.brand-fill": "#2d8043",
+        "accent.green.info": "#a1cba6",
+        "accent.green.chart-1": "#2d8043",
+        "accent.green.chart-2": "#c28954",
+        "accent.green.chart-3": "#ff908a",
+        "accent.green.chart-5": "#9e579c",
+        "accent.green.seq-1": "#334736",
+        "accent.green.seq-2": "#3e6144",
+        "accent.green.seq-3": "#4e8357",
+        "accent.green.seq-4": "#67aa72",
+        "accent.green.seq-5": "#81d38f",
+        "accent.teal.brand": "#83cfc4",
+        "accent.teal.brand-fill": "#217e74",
+        "accent.teal.info": "#83cfc4",
+        "accent.teal.chart-1": "#217e74",
+        "accent.teal.chart-4": "#86c47f",
+        "accent.teal.chart-5": "#ae66ac",
+        "accent.teal.seq-1": "#324643",
+        "accent.teal.seq-2": "#3c605b",
+        "accent.teal.seq-3": "#4a8179",
+        "accent.teal.seq-4": "#61a79e",
+        "accent.teal.seq-5": "#7ad0c4"
+      },
+      "scalars": {
+        "radius.card": {
+          "kind": "dimension",
+          "value": 14,
+          "unit": "px"
+        },
+        "radius.inset": {
+          "kind": "dimension",
+          "value": 10,
+          "unit": "px"
+        },
+        "radius.ctrl": {
+          "kind": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        "radius.chip": {
+          "kind": "dimension",
+          "value": 5,
+          "unit": "px"
+        },
+        "size.ctl-h": {
+          "kind": "dimension",
+          "value": 1.75,
+          "unit": "rem"
+        },
+        "size.row-h": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        },
+        "size.icon": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "size.hit": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.micro.size": {
+          "kind": "dimension",
+          "value": 0.6875,
+          "unit": "rem"
+        },
+        "text.micro.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.xs.size": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "text.xs.line-height": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.sm.size": {
+          "kind": "dimension",
+          "value": 0.8125,
+          "unit": "rem"
+        },
+        "text.sm.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.md.size": {
+          "kind": "dimension",
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "text.md.line-height": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "text.base.size": {
+          "kind": "dimension",
+          "value": 1,
+          "unit": "rem"
+        },
+        "text.base.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.lg.size": {
+          "kind": "dimension",
+          "value": 1.125,
+          "unit": "rem"
+        },
+        "text.lg.line-height": {
+          "kind": "dimension",
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "text.display.size": {
+          "kind": "dimension",
+          "value": 1.875,
+          "unit": "rem"
+        },
+        "text.display.line-height": {
+          "kind": "number",
+          "value": 1
+        },
+        "dur.fast": {
+          "kind": "duration",
+          "value": 150,
+          "unit": "ms"
+        },
+        "dur.base": {
+          "kind": "duration",
+          "value": 250,
+          "unit": "ms"
+        },
+        "dur.slow": {
+          "kind": "duration",
+          "value": 400,
+          "unit": "ms"
+        },
+        "ease.standard": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.enter": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
+            0,
+            0.2,
+            1
+          ]
+        },
+        "ease.exit": {
+          "kind": "cubicBezier",
+          "value": [
+            0.4,
+            0,
+            1,
+            1
+          ]
+        },
+        "stagger": {
+          "kind": "duration",
+          "value": 30,
+          "unit": "ms"
+        },
+        "space": {
+          "kind": "dimension",
+          "value": 0.25,
+          "unit": "rem"
+        },
+        "rhythm.1": {
+          "kind": "dimension",
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "rhythm.2": {
+          "kind": "dimension",
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "rhythm.3": {
+          "kind": "dimension",
+          "value": 2,
+          "unit": "rem"
+        }
+      }
+    }
+  ]
+}

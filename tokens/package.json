@@ -1,0 +1,15 @@
+{
+  "name": "basalt-lab-tokens",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "description": "Swift, Uniwind and Rust outputs of the Basalt Lab, built from basalt-ui's DTCG export (make tokens).",
+  "scripts": {
+    "export": "basalt-ui tokens:css --format dtcg --out dtcg",
+    "build": "bun build.ts",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "basalt-ui": "3.41.0"
+  }
+}

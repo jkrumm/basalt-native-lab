@@ -1,0 +1,16 @@
+[package]
+name = "theme"
+description = "The Basalt token sets (light, dark, increased contrast) as typed values, embedded from tokens/out/themes.json."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
