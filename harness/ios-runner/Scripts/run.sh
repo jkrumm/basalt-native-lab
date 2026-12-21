@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# The iPhone runner's host side (docs/PROTOCOL.md section 4). Run it inside the Apple slot (make ios-selftest, make measure).
+#   run.sh generate                        the Xcode project from project.yml (never committed)
+#   run.sh build                           generate, then build-for-testing signed for the phone into build/ios-runner/dd
+#   run.sh play --bundle ID --scenario F --out DIR [--control K] [--hitches [--system-app]] [--no-container]
+#                                          play one scenario file against the app with that bundle id; DIR gets ops.json,
+#                                          frames/*.png, lab/ (the app's Documents/lab), and with --hitches hitches.trace,
+#                                          hitches.xml (the Animation Hitches table) and hitches.json
+#   run.sh selftest [--out DIR]            10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
+# Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending).
+# Environment handed to the bundle is TEST_RUNNER_LAB_*: xcodebuild forwards it without the prefix (the bundle runs on the
+# phone and reads no host path, so the scenario travels as JSON).
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+cd "$root"
+# shellcheck source=../../../scripts/lab-env.sh
+source scripts/lab-env.sh
+# shellcheck source=../../../scripts/lab-device.sh
+source scripts/lab-device.sh
+
+proj="harness/ios-runner/LabRunner.xcodeproj"
+dd="${IOS_RUNNER_DD:-$root/build/ios-runner/dd}"
+settings_id=com.apple.Preferences
+attach_wait=${LAB_ATTACH_WAIT:-8}
+trace_pid=""
+
+die() { echo "run.sh: $*" >&2; exit "${2:-1}"; }
+
+generate() { (cd harness/ios-runner && xcodegen generate --spec project.yml --quiet); }
+
+build() {
+  generate
+  paid_signing_setup # TEAM_ID, SIGNING_ARGS, KEY_FILE
+  xcodebuild -quiet -project "$proj" -scheme LabRunner -configuration Debug -derivedDataPath "$dd" \
+    -destination "generic/platform=iOS" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGNING_ALLOWED=YES build-for-testing
+}
+
+# "<pid> <process name>" of the app with this bundle id on the phone, from its install path and the running processes
+# (xctrace attaches to a device process by name; a pid is not found there).
+app_process() { # <udid> <bundle id>
+  local apps procs url
+  apps="$(mktemp)"
+  procs="$(mktemp)"
+  xcrun devicectl device info apps --device "$1" --include-all-apps --bundle-id "$2" --json-output "$apps" >/dev/null 2>&1 || true
+  url="$(jq -r '.result.apps[0].url // empty' "$apps" 2>/dev/null)"
+  if [[ -n "$url" ]]; then
+    xcrun devicectl device info processes --device "$1" --json-output "$procs" >/dev/null 2>&1 || true
+    jq -r --arg u "$url" '[.result.runningProcesses[]? | select((.executable // "") | startswith($u)) | "\(.processIdentifier) \(.executable | split("/") | last)"][0] // empty' "$procs"
+  fi
+  rm -f "$apps" "$procs"
+}
+
+# Attach Animation Hitches as soon as the app runs (the test holds LAB_ATTACH_WAIT seconds after launch for this).
+# An app of ours is development signed and attaches by name; a system app (the self-test's Settings) does not, so `system`
+# records every process and hitches.py keeps the rows of the app's process.
+record_hitches() { # <udid> <bundle id> <trace> <attach|system>
+  local proc=""
+  for _ in $(seq 1 180); do
+    proc="$(app_process "$1" "$2")"
+    [[ -n "$proc" ]] && break
+    sleep 1
+  done
+  [[ -n "$proc" ]] || { echo "run.sh: $2 never showed up on the phone to attach to" >&2; return 1; }
+  rm -rf "$3"
+  printf '%s\n' "${proc#* }" >"$3.process"
+  if [[ "$4" == system ]]; then
+    xcrun xctrace record --template 'Animation Hitches' --device "$1" --all-processes --output "$3" --no-prompt
+  else
+    xcrun xctrace record --template 'Animation Hitches' --device "$1" --attach "${proc#* }" --output "$3" --no-prompt
+  fi
+}
+
+play() {
+  local bundle="" scenario="" out="" control="" hitches=0 container=1 attach=attach
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --bundle) bundle="$2"; shift 2 ;;
+      --scenario) scenario="$2"; shift 2 ;;
+      --out) out="$2"; shift 2 ;;
+      --control) control="$2"; shift 2 ;;
+      --hitches) hitches=1; shift ;;
+      --system-app) attach=system; shift ;;
+      --no-container) container=0; shift ;;
+      *) die "play: unknown argument $1" 2 ;;
+    esac
+  done
+  [[ -n "$bundle" && -f "$scenario" && -n "$out" ]] || die "play: --bundle, --scenario <file> and --out are required" 2
+  local udid xctestrun json rc=0 status
+  status="$(scripts/ios-device.sh status || true)"
+  [[ "$status" == reachable ]] || die "$status" 4
+  udid="$(scripts/ios-device.sh udid)"
+  xctestrun="$(ls "$dd"/Build/Products/*.xctestrun 2>/dev/null | head -n 1 || true)"
+  [[ -n "$xctestrun" ]] || die "no built runner under $dd: run Scripts/run.sh build first" 2
+  json="$(jq -c . "$scenario")"
+  rm -rf "$out"
+  mkdir -p "$out/frames"
+
+  # A stale instance would be the one the recorder attaches to; the test relaunches the app anyway.
+  local old
+  old="$(app_process "$udid" "$bundle")"
+  [[ -z "$old" ]] || xcrun devicectl device process terminate --device "$udid" --pid "${old%% *}" >/dev/null 2>&1 || true
+
+  local wait=0
+  if (( hitches )); then
+    wait="$attach_wait"
+    record_hitches "$udid" "$bundle" "$out/hitches.trace" "$attach" >"$out/xctrace.log" 2>&1 &
+    trace_pid=$!
+  fi
+  TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_SCENARIO="$json" TEST_RUNNER_LAB_CONTROL="$control" \
+    TEST_RUNNER_LAB_ATTACH_WAIT="$wait" \
+    xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -resultBundlePath "$out/run.xcresult" \
+    -only-testing:LabRunnerUITests/LabScenarioTests/testScenario >"$out/xcodebuild.log" 2>&1 || rc=$?
+  if [[ -n "$trace_pid" ]]; then
+    # SIGINT is how xctrace stops and saves a recording.
+    pkill -INT -P "$trace_pid" xctrace 2>/dev/null || true
+    wait "$trace_pid" 2>/dev/null || true
+    trace_pid=""
+  fi
+  if (( rc != 0 )); then
+    tail -n 30 "$out/xcodebuild.log" >&2
+    die "the scenario run failed (xcodebuild exit $rc, log $out/xcodebuild.log)"
+  fi
+
+  collect_attachments "$out"
+  [[ -f "$out/ops.json" ]] || die "the run left no ops.json attachment (log $out/xcodebuild.log)"
+  if (( container )); then
+    xcrun devicectl device copy from --device "$udid" --domain-type appDataContainer --domain-identifier "$bundle" \
+      --source Documents/lab --destination "$out/lab" >"$out/devicectl.log" 2>&1 \
+      || echo "run.sh: no Documents/lab in the container of $bundle (log $out/devicectl.log)" >&2
+  fi
+  if (( hitches )); then
+    [[ -d "$out/hitches.trace" ]] || die "no hitches.trace was recorded (log $out/xctrace.log)"
+    python3 -I "$here/hitches.py" --trace "$out/hitches.trace" --ops "$out/ops.json" --out "$out/hitches.json" --table-out "$out/hitches.xml" \
+      --process "$(cat "$out/hitches.trace.process")"
+  fi
+}
+
+# ops.json and the frames out of the result bundle's attachments.
+collect_attachments() { # <out>
+  local att="$1/attachments" file name
+  xcrun xcresulttool export attachments --path "$1/run.xcresult" --output-path "$att" >/dev/null
+  while IFS=$'\t' read -r file name; do
+    case "$name" in
+      ops*.json) cp "$att/$file" "$1/ops.json" ;;
+      frame-*.png)
+        name="${name#frame-}"
+        cp "$att/$file" "$1/frames/${name%%.png*}.png"
+        crop_status_bar "$1/frames/${name%%.png*}.png"
+        ;;
+    esac
+  done < <(jq -r '.[]?.attachments[]? | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$att/manifest.json")
+}
+
+# The status bar shows the owner's other apps and calls and the repo is public: keep the middle (170 px off top and bottom).
+crop_status_bar() { # <png>
+  local w h
+  w="$(sips -g pixelWidth "$1" | awk '/pixelWidth/ {print $2}')"
+  h="$(sips -g pixelHeight "$1" | awk '/pixelHeight/ {print $2}')"
+  sips -c "$((h - 340))" "$w" "$1" >/dev/null
+}
+
+selftest() {
+  local out="$root/build/ios-runner/selftest"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --out) out="$2"; shift 2 ;;
+      *) die "selftest: unknown argument $1" 2 ;;
+    esac
+  done
+  build
+  play --bundle "$settings_id" --scenario harness/ios-runner/selftest/settings-swipes.json --out "$out" --hitches --system-app --no-container
+  local swipes
+  swipes="$(jq -r '.swipes' "$out/ops.json")"
+  [[ "$swipes" == 10 ]] || die "selftest: $swipes swipes played, want 10"
+  grep -q 'hitches' "$out/hitches.xml" || die "selftest: no Animation Hitches table in $out/hitches.xml"
+  echo "selftest: ok swipes=$swipes $(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print("hitch_rows=%d events=%d ratio=%s" % (d["rows"], d["events"], d["ratio"]))' "$out/hitches.json") out=$out"
+}
+
+cleanup() {
+  [[ -z "$trace_pid" ]] || kill "$trace_pid" 2>/dev/null || true
+  rm -f "${KEY_FILE:-}"
+}
+trap cleanup EXIT
+
+verb="${1:-}"
+[[ $# -gt 0 ]] && shift
+case "$verb" in
+  generate) generate ;;
+  build) build ;;
+  play) play "$@" ;;
+  selftest) selftest "$@" ;;
+  *) die "usage: run.sh generate|build|play|selftest" 2 ;;
+esac

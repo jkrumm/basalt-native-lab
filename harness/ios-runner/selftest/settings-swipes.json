@@ -1,0 +1,15 @@
+{
+  "id": "selftest",
+  "launch": { "reset": false },
+  "ops": [
+    { "op": "wait", "ms": 1000 },
+    { "op": "mark", "name": "scroll-start" },
+    { "op": "repeat", "n": 5, "ops": [
+      { "op": "swipe", "dir": "up", "velocity": 2000 },
+      { "op": "wait", "ms": 400 },
+      { "op": "swipe", "dir": "down", "velocity": 2000 },
+      { "op": "wait", "ms": 400 }
+    ] },
+    { "op": "mark", "name": "scroll-end" }
+  ]
+}

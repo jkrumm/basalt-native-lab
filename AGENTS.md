@@ -37,6 +37,13 @@ transport. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/w
 [arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-test`; builds:
 `scripts/apple-slot make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins.
 
+## iPhone runner
+
+`harness/ios-runner` (read its `AGENTS.md`) is the one XCUITest bundle that drives any iPhone arm by bundle id from
+`spec/scenarios`. `make ios-selftest` plays 10 swipes against the system Settings app and prints the Animation Hitches
+count; `make measure LANE=phone ARMS=<ids|all|none> CAMPAIGN=<tag>` runs the phone lane (a phone away marks every cell
+"pending", exit 0). `scripts/ios-device.sh` resolves the paired phone. Both run in the Apple slot.
+
 ## Delivery
 
 `make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching the first path segment of the arm directory (`arms/tauri` for both Tauri arms),

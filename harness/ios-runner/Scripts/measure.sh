@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+# The phone lane of `make measure` (docs/PROTOCOL.md sections 1 to 3): interleaved rounds over the iPhone arms, the run gates
+# on the host, the three positive controls per arm. Run it inside the Apple slot (make measure LANE=phone ...).
+#   measure.sh --campaign C --arms <ids|all|none> [--rounds N] [--results DIR]
+# A phone that is away (or that goes away mid-run) is "pending" with the reason on every cell, never a failed row: exit 0.
+# A cell whose scenario file is missing from spec/scenarios, or whose arm reports no value, stays pending too.
+# Exit: 0 done or pending, 1 a harness fault, 2 usage.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+cd "$root"
+# shellcheck source=../../../scripts/lab-env.sh
+source scripts/lab-env.sh
+
+campaign="" arms_arg="" rounds=20 results="${RESULTS:-results}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --campaign) campaign="$2"; shift 2 ;;
+    --arms) arms_arg="$2"; shift 2 ;;
+    --rounds) rounds="$2"; shift 2 ;;
+    --results) results="$2"; shift 2 ;;
+    *) echo "measure: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+[[ -n "$campaign" && -n "$arms_arg" ]] || { echo "usage: measure.sh --campaign C --arms <ids|all|none> [--rounds N]" >&2; exit 2; }
+[[ "$rounds" =~ ^[0-9]+$ && "$rounds" -ge 1 ]] || { echo "measure: --rounds is a positive number" >&2; exit 2; }
+
+lane=phone
+# scenario | the KPIs its run reports | runs per arm (PROTOCOL.md section 3, Repeats) | 1 = record Animation Hitches
+cells=(
+  "s01|cold-start,tti|20|0"
+  "s02|warm-start|20|0"
+  "s03|idle-mem|5|0"
+  "s04|scroll-p95,hitch-ratio|10|1"
+  "s05|mem-10k|5|0"
+  "s07|mem-retained|5|0"
+  "s09|key-to-screen|10|0"
+)
+# control | scenario | the KPI it guards
+controls=(
+  "stall|s04|hitch-ratio"
+  "ballast|s05|mem-10k"
+  "input-delay|s09|key-to-screen"
+)
+
+sampler() {
+  if [[ -n "${SAMPLER:-}" ]]; then "$SAMPLER" "$@"; else cargo run --quiet --locked --manifest-path "$root/harness/sampler/Cargo.toml" -- "$@"; fi
+}
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/lab-measure.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
+arms=()
+case "$arms_arg" in
+  none) ;;
+  all) while IFS= read -r a; do arms+=("$a"); done < <(scripts/arms.sh ids ios) ;;
+  *)
+    known="$(scripts/arms.sh ids ios)"
+    for a in ${arms_arg//,/ }; do
+      grep -qx -- "$a" <<<"$known" || { echo "measure: $a is not an iPhone arm (scripts/arms.sh ids ios)" >&2; exit 2; }
+      arms+=("$a")
+    done
+    ;;
+esac
+
+kpis_of_cells() { local c; for c in "${cells[@]}"; do cut -d'|' -f2 <<<"$c"; done | tr ',' '\n'; }
+
+scenario_file() { # <sNN>: the one spec/scenarios/sNN-*.json, or nothing
+  local f
+  for f in spec/scenarios/"$1"-*.json; do [[ -f "$f" ]] && { printf '%s\n' "$f"; return; }; done
+  return 0
+}
+
+env_id="phone-$(date -u +%Y%m%dT%H%M%SZ)"
+env_file="$results/$campaign/env/$env_id.json"
+mark() { # <arm> <kpi> <status> <reason>
+  sampler record --campaign "$campaign" --lane "$lane" --arm "$1" --kpi "$2" --env "$env_id" --status "$3" --reason "$4" --results "$results" >/dev/null
+}
+mark_cells() { # <arm> <status> <reason> [<kpis csv>]: every phone KPI of the arm, or just those
+  local k
+  for k in $(if [[ -n "${4:-}" ]]; then tr ',' ' ' <<<"$4"; else kpis_of_cells; fi); do mark "$1" "$k" "$2" "$3"; done
+}
+lane_file() { # <status> <reason>
+  mkdir -p "$results/$campaign/$lane"
+  jq -n --arg status "$1" --arg reason "$2" --arg campaign "$campaign" --arg env "$env_id" \
+    --argjson arms "$(printf '%s\n' ${arms[@]+"${arms[@]}"} | jq -R . | jq -cs 'map(select(. != ""))')" \
+    '{lane: "phone", campaign: $campaign, status: $status, reason: $reason, arms: $arms, env: $env}' \
+    >"$results/$campaign/$lane/lane.json"
+}
+
+status="$(scripts/ios-device.sh status || true)"
+if [[ "$status" == reachable ]]; then
+  sampler env --out "$env_file" --set "hw_model=$(scripts/ios-device.sh product)" --set display=null >/dev/null
+else
+  sampler env --out "$env_file" >/dev/null
+  reason="${status#away: }"
+  for arm in ${arms[@]+"${arms[@]}"}; do mark_cells "$arm" pending "$reason"; done
+  lane_file pending "$reason"
+  echo "measure: lane phone pending: $reason"
+  exit 0
+fi
+
+# From here on the phone answered at least once. gone() turns a vanished phone into pending for what is left.
+away=""
+gone() { away="$1"; echo "measure: phone away: $1" >&2; }
+
+gates_ok() { # a failed gate is retried once after a pause
+  local _
+  for _ in 1 2; do
+    if sampler gates --exclude-pid $$ >/dev/null 2>"$work/gate.err"; then return 0; fi
+    sleep 10
+  done
+  return 1
+}
+
+# One run of one scenario on one arm. Leaves the run directory in $work/last. Returns 0 ran, 3 pending (reason in $work/why),
+# 4 phone away, 5 rejected by a gate, 6 the runner failed twice.
+run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
+  local arm="$1" scn="$2" scroll="$3" control="$4" file bundle out rc args
+  file="$(scenario_file "$scn")"
+  if [[ -z "$file" ]]; then echo "scenario $scn is not in spec/scenarios yet (nl-harness-labdrive)" >"$work/why"; return 3; fi
+  bundle="$(scripts/arms.sh field "$arm" bundle_id)"
+  if ! gates_ok; then echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"; return 5; fi
+  out="$work/last"
+  args=(--bundle "$bundle" --scenario "$file" --out "$out")
+  [[ -z "$control" ]] || args+=(--control "$control")
+  (( scroll )) && args+=(--hitches)
+  for _ in 1 2; do
+    rc=0
+    "$here/run.sh" play "${args[@]}" 2>"$work/play.err" || rc=$?
+    [[ "$rc" == 0 ]] && return 0
+    [[ "$rc" == 4 ]] && { echo "$(tail -n 1 "$work/play.err")" >"$work/why"; return 4; }
+  done
+  echo "the runner failed twice for $arm $scn $5: $(tail -n 1 "$work/play.err")" >"$work/why"
+  return 6
+}
+
+# What the arm's port wrote (Documents/lab/results.jsonl), as one JSON object per line.
+port_lines() { find "$work/last" -name results.jsonl -path '*lab*' -exec cat {} + 2>/dev/null || true; }
+
+median_of() { jq -s -r '(.[0].value // (.[0].samples | sort | .[(length / 2 | floor)])) // empty'; }
+
+# Record what a run reported for these KPIs. <mode> plain records runs, control keeps the readings for the verdict.
+ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
+  local arm="$1" kpis="$2" warm="$3" mode="$4" kpi line value flags
+  for kpi in ${kpis//,/ }; do
+    [[ "$kpi" == hitch-ratio ]] && continue
+    line="$(port_lines | jq -c --arg k "$kpi" 'select(.kpi == $k)' | head -n 1)"
+    if [[ -z "$line" ]]; then echo "measure: $arm reported no $kpi" >&2; continue; fi
+    value="$(median_of <<<"$line")"
+    if [[ "$mode" == control ]]; then
+      printf '%s\n' "$value" >"$work/ctl-$arm-$kpi"
+      continue
+    fi
+    printf '%s\n' "$value" >"$work/base-$arm-$kpi"
+    flags=()
+    (( warm )) && flags+=(--warmup)
+    jq -e 'has("value")' <<<"$line" >/dev/null && flags+=(--value "$(jq -r .value <<<"$line")")
+    sampler record --campaign "$campaign" --lane "$lane" --arm "$arm" --kpi "$kpi" --env "$env_id" --results "$results" \
+      --unit "$(jq -r '.unit // empty' <<<"$line")" --samples "$(jq -c '.samples // []' <<<"$line")" \
+      ${flags[@]+"${flags[@]}"} >/dev/null
+  done
+  if [[ ",$kpis," == *,hitch-ratio,* && -f "$work/last/hitches.json" ]]; then
+    if [[ "$mode" == control ]]; then
+      jq -r .events "$work/last/hitches.json" >"$work/ctl-$arm-hitch-ratio"
+    else
+      sampler record --campaign "$campaign" --lane "$lane" --arm "$arm" --kpi hitch-ratio --env "$env_id" --results "$results" \
+        --unit ms/s --samples "$(jq -c .durations "$work/last/hitches.json")" --value "$(jq -r .ratio "$work/last/hitches.json")" >/dev/null
+    fi
+  fi
+}
+
+# The runner's snap frames of the run, kept beside the results: results/<campaign>/frames/phone/<arm>/<scenario>-<name>.png.
+save_frames() { # <arm> <scenario id>
+  local f dir="$results/$campaign/frames/$lane/$1"
+  for f in "$work"/last/frames/*.png; do
+    [[ -f "$f" ]] || continue
+    mkdir -p "$dir"
+    cp "$f" "$dir/$2-$(basename "$f")"
+  done
+}
+
+# Park a failed run on the cell: a gate twice is a rejected run, a vanished phone is pending, a broken runner is "not run".
+settle() { # <rc> <arm> <kpis csv>
+  local why
+  why="$(cat "$work/why" 2>/dev/null || true)"
+  case "$1" in
+    3) mark_cells "$2" pending "$why" "$3" ;;
+    4) gone "$why"; mark_cells "$2" pending "$why" "$3" ;;
+    5) for k in ${3//,/ }; do sampler record --campaign "$campaign" --lane "$lane" --arm "$2" --kpi "$k" --env "$env_id" --results "$results" --rejected --reason "$why" >/dev/null; done ;;
+    *) mark_cells "$2" "not run" "$why" "$3" ;;
+  esac
+}
+
+if (( ${#arms[@]} > 0 )); then
+  "$here/run.sh" build
+  for ((round = 1; round <= rounds; round++)); do
+    for arm in "${arms[@]}"; do
+      for c in "${cells[@]}"; do
+        [[ -z "$away" ]] || break 3
+        IFS='|' read -r scn kpis repeats scroll <<<"$c"
+        (( round <= repeats )) || continue
+        rc=0
+        run_scenario "$arm" "$scn" "$scroll" "" "round $round" || rc=$?
+        if (( rc != 0 )); then settle "$rc" "$arm" "$kpis"; continue; fi
+        warm=0
+        if [[ "$scn" == s01 || "$scn" == s02 ]] && (( round <= 2 )); then warm=1; fi
+        ingest "$arm" "$kpis" "$warm" plain
+        save_frames "$arm" "$scn"
+      done
+    done
+  done
+
+  for arm in "${arms[@]}"; do
+    for c in "${controls[@]}"; do
+      [[ -z "$away" ]] || break 2
+      IFS='|' read -r kind scn kpi <<<"$c"
+      scroll=0
+      [[ "$kind" == stall ]] && scroll=1
+      rc=0
+      run_scenario "$arm" "$scn" "$scroll" "$kind" "control $kind" || rc=$?
+      if (( rc != 0 )); then echo "measure: control $kind of $arm not run: $(cat "$work/why")" >&2; continue; fi
+      ingest "$arm" "$kpi" 0 control
+      if [[ ! -f "$work/ctl-$arm-$kpi" ]]; then continue; fi
+      observed="$(cat "$work/ctl-$arm-$kpi")"
+      case "$kind" in
+        stall)
+          expected="$(port_lines | jq -r 'select(.control == "stall") | .expected' | head -n 1)"
+          [[ -n "$expected" ]] || { echo "measure: $arm did not report how many stalls it forced" >&2; continue; }
+          sampler control --campaign "$campaign" --lane "$lane" --arm "$arm" --kind stall --expected "$expected" --observed "$observed" \
+            --env "$env_id" --results "$results" ;;
+        *)
+          [[ -f "$work/base-$arm-$kpi" ]] || { echo "measure: no plain $kpi of $arm to judge control $kind against" >&2; continue; }
+          sampler control --campaign "$campaign" --lane "$lane" --arm "$arm" --kind "$kind" --baseline "$(cat "$work/base-$arm-$kpi")" \
+            --observed "$observed" --env "$env_id" --results "$results" ;;
+      esac
+    done
+  done
+fi
+
+# A cell no run touched (the phone went away first, or no run reported its KPI) has no file and would be missing from the
+# summary: mark it pending with the reason.
+for arm in ${arms[@]+"${arms[@]}"}; do
+  for k in $(kpis_of_cells); do
+    [[ -f "$results/$campaign/$lane/$arm/$k.jsonl" ]] || mark "$arm" "$k" pending "${away:-no run reported $k}"
+  done
+done
+
+if [[ -n "$away" ]]; then
+  lane_file pending "$away"
+  echo "measure: lane phone pending: $away"
+else
+  lane_file ok ""
+  echo "measure: lane phone done: ${#arms[@]} arms, $rounds rounds"
+fi

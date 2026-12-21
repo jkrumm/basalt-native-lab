@@ -48,6 +48,7 @@ for m in re.finditer(r"<row>(.*?)</row>", export("hitches"), re.S):
     rows.append((start, dur))
 rows.sort()
 
+# The same event definition as harness/ios-runner/Scripts/hitches.py: change both together.
 MIN_MS = 25
 events, last_end = [], -1e9
 for start, dur in (r for r in rows if r[1] >= MIN_MS):
