@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Tauri hello twins (nl-spike-tauri): build both release bundles, sign the CEF one, probe the image, print the result lines.
 # Usage: scripts/tauri-spike.sh [cef|wry]...   (default both). Builds run inside the Apple slot via mk/tauri.mk.
 # Output: one "<arm> <key>=<value>" line per metric, the format docs/spikes/tauri.md carries.
@@ -9,8 +9,11 @@ hello=arms/tauri/hello
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
 runtimes=${*:-cef wry}
 
-identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
-[ -n "$identity" ] || { echo "no Developer ID Application identity" >&2; exit 1; }
+# shellcheck source=../spikes/delivery/lib.sh
+source spikes/delivery/lib.sh
+unlock_signing_keychain 2>/dev/null || true
+resolve_developer_id || exit 1
+identity=$IDENTITY
 
 (cd $hello/frontend && bun install --frozen-lockfile && bun run build)
 
