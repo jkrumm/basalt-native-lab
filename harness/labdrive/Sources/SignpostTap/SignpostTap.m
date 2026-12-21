@@ -9,7 +9,8 @@
 - (void)setFlags:(NSUInteger)flags;
 - (void)setFilterPredicate:(NSPredicate *)predicate;
 - (void)setEventHandler:(void (^)(id event))handler;
-- (void)setInvalidationHandler:(void (^)(id stream, NSUInteger reason, id info))handler;
+// The arguments are not all objects: untyped pointers keep ARC from retaining them.
+- (void)setInvalidationHandler:(void (^)(void *stream, NSUInteger reason, void *info))handler;
 - (void)activate;
 - (void)invalidate;
 @end
@@ -52,7 +53,7 @@ static BOOL fail(NSError **error, NSString *why) {
     id stream = [[streamClass alloc] initWithLiveSource:source];
     [stream setFlags:kStreamSignposts];
     [stream setFilterPredicate:[NSPredicate predicateWithFormat:@"subsystem == %@", subsystem]];
-    [stream setInvalidationHandler:^(id s, NSUInteger reason, id info) {}];
+    [stream setInvalidationHandler:^(void *s, NSUInteger reason, void *info) {}];
     [stream setEventHandler:^(id event) {
         // Key-value coding throws on a property that is gone: a missing signpost then fails the caller's proof, not the process.
         @try {

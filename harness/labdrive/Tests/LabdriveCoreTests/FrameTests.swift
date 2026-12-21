@@ -68,6 +68,15 @@ private func ticks(_ n: Int, _ hash: (Int) -> UInt64?) -> [FrameTick] {
 
 /// Against the real log store: the interface is private, so a macOS that changed it has to show up here.
 @Suite struct SignpostTapTests {
+    @Test func stoppingIsClean() async throws {
+        for _ in 0..<5 {
+            let tap = SignpostTap()
+            try tap.start(withSubsystem: Signpost.subsystem) { _, _, _ in }
+            tap.stop()
+            try await Task.sleep(for: .milliseconds(100))   // the invalidation answers after the call
+        }
+    }
+
     @Test func aSignpostArrivesWithItsOwnTime() async throws {
         let tap = SignpostTap(), (posts, post) = AsyncStream.makeStream(of: Signpost.self)
         try tap.start(withSubsystem: Signpost.subsystem) { name, pid, ticks in post.yield(Signpost(name: name, pid: pid, ticks: ticks)) }
