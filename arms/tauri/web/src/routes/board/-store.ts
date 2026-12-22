@@ -21,6 +21,10 @@ export const boardView = {
   },
   edit: (id: number | null): void => set(id === null ? { editing: null } : { editing: id, selected: id }),
   reveal: (id: number): void => set({ selected: id, reveal: { id, nth: (view.reveal?.nth ?? 0) + 1 } }),
+  /** Called when the Board unmounts: a reveal it has scrolled to is not held for its next mount. */
+  clearReveal: (): void => {
+    if (view.reveal) set({ reveal: null })
+  },
 }
 
 export function useBoardView<T>(read: (view: View) => T): T {

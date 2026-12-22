@@ -10,7 +10,7 @@ import { boardQuery } from '../../queries/board'
 import { board } from './-board'
 import { CardView, type CardItem } from './-card'
 import { type Columns, placeOf } from './-model'
-import { useBoardView } from './-store'
+import { boardView, useBoardView } from './-store'
 
 /** The height of a card: a title of two lines and its label. */
 const CARD_HEIGHT = 92
@@ -20,8 +20,9 @@ const ROW = CARD_HEIGHT + 10
 /** Scrolls the column that holds the card to it: a windowed card is not in the tree until then. */
 function useReveal(columns: Columns) {
   const reveal = useBoardView((view) => view.reveal)
-  // Only a new request scrolls: a reveal the store still holds at mount was handled before the screen unmounted.
-  const handled = useRef(reveal?.nth)
+  // A reveal made before the screen mounts (a palette pick from another route) scrolls on arrival; the Board clears
+  // the reveal it has scrolled to at unmount, so returning to it does not scroll again.
+  const handled = useRef<number | undefined>(undefined)
   const scroll = useEffectEvent((id: number) => {
     const place = placeOf(columns, id)
     if (!place) return
@@ -36,6 +37,7 @@ function useReveal(columns: Columns) {
     handled.current = reveal.nth
     scroll(reveal.id)
   }, [reveal])
+  useEffect(() => boardView.clearReveal, [])
 }
 
 function Cards({ columns }: { columns: Columns }) {
