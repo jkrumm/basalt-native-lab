@@ -21,7 +21,8 @@ reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab`
 `dataset fetch|verify`), plus `theme` (the token sets as `ThemeSet` values over `include_str!` of `tokens/out/themes.json`) and `imageio` (display-size JPEG thumbnails: ImageIO on macOS and iOS, a portable decoder
 everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. Both fetches (`lab dataset fetch`, `make dataset-fetch`) write the manifest beside the images, and every arm
 seeds an empty database from that copy (the Tauri arm takes `LAB_MANIFEST` first, `core/ffi` its dataset directory). The image
-files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
+files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`;
+`make dataset-fetch` also leaves one inside a set `LAB_DATASET_DIR`.
 
 `core/ffi` (read its `AGENTS.md` before changing it, its `README.md` to call it) is the one UniFFI surface for the Swift and Expo arms:
 `make ffi-xcframework` builds the Swift package `LabCore` (`core/ffi/swift`), `make ffi-rn` the npm package `react-native-lab-core`
@@ -103,7 +104,7 @@ filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` 
 
 ## Delivery
 
-`make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching the first path segment of the arm directory (`arms/tauri` for both Tauri arms),
+Deploy and the outbox job copy a differing `dataset/manifest.json` to the MacBook. `make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching the first path segment of the arm directory (`arms/tauri` for both Tauri arms),
 `core`, `tokens`) differs from the MacBook's `installed.json`; `make arm-release ARM=id` is its build door (the arm's
 `make -C arms/<dir> release ARM=id` in the Apple slot, then the version and `LabSha` stamped, never committed).
 `make notarize TAG=campaign-<n>` notarizes, staples and pushes the arms and writes `results/<tag>/notarize.json`;

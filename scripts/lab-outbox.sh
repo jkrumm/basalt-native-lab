@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by mac-deploy.sh and lab-verify.sh: the outbox of built Mac arms that wait for the MacBook, and the last
+# Sourced after lab-env.sh by mac-deploy.sh and lab-verify.sh: the outbox of built Mac arms that wait for the MacBook, and the last
 # installed.json read from it. Both live outside the checkout, in $XDG_STATE_HOME/basalt-lab (default ~/.local/state).
 # outbox/app-<key>-<version>.zip + .sha256 (what goes to the MacBook, sidecar written last) + .labsha (stays here).
 LAB_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/basalt-lab"
@@ -8,6 +8,43 @@ SEEN_JSON="$LAB_STATE/installed.json"
 MACBOOK_AWAY=69   # macbook-file's exit for a MacBook that does not answer
 MACBOOK_DENIED=77 # ssh reached the MacBook and the login failed: a broken key or host key, never pending
 
+# macbook_denied <stderr file>: ssh reached the MacBook and the login failed.
+macbook_denied() {
+  grep -Eq 'Permission denied \(|Host key verification failed|Too many authentication failures' "$1" || return 1
+  echo "macbook: ssh login failed: the MacBook answers but refuses this key or its host key does not match" >&2
+}
+
+macbook_host() { echo "${MACBOOK_SSH:-$(lab_env_get MACBOOK_SSH || true)}"; }
+
+# macbook_sh <command>: the command in the MacBook's shell over MACBOOK_SSH, stdin passed through, with the exit codes of
+# macbook for an away or refusing MacBook.
+macbook_sh() {
+  local err rc=0
+  err="$(mktemp "${TMPDIR:-/tmp}/lab-ssh.XXXXXX")"
+  ssh -o BatchMode=yes -o ConnectTimeout=8 "$(macbook_host)" "$1" 2>"$err" || rc=$?
+  cat "$err" >&2
+  if (( rc == 255 )); then
+    rc=$MACBOOK_AWAY
+    ! macbook_denied "$err" || rc=$MACBOOK_DENIED
+  fi
+  rm -f "$err"
+  return "$rc"
+}
+
+# The MacBook's dataset manifest, the copy its apps seed from. The paths expand on the MacBook.
+# shellcheck disable=SC2016
+MACBOOK_DATASET='d="$HOME/BasaltLab/dataset"'
+
+# macbook_manifest: the sha256 of that copy; "missing" for a dataset directory without one, "none" without a directory.
+macbook_manifest() {
+  local out
+  out="$(macbook_sh "$MACBOOK_DATASET"'
+if [ ! -d "$d" ]; then echo none; elif [ ! -f "$d/manifest.json" ]; then echo missing; else shasum -a 256 "$d/manifest.json"; fi')" || return
+  echo "${out%% *}"
+}
+
+manifest_sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+
 # macbook <args>: macbook-file, which reports every ssh failure as $MACBOOK_AWAY. A refused
 # login is $MACBOOK_DENIED instead, told apart by what ssh wrote to stderr.
 macbook() {
@@ -15,8 +52,7 @@ macbook() {
   err="$(mktemp "${TMPDIR:-/tmp}/lab-ssh.XXXXXX")"
   macbook-file "$@" 2>"$err" || rc=$?
   cat "$err" >&2
-  if (( rc == MACBOOK_AWAY )) && grep -Eq 'Permission denied \(|Host key verification failed|Too many authentication failures' "$err"; then
-    echo "macbook: ssh login failed: the MacBook answers but refuses this key or its host key does not match" >&2
+  if (( rc == MACBOOK_AWAY )) && macbook_denied "$err"; then
     rc=$MACBOOK_DENIED
   fi
   rm -f "$err"

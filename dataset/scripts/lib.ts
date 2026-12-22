@@ -31,7 +31,7 @@ export interface Manifest {
 export const manifestPath = join(import.meta.dir, "..", "manifest.json");
 export const attributionPath = join(import.meta.dir, "..", "ATTRIBUTION.md");
 export const labHome = process.env.BASALT_LAB_HOME || join(homedir(), "BasaltLab");
-export const imagesDir = join(labHome, "dataset", "images");
+export const imagesDir = process.env.LAB_DATASET_DIR || join(labHome, "dataset", "images");
 export const csvDir = join(labHome, "dataset", "csv");
 
 // Every image is stored as <ImageID>.jpg; the Open Images lists name JPEG originals.

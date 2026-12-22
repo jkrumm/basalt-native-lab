@@ -1,4 +1,5 @@
-# Dataset targets (nl-spike-dataset). Images live outside git in $(BASALT_LAB_HOME)/dataset/images (default ~/BasaltLab).
+# Dataset targets (nl-spike-dataset). Images live outside git in LAB_DATASET_DIR, else $(BASALT_LAB_HOME)/dataset/images
+# (default ~/BasaltLab).
 .PHONY: dataset-manifest dataset-fetch dataset-verify dataset-phone
 
 dataset-manifest: ## Rebuild dataset/manifest.json and ATTRIBUTION.md from the Open Images lists (downloads the kept images)

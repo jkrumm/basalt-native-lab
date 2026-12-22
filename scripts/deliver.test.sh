@@ -213,4 +213,34 @@ if in_lab mac-deploy.sh run >"$tmp/out" 2>&1; then fail "a rejected zip exited 0
 grep -q "another Team ID" "$tmp/out" || fail "the rejection's reason is missing: $(cat "$tmp/out")"
 expect_eq "$(held)" "" "the outbox after a rejection"
 
+# The MacBook's dataset manifest: a fake ssh runs the command with the fake MacBook as its home
+cat >"$tmp/bin/ssh" <<'FAKE'
+#!/usr/bin/env bash
+[[ ! -e "$FAKE_MAC/away" ]] || exit 255
+cmd="${!#}"
+[[ "$cmd" != dotfiles-sync ]] || exit 0
+HOME="$FAKE_MAC/home" sh -c "$cmd"
+FAKE
+chmod +x "$tmp/bin/ssh"
+rm "$tmp/mac/reject"
+in_mac() { PATH="$tmp/bin:$PATH" FAKE_MAC="$tmp/mac" XDG_STATE_HOME="$tmp/labstate" LAB_ENV_FILE=/dev/null MACBOOK_SSH=fake "$lab/scripts/$1" "${@:2}"; }
+mkdir -p "$lab/dataset" "$tmp/mac/home/BasaltLab"
+echo new >"$lab/dataset/manifest.json"
+want="$(shasum -a 256 "$lab/dataset/manifest.json" | cut -d' ' -f1)"
+copy="$tmp/mac/home/BasaltLab/dataset/manifest.json"
+in_mac mac-deploy.sh flush >/dev/null || fail "flush without a dataset on the MacBook failed"
+[[ ! -e "${copy%/*}" ]] || fail "a MacBook without a dataset got a manifest"
+mkdir "${copy%/*}"
+echo old >"$copy"
+out="$(in_mac lab-verify.sh demo 2>&1)" || true
+[[ "$out" == *"differs from this checkout's $want"* ]] || fail "verify does not report a differing manifest: $out"
+: >"$tmp/mac/home/BasaltLab/run.lock"
+in_mac mac-deploy.sh flush >/dev/null || fail "flush during a run failed"
+expect_eq "$(cat "$copy")" old "the manifest during a run"
+rm "$tmp/mac/home/BasaltLab/run.lock"
+in_mac mac-deploy.sh flush >/dev/null || fail "flush with a differing manifest failed"
+expect_eq "$(cat "$copy")" new "the MacBook's manifest after a flush"
+out="$(in_mac lab-verify.sh demo 2>&1)" || true
+[[ "$out" == *"dataset manifest sha256=$want  ok"* ]] || fail "verify does not report the manifest sha: $out"
+
 echo "deliver.test: ok"

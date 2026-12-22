@@ -5,7 +5,8 @@
 #                               answer leaves the arms in the outbox: "macbook: unreachable (pending)", exit 0
 # mac-deploy.sh flush           push every outbox entry to the MacBook (make deploy, and the scheduled job of
 #                               make outbox-setup); an away MacBook or a deferred install keeps it, exit 0. A refused ssh
-#                               login is not away: deploy and flush fail
+#                               login is not away: deploy and flush fail. Both then copy dataset/manifest.json over the
+#                               MacBook's copy when that one differs
 # mac-deploy.sh release <id>    make arm-release ARM=<id>: the arm's release recipe in the Apple slot, then stamp
 #                               CFBundleShortVersionString (0.1.N, scripts/arms.sh) and LabSha (short HEAD sha); never committed
 # mac-deploy.sh build <id>      release and sign unless the built app already carries this version and sha, signed
@@ -37,7 +38,8 @@ plist_set() { # <app> <key> <value>
 }
 
 sync_installer() {
-  local host="${MACBOOK_SSH:-$(lab_env_get MACBOOK_SSH || true)}"
+  local host
+  host="$(macbook_host)"
   if [[ -z "$host" ]]; then
     echo "mac-deploy: MACBOOK_SSH is not set: the MacBook's installer was not synced" >&2
     return 0
@@ -208,6 +210,30 @@ drain() {
   done
 }
 
+# refresh_manifest: the MacBook's dataset manifest follows this checkout's (its installer fetches the dataset only for a
+# manifest it has not fetched yet, so a copy that differs stays). Not during a measured run, and never without a dataset
+# directory there. An away MacBook is a later run's work.
+refresh_manifest() {
+  local src="$root/dataset/manifest.json" have want rc=0
+  [[ -f "$src" && -n "$(macbook_host)" ]] || return 0
+  have="$(macbook_manifest)" || rc=$?
+  (( rc != MACBOOK_AWAY )) || return 0
+  (( rc == 0 )) || die "the MacBook's dataset manifest could not be read (ssh exit $rc)"
+  want="$(manifest_sha "$src")"
+  [[ "$have" != none && "$have" != "$want" ]] || return 0
+  # checked before the move: a cut connection ends cat like a finished file
+  macbook_sh "$MACBOOK_DATASET"'
+[ ! -e "$HOME/BasaltLab/run.lock" ] || exit 75
+new="$d/manifest.json.new.$$"
+cat >"$new" && [ "$(shasum -a 256 "$new" | cut -d" " -f1)" = '"$want"' ] && mv -f "$new" "$d/manifest.json" || { rm -f "$new"; exit 1; }' <"$src" || rc=$?
+  case "$rc" in
+    0) echo "manifest: the MacBook's copy is now ${want:0:12}" ;;
+    75) echo "manifest: a run holds the MacBook's lock, its copy stays for now" ;;
+    "$MACBOOK_AWAY") ;;
+    *) die "the MacBook's dataset manifest could not be written (ssh exit $rc)" ;;
+  esac
+}
+
 # Staging and pushing hold one lock: make deploy and the scheduled job share the outbox and the MacBook's inbox.
 locked() { # <verb> [args]
   mkdir -p "$OUTBOX"
@@ -242,6 +268,7 @@ run() { # [id...]
     locked __stage "$id"
   done
   locked __drain strict
+  refresh_manifest
 }
 
 verb="${1:-run}"
@@ -256,7 +283,10 @@ case "$verb" in
     locked __stage_file "${2:?usage: mac-deploy.sh put <zip>}"
     locked __drain strict
     ;;
-  flush) locked __drain ;;
+  flush)
+    locked __drain
+    refresh_manifest
+    ;;
   __stage) stage "$2" ;;
   __stage_file) stage_file "$2" ;;
   __drain) drain "${2:-}" ;;

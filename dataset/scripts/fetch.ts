@@ -7,8 +7,10 @@ import { CONCURRENCY, download, imagesDir, localPath, manifestPath, pool, readMa
 async function main(): Promise<void> {
   const manifest = await readManifest();
   await mkdir(imagesDir, { recursive: true });
-  // The manifest goes beside the images: an app launched with no environment seeds its catalogue from it.
+  // The manifest goes beside the images: an app launched with no environment seeds its catalogue from it. A named
+  // LAB_DATASET_DIR gets a copy inside it too, so that the directory says what it holds.
   await copyFile(manifestPath, join(imagesDir, "..", "manifest.json"));
+  if (process.env.LAB_DATASET_DIR) await copyFile(manifestPath, join(imagesDir, "manifest.json"));
   const present = await pool(manifest.images, CONCURRENCY, (img) => Bun.file(localPath(img.id)).exists());
   const missing: Image[] = manifest.images.filter((_, i) => !present[i]);
   const problems: string[] = [];

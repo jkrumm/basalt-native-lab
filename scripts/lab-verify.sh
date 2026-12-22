@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # lab-verify.sh [id...]   print each Mac arm as the MacBook holds it (arm, version, LabSha, quarantine). An arm whose
 #                         wanted version waits in the outbox is pending; a MacBook that does not answer prints
-#                         "macbook: unreachable (pending)" and is judged by its installed.json as last read. Exit 1 when a
+#                         "macbook: unreachable (pending)" and is judged by its installed.json as last read. One line gives the sha256
+#                         of the MacBook's dataset manifest and whether it is this checkout's. Exit 1 when a
 #                         Mac arm is neither installed nor pending at the version this checkout builds.
 #                         Then the iPhone table (scripts/ios-deploy.sh table): an away phone prints "iphone: unreachable
 #                         (pending)" and does not fail. Named ids of one platform leave the other platform's part out
@@ -54,6 +55,27 @@ read_apps() {
   fi
 }
 
+# manifest_line: what dataset manifest the MacBook holds. Reported, never a failure: deploy and flush refresh it.
+manifest_line() {
+  local have want rc=0
+  if (( is_away )); then echo "macbook: dataset manifest unknown (unreachable)"; return; fi
+  if [[ -z "$(macbook_host)" ]]; then echo "macbook: dataset manifest unknown (MACBOOK_SSH is not set)"; return; fi
+  have="$(macbook_manifest)" || rc=$?
+  if (( rc != 0 )); then echo "macbook: dataset manifest unknown (ssh exit $rc)"; return; fi
+  case "$have" in
+    none) echo "macbook: dataset manifest none (no dataset there)" ;;
+    missing) echo "macbook: dataset manifest missing" ;;
+    *)
+      want="$(manifest_sha "$here/../dataset/manifest.json")"
+      if [[ "$have" == "$want" ]]; then
+        echo "macbook: dataset manifest sha256=$have  ok"
+      else
+        echo "macbook: dataset manifest sha256=$have  differs from this checkout's $want"
+      fi
+      ;;
+  esac
+}
+
 verb="${1:-}"
 case "$verb" in
   json) installed_json ;;
@@ -73,6 +95,8 @@ case "$verb" in
     if [[ -n "$ids" || $# -eq 0 ]]; then
       read_apps
       (( is_away == 0 )) || echo "macbook: unreachable (pending)"
+      # with a fixture installed.json nothing touches the MacBook
+      [[ -n "${LAB_INSTALLED_JSON:-}" || ! -f "$here/../dataset/manifest.json" ]] || manifest_line
     fi
     for id in $ids; do
       key="$("$here/arms.sh" key "$id")"
