@@ -14,7 +14,7 @@ pub mod signpost;
 pub mod state;
 pub mod tray;
 
-use tauri::{Builder, Manager, RunEvent, WindowEvent};
+use tauri::{Builder, Manager, RunEvent, WindowEvent, webview::PageLoadEvent};
 
 pub use state::Engine;
 
@@ -44,6 +44,14 @@ pub fn builder(engine: Engine) -> Builder {
             app.manage(lab);
             tray::build(app.handle(), counts)?;
             Ok(())
+        })
+        // CEF leaves a new webview without keyboard focus, so the first keys (Cmd-K) went nowhere until a click.
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Finished
+                && let Err(e) = webview.set_focus()
+            {
+                eprintln!("lab: focusing the webview: {e}");
+            }
         })
         .on_window_event(|window, event| {
             // Closing the window hides it: the tray's Open and a Dock click bring it back, Quit ends the app.

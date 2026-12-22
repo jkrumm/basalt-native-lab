@@ -31,7 +31,9 @@ function ScreenSpring() {
   return (
     <motion.div
       key={screen}
-      className="flex min-h-0 flex-1 flex-col"
+      // `h-full`, not `flex-1`: the shell's main is a block, and a fill page (Photos) needs a definite height
+      // to bound its grid. Without it the grid is as tall as its 10,000 rows and Chromium scrolls nothing.
+      className="flex h-full min-h-0 flex-col"
       initial={moved.current ? { opacity: 0, y: 12 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING}
