@@ -29,24 +29,14 @@ function selectAll(): void {
   if (typing || !host.selectAllPhotos()) document.execCommand('selectAll')
 }
 
-/** A focused text field keeps its own undo: Cmd-Z there is the typing's, not the board's. */
-function history(kind: 'undo' | 'redo'): void | Promise<void> {
-  const focused = document.activeElement
-  if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
-    document.execCommand(kind)
-    return
-  }
-  return board[kind]()
-}
-
 /** The ids that are no screen: the theme steps own the look, the board its changes, Rust the measurement runner and the exit. */
 const OTHER: Record<string, () => void | Promise<void>> = {
   'theme.scheme': cycleScheme,
   'theme.contrast': cycleContrast,
   'theme.accent.next': cycleAccent,
   'theme.density': cycleDensity,
-  'edit.undo': () => history('undo'),
-  'edit.redo': () => history('redo'),
+  'edit.undo': () => board.undo(),
+  'edit.redo': () => board.redo(),
   'board.rename': () => board.rename(),
   'board.duplicate': () => board.duplicate(),
   'board.delete': () => board.delete(),
@@ -74,6 +64,20 @@ export function run(id: string): void {
   if (behave) react(behave)
 }
 
+/**
+ * A pick in the native menu. Its Edit items are also Cmd-Z in a text field, where they undo the typing; the same
+ * command picked in the palette, whose own search field has focus then, is the board's.
+ */
+export function runFromMenu(id: string): void {
+  const history = id === 'edit.undo' ? 'undo' : id === 'edit.redo' ? 'redo' : null
+  const focused = document.activeElement
+  if (history && (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement)) {
+    document.execCommand(history)
+    return
+  }
+  run(id)
+}
+
 export const COMMANDS = defineCommands(
   Object.fromEntries(
     ACTIONS.map((a) => [a.id, { label: a.label, group: a.menu, kind: 'Action', run: () => run(a.id) }]),
@@ -90,7 +94,7 @@ export function useBindHost(navigate: (to: string) => void): void {
 /** Runs the command of every menu item the user picks. Mount once, inside the shell. */
 export function useNativeActions(): void {
   useEffect(() => {
-    const off = listen<string>('lab-action', run)
+    const off = listen<string>('lab-action', runFromMenu)
     return () => void off.then((stop) => stop())
   }, [])
 }

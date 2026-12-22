@@ -10,9 +10,19 @@ import { boardView } from './-store'
 export function createController(client: QueryClient, port: BoardPort) {
   const columns = (): Columns => client.getQueryData(boardQuery.queryKey) ?? []
 
-  const run = async (op: Op): Promise<void> => {
+  const send = async (op: Op): Promise<void> => {
     client.setQueryData(boardQuery.queryKey, await port(op))
   }
+
+  // One change at a time: a change that depends on the board (a step) reads it after the change before it answered.
+  let last: Promise<unknown> = Promise.resolve()
+  const queue = (change: () => Promise<void>): Promise<void> => {
+    const next = last.then(change, change)
+    last = next
+    return next
+  }
+
+  const run = (op: Op): Promise<void> => queue(() => send(op))
 
   const onSelected = async (change: (id: number) => Promise<void> | void): Promise<void> => {
     const id = boardView.get().selected
@@ -20,12 +30,14 @@ export function createController(client: QueryClient, port: BoardPort) {
   }
 
   const step = (by: -1 | 1) =>
-    onSelected(async (id) => {
-      const op = stepOp(columns(), id, by)
-      if (!op) return
-      await run(op)
-      boardView.reveal(id)
-    })
+    onSelected((id) =>
+      queue(async () => {
+        const op = stepOp(columns(), id, by)
+        if (!op) return
+        await send(op)
+        boardView.reveal(id)
+      }),
+    )
 
   return {
     columns,

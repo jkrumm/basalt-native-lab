@@ -7,6 +7,7 @@ import { createQueryClient } from 'basalt-ui/data'
 import { boardQuery } from '../../queries/board'
 import { createController } from './-controller'
 import { type BoardPort, type Columns, type Op, placeOf, searchCards, stepOp } from './-model'
+import { boardView } from './-store'
 
 const seed = (): Columns =>
   [1, 2, 3, 4].map((column) => ({
@@ -77,6 +78,18 @@ describe('board controller', () => {
     expect(controller.columns()).toEqual(start)
     for (let step = 0; step < 50; step++) await controller.redo()
     expect(controller.columns()).toEqual(end)
+  })
+})
+
+describe('board steps', () => {
+  test('two steps asked before the first answers move the card two places', async () => {
+    const client = createQueryClient()
+    const port = memoryPort()
+    client.setQueryData(boardQuery.queryKey, await port())
+    const controller = createController(client, port)
+    boardView.select(105)
+    await Promise.all([controller.moveUp(), controller.moveUp()])
+    expect(placeOf(controller.columns(), 105)?.index).toBe(3)
   })
 })
 
