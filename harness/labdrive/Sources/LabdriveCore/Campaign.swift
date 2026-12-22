@@ -99,7 +99,7 @@ public struct Campaign {
         var rejected = 0
     }
 
-    /// The session check of a series: made once, before the first run that needs it.
+    /// The session check, made before the first run that needs it. Green holds for the series, red for its round.
     private struct SessionGate { var verdict: String?? = nil }
 
     /// Returns the number of accepted readings.
@@ -123,7 +123,7 @@ public struct Campaign {
             plan.append((arm, ready))
         }
 
-        // One verdict for the whole series: each check is an Instruments recording that costs the host several GB.
+        // As few checks as possible: each one is an Instruments recording that costs the host several GB.
         var session = SessionGate()
         for round in 1...max(1, min(rounds, scenarios.map(\.repeats).max() ?? 1)) {
             // A green verdict holds; a red one is often passing host load and is looked at again each round.
