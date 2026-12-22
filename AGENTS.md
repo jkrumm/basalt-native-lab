@@ -62,7 +62,7 @@ its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is 
 ## Swift arm
 
 `arms/swift/` is one XcodeGen project (`project.yml`, the generated project is untracked): `LabMac`, `LabPhone` (its screens are
-placeholders until their rows), their hello twins (the same sources with `HELLO`) `LabMacTests` and `LabPhoneTests`. `Packages/LabKit` holds what both
+placeholders until their rows), their hello twins (the same sources with `HELLO`), `LabMacTests` and `LabPhoneTests`. `Packages/LabKit` holds what both
 platforms share (port, signposts, paths, the runner) over the core's `LabCore` package and a link to the generated tokens;
 never run an in-place rewrite over that link. Mac screens are `LabMac/<Screen>/`, iPhone screens `LabPhone/<Screen>/`, so
 two screen rows never write one file; `LabMac/App/` is the shell and `Actions.swift` the one action table (SH4). Call
