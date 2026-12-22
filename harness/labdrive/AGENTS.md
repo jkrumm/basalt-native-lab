@@ -45,13 +45,14 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - **Wheel:** 240 events a second, never under the floor speed, so a fluid arm has a new picture for every refresh.
 - **Stall control:** forced stalls = changed frames / 60. The port does not report its stalls.
 - **Time to interactive** holds the driver's own reaction, the same for every arm: the wake-up after `lab.ready` and the pointer's move.
-- **Session check:** once a round, before the first run that needs it, and again when it fails; its verdict holds for the round. The other gates run before every run.
+- **Session check:** once a series (one `campaign`), before the first run that needs it, and once more if it fails; that verdict holds. The other gates run before every run.
 - **A cell with no accepted run** is "not run" with the last reason. A run that fails twice, by a gate or on its own, is recorded as rejected.
 - **The ballast control** is its own short journey (Photos, 10 s), with and without the ballast.
 
 ## Rules
 
 - Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm.
+- Plan for 9 GiB free before a pass: the session check's Instruments recording has been seen at a 4.5 GiB step peak plus 4 GiB more in system processes, and the host swapped. Runs without it (`run`, `selftest --no-session-check`) moved host memory by under 3 GiB, no more than it moves by itself.
 - A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.
 - `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`

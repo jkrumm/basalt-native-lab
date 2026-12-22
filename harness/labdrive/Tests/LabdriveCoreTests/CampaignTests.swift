@@ -112,7 +112,7 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
     @Test func aRedSessionCheckLeavesScrollAndKeysNotRun() throws {
         host.session = "gate session"
         try run([arm("a"), arm("b")], rounds: 2)
-        #expect(host.sessionChecks == 4)   // once a round and its retry, not once a run
+        #expect(host.sessionChecks == 2)   // once a series and its retry, not once a round or a run
         for kpi in ["scroll-p95", "hitch-ratio", "key-to-screen"] {
             #expect(host.outcomes("b", kpi).last == .notRun("gate session"))
             #expect(!host.outcomes("b", kpi).contains { if case .run = $0 { true } else { false } })

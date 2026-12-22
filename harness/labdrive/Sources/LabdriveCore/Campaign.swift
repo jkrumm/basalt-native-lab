@@ -99,7 +99,7 @@ public struct Campaign {
         var rejected = 0
     }
 
-    /// The session check of a round: made once, before the first run that needs it.
+    /// The session check of a series: made once, before the first run that needs it.
     private struct SessionGate { var verdict: String?? = nil }
 
     /// Returns the number of accepted readings.
@@ -123,8 +123,9 @@ public struct Campaign {
             plan.append((arm, ready))
         }
 
+        // One verdict for the whole series: each check is an Instruments recording that costs the host several GB.
+        var session = SessionGate()
         for round in 1...max(1, min(rounds, scenarios.map(\.repeats).max() ?? 1)) {
-            var session = SessionGate()
             for (arm, ready) in plan where !ready.isEmpty {
                 var idle: Double?
                 for s in ready where round <= s.repeats {
