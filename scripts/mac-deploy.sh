@@ -4,7 +4,8 @@
 #                               FORCE=1 rebuilds and pushes an arm that is already current). A MacBook that does not
 #                               answer leaves the arms in the outbox: "macbook: unreachable (pending)", exit 0
 # mac-deploy.sh flush           push every outbox entry to the MacBook (make deploy, and the scheduled job of
-#                               make outbox-setup); an away MacBook or a deferred install keeps it, exit 0
+#                               make outbox-setup); an away MacBook or a deferred install keeps it, exit 0. A refused ssh
+#                               login is not away: deploy and flush fail
 # mac-deploy.sh release <id>    make arm-release ARM=<id>: the arm's release recipe in the Apple slot, then stamp
 #                               CFBundleShortVersionString (0.1.N, scripts/arms.sh) and LabSha (short HEAD sha); never committed
 # mac-deploy.sh build <id>      release and sign unless the built app already carries this version and sha, signed
@@ -23,7 +24,6 @@ source "$here/lab-env.sh"
 # shellcheck source=lab-outbox.sh
 source "$here/lab-outbox.sh"
 arms="$here/arms.sh"
-away=69 # macbook-file's exit for a MacBook that does not answer
 inbox="Inbox/mini/basalt-lab"
 plist_buddy=/usr/libexec/PlistBuddy
 
@@ -79,28 +79,28 @@ build() { # <id>
   "$here/mac-sign.sh" "$("$arms" app "$id")"
 }
 
-# wait_installed <zip name>: until the installer moved the zip out of the inbox. Returns $away when the MacBook stops
+# wait_installed <zip name>: until the installer moved the zip out of the inbox. Returns $MACBOOK_AWAY when the MacBook stops
 # answering and 75 when the zip is still there at the deadline; a rejection drops the outbox entry and fails with its reason.
 wait_installed() {
   local base="$1" deadline listing names why tmp rc started=$SECONDS
   deadline=$((SECONDS + ${DEPLOY_WAIT_S:-240}))
   while (( SECONDS < deadline )); do
     rc=0
-    listing="$(macbook-file ls "$inbox" 2>&1)" || rc=$?
-    (( rc != away )) || return "$away"
+    listing="$(macbook ls "$inbox" 2>&1)" || rc=$?
+    (( rc != MACBOOK_AWAY )) || return "$MACBOOK_AWAY"
     (( rc == 0 )) || die "the MacBook inbox cannot be listed (macbook-file exit $rc): $listing"
     names="$(awk '{ print $NF }' <<<"$listing" | sed 's|.*/||')"
     if ! grep -Fxq "$base" <<<"$names"; then
       rc=0
-      listing="$(macbook-file ls "$inbox/rejected" --newer $(( (SECONDS - started) / 60 + 2 )) 2>&1)" || rc=$?
-      (( rc != away )) || return "$away"
+      listing="$(macbook ls "$inbox/rejected" --newer $(( (SECONDS - started) / 60 + 2 )) 2>&1)" || rc=$?
+      (( rc != MACBOOK_AWAY )) || return "$MACBOOK_AWAY"
       # no rejected/ folder yet is the usual case (exit 1, notfound); anything else is an unknown outcome
       if (( rc != 0 )) && ! { (( rc == 1 )) && grep -q notfound <<<"$listing"; }; then
         die "the MacBook's rejected folder cannot be listed (macbook-file exit $rc): $listing"
       fi
       if grep -Fq "$base.why" <<<"$listing"; then
         tmp="$(mktemp -d "${TMPDIR:-/tmp}/lab-why.XXXXXX")"
-        macbook-file get "$inbox/rejected/$base.why" "$tmp" >/dev/null 2>&1 || true
+        macbook get "$inbox/rejected/$base.why" "$tmp" >/dev/null 2>&1 || true
         why="$(cat "$tmp/$base.why" 2>/dev/null || echo "no reason read")"
         rm -rf "$tmp"
         rm -f "$OUTBOX/$base" "$OUTBOX/$base.sha256" "$OUTBOX/$base.labsha"
@@ -130,19 +130,19 @@ stage() {
 }
 
 # send <zip name>: one outbox entry to the MacBook and out of the outbox once installed.json has it. A zip that an
-# interrupted push left in the inbox is not put again (macbook-file refuses an existing file). Returns $away or 75.
+# interrupted push left in the inbox is not put again (macbook-file refuses an existing file). Returns $MACBOOK_AWAY or 75.
 send() {
   local base="$1" key ver listing names have rc=0
   key="${base#app-}"; key="${key%-*}"
   ver="${base##*-}"; ver="${ver%.zip}"
-  listing="$(macbook-file ls "$inbox" 2>&1)" || rc=$?
-  (( rc != away )) || return "$away"
+  listing="$(macbook ls "$inbox" 2>&1)" || rc=$?
+  (( rc != MACBOOK_AWAY )) || return "$MACBOOK_AWAY"
   names="$(awk '{ print $NF }' <<<"$listing" | sed 's|.*/||')"
   if ! grep -Fxq "$base" <<<"$names"; then
-    macbook-file put "$OUTBOX/$base" --into basalt-lab || return $?
+    macbook put "$OUTBOX/$base" --into basalt-lab || return $?
   fi
   if ! grep -Fxq "$base.sha256" <<<"$names"; then
-    macbook-file put "$OUTBOX/$base.sha256" --into basalt-lab || return $?
+    macbook put "$OUTBOX/$base.sha256" --into basalt-lab || return $?
   fi
   wait_installed "$base" || return $?
   # a tool or a rating set has no line in installed.json: leaving the inbox is its receipt
@@ -182,12 +182,13 @@ stage_file() {
 # drain [strict]: every outbox entry, under the outbox lock. An away MacBook keeps the outbox and succeeds; a zip the
 # installer has not taken in time succeeds for the scheduled job (it retries) and fails a deploy (strict).
 drain() {
-  local f rc synced=""
+  local f rc probe synced=""
   for f in "$OUTBOX"/*.zip; do
     [[ -f "$f" && -f "$f.sha256" ]] || continue
     rc=0
-    macbook-file ls >/dev/null 2>&1 || rc=$?
-    if (( rc == away )); then
+    probe="$(macbook ls 2>&1)" || rc=$?
+    (( rc != MACBOOK_DENIED )) || die "nothing pushed, $(waiting) waits in the outbox: $probe"
+    if (( rc == MACBOOK_AWAY )); then
       echo "macbook: unreachable (pending): $(waiting)"
       return 0
     fi
@@ -196,7 +197,7 @@ drain() {
     send "${f##*/}" || rc=$?
     case "$rc" in
       0) ;;
-      "$away") echo "macbook: unreachable (pending): $(waiting)"; return 0 ;;
+      "$MACBOOK_AWAY") echo "macbook: unreachable (pending): $(waiting)"; return 0 ;;
       75)
         [[ "${1:-}" != strict ]] || die "${f##*/} is still in the MacBook inbox after ${DEPLOY_WAIT_S:-240} s (a run holds the lock, or the installer is not loaded)"
         echo "flush: ${f##*/} is not installed yet, pending"
@@ -218,7 +219,7 @@ run() { # [id...]
   ids="$("$arms" select "$@")"
   [[ -n "$ids" ]] || die "no Mac arms (arms/*/arm.toml with platform = \"macos\")"
   state="$("$here/lab-verify.sh" json)" || rc=$?
-  if (( rc == away )); then
+  if (( rc == MACBOOK_AWAY )); then
     state="$(seen_apps)"
   elif (( rc != 0 )); then
     exit "$rc"

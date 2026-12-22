@@ -102,7 +102,7 @@ filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` 
 `make notarize TAG=campaign-<n>` notarizes, staples and pushes the arms and writes `results/<tag>/notarize.json`;
 A built zip waits in the outbox
 (`$XDG_STATE_HOME/basalt-lab/outbox`, the newest version per arm) until the MacBook takes it: an away MacBook leaves the
-deploy pending with exit 0, and the `com.jkrumm.basalt-native-lab-outbox` job (`make outbox-setup`, every 600 s, from the
+deploy pending with exit 0 (a refused ssh login is not away: deploy, flush and verify fail), and the `com.jkrumm.basalt-native-lab-outbox` job (`make outbox-setup`, every 600 s, from the
 main checkout) pushes it later. Never raise an Errand to wake the MacBook. `make verify` prints what the MacBook holds and
 fails on an arm that is neither installed nor pending; `make version` names the newest pending build before the installed one. `make deploy` then installs each changed iPhone arm
 (`platform = "ios"` in `arms/<dir>/arm-ios.toml`) on the paired iPhone with devicectl, development signed: the Mac part decides the

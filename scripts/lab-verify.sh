@@ -16,8 +16,6 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/lab-env.sh"
 # shellcheck source=lab-outbox.sh
 source "$here/lab-outbox.sh"
-away=69 # macbook-file's exit for a MacBook that does not answer
-
 installed_json() {
   if [[ -n "${LAB_INSTALLED_JSON:-}" ]]; then
     cat "$LAB_INSTALLED_JSON"
@@ -26,7 +24,7 @@ installed_json() {
   local tmp out rc=0
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/lab-verify.XXXXXX")"
   # shellcheck disable=SC2088  # macbook-file expands the ~ itself: it is the MacBook's home
-  out="$(macbook-file get "~/Applications/Basalt Lab/installed.json" "$tmp" 2>&1)" || rc=$?
+  out="$(macbook get "~/Applications/Basalt Lab/installed.json" "$tmp" 2>&1)" || rc=$?
   if (( rc == 1 )) && grep -q notfound <<<"$out"; then
     echo '{"apps":[]}' >"$tmp/installed.json"
     rc=0
@@ -35,7 +33,7 @@ installed_json() {
     mkdir -p "$LAB_STATE"
     cp "$tmp/installed.json" "$SEEN_JSON"
     cat "$tmp/installed.json"
-  elif (( rc != away )); then
+  elif (( rc != MACBOOK_AWAY )); then
     echo "lab-verify: the MacBook's installed.json could not be read (macbook-file exit $rc): $out" >&2
     rc=1
   fi
@@ -48,7 +46,7 @@ read_apps() {
   local rc=0
   is_away=0
   state="$(installed_json)" || rc=$?
-  if (( rc == away )); then
+  if (( rc == MACBOOK_AWAY )); then
     is_away=1
     state="$(seen_apps)"
   elif (( rc != 0 )); then

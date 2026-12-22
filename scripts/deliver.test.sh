@@ -104,6 +104,11 @@ cat >"$tmp/bin/macbook-file" <<'FAKE'
 #!/usr/bin/env bash
 mac="$FAKE_MAC"
 [[ ! -e "$mac/away" ]] || exit 69
+if [[ -e "$mac/denied" ]]; then # what the real one prints and returns when ssh fails on auth
+  echo "user@macbook: Permission denied (publickey)." >&2
+  echo "macbook-file: the MacBook is unreachable (asleep or off the tailnet): try again later" >&2
+  exit 69
+fi
 case "$1" in
   ls)
     case "${2:-}" in
@@ -163,7 +168,18 @@ in_lab mac-deploy.sh run >/dev/null || fail "a second deploy with the MacBook aw
 expect_eq "$(held)" app-demo-0.1.2.zip "only the newest version waits"
 in_lab mac-deploy.sh flush >/dev/null || fail "the job failed with the MacBook away"
 
+# a refused ssh login is not an away MacBook: deploy, flush and verify fail, and the build stays in the outbox
 rm "$tmp/mac/away"
+: >"$tmp/mac/denied"
+for cmd in "mac-deploy.sh run" "mac-deploy.sh flush" "lab-verify.sh demo"; do
+  # shellcheck disable=SC2086 # the script and its verb
+  if in_lab $cmd >"$tmp/out" 2>&1; then fail "$cmd with ssh refused exited 0: $(cat "$tmp/out")"; fi
+  grep -q "Permission denied" "$tmp/out" || fail "$cmd does not name the refusal: $(cat "$tmp/out")"
+  if grep -q "unreachable (pending)" "$tmp/out"; then fail "$cmd reads a refused login as pending: $(cat "$tmp/out")"; fi
+done
+expect_eq "$(held)" app-demo-0.1.2.zip "a refused login keeps the outbox"
+rm "$tmp/mac/denied"
+
 in_lab mac-deploy.sh flush >/dev/null || fail "the job failed with the MacBook back"
 expect_eq "$(held)" "" "the outbox after the job"
 expect_eq "$(cat "$tmp/mac/log")" app-demo-0.1.2.zip "what reached the MacBook"
