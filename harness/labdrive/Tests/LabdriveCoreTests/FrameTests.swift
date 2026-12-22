@@ -48,6 +48,11 @@ private func ticks(_ n: Int, _ hash: (Int) -> UInt64?) -> [FrameTick] {
         #expect(Frames.firstRefresh(t, atOrAfter: 6 * refresh + 1) == 7 * refresh)
     }
 
+    @Test func aBaselineStampedAfterThePostStillCounts() {
+        let t = ticks(20) { $0 < 12 ? 2 : 3 }
+        #expect(Frames.firstChange(t, after: -1) == 12 * refresh)
+    }
+
     @Test func medians() { #expect(median([3, 1, 2]) == 2 && median([1, 2]) == 1.5 && median([]) == nil) }
 }
 

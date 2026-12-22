@@ -97,6 +97,7 @@ final class Canvas: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let at = convert(event.locationInWindow, from: nil)
+        print("click x=\(Int(at.x)) y=\(Int(at.y))")
         if at.y > bounds.height - 40 {
             screen = ["photos", "board", "reader", "theme"][min(3, Int(at.x / (bounds.width / 4)))]
             ready()

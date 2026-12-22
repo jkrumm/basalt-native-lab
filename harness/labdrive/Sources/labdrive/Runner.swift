@@ -169,9 +169,14 @@ final class Runner {
     private func aim(_ place: Location) throws -> CGPoint {
         window = try front()
         let p = try point(place)
+        if let w = window?.bounds { display.watch(w) }
         try Input.move(to: p)
         Clock.sleep(ms: 100)
-        return p
+        // A window that still animates (its opening, a transition) would pass for the reaction to the next input.
+        let deadline = Clock.now() + 2000
+        while Clock.now() - display.lastChangeMs < 50, Clock.now() < deadline { Clock.sleep(ms: 10) }
+        window = try front()
+        return try point(place)
     }
 
     /// A point target watches the whole window.

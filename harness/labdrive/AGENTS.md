@@ -39,6 +39,7 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 
 - **Start:** the stamp before `posix_spawn` to the first display refresh at or after `lab.ready`. The refresh counts whether or not it changed the picture: an arm may
   post after its frame is up. A blank window fails the run. `reset` is `--lab-reset` on the timed launch, so every arm's cold start holds the same wipe.
+- **Before a click** the window has to be still for 50 ms (2 s at most, then it goes ahead): an opening animation is no reaction.
 - **Interval:** from one changed frame of the watched region to the next. A freeze that lasts to the end of the motion counts as an interval.
 - **Hitch count:** intervals of 25 ms or more (docs/spikes/session.md). **Hitch ratio:** the time beyond one refresh of every interval over 1.5 refreshes, per second of motion.
 - **Wheel:** 240 events a second, never under the floor speed, so a fluid arm has a new picture for every refresh.
@@ -50,6 +51,7 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 
 ## Rules
 
+- Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm.
 - A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.
 - `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`

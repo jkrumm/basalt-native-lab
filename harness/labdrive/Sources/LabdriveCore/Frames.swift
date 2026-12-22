@@ -45,9 +45,11 @@ public enum Frames {
             hitchRatio: late / ((to - from) / 1000))
     }
 
-    /// The first frame after `time` that differs from what was on screen at `time`.
+    /// The first frame after `time` that differs from what was on screen at `time`. A display time can lie a few ms
+    /// ahead of its delivery, so when no tick is that old, the first one (what the watch began with) is what was on screen.
     public static func firstChange(_ ticks: [FrameTick], after time: Double) -> Double? {
-        guard let before = ticks.last(where: { $0.timeMs <= time && $0.hash != nil })?.hash else { return nil }
+        let seen = ticks.last(where: { $0.timeMs <= time && $0.hash != nil }) ?? ticks.first(where: { $0.hash != nil })
+        guard let before = seen?.hash else { return nil }
         return ticks.first(where: { $0.timeMs > time && $0.hash != nil && $0.hash != before })?.timeMs
     }
 
