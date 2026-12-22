@@ -230,14 +230,30 @@ fn controls_and_signposts_answer() {
 }
 
 #[test]
-fn a_reopened_database_keeps_its_edits_and_needs_no_manifest() {
+fn a_reopened_database_keeps_its_edits() {
     let Lab { core, dir } = lab();
     core.rename_card(1, "kept".into()).unwrap();
     drop(core);
-    std::fs::remove_file(dir.path().join("dataset/manifest.json")).unwrap();
     let core = open(dir.path()).unwrap();
     assert_eq!(core.cards(1).unwrap()[0].title, "kept");
     assert!(core.undo().unwrap());
+}
+
+#[test]
+fn a_database_seeded_from_another_manifest_does_not_open() {
+    let Lab { core, dir } = lab();
+    drop(core);
+    std::fs::write(
+        dir.path().join("dataset/manifest.json"),
+        r#"{"count":0,"totalBytes":0,"images":[]}"#,
+    )
+    .unwrap();
+    let error = open(dir.path()).err().unwrap();
+    assert!(matches!(error, CoreError::Dataset(_)));
+    assert!(
+        error.to_string().contains("is seeded from manifest"),
+        "{error}"
+    );
 }
 
 #[test]

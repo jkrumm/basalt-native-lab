@@ -82,10 +82,12 @@ import Testing
 
     /// The names and the subsystem are the port's contract with the drivers (PROTOCOL.md section 4).
     @Test func theSignpostsReachTheLogStore() async throws {
-        let start = Date.now
+        // A position at the post itself skips it: read from a little earlier, the pid keeps other runs out.
+        let start = Date.now.addingTimeInterval(-5)
         core.signpostReady(screen: .board)
         core.signpostPresented()
-        // The system's store: the one of the current process holds no signposts. It answers after 1 to 2 s.
+        // The system's store: the one of the current process holds no signposts. It answers after 1 to 2 s, and now and then
+        // a read comes back empty, hence the retries.
         let store = try OSLogStore(scope: .system)
         let ours = NSPredicate(format: "subsystem == 'com.jkrumm.basaltlab' AND processIdentifier == %d", getpid())
         var seen: [String: String] = [:]

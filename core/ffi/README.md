@@ -2,7 +2,7 @@
 
 `core/ffi` gives the lab's Swift and React Native apps the same shared Rust core through one object, `Core`, with plain synchronous calls. The `lab-ffi` crate generates the Swift package `LabCore` (`core/ffi/swift`) and the npm package `react-native-lab-core` (`core/ffi/rn`); generated files are not in git, so run `make ffi-xcframework` or `make ffi-rn` before building an app. Every integer fits 32 bits, so JavaScript gets `number`, never `bigint`.
 
-The dataset directory holds `manifest.json`, `images/<id>.jpg` and `reader/` (the repo's `dataset/reader`). `Core.open` seeds an empty database from the manifest and fails with a `Dataset` error if there is none; a seeded database opens without reading it. To reset (`--lab-reset`), delete the database file, its `-wal` and `-shm` files and the cache directory before calling `Core.open`.
+The dataset directory holds `manifest.json`, `images/<id>.jpg` and `reader/` (the repo's `dataset/reader`). `Core.open` seeds an empty database from the manifest. It fails with a `Dataset` error if the manifest is missing or the database was seeded from another one. To reset (`--lab-reset`), delete the database file, its `-wal` and `-shm` files and the cache directory before calling `Core.open`.
 
 You may call every method from any thread, but call `thumbPath` off the main thread, because it decodes on the calling thread when the thumbnail is not cached. Thumbnails cross as file paths; a photo's original is `images/<id>.jpg`.
 

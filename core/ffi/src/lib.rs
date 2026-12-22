@@ -64,7 +64,7 @@ impl Core {
     /// Opens the database at `db_path` and the thumbnail cache at `cache_dir`, creating both when they are missing.
     ///
     /// `dataset_dir` holds `manifest.json`, `images/<id>.jpg` and `reader/`. An empty database is seeded from the
-    /// manifest; a seeded one is opened without reading it.
+    /// manifest; one seeded from another manifest is refused.
     #[uniffi::constructor]
     pub fn open(db_path: String, dataset_dir: String, cache_dir: String) -> Result<Arc<Self>> {
         let (db_path, dataset_dir) = (PathBuf::from(db_path), PathBuf::from(dataset_dir));
@@ -73,11 +73,13 @@ impl Core {
             std::fs::create_dir_all(parent).map_err(|e| storage(parent, e))?;
         }
         let mut db = Db::open(&db_path).map_err(|e| storage(&db_path, e))?;
-        if photos::count(&db)? == 0 {
-            let manifest = dataset_dir.join("manifest.json");
-            lab_core::seed(&mut db, &manifest)
-                .map_err(|e| CoreError::Dataset(format!("{}: {e}", manifest.display())))?;
-        }
+        let manifest = dataset_dir.join("manifest.json");
+        lab_core::seed(&mut db, &manifest).map_err(|e| match CoreError::from(e) {
+            CoreError::Dataset(reason) => {
+                CoreError::Dataset(format!("{}: {reason}", manifest.display()))
+            }
+            other => other,
+        })?;
         let cache = Cache::open(&cache_dir, CACHE_CAP).map_err(|e| storage(&cache_dir, e))?;
         Ok(Arc::new(Self {
             db: Mutex::new(db),
