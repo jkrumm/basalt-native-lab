@@ -7,6 +7,7 @@ import Observation
 final class AppModel {
     var screen: LabScreen
     var searchText = ""
+    let theme: ThemeSettings
     /// Counts the requests to focus the search field (Cmd-F).
     private(set) var searchRequests = 0
     private(set) var library: LabLibrary?
@@ -24,6 +25,7 @@ final class AppModel {
             exit(2)
         }
         screen = port.goto ?? .photos
+        theme = ThemeSettings(reset: port.reset)
         // The hello twin is the floor: the shell with nothing behind it.
         #if !HELLO
             do {
@@ -61,16 +63,15 @@ final class AppModel {
         case .reader: react { screen = .reader }
         case .theme: react { screen = .theme }
         case .find: react { searchRequests += 1 }
-        case .toggleScheme: react { toggleScheme() }
+        case .toggleScheme: react { theme.toggleScheme() }
+        case .cycleContrast: react { theme.cycleContrast() }
+        case .nextAccent: react { theme.nextAccent() }
+        case .toggleGlass: react { theme.toggleGlass() }
+        case .cycleDensity: react { theme.cycleDensity() }
         case .showWindow: break  // the views open the window: only they hold `openWindow`
         case .runMeasurement: runMeasurement()
         case .quit: NSApp.terminate(nil)
         }
-    }
-
-    private func toggleScheme() {
-        let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        NSApp.appearance = NSAppearance(named: dark ? .aqua : .darkAqua)
     }
 
     private func runMeasurement() {

@@ -75,12 +75,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | System, light, dark (`preferredColorScheme`); the toolbar toggle writes the same setting |
+| T2 | done | values follow nl-tok-contrast; the override colours the token roles, system controls follow the OS setting |
+| T3 | done | Accent presets through `.tint` and the accent roles; the sidebar selection keeps the system accent colour |
+| T4 | blocked | Sidebar fill, toolbar background, toolbar button and floating panel go solid; the system search field keeps its glass capsule (no API; Apple has no public issue tracker) |
+| T5 | done | Control size, list row height and spacing; the export has no density scalar, so it uses `size.ctl-h` and `size.row-h` |
+| T6 | done | Every colour role as a swatch with its name, and the type scale |
 | C1 | todo | |
 
 ## tauri-cef

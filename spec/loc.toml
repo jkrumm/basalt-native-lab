@@ -6,6 +6,7 @@ exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "*
 [rune]
 [swift-mac]
 shell = ["arms/swift/LabMac/App/*.swift"]
+theme = ["arms/swift/LabMac/Theme/*.swift"]
 [swift-ios]
 shell = ["arms/swift/LabPhone/App/*.swift"]
 [swift-shared]

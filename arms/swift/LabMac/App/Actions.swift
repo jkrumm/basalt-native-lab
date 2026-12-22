@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The one action table (SH4): every action has its menu, its title and its shortcut here, and nowhere else.
 enum LabAction: String, CaseIterable, Identifiable {
-    case photos, board, reader, theme, find, toggleScheme, showWindow, runMeasurement, quit
+    case photos, board, reader, theme, find, toggleScheme, cycleContrast, nextAccent, toggleGlass, cycleDensity,
+        showWindow, runMeasurement, quit
 
     var id: String { rawValue }
 
@@ -15,6 +16,10 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .theme: LabScreen.theme.title
         case .find: "Find"
         case .toggleScheme: "Toggle Color Scheme"
+        case .cycleContrast: "Cycle Contrast"
+        case .nextAccent: "Next Accent"
+        case .toggleGlass: "Toggle Glass"
+        case .cycleDensity: "Cycle Density"
         case .showWindow: "Open Basalt Lab"
         case .runMeasurement: "Run Measurement"
         case .quit: "Quit Basalt Lab"
@@ -29,6 +34,10 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .theme: "4"
         case .find: "f"
         case .toggleScheme: "l"
+        case .cycleContrast: "k"
+        case .nextAccent: "a"
+        case .toggleGlass: "g"
+        case .cycleDensity: "d"
         case .showWindow: "0"
         case .runMeasurement: "r"
         case .quit: "q"
@@ -38,7 +47,8 @@ enum LabAction: String, CaseIterable, Identifiable {
     var modifiers: EventModifiers {
         switch self {
         case .toggleScheme: [.command, .option]
-        case .runMeasurement: [.command, .shift]
+        case .toggleGlass: [.command, .option]
+        case .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
         default: .command
         }
     }
@@ -71,7 +81,13 @@ struct LabCommands: Commands {
         CommandGroup(replacing: .sidebar) {}
         CommandGroup(replacing: .appTermination) { item(.quit) }
         CommandGroup(after: .textEditing) { item(.find) }
-        CommandGroup(after: .toolbar) { item(.toggleScheme) }
+        CommandGroup(after: .toolbar) {
+            item(.toggleScheme)
+            item(.cycleContrast)
+            item(.nextAccent)
+            item(.toggleGlass)
+            item(.cycleDensity)
+        }
         CommandGroup(before: .windowList) { item(.showWindow) }
         CommandMenu("Go") {
             item(.photos)

@@ -15,6 +15,7 @@ struct Shell: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 220)
             .toolbar(removing: .sidebarToggle)
             .background(FixedSidebar())
+            .modifier(SidebarMaterial())
         } detail: {
             detail
                 .navigationTitle(model.screen.title)
@@ -33,8 +34,11 @@ struct Shell: View {
                 }
                 .help(LabAction.toggleScheme.title)
             }
+            // T4: solid glass drops the item's own glass capsule.
+            .sharedBackgroundVisibility(model.theme.glass == .solid ? .hidden : .automatic)
         }
         .background(WindowSetup(clock: model.clock))
+        .themed(model.theme)
     }
 
     private var selection: Binding<LabScreen?> {
@@ -58,7 +62,7 @@ struct Shell: View {
                 case .photos: PhotosScreen()
                 case .board: BoardScreen()
                 case .reader: ReaderScreen()
-                case .theme: ThemeScreen()
+                case .theme: ThemeView(model: model)
                 }
             }
         #endif

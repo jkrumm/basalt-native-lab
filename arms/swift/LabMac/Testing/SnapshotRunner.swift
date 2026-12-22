@@ -14,19 +14,22 @@
             guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
                 fail("no window")
             }
+            let chosen = model.theme.scheme
             do {
                 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
                 for screen in LabScreen.allCases {
-                    for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-                        NSApp.appearance = NSAppearance(named: appearance)
+                    for scheme in [ThemeSettings.Scheme.light, .dark] {
+                        model.theme.scheme = scheme
                         model.screen = screen
                         try await Task.sleep(for: .milliseconds(800))
-                        try capture(window).write(to: output.appending(path: "\(screen.rawValue)-\(mode).png"))
+                        try capture(window).write(
+                            to: output.appending(path: "\(screen.rawValue)-\(scheme.rawValue).png"))
                     }
                 }
             } catch {
                 fail(String(describing: error))
             }
+            model.theme.scheme = chosen
             // A stress run asked for beside it follows in the same process.
             if StressRunner.requestedRounds == nil || model.failure != nil {
                 exit(model.failure == nil ? 0 : 1)
