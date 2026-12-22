@@ -106,7 +106,7 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
               id: 'delete',
               label: 'Delete',
               destructive: true,
-              run: () => react(() => board.run({ op: 'delete', id: card.core })),
+              run: () => react(() => board.deleteCard(card.core)),
             },
           ]}
         />

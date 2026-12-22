@@ -5,7 +5,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { notify } from 'basalt-ui'
 import { boardQuery } from '../../queries/board'
-import { type BoardPort, type Columns, type Op, stepOp } from './-model'
+import { type BoardPort, type Columns, type Op, placeOf, stepOp } from './-model'
 import { boardView } from './-store'
 
 export function createController(client: QueryClient, port: BoardPort) {
@@ -17,15 +17,25 @@ export function createController(client: QueryClient, port: BoardPort) {
 
   // One change at a time: a change that depends on the board (a step) reads it after the change before it answered.
   let last: Promise<void> = Promise.resolve()
+  // A change can take the selected card away (a delete, an undo of its duplicate): the keys then act on no card.
+  const keepSelectionOnBoard = (): void => {
+    const selected = boardView.get().selected
+    if (selected !== null && !placeOf(columns(), selected)) boardView.select(null)
+  }
   const queue = (change: () => Promise<void>): Promise<void> => {
     // A refused change (its card is gone) is said, and the changes after it still run.
-    last = last.then(change).catch((error: unknown) => {
+    last = last.then(change).then(keepSelectionOnBoard).catch((error: unknown) => {
       notify('error', { title: 'Board change failed', message: String(error), key: 'board' })
     })
     return last
   }
 
   const run = (op: Op): Promise<void> => queue(() => send(op))
+
+  const deleteCard = (id: number): Promise<void> => {
+    if (boardView.get().selected === id) boardView.select(null)
+    return run({ op: 'delete', id })
+  }
 
   const onSelected = async (change: (id: number) => Promise<void> | void): Promise<void> => {
     const id = boardView.get().selected
@@ -49,11 +59,8 @@ export function createController(client: QueryClient, port: BoardPort) {
     moveDown: () => step(1),
     rename: () => onSelected((id) => boardView.edit(id)),
     duplicate: () => onSelected((id) => run({ op: 'duplicate', id })),
-    delete: () =>
-      onSelected(async (id) => {
-        boardView.select(null)
-        await run({ op: 'delete', id })
-      }),
+    delete: () => onSelected(deleteCard),
+    deleteCard,
     undo: () => run({ op: 'undo' }),
     redo: () => run({ op: 'redo' }),
   }

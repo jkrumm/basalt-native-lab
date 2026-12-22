@@ -93,6 +93,22 @@ describe('board steps', () => {
   })
 })
 
+describe('board selection', () => {
+  test('a delete of the selected card, and an undo that takes its duplicate back, leave no card selected', async () => {
+    const client = createQueryClient()
+    const port = memoryPort()
+    client.setQueryData(boardQuery.queryKey, await port())
+    const controller = createController(client, port)
+    boardView.select(105)
+    await controller.deleteCard(105)
+    expect(boardView.get().selected).toBeNull()
+    await controller.run({ op: 'duplicate', id: 110 })
+    boardView.select(1000)
+    await controller.undo()
+    expect(boardView.get().selected).toBeNull()
+  })
+})
+
 describe('board model', () => {
   test('a step stops at the ends of the column', () => {
     expect(stepOp(seed(), 100, -1)).toBeUndefined()
