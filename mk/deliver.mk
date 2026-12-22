@@ -40,7 +40,7 @@ notarize: ## Notarize, staple and push the Mac arms of a campaign tag, results/<
 verify: ## Print each arm as the MacBook and the iPhone hold it; fails when a Mac arm is stale; an arm in the outbox and an away MacBook or iPhone are pending
 	@scripts/lab-verify.sh $(subst $(comma), ,$(ARMS))
 
-version: ## The LabSha of the newest install on the MacBook
+version: ## The LabSha of the newest build waiting in the outbox, else of the newest install on the MacBook
 	@scripts/lab-verify.sh version
 
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse and test the delivery scripts with it.

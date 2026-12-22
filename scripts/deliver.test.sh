@@ -122,6 +122,7 @@ case "$1" in
     [[ "$2" == *.sha256 ]] || exit 0
     zip="${2##*/}"; zip="${zip%.sha256}"
     (cd "$mac/inbox" && shasum -a 256 -c "$zip.sha256" >/dev/null) || exit 1
+    [[ ! -e "$mac/hold" ]] || exit 0 # the installer is busy: the zip stays in the inbox
     if [[ -e "$mac/reject" ]]; then
       echo "another Team ID" >"$mac/inbox/rejected/$zip.why"
     else
@@ -183,6 +184,14 @@ grep -q "not Developer ID signed" "$tmp/out" || fail "the signature is not named
 expect_eq "$(held)" "" "the outbox after a wrong signature"
 printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/verify-signature.sh"
 rm "$tmp/mac/away"
+# an installer that does not take the zip in time fails a deploy, not the job, and the zip stays
+: >"$tmp/mac/hold"
+if DEPLOY_WAIT_S=1 in_lab mac-deploy.sh run >"$tmp/out" 2>&1; then fail "a zip left in the inbox did not fail the deploy"; fi
+grep -q "still in the MacBook inbox" "$tmp/out" || fail "the held zip is not named: $(cat "$tmp/out")"
+DEPLOY_WAIT_S=1 in_lab mac-deploy.sh flush >/dev/null || fail "the job failed on a held zip"
+expect_eq "$(held)" app-demo-0.1.3.zip "a held zip stays in the outbox"
+rm "$tmp/mac/hold" "$tmp/mac/inbox/"app-*
+commit four
 : >"$tmp/mac/reject"
 if in_lab mac-deploy.sh run >"$tmp/out" 2>&1; then fail "a rejected zip exited 0"; fi
 grep -q "another Team ID" "$tmp/out" || fail "the rejection's reason is missing: $(cat "$tmp/out")"
