@@ -5,6 +5,7 @@ stack = "swiftui"
 bundle_id = "com.jkrumm.basaltlab.swift.ios"
 app_path = "arms/swift/build/dd/Build/Products/Release-iphoneos/Basalt Lab.app"
 photos = "virtualized"
+family = "single"
 
 # Fractions of the screen (spec/arm-toml.md), read off the simulator snapshots. The screen rows add their own.
 [targets]
