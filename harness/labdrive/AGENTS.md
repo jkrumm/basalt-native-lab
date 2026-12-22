@@ -28,7 +28,7 @@ both grants (`a11y` needs Accessibility only), no system dialog and no System Se
 Not needed for `validate`, `grants`, `make labdrive-test`, the phone lane or `make kpi-*`. `make session-check` calls the script directly and has no preflight.
 
 A lead with several GUI runs runs `labdrive preflight` first and, if it is blocked, raises **one** Errand that covers all of them. Unlocking and dialogs are the owner's: never change lock or TCC settings.
-The Errand is `--need hands`, its summary names every run, `--host any` without `--cmd`, and its check runs on the mini, not the MacBook: `--check '"$HOME/BasaltLab/bin/labdrive" preflight --needed'`.
+The Errand is `--need hands`, its summary names every run, `--host any` without `--cmd`, and its check runs on the mini, not the MacBook: `--check '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight --needed'`.
 
 ## How it works
 
