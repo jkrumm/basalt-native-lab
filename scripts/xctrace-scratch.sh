@@ -5,8 +5,9 @@
 # caller's exit trap drops it. Record and export as:
 #   DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xctrace ...
 XCT_PREFIX=basalt-lab-xctrace
-# shellcheck disable=SC2034  # XCT_TMP is read by the sourcing script
-XCT_NAME="" XCT_TMP=""
+XCT_NAME=""
+# shellcheck disable=SC2034  # read by the sourcing script
+XCT_TMP=""
 
 # The user's temp and cache folders; the suffix moves both.
 xct_roots() {
