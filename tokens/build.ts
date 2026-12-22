@@ -10,10 +10,10 @@ import { uniwindOutput } from "./src/uniwind";
 const ROOT = import.meta.dir;
 
 /**
- * Whether light-contrast and dark-contrast come from the export. False while plan row nl-tok-contrast is open: both sets
- * ship now as flagged copies (pending) so every consumer wires four sets at once, and that row flips this.
+ * Whether light-contrast and dark-contrast come from the export. True since plan row nl-tok-contrast: basalt-ui 3.41.0 ships
+ * both contexts, so the sets are real and no longer flagged pending.
  */
-export const USE_CONTRAST = false;
+export const USE_CONTRAST = true;
 
 export const OUTPUTS = ["swift/BasaltTokens.swift", "uniwind/themes.css", "themes.json"] as const;
 

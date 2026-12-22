@@ -186,7 +186,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn four_sets_two_pending() {
+    fn four_sets_none_pending() {
         let file = ThemeFile::embedded().unwrap();
         let ids: Vec<&str> = file.sets.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids, ["light", "dark", "light-contrast", "dark-contrast"]);
@@ -196,7 +196,7 @@ mod tests {
             .filter(|s| s.pending)
             .map(|s| s.id.as_str())
             .collect();
-        assert_eq!(pending, ["light-contrast", "dark-contrast"]);
+        assert!(pending.is_empty(), "pending sets: {pending:?}");
     }
 
     #[test]

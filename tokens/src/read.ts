@@ -166,8 +166,16 @@ export function resolveSets(exp: Export, opts: ResolveOptions): ThemeSet[] {
     const isContrast = id.endsWith("-contrast");
     const own = exp.resolved.get(id);
     const useOwn = own !== undefined && (!isContrast || opts.useContrast);
-    const baseId = isContrast ? id.slice(0, -"-contrast".length) : id;
-    const tokens = useOwn ? own : base(baseId);
-    return setOf(id, tokens, !useOwn);
+    const baseTokens = base(isContrast ? id.slice(0, -"-contrast".length) : id);
+    if (!useOwn) return setOf(id, baseTokens, true);
+    return setOf(id, isContrast ? sharedWith(own, baseTokens) : own, false);
   });
+}
+
+/**
+ * A contrast context also adds accent chart roles its base files lack. No output wires them and a dynamic colour needs
+ * the same roles in every set, so a contrast set keeps the tokens its base set has.
+ */
+function sharedWith(own: Map<string, Token>, baseTokens: Map<string, Token>): Map<string, Token> {
+  return new Map([...own].filter(([id]) => baseTokens.has(id)));
 }

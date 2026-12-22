@@ -20,16 +20,16 @@ function variantBlock(css: string, id: string): string {
 }
 
 describe("sets", () => {
-  test("four sets ship, the two contrast ones flagged pending", () => {
+  test("four sets ship, none flagged pending", () => {
     expect(themes.sets.map((s) => s.id)).toEqual(["light", "dark", "light-contrast", "dark-contrast"]);
-    expect(themes.sets.filter((s) => s.pending).map((s) => s.id)).toEqual(["light-contrast", "dark-contrast"]);
+    expect(themes.sets.filter((s) => s.pending)).toEqual([]);
   });
 
-  test("a pending set is a copy of its base set", () => {
-    expect(byId("light-contrast").roles).toEqual(byId("light").roles);
-    expect(byId("dark-contrast").roles).toEqual(byId("dark").roles);
+  test("the contrast sets keep their scheme and carry the increased flag", () => {
+    expect(byId("light-contrast").scheme).toBe("light");
     expect(byId("dark-contrast").scheme).toBe("dark");
     expect(byId("light-contrast").contrast).toBe("increased");
+    expect(byId("dark-contrast").contrast).toBe("increased");
   });
 
   test("the export's own contrast contexts replace the copies when taken", async () => {
@@ -39,9 +39,38 @@ describe("sets", () => {
     expect(lc.roles["ink.ink-muted"]).not.toBe(byId("light").roles["ink.ink-muted"]);
     // Roles the contrast export does not override keep the base value.
     expect(lc.roles["surface.canvas"]).toBe(byId("light").roles["surface.canvas"]);
-    // The export's contrast files add a few accent chart roles the base files lack: wiring them is nl-tok-contrast's to settle.
-    for (const role of Object.keys(byId("light").roles)) expect(lc.roles).toHaveProperty([role]);
+    // The export's contrast files add accent chart roles the base files lack: a contrast set keeps its base's roles only.
+    expect(Object.keys(lc.roles).sort()).toEqual(Object.keys(byId("light").roles).sort());
   });
+});
+
+/** WCAG 2.x contrast ratio of two #rrggbb colours. */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function ratio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("contrast", () => {
+  for (const id of ["light-contrast", "dark-contrast"]) {
+    test(`${id}: ink, ink-muted and ink-faint reach 7:1 on canvas and card`, () => {
+      const roles = byId(id).roles;
+      const below: Record<string, number> = {};
+      for (const ink of ["ink.ink", "ink.ink-muted", "ink.ink-faint"]) {
+        for (const bg of ["surface.canvas", "surface.card"]) {
+          const r = ratio(roles[ink], roles[bg]);
+          if (r < 7) below[`${ink} on ${bg}`] = Number(r.toFixed(2));
+        }
+      }
+      expect(below).toEqual({});
+    });
+  }
 });
 
 describe("outputs", () => {
@@ -59,9 +88,8 @@ describe("outputs", () => {
 
   test("Swift reads each role in its slot: light, dark, lightContrast, darkContrast", () => {
     const swift = built["swift/BasaltTokens.swift"];
-    const l = byId("light").roles["brand.brand"].slice(1);
-    const d = byId("dark").roles["brand.brand"].slice(1);
-    expect(swift).toContain(`public static let brand = BasaltTokens.dynamic(light: 0x${l}, dark: 0x${d}, lightContrast: 0x${l}, darkContrast: 0x${d})`);
+    const hex = (id: string) => byId(id).roles["brand.brand"].slice(1);
+    expect(swift).toContain(`public static let brand = BasaltTokens.dynamic(light: 0x${hex("light")}, dark: 0x${hex("dark")}, lightContrast: 0x${hex("light-contrast")}, darkContrast: 0x${hex("dark-contrast")})`);
   });
 
   test("scalars convert: rem to points, ms to seconds, unitless stays", () => {

@@ -24,7 +24,7 @@ public struct AccentPreset: Sendable {
 
 public enum BasaltTokens {
     /// Sets whose increased-contrast colours are still copies of light and dark.
-    public static let pendingSets: [String] = ["light-contrast", "dark-contrast"]
+    public static let pendingSets: [String] = []
 
     static func srgb(_ hex: UInt32) -> BasaltColor {
         let red = CGFloat((hex >> 16) & 0xff) / 255
@@ -77,31 +77,31 @@ public enum BasaltTokens {
 
     public enum Ink {
         public static let ink = BasaltTokens.dynamic(light: 0x262629, dark: 0xe5e5e9, lightContrast: 0x262629, darkContrast: 0xe5e5e9)
-        public static let inkMuted = BasaltTokens.dynamic(light: 0x525255, dark: 0xd4d4d8, lightContrast: 0x525255, darkContrast: 0xd4d4d8)
-        public static let inkFaint = BasaltTokens.dynamic(light: 0x656569, dark: 0xa7a7aa, lightContrast: 0x656569, darkContrast: 0xa7a7aa)
+        public static let inkMuted = BasaltTokens.dynamic(light: 0x525255, dark: 0xd4d4d8, lightContrast: 0x454548, darkContrast: 0xd8d8dc)
+        public static let inkFaint = BasaltTokens.dynamic(light: 0x656569, dark: 0xa7a7aa, lightContrast: 0x454548, darkContrast: 0xd8d8dc)
     }
 
     public enum Brand {
-        public static let brand = BasaltTokens.dynamic(light: 0x306495, dark: 0xa2c3f0, lightContrast: 0x306495, darkContrast: 0xa2c3f0)
-        public static let brandFill = BasaltTokens.dynamic(light: 0x4374a6, dark: 0x4374a6, lightContrast: 0x4374a6, darkContrast: 0x4374a6)
-        public static let onBrand = BasaltTokens.dynamic(light: 0xffffff, dark: 0xffffff, lightContrast: 0xffffff, darkContrast: 0xffffff)
+        public static let brand = BasaltTokens.dynamic(light: 0x306495, dark: 0xa2c3f0, lightContrast: 0x004877, darkContrast: 0xbfdbff)
+        public static let brandFill = BasaltTokens.dynamic(light: 0x4374a6, dark: 0x4374a6, lightContrast: 0x255c8d, darkContrast: 0x7ba9de)
+        public static let onBrand = BasaltTokens.dynamic(light: 0xffffff, dark: 0xffffff, lightContrast: 0xffffff, darkContrast: 0x141c26)
     }
 
     public enum Status {
-        public static let good = BasaltTokens.dynamic(light: 0x246d42, dark: 0x65d38d, lightContrast: 0x246d42, darkContrast: 0x65d38d)
-        public static let warn = BasaltTokens.dynamic(light: 0x875600, dark: 0xf3b148, lightContrast: 0x875600, darkContrast: 0xf3b148)
-        public static let bad = BasaltTokens.dynamic(light: 0xaa3636, dark: 0xffa59c, lightContrast: 0xaa3636, darkContrast: 0xffa59c)
-        public static let info = BasaltTokens.dynamic(light: 0x2c6192, dark: 0xa2c3f0, lightContrast: 0x2c6192, darkContrast: 0xa2c3f0)
+        public static let good = BasaltTokens.dynamic(light: 0x246d42, dark: 0x65d38d, lightContrast: 0x004c24, darkContrast: 0x85f3ab)
+        public static let warn = BasaltTokens.dynamic(light: 0x875600, dark: 0xf3b148, lightContrast: 0x633700, darkContrast: 0xffd7a1)
+        public static let bad = BasaltTokens.dynamic(light: 0xaa3636, dark: 0xffa59c, lightContrast: 0x830c19, darkContrast: 0xffd3cd)
+        public static let info = BasaltTokens.dynamic(light: 0x2c6192, dark: 0xa2c3f0, lightContrast: 0x004472, darkContrast: 0xc7dfff)
     }
 
     public enum Viz {
-        public static let line = BasaltTokens.dynamic(light: 0x77777a, dark: 0x969699, lightContrast: 0x77777a, darkContrast: 0x969699)
+        public static let line = BasaltTokens.dynamic(light: 0x77777a, dark: 0x969699, lightContrast: 0x6a6a6e, darkContrast: 0x969699)
         public static let dimBar = BasaltTokens.dynamic(light: 0xa5a5a9, dark: 0x59595c, lightContrast: 0xa5a5a9, darkContrast: 0x59595c)
-        public static let chart1 = BasaltTokens.dynamic(light: 0x4374a6, dark: 0x4374a6, lightContrast: 0x4374a6, darkContrast: 0x4374a6)
-        public static let chart2 = BasaltTokens.dynamic(light: 0xca6e00, dark: 0xca864d, lightContrast: 0xca6e00, darkContrast: 0xca864d)
-        public static let chart3 = BasaltTokens.dynamic(light: 0xe15759, dark: 0xcb6c69, lightContrast: 0xe15759, darkContrast: 0xcb6c69)
-        public static let chart4 = BasaltTokens.dynamic(light: 0x50918c, dark: 0x76b7b2, lightContrast: 0x50918c, darkContrast: 0x76b7b2)
-        public static let chart5 = BasaltTokens.dynamic(light: 0x509846, dark: 0x6b9c64, lightContrast: 0x509846, darkContrast: 0x6b9c64)
+        public static let chart1 = BasaltTokens.dynamic(light: 0x4374a6, dark: 0x4374a6, lightContrast: 0x255c8d, darkContrast: 0x7ba9de)
+        public static let chart2 = BasaltTokens.dynamic(light: 0xca6e00, dark: 0xca864d, lightContrast: 0x8f5c29, darkContrast: 0xbc844f)
+        public static let chart3 = BasaltTokens.dynamic(light: 0xe15759, dark: 0xcb6c69, lightContrast: 0x88282a, darkContrast: 0xf98b84)
+        public static let chart4 = BasaltTokens.dynamic(light: 0x50918c, dark: 0x76b7b2, lightContrast: 0x2f726a, darkContrast: 0x7abbb3)
+        public static let chart5 = BasaltTokens.dynamic(light: 0x509846, dark: 0x6b9c64, lightContrast: 0x433486, darkContrast: 0x9981de)
         public static let seq1 = BasaltTokens.dynamic(light: 0xd8e3f4, dark: 0x394351, lightContrast: 0xd8e3f4, darkContrast: 0x394351)
         public static let seq2 = BasaltTokens.dynamic(light: 0xb0c2de, dark: 0x485b73, lightContrast: 0xb0c2de, darkContrast: 0x485b73)
         public static let seq3 = BasaltTokens.dynamic(light: 0x87a3c8, dark: 0x5d799d, lightContrast: 0x87a3c8, darkContrast: 0x5d799d)
@@ -111,10 +111,10 @@ public enum BasaltTokens {
 
     public static let accents: [AccentPreset] = [
         AccentPreset(id: "violet", roles: [
-            "brand": BasaltTokens.dynamic(light: 0x7646c0, dark: 0xceb8e6, lightContrast: 0x7646c0, darkContrast: 0xceb8e6),
-            "brand-fill": BasaltTokens.dynamic(light: 0x8856d2, dark: 0x8856d2, lightContrast: 0x8856d2, darkContrast: 0x8856d2),
-            "info": BasaltTokens.dynamic(light: 0x7343bd, dark: 0xceb8e6, lightContrast: 0x7343bd, darkContrast: 0xceb8e6),
-            "chart-1": BasaltTokens.dynamic(light: 0x8856d2, dark: 0x8856d2, lightContrast: 0x8856d2, darkContrast: 0x8856d2),
+            "brand": BasaltTokens.dynamic(light: 0x7646c0, dark: 0xceb8e6, lightContrast: 0x5528a0, darkContrast: 0xe6d0ff),
+            "brand-fill": BasaltTokens.dynamic(light: 0x8856d2, dark: 0x8856d2, lightContrast: 0x6c3db6, darkContrast: 0xc08fff),
+            "info": BasaltTokens.dynamic(light: 0x7343bd, dark: 0xceb8e6, lightContrast: 0x50249b, darkContrast: 0xead4ff),
+            "chart-1": BasaltTokens.dynamic(light: 0x8856d2, dark: 0x8856d2, lightContrast: 0x6c3db6, darkContrast: 0xc08fff),
             "seq-1": BasaltTokens.dynamic(light: 0xeedbff, dark: 0x4b3c5c, lightContrast: 0xeedbff, darkContrast: 0x4b3c5c),
             "seq-2": BasaltTokens.dynamic(light: 0xd3b4f6, dark: 0x674e88, lightContrast: 0xd3b4f6, darkContrast: 0x674e88),
             "seq-3": BasaltTokens.dynamic(light: 0xb78ee8, dark: 0x8b65bb, lightContrast: 0xb78ee8, darkContrast: 0x8b65bb),
@@ -122,13 +122,13 @@ public enum BasaltTokens {
             "seq-5": BasaltTokens.dynamic(light: 0x7848c2, dark: 0xd6b1ff, lightContrast: 0x7848c2, darkContrast: 0xd6b1ff),
         ]),
         AccentPreset(id: "rose", roles: [
-            "brand": BasaltTokens.dynamic(light: 0xb03343, dark: 0xf2b0b0, lightContrast: 0xb03343, darkContrast: 0xf2b0b0),
-            "brand-fill": BasaltTokens.dynamic(light: 0xc34551, dark: 0xc34551, lightContrast: 0xc34551, darkContrast: 0xc34551),
-            "info": BasaltTokens.dynamic(light: 0xad2f40, dark: 0xf2b0b0, lightContrast: 0xad2f40, darkContrast: 0xf2b0b0),
-            "chart-1": BasaltTokens.dynamic(light: 0xc34551, dark: 0xc34551, lightContrast: 0xc34551, darkContrast: 0xc34551),
-            "chart-3": BasaltTokens.dynamic(light: 0x50918c, dark: 0x76b7b2, lightContrast: 0x50918c, darkContrast: 0x76b7b2),
-            "chart-4": BasaltTokens.dynamic(light: 0x509846, dark: 0x6b9c64, lightContrast: 0x509846, darkContrast: 0x6b9c64),
-            "chart-5": BasaltTokens.dynamic(light: 0x934d92, dark: 0x9e579c, lightContrast: 0x934d92, darkContrast: 0x9e579c),
+            "brand": BasaltTokens.dynamic(light: 0xb03343, dark: 0xf2b0b0, lightContrast: 0x8d0828, darkContrast: 0xffcdcc),
+            "brand-fill": BasaltTokens.dynamic(light: 0xc34551, dark: 0xc34551, lightContrast: 0xa6283b, darkContrast: 0xff7f85),
+            "info": BasaltTokens.dynamic(light: 0xad2f40, dark: 0xf2b0b0, lightContrast: 0x850023, darkContrast: 0xffd2d2),
+            "chart-1": BasaltTokens.dynamic(light: 0xc34551, dark: 0xc34551, lightContrast: 0xa6283b, darkContrast: 0xff7f85),
+            "chart-3": BasaltTokens.dynamic(light: 0x50918c, dark: 0x76b7b2, lightContrast: 0x074a6c, darkContrast: 0x85b5dc),
+            "chart-4": BasaltTokens.dynamic(light: 0x509846, dark: 0x6b9c64, lightContrast: 0x4d3400, darkContrast: 0xae8a4b),
+            "chart-5": BasaltTokens.dynamic(light: 0x934d92, dark: 0x9e579c, lightContrast: 0x1e635b, darkContrast: 0x84c7be),
             "seq-1": BasaltTokens.dynamic(light: 0xffd9d8, dark: 0x5b3939, lightContrast: 0xffd9d8, darkContrast: 0x5b3939),
             "seq-2": BasaltTokens.dynamic(light: 0xf5afaf, dark: 0x84484a, lightContrast: 0xf5afaf, darkContrast: 0x84484a),
             "seq-3": BasaltTokens.dynamic(light: 0xe48688, dark: 0xb55d60, lightContrast: 0xe48688, darkContrast: 0xb55d60),
@@ -136,14 +136,14 @@ public enum BasaltTokens {
             "seq-5": BasaltTokens.dynamic(light: 0xb33544, dark: 0xffaaaa, lightContrast: 0xb33544, darkContrast: 0xffaaaa),
         ]),
         AccentPreset(id: "orange", roles: [
-            "brand": BasaltTokens.dynamic(light: 0xa54212, dark: 0xecb59d, lightContrast: 0xa54212, darkContrast: 0xecb59d),
-            "brand-fill": BasaltTokens.dynamic(light: 0xb95222, dark: 0xb95222, lightContrast: 0xb95222, darkContrast: 0xb95222),
-            "info": BasaltTokens.dynamic(light: 0xa23f0f, dark: 0xecb59d, lightContrast: 0xa23f0f, darkContrast: 0xecb59d),
-            "chart-1": BasaltTokens.dynamic(light: 0xb95222, dark: 0xb95222, lightContrast: 0xb95222, darkContrast: 0xb95222),
-            "chart-2": BasaltTokens.dynamic(light: 0x50918c, dark: 0x76b7b2, lightContrast: 0x50918c, darkContrast: 0x76b7b2),
-            "chart-3": BasaltTokens.dynamic(light: 0x509846, dark: 0x6b9c64, lightContrast: 0x509846, darkContrast: 0x6b9c64),
-            "chart-4": BasaltTokens.dynamic(light: 0x934d92, dark: 0x9e579c, lightContrast: 0x934d92, darkContrast: 0x9e579c),
-            "chart-5": BasaltTokens.dynamic(light: 0x674a0c, dark: 0xd6af6e, lightContrast: 0x674a0c, darkContrast: 0xd6af6e),
+            "brand": BasaltTokens.dynamic(light: 0xa54212, dark: 0xecb59d, lightContrast: 0x812300, darkContrast: 0xffcfb9),
+            "brand-fill": BasaltTokens.dynamic(light: 0xb95222, dark: 0xb95222, lightContrast: 0x9b3908, darkContrast: 0xf88854),
+            "info": BasaltTokens.dynamic(light: 0xa23f0f, dark: 0xecb59d, lightContrast: 0x7c1e00, darkContrast: 0xffd4c1),
+            "chart-1": BasaltTokens.dynamic(light: 0xb95222, dark: 0xb95222, lightContrast: 0x9b3908, darkContrast: 0xf88854),
+            "chart-2": BasaltTokens.dynamic(light: 0x50918c, dark: 0x76b7b2, lightContrast: 0x2f726a, darkContrast: 0x5a9b93),
+            "chart-3": BasaltTokens.dynamic(light: 0x509846, dark: 0x6b9c64, lightContrast: 0x783478, darkContrast: 0xd086cd),
+            "chart-4": BasaltTokens.dynamic(light: 0x934d92, dark: 0x9e579c, lightContrast: 0x861741, darkContrast: 0xff9db5),
+            "chart-5": BasaltTokens.dynamic(light: 0x674a0c, dark: 0xd6af6e, lightContrast: 0x386c8f, darkContrast: 0x90c0e7),
             "seq-1": BasaltTokens.dynamic(light: 0xffdaca, dark: 0x593b2d, lightContrast: 0xffdaca, darkContrast: 0x593b2d),
             "seq-2": BasaltTokens.dynamic(light: 0xf2b397, dark: 0x804c35, lightContrast: 0xf2b397, darkContrast: 0x804c35),
             "seq-3": BasaltTokens.dynamic(light: 0xde8c68, dark: 0xae6341, lightContrast: 0xde8c68, darkContrast: 0xae6341),
@@ -151,13 +151,13 @@ public enum BasaltTokens {
             "seq-5": BasaltTokens.dynamic(light: 0xa84414, dark: 0xffad87, lightContrast: 0xa84414, darkContrast: 0xffad87),
         ]),
         AccentPreset(id: "green", roles: [
-            "brand": BasaltTokens.dynamic(light: 0x187034, dark: 0xa1cba6, lightContrast: 0x187034, darkContrast: 0xa1cba6),
-            "brand-fill": BasaltTokens.dynamic(light: 0x2d8043, dark: 0x2d8043, lightContrast: 0x2d8043, darkContrast: 0x2d8043),
-            "info": BasaltTokens.dynamic(light: 0x146d31, dark: 0xa1cba6, lightContrast: 0x146d31, darkContrast: 0xa1cba6),
-            "chart-1": BasaltTokens.dynamic(light: 0x2d8043, dark: 0x2d8043, lightContrast: 0x2d8043, darkContrast: 0x2d8043),
-            "chart-2": BasaltTokens.dynamic(light: 0x784916, dark: 0xc28954, lightContrast: 0x784916, darkContrast: 0xc28954),
-            "chart-3": BasaltTokens.dynamic(light: 0x71111a, dark: 0xff908a, lightContrast: 0x71111a, darkContrast: 0xff908a),
-            "chart-5": BasaltTokens.dynamic(light: 0x934d92, dark: 0x9e579c, lightContrast: 0x934d92, darkContrast: 0x9e579c),
+            "brand": BasaltTokens.dynamic(light: 0x187034, dark: 0xa1cba6, lightContrast: 0x005118, darkContrast: 0xb8e4bd),
+            "brand-fill": BasaltTokens.dynamic(light: 0x2d8043, dark: 0x2d8043, lightContrast: 0x0a672c, darkContrast: 0x66b775),
+            "info": BasaltTokens.dynamic(light: 0x146d31, dark: 0xa1cba6, lightContrast: 0x004d14, darkContrast: 0xbce8c1),
+            "chart-1": BasaltTokens.dynamic(light: 0x2d8043, dark: 0x2d8043, lightContrast: 0x0a672c, darkContrast: 0x66b775),
+            "chart-2": BasaltTokens.dynamic(light: 0x784916, dark: 0xc28954, lightContrast: 0x2f726a, darkContrast: 0x5a9b93),
+            "chart-3": BasaltTokens.dynamic(light: 0x71111a, dark: 0xff908a, lightContrast: 0x783478, darkContrast: 0xd086cd),
+            "chart-5": BasaltTokens.dynamic(light: 0x934d92, dark: 0x9e579c, lightContrast: 0x003858, darkContrast: 0x90c0e7),
             "seq-1": BasaltTokens.dynamic(light: 0xd1e9d3, dark: 0x334736, lightContrast: 0xd1e9d3, darkContrast: 0x334736),
             "seq-2": BasaltTokens.dynamic(light: 0xa4cba8, dark: 0x3e6144, lightContrast: 0xa4cba8, darkContrast: 0x3e6144),
             "seq-3": BasaltTokens.dynamic(light: 0x77ad7f, dark: 0x4e8357, lightContrast: 0x77ad7f, darkContrast: 0x4e8357),
@@ -165,12 +165,12 @@ public enum BasaltTokens {
             "seq-5": BasaltTokens.dynamic(light: 0x1b7236, dark: 0x81d38f, lightContrast: 0x1b7236, darkContrast: 0x81d38f),
         ]),
         AccentPreset(id: "teal", roles: [
-            "brand": BasaltTokens.dynamic(light: 0x016d64, dark: 0x83cfc4, lightContrast: 0x016d64, darkContrast: 0x83cfc4),
-            "brand-fill": BasaltTokens.dynamic(light: 0x217e74, dark: 0x217e74, lightContrast: 0x217e74, darkContrast: 0x217e74),
-            "info": BasaltTokens.dynamic(light: 0x006b61, dark: 0x83cfc4, lightContrast: 0x006b61, darkContrast: 0x83cfc4),
-            "chart-1": BasaltTokens.dynamic(light: 0x217e74, dark: 0x217e74, lightContrast: 0x217e74, darkContrast: 0x217e74),
-            "chart-4": BasaltTokens.dynamic(light: 0x276528, dark: 0x86c47f, lightContrast: 0x276528, darkContrast: 0x86c47f),
-            "chart-5": BasaltTokens.dynamic(light: 0xae66ac, dark: 0xae66ac, lightContrast: 0xae66ac, darkContrast: 0xae66ac),
+            "brand": BasaltTokens.dynamic(light: 0x016d64, dark: 0x83cfc4, lightContrast: 0x004e46, darkContrast: 0x9ae7dc),
+            "brand-fill": BasaltTokens.dynamic(light: 0x217e74, dark: 0x217e74, lightContrast: 0x00645b, darkContrast: 0x5fb5a9),
+            "info": BasaltTokens.dynamic(light: 0x006b61, dark: 0x83cfc4, lightContrast: 0x004b43, darkContrast: 0x9febe0),
+            "chart-1": BasaltTokens.dynamic(light: 0x217e74, dark: 0x217e74, lightContrast: 0x00645b, darkContrast: 0x5fb5a9),
+            "chart-4": BasaltTokens.dynamic(light: 0x276528, dark: 0x86c47f, lightContrast: 0x934d92, darkContrast: 0xe79be4),
+            "chart-5": BasaltTokens.dynamic(light: 0xae66ac, dark: 0xae66ac, lightContrast: 0x074a6c, darkContrast: 0x6495ba),
             "seq-1": BasaltTokens.dynamic(light: 0xd0e7e3, dark: 0x324643, lightContrast: 0xd0e7e3, darkContrast: 0x324643),
             "seq-2": BasaltTokens.dynamic(light: 0xa1c9c3, dark: 0x3c605b, lightContrast: 0xa1c9c3, darkContrast: 0x3c605b),
             "seq-3": BasaltTokens.dynamic(light: 0x73aba3, dark: 0x4a8179, lightContrast: 0x73aba3, darkContrast: 0x4a8179),
