@@ -4,6 +4,7 @@
     "App",
     "Go",
     "View",
+    "Photos",
     "Lab"
   ],
   "actions": [
@@ -70,6 +71,36 @@
       "label": "Quit Basalt Lab",
       "menu": "App",
       "accelerator": "CmdOrCtrl+Q"
+    },
+    {
+      "id": "photos.next",
+      "label": "Next Photo",
+      "menu": "Photos",
+      "accelerator": "Right"
+    },
+    {
+      "id": "photos.prev",
+      "label": "Previous Photo",
+      "menu": "Photos",
+      "accelerator": "Left"
+    },
+    {
+      "id": "photos.zoom",
+      "label": "Actual Size",
+      "menu": "Photos",
+      "accelerator": "CmdOrCtrl+0"
+    },
+    {
+      "id": "photos.select-all",
+      "label": "Select All Photos",
+      "menu": "Photos",
+      "accelerator": "CmdOrCtrl+A"
+    },
+    {
+      "id": "photos.info",
+      "label": "Photo Info",
+      "menu": "Photos",
+      "accelerator": "CmdOrCtrl+I"
     }
   ]
 }

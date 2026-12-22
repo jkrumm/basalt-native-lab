@@ -1,0 +1,138 @@
+/**
+ * SPEC P1: the grid. One row of the `VirtualList` is one line of equal squares; the column count follows the
+ * measured width, so only the lines near the viewport are in the DOM.
+ */
+import { cn, vars } from 'basalt-ui/core/cn'
+import { VirtualList } from 'basalt-ui/ui/virtual-list'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { thumbSrc } from '../../lab/image'
+
+/** The narrowest a cell gets and the space between cells, in CSS px. */
+const CELL_MIN = 140
+const GAP = 4
+/** The width the first render assumes, before the element is measured. */
+const INITIAL_WIDTH = 1000
+/** `lab.ready` waits for this many decoded thumbnails. */
+const READY_AFTER = 20
+
+export function layoutFor(width: number): { columns: number; row: number } {
+  const columns = Math.max(1, Math.floor((width + GAP) / (CELL_MIN + GAP)))
+  const cell = (width - GAP * (columns - 1)) / columns
+  return { columns, row: cell + GAP }
+}
+
+export type Modifiers = { shift: boolean; toggle: boolean }
+
+export type PhotoGridProps = {
+  ids: readonly string[]
+  selected: ReadonlySet<string>
+  /** The photo last acted on; Enter opens it. */
+  cursor: number | null
+  /** A photo to scroll into view when it changes. */
+  reveal: number | null
+  onPick: (index: number, modifiers: Modifiers) => void
+  onOpen: (index: number) => void
+  onReady: () => void
+}
+
+/** The width of the list's content box, scrollbar gutter excluded. */
+function useListWidth() {
+  const host = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(INITIAL_WIDTH)
+  useEffect(() => {
+    const element = host.current
+    if (!element) return
+    const measure = () => {
+      const list = element.firstElementChild
+      if (list && list.clientWidth > 0) setWidth(list.clientWidth)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return { host, width }
+}
+
+function indexOf(event: { target: EventTarget }): number | null {
+  const cell = (event.target as HTMLElement).dataset['index']
+  return cell === undefined ? null : Number(cell)
+}
+
+export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onReady }: PhotoGridProps) {
+  const { host, width } = useListWidth()
+  const { columns, row } = layoutFor(width)
+  const px = Math.round((row - GAP) * window.devicePixelRatio)
+  const rows = Math.ceil(ids.length / columns)
+  const decoded = useRef(0)
+
+  const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+    if (decoded.current >= READY_AFTER) return
+    const count = () => {
+      decoded.current += 1
+      if (decoded.current === Math.min(READY_AFTER, ids.length)) onReady()
+    }
+    void event.currentTarget.decode().then(count, () => undefined)
+  }
+
+  return (
+    <div ref={host} className="flex min-h-0 flex-1 flex-col">
+      <VirtualList
+        className="flex-1 select-none"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a grid of pictures: no HTML element is one
+        role="listbox"
+        tabIndex={0}
+        // The cells are plain images (one node each), so the list takes their clicks.
+        onClick={(event) => {
+          const index = indexOf(event)
+          if (index !== null) onPick(index, { shift: event.shiftKey, toggle: event.metaKey })
+        }}
+        onDoubleClick={(event) => {
+          const index = indexOf(event)
+          if (index !== null) onOpen(index)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && cursor !== null) onOpen(cursor)
+        }}
+        aria-label="Photos"
+        aria-multiselectable
+        count={rows}
+        estimateSize={() => row}
+        // A new identity each render: the virtualizer then re-reads the row heights after a width change.
+        getItemKey={(index) => ids[index * columns] ?? index}
+        revealIndex={reveal === null ? undefined : Math.floor(reveal / columns)}
+        overscan={3}
+      >
+        {([item]) => {
+          if (!item) return null
+          const start = item.index * columns
+          return (
+            <div
+              className="grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-1 pb-1"
+              style={vars({ '--columns': String(columns) })}
+            >
+              {ids.slice(start, start + columns).map((id, offset) => (
+                <img
+                  key={id}
+                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role -- an option that is a picture
+                  role="option"
+                  aria-selected={selected.has(id)}
+                  alt={`Number ${start + offset + 1}`}
+                  data-index={start + offset}
+                  src={thumbSrc(id, px)}
+                  decoding="async"
+                  draggable={false}
+                  onLoad={onLoad}
+                  className={cn(
+                    'aspect-square w-full object-cover',
+                    selected.has(id) && 'outline-3 -outline-offset-3 outline-primary',
+                  )}
+                />
+              ))}
+            </div>
+          )
+        }}
+      </VirtualList>
+    </div>
+  )
+}

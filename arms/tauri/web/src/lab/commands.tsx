@@ -10,9 +10,10 @@ import { invoke, listen } from './native'
 import { cycleAccent, cycleContrast, cycleDensity, cycleScheme } from '../routes/theme/-state'
 import { react } from './port'
 
-/** What the layout lends the commands; set while the shell is mounted. */
+/** What the layout and the Photos screen lend the commands; set while they are mounted. */
 export const host = {
   navigate: (_to: string) => {},
+  photos: (_id: string) => {},
 }
 
 /** The ids that are no screen: the theme steps own the look, Rust owns the measurement runner and the exit. */
@@ -28,6 +29,7 @@ const OTHER: Record<string, () => void> = {
 function behaviour(action: ActionRow): () => void {
   const { route } = action
   if (route) return () => host.navigate(route)
+  if (action.id.startsWith('photos.')) return () => host.photos(action.id)
   const other = OTHER[action.id]
   if (!other) throw new Error(`action ${action.id} has no behaviour`)
   return other

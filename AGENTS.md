@@ -37,7 +37,8 @@ shell, the port, the image scheme, linked to `lab-core`), `cef/` and `wry/` (a t
 runtime per Cargo workspace and `target/`). `actions.json` is the one action table: the native menu is built from it
 (`app/src/actions.rs`) and the frontend registers the same ids with `defineCommands` (`web/src/lab/commands.tsx`); the
 accelerators are the menu's, no command carries a chord. `thumbSrc(id, px)` (`web/src/lab/image.ts`) is the one image
-transport. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and
+transport. Photos is `web/src/routes/_app/photos.tsx` over its parts in `routes/photos/`;
+its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and
 [arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-test`; builds:
 `scripts/apple-slot make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins.
 

@@ -5,6 +5,7 @@ pub mod actions;
 pub mod commands;
 pub mod image;
 pub mod menu;
+pub mod photos;
 pub mod port;
 pub mod runner;
 pub mod signpost;
@@ -58,6 +59,9 @@ pub fn builder(engine: Engine) -> Builder {
             commands::lab_control_input_delay,
             commands::lab_refresh_tray,
             commands::lab_run_action,
+            photos::photos_index,
+            photos::photo_info,
+            photos::photo_open_source,
         ])
 }
 

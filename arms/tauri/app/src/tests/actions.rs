@@ -17,7 +17,12 @@ fn the_table_holds_the_actions_of_the_row() {
             "theme.accent.next",
             "theme.density",
             RUN_MEASUREMENT,
-            QUIT
+            QUIT,
+            "photos.next",
+            "photos.prev",
+            "photos.zoom",
+            "photos.select-all",
+            "photos.info"
         ]
     );
 }

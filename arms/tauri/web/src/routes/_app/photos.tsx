@@ -1,18 +1,104 @@
-/** Photos: the screen row fills this page; the shell row leaves the frame and the port hook. */
+/** Photos (SPEC P1 to P6): the grid, the viewer over it and the info of the photo acted on. */
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { EmptyState, Page, PageBar } from 'basalt-ui/page'
-import { useLabReady } from '../../lab/port'
+import { EmptyState, Page, PageAside, PageBar } from 'basalt-ui/page'
+import { useHotkey } from 'basalt-ui/shell'
+import { Info } from 'lucide-react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { host } from '../../lab/commands'
+import { react, signpost } from '../../lab/port'
+import { photosIndexQuery } from '../../queries/photos'
+import { PhotoGrid, type Modifiers } from '../photos/-grid'
+import { PhotoFacts } from '../photos/-info'
+import { EMPTY_SELECTION, selectionReducer } from '../photos/-selection'
+import { PhotoViewer } from '../photos/-viewer'
 
 export const Route = createFileRoute('/_app/photos')({
   component: PhotosScreen,
 })
 
+const NO_PHOTOS: readonly string[] = []
+
 function PhotosScreen() {
-  useLabReady('photos')
+  const index = useQuery(photosIndexQuery)
+  const ids = index.data ?? NO_PHOTOS
+  const [selection, dispatch] = useReducer(selectionReducer, EMPTY_SELECTION)
+  const [viewing, setViewing] = useState<number | null>(null)
+  const [reveal, setReveal] = useState<number | null>(null)
+  const [infoOpen, setInfoOpen] = useState(false)
+  const zoomToggle = useRef<(() => void) | null>(null)
+
+  const registerZoom = useCallback((toggle: (() => void) | null) => {
+    zoomToggle.current = toggle
+  }, [])
+
+  const clamp = (i: number) => Math.min(Math.max(i, 0), ids.length - 1)
+  const step = (by: number) => {
+    if (ids.length === 0) return
+    if (viewing !== null) return setViewing(clamp(viewing + by))
+    const next = selection.cursor === null ? 0 : clamp(selection.cursor + by)
+    dispatch({ type: 'pick', all: ids, index: next })
+    setReveal(next)
+  }
+  const selectAll = () => dispatch({ type: 'all', all: ids })
+  const toggleInfo = () => setInfoOpen((open) => !open)
+
+  // The menu's commands arrive here already wrapped in `react`.
+  const commands: Record<string, () => void> = {
+    'photos.next': () => step(1),
+    'photos.prev': () => step(-1),
+    'photos.zoom': () => zoomToggle.current?.(),
+    'photos.select-all': selectAll,
+    'photos.info': toggleInfo,
+  }
+  const latest = useRef(commands)
+  latest.current = commands
+  useEffect(() => {
+    host.photos = (id) => latest.current[id]?.()
+    return () => {
+      host.photos = () => {}
+    }
+  }, [])
+
+  // The Edit menu's Select All holds Cmd-A too; the page takes the key first.
+  useHotkey('Mod+A', () => react(selectAll), { enabled: viewing === null })
+
+  const onPick = (at: number, modifiers: Modifiers) =>
+    react(() => dispatch({ type: 'pick', all: ids, index: at, ...modifiers }))
+  const onView = useCallback((at: number) => react(() => setViewing(at)), [])
+
+  const shown = viewing !== null ? ids[viewing] : selection.cursor === null ? undefined : ids[selection.cursor]
+
   return (
-    <Page>
-      <PageBar title="Photos" />
-      <EmptyState title="Not built yet" cause="This screen is built by its own plan row." />
+    <Page fill>
+      <PageBar title="Photos" actions={[{ id: 'info', label: 'Photo info', icon: Info, onClick: () => react(toggleInfo) }]} />
+      {index.isError ? (
+        <EmptyState title="No photos" cause={index.error.message} />
+      ) : (
+        <PhotoGrid
+          ids={ids}
+          selected={selection.ids}
+          cursor={selection.cursor}
+          reveal={reveal}
+          onPick={onPick}
+          onOpen={onView}
+          onReady={() => signpost('ready')}
+        />
+      )}
+      {infoOpen && viewing === null ? (
+        <PageAside title="Photo info" dock="always" width={280}>
+          <PhotoFacts id={shown} />
+        </PageAside>
+      ) : null}
+      <PhotoViewer
+        ids={ids}
+        index={viewing}
+        onIndexChange={onView}
+        onClose={() => react(() => setViewing(null))}
+        registerZoom={registerZoom}
+        onInfo={() => react(toggleInfo)}
+        info={infoOpen ? <PhotoFacts id={shown} /> : null}
+      />
     </Page>
   )
 }

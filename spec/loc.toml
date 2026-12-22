@@ -31,4 +31,12 @@ theme = [
   "arms/tauri/web/src/routes/theme/-preview.tsx",
   "arms/tauri/web/src/routes/theme/-state.ts",
 ]
+photos = [
+  "arms/tauri/web/src/routes/_app/photos.tsx",
+  "arms/tauri/web/src/routes/photos/-grid.tsx",
+  "arms/tauri/web/src/routes/photos/-viewer.tsx",
+  "arms/tauri/web/src/routes/photos/-info.tsx",
+  "arms/tauri/web/src/routes/photos/-selection.tsx",
+  "arms/tauri/web/src/queries/photos.ts",
+]
 [expo]
