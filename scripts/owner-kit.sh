@@ -8,7 +8,8 @@ root="$(cd "$here/.." && pwd)"
 # shellcheck source=lab-env.sh
 source "$here/lab-env.sh"
 
-[[ -z "$(git -C "$root" status --porcelain --untracked-files=no)" ]] || { echo "owner-kit: commit first, the kit is stamped with HEAD" >&2; exit 1; }
+# untracked files count: the kit copies from disk. results/ may hold an uncommitted campaign.
+[[ -z "$(git -C "$root" status --porcelain -- arms core dataset harness scripts spec)" ]] || { echo "owner-kit: commit first, the kit is stamped with HEAD" >&2; exit 1; }
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/lab-kit.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 kit="$tmp/kit"

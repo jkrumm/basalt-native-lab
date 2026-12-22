@@ -65,6 +65,7 @@ while IFS=$'\t' read -r key name labsha; do
   if ! file="$(arm_file "$id")"; then echo "lab-owner-run: $name ($id) has no Mac arm file in the kit, left out"; continue; fi
   [ -d "$apps/$name" ] || die "$id: $apps/$name is missing"
   # one core per campaign: the app must be built from a commit that holds the kit's core
+  [ -n "$labsha" ] || die "$id: installed.json names no LabSha, so its core is unknown: run make deploy on the dev host"
   grep -q "^$labsha" "$kit/core-shas" || die "$id is built from $labsha, the kit is from another core: run make deploy and make deploy-kit on the dev host"
   # `app` wins over app_path; it goes first, above every table
   { printf 'app = "%s"\n' "$apps/$name"; grep -v '^app[[:space:]]*=' "$file"; } >"$file.new"

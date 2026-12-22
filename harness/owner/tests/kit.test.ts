@@ -131,6 +131,14 @@ test("lab-owner-run measures, walks and snaps the installed arms, then writes do
   expect((await run()).exitCode).toBe(1); // a second run of the tag is refused
 });
 
+test("lab-owner-run refuses an arm without a LabSha", async () => {
+  const { apps, run } = kit();
+  writeFileSync(join(apps, "installed.json"), JSON.stringify({ apps: [{ arm: "x_mac", name: "X.app", labsha: "" }] }));
+  const result = await run();
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain("names no LabSha");
+});
+
 test("lab-owner-run refuses an arm built from another core", async () => {
   const { kit: dir, lab, run } = kit();
   writeFileSync(join(dir, "core-shas"), "fff0000\n");
