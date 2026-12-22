@@ -76,6 +76,35 @@ fn board_undo_and_redo_of_50_operations_return_the_exact_states() {
 }
 
 #[test]
+fn board_estimate_is_set_shown_undone_and_range_checked() {
+    let mut db = Db::open_in_memory().unwrap();
+    let start = load(&mut db).unwrap();
+    let id = start[0].cards[0].id;
+    assert_eq!(start[0].cards[0].estimate, None);
+    let set = apply(
+        &mut db,
+        Some(Op::SetEstimate {
+            id,
+            estimate: Some(8),
+        }),
+    )
+    .unwrap();
+    assert_eq!(set[0].cards[0].estimate, Some(8));
+    let undone = apply(&mut db, Some(Op::Undo)).unwrap();
+    assert_eq!(undone[0].cards[0].estimate, None);
+    assert!(
+        apply(
+            &mut db,
+            Some(Op::SetEstimate {
+                id,
+                estimate: Some(14)
+            })
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn board_ops_parse_from_the_page() {
     let op: Op = serde_json::from_str(r#"{"op":"move","id":1,"column":2,"position":0}"#).unwrap();
     assert!(matches!(
@@ -89,5 +118,13 @@ fn board_ops_parse_from_the_page() {
     assert!(matches!(
         serde_json::from_str(r#"{"op":"undo"}"#),
         Ok(Op::Undo)
+    ));
+    let op: Op = serde_json::from_str(r#"{"op":"setEstimate","id":1,"estimate":null}"#).unwrap();
+    assert!(matches!(
+        op,
+        Op::SetEstimate {
+            id: 1,
+            estimate: None
+        }
     ));
 }

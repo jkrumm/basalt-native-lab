@@ -6,14 +6,14 @@ import { describe, expect, test } from 'bun:test'
 import { createQueryClient } from 'basalt-ui/data'
 import { boardQuery } from '../../queries/board'
 import { createController } from './-controller'
-import { type BoardPort, type Columns, type Op, placeOf, searchCards, stepOp } from './-model'
+import { type BoardPort, type Columns, type Op, placeOf, searchCards, sortByEstimate, stepOp } from './-model'
 import { boardView } from './-store'
 
 const seed = (): Columns =>
   [1, 2, 3, 4].map((column) => ({
     id: column,
     title: `Column ${column}`,
-    cards: Array.from({ length: 20 }, (_, i) => ({ id: column * 100 + i, title: `Review native grid ${column * 100 + i}`, label: 'bug' })),
+    cards: Array.from({ length: 20 }, (_, i) => ({ id: column * 100 + i, title: `Review native grid ${column * 100 + i}`, label: 'bug', estimate: null })),
   }))
 
 function memoryPort(): BoardPort {
@@ -38,6 +38,7 @@ function memoryPort(): BoardPort {
     const { column, index, card } = placeOf(now, op.id)!
     if (op.op === 'rename') card.title = op.title
     else if (op.op === 'duplicate') column.cards.splice(index + 1, 0, { ...card, id: next++ })
+    else if (op.op === 'setEstimate') card.estimate = op.estimate
     else {
       column.cards.splice(index, 1)
       if (op.op === 'move') now.find((c) => c.id === op.column)!.cards.splice(op.position, 0, card)
@@ -110,6 +111,18 @@ describe('board selection', () => {
 })
 
 describe('board model', () => {
+  test('sorting by estimate puts the smallest first and none last, keeping the order of equals', () => {
+    const columns: Columns = [
+      { id: 1, title: 'A', cards: [
+        { id: 1, title: 'a', label: 'bug', estimate: 5 },
+        { id: 2, title: 'b', label: 'bug', estimate: null },
+        { id: 3, title: 'c', label: 'bug', estimate: 0 },
+        { id: 4, title: 'd', label: 'bug', estimate: 5 },
+      ] },
+    ]
+    expect(sortByEstimate(columns)[0]?.cards.map((card) => card.id)).toEqual([3, 1, 4, 2])
+  })
+
   test('a step stops at the ends of the column', () => {
     expect(stepOp(seed(), 100, -1)).toBeUndefined()
     expect(stepOp(seed(), 119, 1)).toBeUndefined()

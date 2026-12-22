@@ -1,5 +1,6 @@
 /** The board: basalt-ui's `Board` over the core's four columns, windowed, with drag. */
 import { useQuery } from '@tanstack/react-query'
+import { ArrowDownUp } from 'lucide-react'
 import { Board } from 'basalt-ui/cards'
 import { EmptyState, Page, PageBar } from 'basalt-ui/page'
 import { drag } from 'basalt-ui/ui/sortable-list'
@@ -9,7 +10,7 @@ import { react, useLabReady } from '../../lab/port'
 import { boardQuery } from '../../queries/board'
 import { board } from './-board'
 import { CardView, type CardItem } from './-card'
-import { type Columns, placeOf } from './-model'
+import { type Columns, placeOf, sortByEstimate } from './-model'
 import { boardView, useBoardView } from './-store'
 
 /** The height of a card: a title of two lines and its label. */
@@ -40,8 +41,10 @@ function useReveal(columns: Columns) {
   useEffect(() => boardView.clearReveal, [])
 }
 
-function Cards({ columns }: { columns: Columns }) {
+function Cards({ columns: core }: { columns: Columns }) {
   useLabReady('board')
+  const sorted = useBoardView((view) => view.sortByEstimate)
+  const columns = sorted ? sortByEstimate(core) : core
   useReveal(columns)
   const lanes = columns.map((column) => ({ id: String(column.id), label: column.title }))
   // `Board` and `KanbanCard` name cards by string.
@@ -54,6 +57,7 @@ function Cards({ columns }: { columns: Columns }) {
       columns={lanes}
       items={items}
       drag={drag}
+      sorted={sorted}
       virtual={{ list: VirtualList, cardHeight: CARD_HEIGHT }}
       onMove={(move) =>
         react(() => board.run({ op: 'move', id: Number(move.id), column: Number(move.to), position: move.index }))
@@ -65,9 +69,20 @@ function Cards({ columns }: { columns: Columns }) {
 
 export function BoardScreen() {
   const query = useQuery(boardQuery)
+  const sorted = useBoardView((view) => view.sortByEstimate)
   return (
     <Page>
-      <PageBar title="Board" />
+      <PageBar
+        title="Board"
+        actions={[
+          {
+            id: 'sort-estimate',
+            label: sorted ? 'Stop sorting by estimate' : 'Sort by estimate',
+            icon: ArrowDownUp,
+            onClick: () => boardView.toggleSort(),
+          },
+        ]}
+      />
       {query.data ? (
         <Cards columns={query.data} />
       ) : (

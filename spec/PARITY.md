@@ -120,7 +120,7 @@ the same lines.
 | T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
 | T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
-| C1 | todo | |
+| C1 | own-drawn | `KanbanCard` chip with choices for the estimate; Board has no column menu, so the sort is a PageBar action (gap filed on basalt-ui) |
 
 ## tauri-wry
 
@@ -159,7 +159,7 @@ the same lines.
 | T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
 | T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
-| C1 | todo | |
+| C1 | own-drawn | `KanbanCard` chip with choices for the estimate; Board has no column menu, so the sort is a PageBar action (gap filed on basalt-ui) |
 
 ## rune-ios
 

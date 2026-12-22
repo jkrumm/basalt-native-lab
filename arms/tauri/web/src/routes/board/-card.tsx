@@ -3,6 +3,7 @@
  * entries here. `KanbanCard` has no inline title edit, so the card being renamed is a `Card` holding an `Input`.
  */
 import { KanbanCard } from 'basalt-ui/cards'
+import type { CheckedAction } from 'basalt-ui/core/action'
 import { Card } from 'basalt-ui/ui/card'
 import { Input } from 'basalt-ui/ui/input'
 import { useEffect, useEffectEvent, useRef, type ComponentProps } from 'react'
@@ -11,7 +12,7 @@ import { board } from './-board'
 import { boardView, useBoardView } from './-store'
 
 /** A card as `Board` takes it: a string id, with the core's own beside it. */
-export type CardItem = { id: string; core: number; title: string; label: string }
+export type CardItem = { id: string; core: number; title: string; label: string; estimate: number | null }
 type CardMove = Exclude<ComponentProps<typeof KanbanCard<string>>['move'], 'static'>
 
 /**
@@ -70,6 +71,17 @@ function TitleField({ card }: { card: CardItem }) {
   )
 }
 
+/** The estimate choices: none, then 0 to 13; the current one is ticked. */
+function estimateChoices(card: CardItem): CheckedAction[] {
+  const choose = (label: string, estimate: number | null): CheckedAction => ({
+    id: `estimate-${label}`,
+    label,
+    checked: card.estimate === estimate,
+    run: () => react(() => board.setEstimate(card.core, estimate)),
+  })
+  return [choose('None', null), ...Array.from({ length: 14 }, (_, n) => choose(String(n), n))]
+}
+
 export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
   const editing = useBoardView((view) => view.editing === card.core)
   const selected = useBoardView((view) => view.selected === card.core)
@@ -97,7 +109,10 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
         <KanbanCard
           id={card.id}
           title={card.title}
-          chips={[{ label: card.label }]}
+          chips={[
+            { label: card.label },
+            { label: card.estimate === null ? 'Estimate' : `${card.estimate} pt`, choices: { label: 'Estimate', items: estimateChoices(card) } },
+          ]}
           move={move}
           menu={[
             { id: 'rename', label: 'Rename', run: () => boardView.edit(card.core) },

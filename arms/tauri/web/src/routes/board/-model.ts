@@ -2,13 +2,14 @@
  * The board as the page reads it: the core's columns and the changes it can ask for. The core owns the data and the
  * history; every change answers with the whole board (`lab_board`).
  */
-export type BoardCard = { id: number; title: string; label: string }
+export type BoardCard = { id: number; title: string; label: string; estimate: number | null }
 export type BoardColumn = { id: number; title: string; cards: BoardCard[] }
 export type Columns = BoardColumn[]
 
 export type Op =
   | { op: 'move'; id: number; column: number; position: number }
   | { op: 'rename'; id: number; title: string }
+  | { op: 'setEstimate'; id: number; estimate: number | null }
   | { op: 'duplicate'; id: number }
   | { op: 'delete'; id: number }
   | { op: 'undo' }
@@ -34,6 +35,15 @@ export function stepOp(columns: Columns, id: number, step: -1 | 1): Op | undefin
   const position = place.index + step
   if (position < 0 || position >= place.column.cards.length) return undefined
   return { op: 'move', id, column: place.column.id, position }
+}
+
+/** The columns with each one's cards by estimate, smallest first and none last; the order inside a column is kept. */
+export function sortByEstimate(columns: Columns): Columns {
+  const rank = (estimate: number | null) => (estimate === null ? Number.POSITIVE_INFINITY : estimate)
+  return columns.map((column) => ({
+    ...column,
+    cards: column.cards.toSorted((a, b) => rank(a.estimate) - rank(b.estimate)),
+  }))
 }
 
 /** 3: the title holds the query; 2: every word of it; 1: its letters in order; 0: no match. */

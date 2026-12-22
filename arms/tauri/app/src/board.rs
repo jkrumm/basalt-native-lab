@@ -16,6 +16,8 @@ pub struct Card {
     pub title: String,
     /// Label.
     pub label: String,
+    /// Estimate 0 to 13, or none.
+    pub estimate: Option<u8>,
 }
 
 /// A column and its cards, top to bottom.
@@ -54,6 +56,13 @@ pub enum Op {
         /// The card.
         id: i64,
     },
+    /// Sets a card's estimate, or clears it with `None`.
+    SetEstimate {
+        /// The card.
+        id: i64,
+        /// 0 to 13, or none.
+        estimate: Option<u8>,
+    },
     /// Deletes a card.
     Delete {
         /// The card.
@@ -82,6 +91,7 @@ pub fn load(db: &mut Db) -> lab_core::Result<Vec<Column>> {
                         id: c.id,
                         title: c.title,
                         label: c.label,
+                        estimate: c.estimate,
                     })
                     .collect(),
             })
@@ -102,6 +112,7 @@ pub fn apply(db: &mut Db, op: Option<Op>) -> lab_core::Result<Vec<Column>> {
         Some(Op::Duplicate { id }) => {
             board::duplicate_card(db, id)?;
         }
+        Some(Op::SetEstimate { id, estimate }) => board::set_estimate(db, id, estimate)?,
         Some(Op::Delete { id }) => board::delete_card(db, id)?,
         Some(Op::Undo) => {
             board::undo(db)?;

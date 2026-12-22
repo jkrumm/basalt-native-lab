@@ -42,9 +42,11 @@ export function createController(client: QueryClient, port: BoardPort) {
     if (id !== null) await change(id)
   }
 
+  // The sorted view shows the core's order by estimate, so a step (which moves by the core's order) would not match it.
   const step = (by: -1 | 1) =>
     onSelected((id) =>
       queue(async () => {
+        if (boardView.get().sortByEstimate) return
         const op = stepOp(columns(), id, by)
         if (!op) return
         await send(op)
@@ -58,6 +60,7 @@ export function createController(client: QueryClient, port: BoardPort) {
     moveUp: () => step(-1),
     moveDown: () => step(1),
     rename: () => onSelected((id) => boardView.edit(id)),
+    setEstimate: (id: number, estimate: number | null) => run({ op: 'setEstimate', id, estimate }),
     duplicate: () => onSelected((id) => run({ op: 'duplicate', id })),
     delete: () => onSelected(deleteCard),
     deleteCard,
