@@ -7,8 +7,12 @@
 doctor: ## Toolchain check for the dev host: runs scripts/doctor.d/*.sh, last line "doctor: ok"
 	@scripts/lab-doctor.sh
 
-check-fast: ci-core toolchain-check expo-check ## Lead tier
+check-fast: core-fmt harness-fmt expo-check ## Lead tier
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "check-fast: ok"
+
+# Make runs prerequisites in the order read: the two formats, then the lints and script tests of mk/*.mk, then these, which
+# compile. A red run stops before the builds it does not need.
+check-fast: toolchain-check ci-core harness-check
 
 check: check-fast core-test ## Full gate
 	@echo "check: ok"

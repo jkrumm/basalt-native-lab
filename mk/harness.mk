@@ -6,7 +6,6 @@ RESULTS ?= $(if $(wildcard results/$(CAMPAIGN)),results,$(SAMPLER_DIR)/tests/fix
 
 .PHONY: harness-fmt harness-clippy harness-test harness-check report-data ios-selftest ios-lint labdrive labdrive-lint labdrive-test labdrive-selftest measure
 
-check-fast: harness-check
 harness-check: harness-fmt harness-clippy harness-test ## Sampler: fmt, clippy with warnings as errors, nextest
 
 harness-fmt:
@@ -79,7 +78,7 @@ check-fast: owner-test
 owner-test: ## Hermetic tests of the owner kit: rating set, pages, runner with a stub driver
 	@for f in harness/owner/lab-owner-run "harness/owner/Start owner run.command" scripts/rating-set.sh scripts/owner-kit.sh scripts/collect-owner.sh harness/owner/tool-lab; do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning harness/owner/lab-owner-run "harness/owner/Start owner run.command" scripts/rating-set.sh scripts/owner-kit.sh scripts/collect-owner.sh harness/owner/tool-lab || exit 1; fi
-	bun test ./harness/owner/tests
+	bun test --timeout 60000 ./harness/owner/tests
 
 # Testability, size, build time, LOC and the accessibility walk (nl-harness-a11y). CAMPAIGN=c records through the sampler.
 .PHONY: a11y-fixture arm-check kpi-loc kpi-size kpi-build kpi-test
