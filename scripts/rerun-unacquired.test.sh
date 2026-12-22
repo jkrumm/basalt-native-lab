@@ -45,4 +45,6 @@ check second-attempt none 2 "$lost" "$unacquired"
 check failed-step none 1 "$lost" "$failed"
 check mixed none 1 "$lost" "$unacquired" "$failed"
 check other-reason none 1 "$real" "$unacquired"
+# Stopped by the job-ran guard alone: the annotation would let it through.
+check ran-despite-annotation none 1 "$lost" '{"id":1,"name":"tauri-web","conclusion":"failure","runner_id":7,"steps":[{"name":"make"}]}'
 echo "rerun-unacquired.test: ok"
