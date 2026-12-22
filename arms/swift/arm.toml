@@ -34,6 +34,11 @@ reader.paragraph.start = [0.192, 0.919]
 reader.paragraph.end = [0.363, 0.948]
 board.card = [0.131, 0.128, 0.181, 0.107]      # first card of the first column
 board.column2 = [0.334, 0.128, 0.181, 0.85]    # card area of the second column
+photos.grid = [0.20, 0.10, 0.75, 0.85]
+photos.cell = [0.235, 0.166]
+viewer.image = [0.40, 0.20, 0.37, 0.55]
+viewer.filmstrip.start = [0.22, 0.95]
+viewer.filmstrip.end = [0.97, 0.95]
 
 [swift-ios]
 id = "swift-ios"
@@ -43,7 +48,7 @@ hot_reload = "none"
 runner = "make"
 runner_args = ["measure", "LANE=phone", "ARMS=swift-ios"]
 
-# Placeholders: the iPhone Board and Reader are not built yet, so these are read off no screen. Their rows read them off
+# Placeholders: the iPhone Board, Reader and Photos screens are not built yet, so these are read off no screen. Their rows read them off
 # the simulator and place them in arm-ios.toml, which is what the runner reads.
 [swift-ios.targets]
 board.card = [0.04, 0.24, 0.42, 0.1]
@@ -51,3 +56,8 @@ board.column2 = [0.54, 0.24, 0.42, 0.55]
 reader.body = [0.0, 0.14, 1.0, 0.74]
 reader.paragraph.start = [0.08, 0.8]
 reader.paragraph.end = [0.6, 0.83]
+photos.grid = [0.0, 0.25, 1.0, 0.62]
+photos.cell = [0.17, 0.30]
+viewer.image = [0.10, 0.25, 0.80, 0.40]
+viewer.filmstrip.start = [0.10, 0.80]
+viewer.filmstrip.end = [0.90, 0.80]

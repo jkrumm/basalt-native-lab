@@ -3,12 +3,17 @@ import SwiftUI
 
 /// The one action table (SH4): every action has its menu, its title and its shortcut here, and nowhere else.
 enum LabAction: String, CaseIterable, Identifiable {
-    case photos, board, reader, theme, find, findNext, findPrevious, toggleScheme, cycleContrast, nextAccent,
-        toggleGlass,
-        cycleDensity, showWindow, runMeasurement, quit
+    case photos, board, reader, theme, openPhoto, closePhoto, previousPhoto, nextPhoto, actualSize, photoInfo, find,
+        findNext, findPrevious, toggleScheme, cycleContrast, nextAccent,
+        toggleGlass, cycleDensity, showWindow, runMeasurement, quit
     case palette, editCard, duplicateCard, deleteCard, moveCardUp, moveCardDown, moveCardLeft, moveCardRight
 
     var id: String { rawValue }
+
+    /// The actions of the Photos screen, off while another one shows.
+    var isForPhotos: Bool {
+        [.openPhoto, .closePhoto, .previousPhoto, .nextPhoto, .actualSize, .photoInfo].contains(self)
+    }
 
     var title: String {
         switch self {
@@ -16,6 +21,12 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .board: LabScreen.board.title
         case .reader: LabScreen.reader.title
         case .theme: LabScreen.theme.title
+        case .openPhoto: "Open Photo"
+        case .closePhoto: "Close Photo"
+        case .previousPhoto: "Previous Photo"
+        case .nextPhoto: "Next Photo"
+        case .actualSize: "Toggle Actual Size"
+        case .photoInfo: "Photo Info"
         case .find: "Find"
         case .findNext: "Find Next"
         case .findPrevious: "Find Previous"
@@ -52,6 +63,12 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .board: "2"
         case .reader: "3"
         case .theme: "4"
+        case .openPhoto: KeyEquivalent.downArrow.character
+        case .closePhoto: KeyEquivalent.upArrow.character
+        case .previousPhoto: KeyEquivalent.leftArrow.character
+        case .nextPhoto: KeyEquivalent.rightArrow.character
+        case .actualSize: "9"
+        case .photoInfo: "i"
         case .find: "f"
         case .findNext, .findPrevious: "g"
         case .toggleScheme: "l"
@@ -75,8 +92,7 @@ enum LabAction: String, CaseIterable, Identifiable {
 
     var modifiers: EventModifiers {
         switch self {
-        case .toggleScheme: [.command, .option]
-        case .toggleGlass: [.command, .option]
+        case .toggleScheme, .toggleGlass: [.command, .option]
         case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
         case .moveCardUp, .moveCardDown, .moveCardLeft, .moveCardRight: [.command, .option]
         default: .command
@@ -141,6 +157,14 @@ struct LabCommands: Commands {
             item(.board)
             item(.reader)
             item(.theme)
+        }
+        CommandMenu("Photo") {
+            item(.openPhoto)
+            item(.closePhoto)
+            item(.previousPhoto)
+            item(.nextPhoto)
+            item(.actualSize)
+            item(.photoInfo)
         }
         CommandMenu("Lab") { item(.runMeasurement) }
     }

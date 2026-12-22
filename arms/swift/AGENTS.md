@@ -9,7 +9,8 @@ placeholders until their rows), their hello twins (the same sources with `HELLO`
 platforms share (port, signposts, paths, the runner) over the core's `LabCore` package and a link to the generated tokens;
 never run an in-place rewrite over that link. Mac screens are `LabMac/<Screen>/`, iPhone screens `LabPhone/<Screen>/`, so
 two screen rows never write one file; `LabMac/App/` is the shell and `Actions.swift` the one action table (SH4). Call
-`model.react` for the reaction to an input, so the input-delay control and `lab.presented` cover it. `arm.toml` is
+`model.react` for the reaction to an input, so the input-delay control and `lab.presented` cover it. Mac Photos signals its
+own `lab.ready`, once the first 20 thumbnails show (all of them when fewer); the other screens signal on appear. `arm.toml` is
 swift-mac's plus a `[swift-ios]` table; `arm-ios.toml` is what delivery reads. Files adapted from OpenBoard say so
 (`NOTICE`). Targets: `make swift-build-mac swift-test swift-lint` and `APP_SNAPSHOT=<dir> make swift-snap` (Debug only,
 with `APP_STRESS=<rounds>`; it fails while any LabMac runs; a snapshot does not draw Liquid Glass, so the sidebar is blank in it: `labdrive` sees it). The Reader

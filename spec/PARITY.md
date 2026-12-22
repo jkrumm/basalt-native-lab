@@ -56,12 +56,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | `LazyVGrid` with adaptive columns; thumbnails from the core at cell size |
+| P2 | done | `MagnifyGesture`, scroll (an event monitor, SwiftUI has no scroll-wheel modifier) and double-click; pinch not exercised on a trackpad |
+| P3 | done | Lazy row under the viewer; a drag scrubs |
+| P4 | done | `.onKeyPress`; also Photo › Previous and Next |
+| P5 | done | Shift ranges, Cmd toggles |
+| P6 | done | `.inspector` |
 | B1 | done | Four `LazyVStack` columns in a horizontal `ScrollView` |
 | B2 | done | `draggable` and `dropDestination`; Opt-Cmd-arrows in the Card menu |
 | B3 | done | Inline `TextField` on double-click or Return; the system input method handles IME (not tried with kana) |

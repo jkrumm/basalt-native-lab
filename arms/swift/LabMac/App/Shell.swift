@@ -20,8 +20,15 @@ struct Shell: View {
             detail
                 .navigationTitle(model.screen.title)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // Inside the identity of the screen, so each appearance signposts `lab.ready`.
-                .onAppear { model.screenAppeared(model.screen) }
+                // Inside the identity of the screen, so each appearance signposts `lab.ready`. Photos signposts
+                // its own, when its thumbnails show.
+                .onAppear {
+                    #if HELLO
+                        model.screenAppeared(model.screen)
+                    #else
+                        if model.screen != .photos { model.screenAppeared(model.screen) }
+                    #endif
+                }
                 .id(model.screen)
         }
         .searchable(text: $model.searchText, placement: .toolbar)
@@ -61,7 +68,7 @@ struct Shell: View {
                     "Can’t Open the Lab", systemImage: "exclamationmark.triangle", description: Text(failure))
             } else {
                 switch model.screen {
-                case .photos: PhotosScreen()
+                case .photos: PhotosView(model: model)
                 case .board: BoardView(model: model)
                 case .reader: ReaderView(model: model)
                 case .theme: ThemeView(model: model)

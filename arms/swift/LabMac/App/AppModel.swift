@@ -21,6 +21,8 @@ final class AppModel {
     /// The board's state outlives its screen: the menus act on its selection.
     private(set) var board = BoardModel(core: nil)
 
+    let photos = PhotosModel()
+
     @ObservationIgnored let port: LabPort
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let paths: LabPaths
@@ -73,6 +75,12 @@ final class AppModel {
         case .board: react { screen = .board }
         case .reader: react { screen = .reader }
         case .theme: react { screen = .theme }
+        case .openPhoto: react { photos.open() }
+        case .closePhoto: react { photos.close() }
+        case .previousPhoto: react { photos.step(-1) }
+        case .nextPhoto: react { photos.step(1) }
+        case .actualSize: react { photos.toggleActualSize() }
+        case .photoInfo: react { photos.showsInfo.toggle() }
         case .find: react { searchRequests += 1 }
         case .findNext: findNextRequests += 1
         case .findPrevious: findPreviousRequests += 1
@@ -104,6 +112,8 @@ final class AppModel {
 
     /// Whether the action has what it acts on: the card actions need a selected card on the board and no open text field.
     func isAvailable(_ action: LabAction) -> Bool {
+        if action.isForPhotos && (screen != .photos || searching) { return false }
+        if [.closePhoto, .actualSize].contains(action) && !photos.viewing { return false }
         guard action.actsOnCard else { return true }
         return screen == .board && board.selection != nil && board.editing == nil && !searching
     }
