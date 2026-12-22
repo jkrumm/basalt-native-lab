@@ -133,7 +133,7 @@ the same lines.
 | SH5 | n/a | |
 | SH6 | done | motion/react springs (`lab/spring.ts`) on the selection ring, the viewer and route changes; transforms stop under reduced motion |
 | SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
-| SH8 | done | Tauri 3 alpha.7's own `liquidGlassRegular` window effect behind a transparent page (no private-API switch), under basalt-ui `AppShell material="glass"` (issue_9436). The page's computed paint is checked in a browser; the composited window is not yet seen on screen (console locked) |
+| SH8 | done | Tauri 3 alpha.7's own `liquidGlassRegular` window effect behind a transparent page (no private-API switch), under basalt-ui `AppShell material="glass"` (issue_9436). The page's computed paint is checked in a browser; the composited window was seen on screen with `labdrive snap` in light and dark: the sidebar and header carry the tint, and the text stays legible in both schemes |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is the gesturechange event in WebKit; not exercised on a trackpad |
 | P3 | done | Lightbox strip follows, windowed, and scrubs by drag: pulled like the picture, one photo per thumbnail |

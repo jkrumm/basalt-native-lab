@@ -1,6 +1,7 @@
 id = "tauri-wry"
 platform = "macos"
 stack = "tauri-wry"
+family = "wry"
 bundle_id = "com.jkrumm.basaltlab.tauri-wry"
 build = "scripts/apple-slot make tauri-build ARM=wry"
 app_path = "arms/tauri/wry/target/release/bundle/macos/Basalt Lab Tauri Wry.app"
@@ -11,3 +12,5 @@ pins = { tauri = "3.0.0-alpha.7", tauri-runtime-wry = "3.0.0-alpha.7", tauri-bui
 [targets]
 board.card = [0.21, 0.19, 0.17, 0.11]      # first card of the first column
 board.column2 = [0.408, 0.19, 0.17, 0.78]  # card area of the second column
+theme.scheme.light = [0.779, 0.195]         # the Light toggle of Appearance
+theme.scheme.dark = [0.849, 0.195]          # the Dark toggle of Appearance
