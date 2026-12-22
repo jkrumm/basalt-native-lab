@@ -71,6 +71,14 @@
         "--extra",
         "src/basalt.tokens.ts"
       ]
+    },
+    {
+      "out": "accents.css",
+      "format": "css",
+      "flags": [
+        "--accents",
+        "violet,rose,orange,green,teal"
+      ]
     }
   ],
   "extra": "src/basalt.tokens.ts",

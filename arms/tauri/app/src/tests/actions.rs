@@ -12,7 +12,10 @@ fn the_table_holds_the_actions_of_the_row() {
             "screen.board",
             "screen.reader",
             "screen.theme",
-            "scheme.toggle",
+            "theme.scheme",
+            "theme.contrast",
+            "theme.accent.next",
+            "theme.density",
             RUN_MEASUREMENT,
             QUIT
         ]
@@ -54,7 +57,7 @@ fn every_action_has_a_key_equivalent_and_no_two_share_one() {
 }
 
 #[test]
-fn the_screens_take_cmd_1_to_4_and_the_scheme_toggle_cmd_shift_l() {
+fn the_screens_take_cmd_1_to_4_and_the_theme_actions_their_chords() {
     let key = |id: &str| {
         table()
             .actions
@@ -66,5 +69,11 @@ fn the_screens_take_cmd_1_to_4_and_the_scheme_toggle_cmd_shift_l() {
     assert_eq!(key("screen.board").as_deref(), Some("CmdOrCtrl+2"));
     assert_eq!(key("screen.reader").as_deref(), Some("CmdOrCtrl+3"));
     assert_eq!(key("screen.theme").as_deref(), Some("CmdOrCtrl+4"));
-    assert_eq!(key("scheme.toggle").as_deref(), Some("CmdOrCtrl+Shift+L"));
+    assert_eq!(key("theme.scheme").as_deref(), Some("CmdOrCtrl+Shift+L"));
+    assert_eq!(key("theme.contrast").as_deref(), Some("CmdOrCtrl+Shift+K"));
+    assert_eq!(
+        key("theme.accent.next").as_deref(),
+        Some("CmdOrCtrl+Shift+A")
+    );
+    assert_eq!(key("theme.density").as_deref(), Some("CmdOrCtrl+Shift+D"));
 }

@@ -11,23 +11,29 @@ describe('actions', () => {
     expect(ACTION_IDS).toEqual(table.actions.map((a) => a.id))
   })
 
-  test('the four screens, the scheme toggle, the measurement runner and quit are all there', () => {
+  test('the four screens, the theme actions, the measurement runner and quit are all there', () => {
     expect(ACTION_IDS).toEqual([
       'screen.photos',
       'screen.board',
       'screen.reader',
       'screen.theme',
-      'scheme.toggle',
+      'theme.scheme',
+      'theme.contrast',
+      'theme.accent.next',
+      'theme.density',
       'lab.run-measurement',
       'app.quit',
     ])
   })
 
-  test('the screens take Cmd-1 to Cmd-4 and the toggle Cmd-Shift-L', () => {
+  test('the screens take Cmd-1 to Cmd-4 and the theme actions their chords', () => {
     const keys = Object.fromEntries(table.actions.map((a) => [a.id, 'accelerator' in a ? a.accelerator : undefined]))
     expect(keys['screen.photos']).toBe('CmdOrCtrl+1')
     expect(keys['screen.theme']).toBe('CmdOrCtrl+4')
-    expect(keys['scheme.toggle']).toBe('CmdOrCtrl+Shift+L')
+    expect(keys['theme.scheme']).toBe('CmdOrCtrl+Shift+L')
+    expect(keys['theme.contrast']).toBe('CmdOrCtrl+Shift+K')
+    expect(keys['theme.accent.next']).toBe('CmdOrCtrl+Shift+A')
+    expect(keys['theme.density']).toBe('CmdOrCtrl+Shift+D')
   })
 
   test('every action has a key equivalent in the table (SH4) and no two share one', () => {

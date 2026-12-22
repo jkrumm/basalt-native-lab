@@ -1,0 +1,83 @@
+/**
+ * The theme's state and the steps that move it. Each step owns one attribute on `<html>`: `data-theme` (scheme, basalt's
+ * `setScheme`), `data-accent` and `data-density` (`setAppearance`), `data-contrast` (this file, from the persisted choice).
+ * The readers take the root as a parameter, so the tests stub `document` and nothing else.
+ */
+import { persisted, setAppearance, setScheme } from 'basalt-ui'
+
+export const SCHEMES = ['light', 'dark', 'auto'] as const
+/** The base accent first: picking it clears `data-accent`, the rest ship in `accents.css` (the manifest's tokens flags). */
+export const ACCENTS = ['blue', 'violet', 'rose', 'orange', 'green', 'teal'] as const
+export const DENSITIES = ['normal', 'dense', 'comfortable'] as const
+export const CONTRASTS = ['follow', 'more', 'off'] as const
+
+export type Contrast = (typeof CONTRASTS)[number]
+
+/** The part of an element the steps write; `<html>` in the app, a fake in the tests. */
+export type Root = {
+  getAttribute(name: string): string | null
+  setAttribute(name: string, value: string): void
+  removeAttribute(name: string): void
+}
+
+export const contrast = persisted('theme:contrast', { version: 1, initial: 'follow' as Contrast })
+
+function root(): Root {
+  return document.documentElement
+}
+
+/** The value after `current` in the cycle; the first one after the last. */
+export function nextOf<T extends string>(order: readonly T[], current: T): T {
+  return order[(order.indexOf(current) + 1) % order.length] as T
+}
+
+function pick<T extends string>(order: readonly T[], value: string | null, base: T): T {
+  return order.find((v) => v === value) ?? base
+}
+
+export function schemeOf(r: Root = root()): (typeof SCHEMES)[number] {
+  return pick(SCHEMES, r.getAttribute('data-theme'), 'auto')
+}
+
+export function cycleScheme(): void {
+  setScheme(nextOf(SCHEMES, schemeOf()))
+}
+
+export function accentOf(r: Root = root()): (typeof ACCENTS)[number] {
+  return pick(ACCENTS, r.getAttribute('data-accent'), ACCENTS[0])
+}
+
+export function cycleAccent(): void {
+  const next = nextOf(ACCENTS, accentOf())
+  setAppearance({ accent: next === ACCENTS[0] ? null : next })
+}
+
+export function densityOf(r: Root = root()): (typeof DENSITIES)[number] {
+  return pick(DENSITIES, r.getAttribute('data-density'), 'normal')
+}
+
+export function cycleDensity(): void {
+  setAppearance({ density: nextOf(DENSITIES, densityOf()) })
+}
+
+export function prefersMoreContrast(): boolean {
+  return window.matchMedia('(prefers-contrast: more)').matches
+}
+
+/** `more` sets `data-contrast="more"`; `off` clears it; `follow` sets it only while the system asks for more. */
+export function applyContrast(value: Contrast, r: Root = root(), prefersMore: boolean = prefersMoreContrast()): void {
+  if (value === 'more' || (value === 'follow' && prefersMore)) r.setAttribute('data-contrast', 'more')
+  else r.removeAttribute('data-contrast')
+}
+
+/** Every write of the choice, the control's or the palette's, reaches the root. */
+contrast.subscribe(() => applyContrast(contrast.get()))
+
+export function cycleContrast(): void {
+  contrast.set(nextOf(CONTRASTS, contrast.get()))
+}
+
+/** At start, before the first paint: the stored choice reaches the root. */
+export function restoreContrast(): void {
+  applyContrast(contrast.get())
+}

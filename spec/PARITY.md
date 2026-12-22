@@ -36,12 +36,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |
 
 ## swift-mac
@@ -75,12 +75,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |
 
 ## tauri-cef
@@ -114,12 +114,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |
 
 ## tauri-wry
@@ -153,12 +153,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |
 
 ## rune-ios
@@ -192,12 +192,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |
 
 ## swift-ios
@@ -231,12 +231,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |
 
 ## expo-ios
@@ -270,10 +270,10 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
+| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast |
+| T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
+| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
+| T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | todo | |

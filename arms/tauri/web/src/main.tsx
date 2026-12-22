@@ -18,6 +18,7 @@ import { LucideProvider } from 'lucide-react'
 import { RoutePending } from './components/route-pending'
 import { initImages } from './lab/image'
 import { readPort } from './lab/port'
+import { restoreContrast } from './routes/theme/-state'
 import { routeTree } from './routeTree.gen'
 
 // The error and not-found screens compose `basalt-ui/page` (about 80 kB gzip), so each is its own
@@ -57,6 +58,8 @@ declare module '@tanstack/react-router' {
 const port = await readPort()
 await initImages().catch(() => undefined)
 if (port.goto) await router.navigate({ to: `/${port.goto}` })
+
+restoreContrast()
 
 createRoot(document.getElementById('root')!).render(
   <BasaltProvider link={defaults.link}>

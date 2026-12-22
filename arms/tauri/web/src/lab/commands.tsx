@@ -3,11 +3,11 @@
  * emits its id as `lab-action`; `useNativeActions` finds it here. The key equivalents belong to the native menu
  * (`accelerator` in the table), so no command carries a chord: a second binding would fire the action twice.
  */
-import { setScheme } from 'basalt-ui'
 import { defineCommands } from 'basalt-ui/shell'
 import { useEffect } from 'react'
 import { ACTIONS, type ActionRow } from './actions'
 import { invoke, listen } from './native'
+import { cycleAccent, cycleContrast, cycleDensity, cycleScheme } from '../routes/theme/-state'
 import { react } from './port'
 
 /** What the layout lends the commands; set while the shell is mounted. */
@@ -15,18 +15,12 @@ export const host = {
   navigate: (_to: string) => {},
 }
 
-function isDark(): boolean {
-  const attr = document.documentElement.dataset['theme']
-  return attr ? attr === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
-}
-
-export function toggleScheme(): void {
-  setScheme(isDark() ? 'light' : 'dark')
-}
-
-/** The ids that are no screen: Rust owns the measurement runner and the exit, the page owns the scheme. */
+/** The ids that are no screen: the theme steps own the look, Rust owns the measurement runner and the exit. */
 const OTHER: Record<string, () => void> = {
-  'scheme.toggle': toggleScheme,
+  'theme.scheme': cycleScheme,
+  'theme.contrast': cycleContrast,
+  'theme.accent.next': cycleAccent,
+  'theme.density': cycleDensity,
   'lab.run-measurement': () => void invoke('lab_run_action', { id: 'lab.run-measurement' }),
   'app.quit': () => void invoke('lab_run_action', { id: 'app.quit' }),
 }

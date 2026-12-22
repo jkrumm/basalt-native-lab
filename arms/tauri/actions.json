@@ -36,10 +36,28 @@
       "route": "/theme"
     },
     {
-      "id": "scheme.toggle",
-      "label": "Toggle Color Scheme",
+      "id": "theme.scheme",
+      "label": "Cycle Color Scheme",
       "menu": "View",
       "accelerator": "CmdOrCtrl+Shift+L"
+    },
+    {
+      "id": "theme.contrast",
+      "label": "Cycle Contrast",
+      "menu": "View",
+      "accelerator": "CmdOrCtrl+Shift+K"
+    },
+    {
+      "id": "theme.accent.next",
+      "label": "Next Accent",
+      "menu": "View",
+      "accelerator": "CmdOrCtrl+Shift+A"
+    },
+    {
+      "id": "theme.density",
+      "label": "Cycle Density",
+      "menu": "View",
+      "accelerator": "CmdOrCtrl+Shift+D"
     },
     {
       "id": "lab.run-measurement",

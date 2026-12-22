@@ -14,7 +14,8 @@
   ],
   "ignoreFiles": [
     "tokens.css",
-    "basalt.tokens.css"
+    "basalt.tokens.css",
+    "accents.css"
   ],
   "rules": {
     "color-no-hex": [
