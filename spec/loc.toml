@@ -24,7 +24,8 @@ shell = [
   "arms/tauri/app/src/signpost.c",
   "arms/tauri/cef/src/**/*.rs",
   "arms/tauri/wry/src/**/*.rs",
-]theme = [
+]
+theme = [
   "arms/tauri/web/src/routes/_app/theme.tsx",
   "arms/tauri/web/src/routes/theme/-controls.tsx",
   "arms/tauri/web/src/routes/theme/-preview.tsx",

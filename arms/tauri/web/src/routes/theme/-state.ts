@@ -43,6 +43,12 @@ export function cycleScheme(): void {
   setScheme(nextOf(SCHEMES, schemeOf()))
 }
 
+/** The header's two-state switch: the scheme it shows flips to the other one. */
+export function toggleScheme(): void {
+  const dark = schemeOf() === 'dark' || (schemeOf() === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  setScheme(dark ? 'light' : 'dark')
+}
+
 export function accentOf(r: Root = root()): (typeof ACCENTS)[number] {
   return pick(ACCENTS, r.getAttribute('data-accent'), ACCENTS[0])
 }
@@ -77,7 +83,8 @@ export function cycleContrast(): void {
   contrast.set(nextOf(CONTRASTS, contrast.get()))
 }
 
-/** At start, before the first paint: the stored choice reaches the root. */
+/** At start, before the first paint: the stored choice reaches the root, and a system change reaches it while the app runs. */
 export function restoreContrast(): void {
   applyContrast(contrast.get())
+  window.matchMedia('(prefers-contrast: more)').addEventListener('change', () => applyContrast(contrast.get()))
 }

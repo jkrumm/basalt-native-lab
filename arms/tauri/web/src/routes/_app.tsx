@@ -10,7 +10,7 @@ import { Moon } from 'lucide-react'
 import { useState } from 'react'
 import { COMMANDS, useBindHost, useNativeActions } from '../lab/commands'
 import { NAV } from '../lib/nav'
-import { cycleScheme } from '../routes/theme/-state'
+import { toggleScheme } from '../routes/theme/-state'
 
 export const Route = createFileRoute('/_app')({
   component: AppLayout,
@@ -27,7 +27,7 @@ function AppLayout() {
       brand={{ name: 'Basalt Lab' }}
       search={{ onOpen: () => setPaletteOpen(true) }}
       globalActions={[
-        { id: 'scheme', kind: 'button', label: 'Color scheme', icon: Moon, onClick: cycleScheme },
+        { id: 'scheme', kind: 'button', label: 'Toggle color scheme', icon: Moon, onClick: toggleScheme },
       ]}
     >
       <Outlet />
