@@ -28,7 +28,7 @@ host, with the `[targets]` of the arm's `arm-ios.toml`; a target the arm does no
 | `reset`, `launch` | the `launch` object: `--lab-reset` only after `reset` |
 | `wait_ready` | waits until the screen stands still for 0.5 s (the bundle reads no signpost and none of the app's files) |
 | `goto`, `click` | a tap, or a double tap for `clicks` 2; `watch` and `expect` are not checked |
-| `wheel` | upward swipes over the target at `velocity` and `floor` for `seconds` or to the end, between `scroll-start` and `scroll-end` |
+| `wheel` | upward swipes over the target, each at the speed of the `pulse_s` swing from `velocity` to `floor` as it starts, for `seconds` or to the end, between `scroll-start` and `scroll-end` |
 | `key` | the same key on a hardware keyboard: an iPhone arm answers `cmd+k`, `cmd+a` and `return` |
 | `drag` | a 600 ms long press, then the drag |
 | `settle`, `type`, `snap` | `wait`, one character each `interval_ms`, a PNG |
@@ -46,9 +46,10 @@ Coordinates are window fractions (0 to 1). The runner fails on an unknown op.
 | `swipe` | `dir` up, down, left, right; optional `from`, `to`, `velocity` (default 1500) |
 | `key` | `key`, `modifiers` |
 | `type` | `text`, `interval_ms` |
-| `snap` | `name`: a PNG of the app, status bar cropped, saved as results/&lt;campaign&gt;/frames/phone/&lt;arm&gt;/&lt;scenario&gt;-&lt;name&gt;.png |
+| `snap` | `name`: a PNG of the app, status bar cropped, saved as results/<campaign>/frames/phone/<arm>/<scenario>-<name>.png |
 | `mark` | `name`: `scroll-start` and `scroll-end` bound the window the hitch table is counted in; without them the window is the first op to the last |
-| `repeat` | `ops`, and `n`, or `seconds` with optional `until: "end"` |
+| `repeat` | `n`, `ops` |
+| `wheel` | `from`, `to`, `seconds`, `velocity`, `floor`, `pulse_s`, optional `until: "end"` |
 
 `ops.json` (the run's log, mach_continuous_time ms, the clock of the trace epoch) holds `swipes`, `marks`, `launch_ms`
 and every op's start and end.

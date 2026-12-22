@@ -3,7 +3,8 @@
 # on the host, the three positive controls per arm. Run it inside the Apple slot (make measure LANE=phone ...).
 #   measure.sh --campaign C --arms <ids|all|none> [--rounds N] [--results DIR]
 # A phone that is away (or that goes away mid-run) is "pending" with the reason on every cell, never a failed row: exit 0.
-# A cell whose scenario file is missing from spec/scenarios, or whose arm reports no value, stays pending too.
+# A cell whose scenario file is missing from spec/scenarios, whose arm does not place a target the scenario needs, or whose
+# arm reports no value, stays pending too.
 # Exit: 0 done or pending, 1 a harness fault, 2 usage.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

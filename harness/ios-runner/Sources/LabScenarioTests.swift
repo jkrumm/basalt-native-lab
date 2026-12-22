@@ -37,6 +37,8 @@ struct Op: Decodable {
     var timeout_s: Double?
     var seconds: Double?
     var until: String?
+    var floor: Double?
+    var pulse_s: Double?
     var clicks: Int?
     var hold_ms: Int?
     var interval_ms: Int?
@@ -131,18 +133,22 @@ final class LabScenarioTests: XCTestCase {
         XCTFail("wait_ready: the screen did not stand still within \(timeout) s")
     }
 
-    /// `n` passes, or passes until `seconds` are over; `until: "end"` also stops when a pass changes nothing.
-    private func repeatOps(_ op: Op) throws {
-        let inner = op.ops ?? []
-        guard let seconds = op.seconds else {
-            for _ in 0..<(op.n ?? 1) { for one in inner { try play(one) } }
-            return
-        }
+    /// Upward swipes for `seconds`, each at the speed the cosine pulse between `velocity` and `floor` has as it starts (the
+    /// Mac driver's `Wheel.speed`); `until: "end"` also stops when a swipe changes nothing.
+    private func wheel(_ op: Op) throws {
+        let from = try XCTUnwrap(op.from, "wheel without from")
+        let to = try XCTUnwrap(op.to, "wheel without to")
+        let peak = try XCTUnwrap(op.velocity, "wheel without velocity")
+        let floor = op.floor ?? peak
+        let pulse = op.pulse_s ?? 2
+        let seconds = try XCTUnwrap(op.seconds, "wheel without seconds")
         let toEnd = op.until == "end"
         var last = toEnd ? try pixels() : Data()
-        let deadline = nowMs() + seconds * 1000
-        while nowMs() < deadline {
-            for one in inner where nowMs() < deadline { try play(one) }
+        let start = nowMs()
+        while nowMs() - start < seconds * 1000 {
+            let phase = 2 * Double.pi * (nowMs() - start) / 1000 / pulse
+            drag(from: from, to: to, velocity: (peak + floor) / 2 + (peak - floor) / 2 * cos(phase))
+            swipes += 1
             if toEnd {
                 Thread.sleep(forTimeInterval: 1)
                 let now = try pixels()
@@ -175,7 +181,10 @@ final class LabScenarioTests: XCTestCase {
     }
 
     private func play(_ op: Op) throws {
-        if op.op == "repeat" { return try repeatOps(op) }
+        if op.op == "repeat" {
+            for _ in 0..<(op.n ?? 1) { for inner in op.ops ?? [] { try play(inner) } }
+            return
+        }
         let start = nowMs()
         switch op.op {
         case "wait":
@@ -186,6 +195,8 @@ final class LabScenarioTests: XCTestCase {
             if op.clicks == 2 { point(op.x, op.y).doubleTap() } else { point(op.x, op.y).tap() }
         case "key":
             try press(op)
+        case "wheel":
+            try wheel(op)
         case "press":
             point(op.x, op.y).press(forDuration: Double(op.ms ?? 500) / 1000)
         case "drag":

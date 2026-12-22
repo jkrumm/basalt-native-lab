@@ -48,15 +48,12 @@ def translate(scenario, targets):
         value = box(step["target"])
         reach = value[3] * SWIPE_REACH if len(value) == 4 else SWIPE_REACH
         ends = {"from": [x, round(min(y + reach, 0.95), 4)], "to": [x, round(max(y - reach, 0.05), 4)]}
-        # The Mac's speed swings between velocity and floor; a touch screen plays one swipe at each end of the swing.
-        speeds = [step["velocity"]]
-        if step.get("floor", step["velocity"]) != step["velocity"]:
-            speeds.append(step["floor"])
-        loop = {"op": "repeat", "seconds": step["seconds"],
-                "ops": [{"op": "swipe", "dir": "up", "velocity": v, **ends} for v in speeds]}
+        # The runner gives each swipe the speed the Mac's cosine pulse has at that moment.
+        move = {"op": "wheel", "seconds": step["seconds"], "velocity": step["velocity"],
+                "floor": step.get("floor", step["velocity"]), "pulse_s": step.get("pulse_s", 2), **ends}
         if "until" in step:
-            loop["until"] = step["until"]
-        return [{"op": "mark", "name": "scroll-start"}, loop, {"op": "mark", "name": "scroll-end"}]
+            move["until"] = step["until"]
+        return [{"op": "mark", "name": "scroll-start"}, move, {"op": "mark", "name": "scroll-end"}]
 
     def times(count, ops):
         return ops if count == 1 else [{"op": "repeat", "n": count, "ops": ops}]

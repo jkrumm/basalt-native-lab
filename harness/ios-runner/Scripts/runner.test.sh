@@ -108,8 +108,8 @@ for f in spec/scenarios/*.json; do
 done
 expect_eq "$translated" 12 "shared scenarios translated"
 expect_eq "$(jq -c .launch "$tmp/t-s01-cold-launch.json")" '{"reset":true,"goto":"photos"}' "reset and launch"
-expect_eq "$(jq -c '[.ops[].op]' "$tmp/t-s04-fling.json")" '["wait_ready","wait","mark","repeat","mark"]' "a wheel between its marks"
-expect_eq "$(jq -c '[.ops[] | select(.op == "repeat") | .seconds, .ops[].velocity]' "$tmp/t-s04-fling.json")" '[20,6000,1200]' "the fling's swipes"
+expect_eq "$(jq -c '[.ops[].op]' "$tmp/t-s04-fling.json")" '["wait_ready","wait","mark","wheel","mark"]' "a wheel between its marks"
+expect_eq "$(jq -c '[.ops[] | select(.op == "wheel") | .seconds, .velocity, .floor, .pulse_s]' "$tmp/t-s04-fling.json")" '[20,6000,1200,2]' "the fling's pulse"
 expect_eq "$(jq -c '[.ops[] | select(.op == "key") | [.key, .modifiers]]' "$tmp/t-s09-type-title.json")" '[["a",["cmd"]],["return",null]]' "key steps"
 
 # The phone lane itself, in a copy of the tree with one arm that lacks photos.cell and stand-ins for the runner and the sampler.
