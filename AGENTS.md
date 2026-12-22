@@ -19,8 +19,8 @@ sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 `core/` is one Cargo workspace (toolchain pinned in `rust-toolchain.toml`): `lab-core` (SQLite db, photos, board with undo,
 reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab` binary: `seed`, `stats`,
 `dataset fetch|verify`), plus `theme` (the token sets as `ThemeSet` values over `include_str!` of `tokens/out/themes.json`) and `imageio` (display-size JPEG thumbnails: ImageIO on macOS and iOS, a portable decoder
-everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. Every arm seeds an empty database from `LAB_MANIFEST`, else the lab home's `dataset/manifest.json`, which both
-fetches (`lab dataset fetch`, `make dataset-fetch`) write beside the images. The image
+everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. Both fetches (`lab dataset fetch`, `make dataset-fetch`) write the manifest beside the images, and every arm
+seeds an empty database from that copy (the Tauri arm takes `LAB_MANIFEST` first, `core/ffi` its dataset directory). The image
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
 
 `core/ffi` (read its `AGENTS.md` before changing it, its `README.md` to call it) is the one UniFFI surface for the Swift and Expo arms:

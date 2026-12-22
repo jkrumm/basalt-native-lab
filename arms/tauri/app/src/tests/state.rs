@@ -16,6 +16,19 @@ fn each_arm_has_its_own_data_dir() {
 }
 
 #[test]
+fn the_manifest_is_beside_the_images() {
+    let home = Path::new("/h");
+    assert_eq!(
+        manifest_path(home, None),
+        Path::new("/h/dataset/manifest.json")
+    );
+    assert_eq!(
+        manifest_path(home, Some(Path::new("/v/lab/images"))),
+        Path::new("/v/lab/manifest.json")
+    );
+}
+
+#[test]
 fn an_opened_lab_is_empty_and_counts_zero() {
     let home = tempfile::tempdir().unwrap();
     let lab = lab_in(home.path(), Port::default());

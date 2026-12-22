@@ -90,6 +90,16 @@ pub fn db_path(data: &Path) -> PathBuf {
         .unwrap_or_else(|| data.join("lab.db"))
 }
 
+/// The manifest beside the images, where `lab dataset fetch` puts it: beside `LAB_DATASET_DIR` when that is set, else in
+/// the lab home's `dataset`.
+pub fn manifest_path(home: &Path, images: Option<&Path>) -> PathBuf {
+    images
+        .and_then(Path::parent)
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| home.join("dataset"))
+        .join("manifest.json")
+}
+
 /// Deletes the database (and its WAL files) and the thumbnails: `--lab-reset`.
 pub fn wipe(db: &Path, thumbs: &Path) -> io::Result<()> {
     for suffix in ["", "-wal", "-shm"] {
@@ -108,7 +118,7 @@ pub fn wipe(db: &Path, thumbs: &Path) -> io::Result<()> {
 
 impl Lab {
     /// Opens the lab for `engine` under `home`, honouring `--lab-reset`. An empty database is seeded from `LAB_MANIFEST`,
-    /// else from the lab home's `dataset/manifest.json`, as every arm is; without either file the lab stays empty.
+    /// else from the manifest beside the images ([`manifest_path`]); without either file the lab stays empty.
     pub fn open(engine: Engine, port: Port, home: &Path) -> Result<Self, String> {
         let data = data_dir(home, engine);
         let thumbs = data.join("thumbs");
@@ -119,9 +129,10 @@ impl Lab {
         }
         let mut db = Db::open(&db_file).map_err(|e| format!("{}: {e}", db_file.display()))?;
         let named = std::env::var_os("LAB_MANIFEST").map(PathBuf::from);
+        let images = std::env::var_os("LAB_DATASET_DIR").map(PathBuf::from);
         let manifest = named
             .clone()
-            .unwrap_or_else(|| home.join("dataset").join("manifest.json"));
+            .unwrap_or_else(|| manifest_path(home, images.as_deref()));
         if named.is_some() || manifest.is_file() {
             lab_core::seed(&mut db, &manifest)
                 .map_err(|e| format!("{}: {e}", manifest.display()))?;
