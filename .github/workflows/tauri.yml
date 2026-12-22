@@ -1,7 +1,8 @@
 name: tauri
 
-# The Tauri arm's own checks on a hosted Mac: the frontend gate and the lab-tauri crate. The Apple builds (CEF and wry
-# bundles, signing) run on the dev host through scripts/apple-slot; this workflow builds neither.
+# The Tauri arm's own checks: the frontend gate on Linux, the lab-tauri crate on a hosted Mac (it links ImageIO). The
+# Apple builds (CEF and wry bundles, signing) run on the dev host through scripts/apple-slot; this workflow builds neither.
+# A run whose job never got a runner is re-run once by rerun-unacquired.yml.
 on:
   push:
     paths: ["arms/tauri/**", "core/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
@@ -16,18 +17,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  tauri:
-    runs-on: macos-latest
-    timeout-minutes: 45
+  tauri-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
+      - run: make tauri-web-check
+
+  tauri-crate:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
         with:
           tool: cargo-nextest@0.9.152
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: arms/tauri/app
-      - run: make tauri-web-check tauri-test
+      - run: make tauri-test

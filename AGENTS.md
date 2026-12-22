@@ -27,6 +27,12 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 `make ffi-xcframework` builds the Swift package `LabCore` (`core/ffi/swift`), `make ffi-rn` the npm package `react-native-lab-core`
 (`core/ffi/rn`); their output is untracked. `make ffi-swift-test` calls every method from Swift (part of `make check`).
 
+## CI
+
+`check.yml` runs `make ci-core` and is the run the merge guard judges. `tauri.yml` runs `make tauri-web-check` on Linux and
+`make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
+(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red.
+
 ## Harness
 
 `harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast`.
