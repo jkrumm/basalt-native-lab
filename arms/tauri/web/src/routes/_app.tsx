@@ -5,6 +5,7 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, useNavigate, useRouterState } from '@tanstack/react-router'
+import { useControl } from 'basalt-ui'
 import { ToastHost } from 'basalt-ui/page'
 import { AppShell, CommandPalette } from 'basalt-ui/shell'
 import { Moon } from 'lucide-react'
@@ -15,7 +16,7 @@ import { SPRING } from '../lab/spring'
 import { NAV } from '../lib/nav'
 import { boardQuery } from '../queries/board'
 import { cardGroups } from './board/-palette'
-import { toggleScheme } from '../routes/theme/-state'
+import { material, toggleScheme } from '../routes/theme/-state'
 
 export const Route = createFileRoute('/_app')({
   component: AppLayout,
@@ -47,10 +48,12 @@ function AppLayout() {
   const board = useQuery({ ...boardQuery, enabled: paletteOpen })
   useBindHost((to) => void navigate({ to }))
   useNativeActions()
+  const [chrome] = useControl(material)
   return (
     <AppShell
       nav={NAV}
       brand={{ name: 'Basalt Lab' }}
+      material={chrome}
       search={{ onOpen: () => setPaletteOpen(true) }}
       globalActions={[
         { id: 'scheme', kind: 'button', label: 'Toggle color scheme', icon: Moon, onClick: toggleScheme },

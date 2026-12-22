@@ -10,8 +10,11 @@ export const SCHEMES = ['light', 'dark', 'auto'] as const
 export const ACCENTS = ['blue', 'violet', 'rose', 'orange', 'green', 'teal'] as const
 export const DENSITIES = ['normal', 'dense', 'comfortable'] as const
 export const CONTRASTS = ['follow', 'more', 'off'] as const
+/** SPEC T4: what navigation and controls are made of (`AppShell material`). */
+export const MATERIALS = ['glass', 'solid'] as const
 
 export type Contrast = (typeof CONTRASTS)[number]
+export type Material = (typeof MATERIALS)[number]
 
 /** The part of an element the steps write; `<html>` in the app, a fake in the tests. */
 export type Root = {
@@ -21,6 +24,7 @@ export type Root = {
 }
 
 export const contrast = persisted('theme:contrast', { version: 1, initial: 'follow' as Contrast })
+export const material = persisted('theme:material', { version: 1, initial: 'glass' as Material })
 
 function root(): Root {
   return document.documentElement

@@ -7,6 +7,8 @@ import {
   cycleContrast,
   cycleDensity,
   cycleScheme,
+  MATERIALS,
+  material,
   toggleScheme,
   type Root,
 } from './-state'
@@ -35,6 +37,15 @@ beforeEach(() => {
 
 afterAll(() => {
   Object.assign(globalThis, saved)
+})
+
+describe('glass', () => {
+  test('is on until the reader picks solid', () => {
+    expect(material.get()).toBe('glass')
+    material.set('solid')
+    expect(material.get()).toBe('solid')
+    material.set(MATERIALS[0])
+  })
 })
 
 describe('theme actions', () => {

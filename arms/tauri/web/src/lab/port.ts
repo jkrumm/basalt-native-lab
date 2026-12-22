@@ -8,15 +8,17 @@ import { invoke } from './native'
 
 export type Screen = 'photos' | 'board' | 'reader' | 'theme'
 export type Control = 'stall' | 'ballast' | 'input-delay'
-export type PortState = { goto: Screen | null; control: Control | null }
+/** `windowGlass`: the window lays the system's Liquid Glass under a transparent page (wry only). */
+export type PortState = { goto: Screen | null; control: Control | null; windowGlass: boolean }
 
-const NONE: PortState = { goto: null, control: null }
+const NONE: PortState = { goto: null, control: null, windowGlass: false }
 let control: Control | null = null
 
 /** The launch arguments Rust parsed; the empty port outside a Tauri window. */
 export async function readPort(): Promise<PortState> {
   const port = await invoke<PortState>('lab_port').catch(() => NONE)
   control = port.control
+  if (port.windowGlass) document.documentElement.setAttribute('data-window-glass', '')
   if (control === 'stall') startStall()
   return port
 }

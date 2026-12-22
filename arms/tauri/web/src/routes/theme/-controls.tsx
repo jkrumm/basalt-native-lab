@@ -1,9 +1,10 @@
 /** The theme's controls: the scheme, accent and density through basalt's switcher, and the persisted contrast. */
 import { AppearanceSwitcher, FormField, FormSection } from 'basalt-ui/controls'
 import { Segmented } from 'basalt-ui/ui/segmented'
-import { ACCENTS, CONTRASTS, type Contrast, contrast } from './-state'
+import { ACCENTS, CONTRASTS, MATERIALS, type Contrast, type Material, contrast, material } from './-state'
 
 const CONTRAST_LABELS: Record<Contrast, string> = { follow: 'System', more: 'More', off: 'Off' }
+const MATERIAL_LABELS: Record<Material, string> = { glass: 'On', solid: 'Solid' }
 
 export function ThemeControls() {
   return (
@@ -19,6 +20,18 @@ export function ThemeControls() {
               value={bind.value}
               onValueChange={bind.onValueChange}
               options={CONTRASTS.map((v) => ({ value: v, label: CONTRAST_LABELS[v] }))}
+            />
+          )}
+        </FormField>
+      </FormSection>
+      <FormSection title="Glass">
+        <FormField label="Glass" control={material} layout="row">
+          {(bind) => (
+            <Segmented
+              aria-label="Glass"
+              value={bind.value}
+              onValueChange={bind.onValueChange}
+              options={MATERIALS.map((v) => ({ value: v, label: MATERIAL_LABELS[v] }))}
             />
           )}
         </FormField>

@@ -1,4 +1,4 @@
-/** Theme: the controls of the appearance and the token preview. The glass (T4) is not adopted yet, see spec/PARITY.md. */
+/** Theme: the controls of the appearance and the token preview. */
 import { createFileRoute } from '@tanstack/react-router'
 import { Page, PageBar } from 'basalt-ui/page'
 import { useLabReady } from '../../lab/port'

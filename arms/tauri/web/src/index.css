@@ -4,6 +4,13 @@
 @import '../basalt.tokens.css';
 @import '../.basalt/sources.css';
 
+/* Under the window's Liquid Glass the document paints nothing, so the glass shell's frame shows it. The CEF webview
+   is opaque and keeps the shell's own paint. */
+:root[data-window-glass]:has([data-material='glass']),
+:root[data-window-glass] body:has([data-material='glass']) {
+  background-color: transparent;
+}
+
 /* The Reader: a chapter off screen is not laid out; its height is remembered once seen. */
 .reader-chapter {
   content-visibility: auto;

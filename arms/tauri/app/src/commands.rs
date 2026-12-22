@@ -9,7 +9,7 @@ use crate::{
     port::{Control, Screen},
     runner,
     signpost::{self, Signpost},
-    state::{Counts, Lab},
+    state::{Counts, Engine, Lab},
     tray,
 };
 
@@ -20,6 +20,9 @@ pub struct PortView {
     pub goto: Option<Screen>,
     /// The control the page takes part in (stall, input delay; ballast is Rust's alone).
     pub control: Option<Control>,
+    /// The window carries the system's Liquid Glass behind the page (wry; the CEF webview is opaque).
+    #[serde(rename = "windowGlass")]
+    pub window_glass: bool,
 }
 
 /// The origin of the `lab` scheme in the form this runtime serves.
@@ -34,6 +37,7 @@ pub fn lab_port(lab: State<'_, Lab>) -> PortView {
     PortView {
         goto: lab.port.goto,
         control: lab.port.control,
+        window_glass: lab.engine == Engine::Wry,
     }
 }
 
