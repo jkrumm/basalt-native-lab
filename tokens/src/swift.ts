@@ -110,7 +110,7 @@ public struct AccentPreset: Sendable {
 }
 
 public enum BasaltTokens {
-    /// Sets whose increased-contrast colours are still copies of light and dark.
+    /// Sets still copies of light and dark (pending); empty once every set comes from the export.
     public static let pendingSets: [String] = [${pending.join(", ")}]
 
     static func srgb(_ hex: UInt32) -> BasaltColor {
