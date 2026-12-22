@@ -20,6 +20,7 @@ shell = [
   "arms/tauri/web/src/lab/image.ts",
   "arms/tauri/web/src/lab/native.ts",
   "arms/tauri/web/src/lab/port.ts",
+  "arms/tauri/web/src/lab/spring.ts",
   "arms/tauri/app/src/actions.rs",
   "arms/tauri/app/src/commands.rs",
   "arms/tauri/app/src/image.rs",
@@ -43,6 +44,8 @@ theme = [
 ]
 photos = [
   "arms/tauri/web/src/routes/_app/photos.tsx",
+  "arms/tauri/web/src/routes/photos/-flight.tsx",
+  "arms/tauri/web/src/routes/photos/-flight.css",
   "arms/tauri/web/src/routes/photos/-grid.tsx",
   "arms/tauri/web/src/routes/photos/-viewer.tsx",
   "arms/tauri/web/src/routes/photos/-info.tsx",

@@ -43,7 +43,8 @@ arm file gives the harness: the targets, the process family, the testability com
 shell, the port, the image scheme, linked to `lab-core`), `cef/` and `wry/` (a thin binary and an `arm.toml` each, one
 runtime per Cargo workspace and `target/`). `actions.json` is the one action table: the native menu is built from it
 (`app/src/actions.rs`) and the frontend registers the same ids with `defineCommands` (`web/src/lab/commands.tsx`); the
-accelerators are the menu's, no command carries a chord. `thumbSrc(id, px)` (`web/src/lab/image.ts`) is the one image
+accelerators are the menu's, no command carries a chord. Motion is `motion/react` on the one SPEC SH6 spring
+(`web/src/lab/spring.ts`); the router's own view transition is off, and the thumbnail-to-viewer flight is `routes/photos/-flight.tsx`. `thumbSrc(id, px)` (`web/src/lab/image.ts`) is the one image
 transport. Photos is `web/src/routes/_app/photos.tsx` over its parts in `routes/photos/`;
 its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is `web/src/routes/board/` (the `-` prefix keeps the router off) over one command, `lab_board`
 (`app/src/board.rs`): an `Op` in, the whole board out, undo and redo being the core's history. Reader is `web/src/routes/_app/reader.tsx` over `routes/reader/`; its corpus is

@@ -5,8 +5,9 @@
  */
 import { Lightbox, type LightboxImageProps, type LightboxItem } from 'basalt-ui/ui/lightbox'
 import { Button } from 'basalt-ui/ui/button'
-import { vars } from 'basalt-ui/core/cn'
+import { cn, vars } from 'basalt-ui/core/cn'
 import { Info } from 'lucide-react'
+import { motion } from 'motion/react'
 import {
   useCallback,
   useEffect,
@@ -17,6 +18,8 @@ import {
   type ReactNode,
 } from 'react'
 import { thumbSrc } from '../../lab/image'
+import { SPRING } from '../../lab/spring'
+import { flightId, thumbs } from './-flight'
 
 /** The largest edge the `lab` scheme serves; the core never upscales, so this is the photo's own size. */
 export const STAGE_EDGE = 4096
@@ -65,7 +68,17 @@ export type RegisterZoom = (toggle: (() => void) | null) => void
 /** WebKit's pinch event; Chromium sends a wheel event with `ctrlKey` instead. */
 type GestureEvent = Event & { scale: number; clientX: number; clientY: number }
 
-function Stage({ image, register }: { image: LightboxImageProps; register: RegisterZoom }) {
+type StageProps = {
+  id: string
+  /** The viewer is opening: a step to another photo is not a flight (SH7), it swaps at once. */
+  opening: boolean
+  image: LightboxImageProps
+  register: RegisterZoom
+}
+
+function Stage({ id, opening, image, register }: StageProps) {
+  const [transition] = useState(() => (opening ? SPRING : { duration: 0 }))
+  const thumb = thumbs.get(id)
   const stage = useRef<HTMLDivElement>(null)
   const [natural, setNatural] = useState<Size | null>(null)
   const [zoom, setZoom] = useState<Zoom>(FIT)
@@ -133,38 +146,54 @@ function Stage({ image, register }: { image: LightboxImageProps; register: Regis
   }, [change, natural])
 
   const zoomed = zoom.scale !== null && natural !== null
+  const aspect = thumb?.aspect ?? (natural ? natural.width / natural.height : 1)
   return (
     <div
       ref={stage}
-      className="relative min-h-0 w-full flex-1 overflow-hidden"
+      // Clipped only while zoomed: the flight from the grid starts outside the stage.
+      className={cn('relative min-h-0 w-full flex-1', zoomed && 'overflow-hidden')}
       onDoubleClick={actual}
       // A drag on a zoomed photo is not the viewer's swipe to the next one.
       onPointerDown={zoomed ? (event) => event.stopPropagation() : undefined}
     >
-      <img
-        {...image}
-        alt={image.alt ?? ''}
-        data-zoom={zoomed ? 'actual' : 'fit'}
-        onLoad={(event) => {
-          const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-          if (width > 0) setNatural({ width, height })
-        }}
-        className={
-          zoomed
-            ? 'absolute top-(--top) left-(--left) h-(--h) w-(--w) max-w-none select-none'
-            : 'absolute inset-0 size-full object-contain select-none'
-        }
-        style={
-          zoomed
-            ? vars({
-                '--w': `${natural.width * zoom.scale!}px`,
-                '--h': `${natural.height * zoom.scale!}px`,
-                '--left': `calc(50% + ${zoom.x - (natural.width * zoom.scale!) / 2}px)`,
-                '--top': `calc(50% + ${zoom.y - (natural.height * zoom.scale!) / 2}px)`,
-              })
-            : undefined
-        }
-      />
+      <span
+        data-photo="box"
+        className="absolute inset-0 flex items-center justify-center"
+        style={vars({ '--ar': String(aspect) })}
+      >
+        <motion.img
+          layoutId={flightId(id)}
+          // A zoom or a pan is not a flight.
+          layoutDependency={id}
+          transition={transition}
+          src={image.src}
+          alt={image.alt ?? ''}
+          draggable={false}
+          data-zoom={zoomed ? 'actual' : 'fit'}
+          data-photo={zoomed ? undefined : 'contain'}
+          onLoad={(event) => {
+            const { naturalWidth: width, naturalHeight: height } = event.currentTarget
+            if (width > 0) setNatural({ width, height })
+          }}
+          className={
+            zoomed
+              ? 'absolute top-(--top) left-(--left) h-(--h) w-(--w) max-w-none select-none'
+              : 'max-w-none shrink-0 bg-(image:--poster) bg-cover select-none'
+          }
+          style={vars({
+            // The grid's thumbnail, until the photo is decoded.
+            '--poster': thumb ? `url("${thumb.src}")` : 'none',
+            ...(zoomed
+              ? {
+                  '--w': `${natural.width * zoom.scale!}px`,
+                  '--h': `${natural.height * zoom.scale!}px`,
+                  '--left': `calc(50% + ${zoom.x - (natural.width * zoom.scale!) / 2}px)`,
+                  '--top': `calc(50% + ${zoom.y - (natural.height * zoom.scale!) / 2}px)`,
+                }
+              : {}),
+          })}
+        />
+      </span>
     </div>
   )
 }
@@ -231,6 +260,10 @@ export function PhotoViewer({ ids, index, onIndexChange, onClose, registerZoom, 
   )
   const thumbIndex = useMemo(() => new Map(items.map((item, i) => [item.thumb!, i])), [items])
   const scrub = useScrub(onIndexChange, ids.length - 1)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    wasOpen.current = open
+  }, [open])
 
   if (!open) return null
   return (
@@ -250,7 +283,7 @@ export function PhotoViewer({ ids, index, onIndexChange, onClose, registerZoom, 
       }
       renderImage={(props, role) =>
         role === 'stage' ? (
-          <Stage image={props} register={registerZoom} />
+          <Stage id={ids[index]!} opening={!wasOpen.current} image={props} register={registerZoom} />
         ) : (
           <img {...props} alt="" {...scrub(thumbIndex.get(props.src!) ?? 0)} />
         )

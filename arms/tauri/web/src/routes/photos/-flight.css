@@ -1,0 +1,17 @@
+/*
+ * SH7: a photo at its own aspect (--ar) inside a box, covering it in the grid and contained in it on the stage, so the
+ * flight between the two only moves and scales.
+ */
+[data-photo='box'] {
+  container-type: size;
+}
+
+[data-photo='cover'] {
+  width: max(100cqw, calc(100cqh * var(--ar)));
+  height: max(100cqh, calc(100cqw / var(--ar)));
+}
+
+[data-photo='contain'] {
+  width: min(100cqw, calc(100cqh * var(--ar)));
+  height: min(100cqh, calc(100cqw / var(--ar)));
+}

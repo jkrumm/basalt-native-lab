@@ -20,6 +20,7 @@
     "@tauri-apps/api": "3.0.0-alpha.4",
     "basalt-ui": "3.41.0",
     "lucide-react": "1.94.0",
+    "motion": "14.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5"

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState, Page, PageAside, PageBar } from 'basalt-ui/page'
 import { Info } from 'lucide-react'
+import { LayoutGroup } from 'motion/react'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { host } from '../../lab/commands'
 import { react, signpost } from '../../lab/port'
@@ -80,6 +81,8 @@ function PhotosScreen() {
 
   return (
     <Page fill>
+      {/* SH7: the grid and the viewer share each photo's layoutId. */}
+      <LayoutGroup>
       <PageBar title="Photos" actions={[{ id: 'info', label: 'Photo info', icon: Info, onClick: () => react(toggleInfo) }]} />
       {index.isError ? (
         <EmptyState title="No photos" cause={index.error.message} />
@@ -108,6 +111,7 @@ function PhotosScreen() {
         onInfo={() => react(toggleInfo)}
         info={infoOpen ? <PhotoFacts id={shown} /> : null}
       />
+      </LayoutGroup>
     </Page>
   )
 }

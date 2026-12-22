@@ -4,12 +4,14 @@
  * menu run the same commands (`lab/commands.tsx`).
  */
 import { useQuery } from '@tanstack/react-query'
-import { Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Outlet, createFileRoute, useNavigate, useRouterState } from '@tanstack/react-router'
 import { ToastHost } from 'basalt-ui/page'
 import { AppShell, CommandPalette } from 'basalt-ui/shell'
 import { Moon } from 'lucide-react'
-import { useState } from 'react'
+import { motion } from 'motion/react'
+import { useRef, useState } from 'react'
 import { COMMANDS, useBindHost, useNativeActions } from '../lab/commands'
+import { SPRING } from '../lab/spring'
 import { NAV } from '../lib/nav'
 import { boardQuery } from '../queries/board'
 import { cardGroups } from './board/-palette'
@@ -18,6 +20,25 @@ import { toggleScheme } from '../routes/theme/-state'
 export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
+
+/** SPEC SH6: a screen arrives on the spring. The first one is drawn in place, so a cold start waits on nothing. */
+function ScreenSpring() {
+  const screen = useRouterState({ select: (state) => state.matches.at(-1)?.routeId })
+  const first = useRef(screen)
+  const moved = useRef(false)
+  moved.current ||= screen !== first.current
+  return (
+    <motion.div
+      key={screen}
+      className="flex min-h-0 flex-1 flex-col"
+      initial={moved.current ? { opacity: 0, y: 12 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={SPRING}
+    >
+      <Outlet />
+    </motion.div>
+  )
+}
 
 function AppLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -35,7 +56,7 @@ function AppLayout() {
         { id: 'scheme', kind: 'button', label: 'Toggle color scheme', icon: Moon, onClick: toggleScheme },
       ]}
     >
-      <Outlet />
+      <ScreenSpring />
       <CommandPalette
         commands={COMMANDS}
         open={paletteOpen}

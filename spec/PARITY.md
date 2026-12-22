@@ -92,9 +92,9 @@ the same lines.
 | SH3 | done | |
 | SH4 | done | |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | motion/react springs (`lab/spring.ts`) on the selection ring, the viewer and route changes; transforms stop under reduced motion |
+| SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
+| SH8 | blocked | No Liquid Glass window effect in Tauri 3 alpha.7; AppShell 3.41.0 has no glass seam (basalt-ui issue_9436, not in a release yet) |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is ctrl-wheel in Chromium; the zoom layer is drawn through Lightbox renderImage |
 | P3 | done | Lightbox strip follows; drag-scrub added through renderImage; the strip renders all 10,000 items (basalt-ui issue_9439) |
@@ -131,9 +131,9 @@ the same lines.
 | SH3 | done | |
 | SH4 | done | |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | motion/react springs (`lab/spring.ts`) on the selection ring, the viewer and route changes; transforms stop under reduced motion |
+| SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
+| SH8 | blocked | No Liquid Glass window effect in Tauri 3 alpha.7; AppShell 3.41.0 has no glass seam (basalt-ui issue_9436, not in a release yet) |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is the gesturechange event in WebKit; not exercised on a trackpad |
 | P3 | done | Lightbox strip follows; drag-scrub added through renderImage; the strip renders all 10,000 items (basalt-ui issue_9439) |

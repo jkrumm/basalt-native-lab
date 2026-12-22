@@ -2,10 +2,13 @@
  * SPEC P1: the grid. One row of the `VirtualList` is one line of equal squares; the column count follows the
  * measured width, so only the lines near the viewport are in the DOM.
  */
-import { cn, vars } from 'basalt-ui/core/cn'
+import { vars } from 'basalt-ui/core/cn'
 import { VirtualList } from 'basalt-ui/ui/virtual-list'
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { motion } from 'motion/react'
 import { thumbSrc } from '../../lab/image'
+import { SPRING } from '../../lab/spring'
+import { FlightCell, thumbs } from './-flight'
 
 /** The narrowest a cell gets and the space between cells, in CSS px. */
 const CELL_MIN = 140
@@ -65,8 +68,16 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onRea
   const px = Math.round((row - GAP) * window.devicePixelRatio)
   const rows = Math.ceil(ids.length / columns)
   const decoded = useRef(0)
+  // The ring springs in when a photo becomes selected, not when a selected one scrolls back into view.
+  const settled = useRef(selected)
+  useEffect(() => {
+    settled.current = selected
+  }, [selected])
 
   const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+    const { dataset, naturalWidth, naturalHeight, src } = event.currentTarget
+    const loaded = ids[Number(dataset['index'])]
+    if (loaded !== undefined && naturalHeight > 0) thumbs.set(loaded, { src, aspect: naturalWidth / naturalHeight })
     if (decoded.current >= READY_AFTER) return
     const count = () => {
       decoded.current += 1
@@ -123,12 +134,31 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onRea
                   decoding="async"
                   draggable={false}
                   onLoad={onLoad}
-                  className={cn(
-                    'aspect-square w-full object-cover',
-                    selected.has(id) && 'outline-3 -outline-offset-3 outline-primary',
-                  )}
+                  className="col-start-(--column) row-start-1 aspect-square w-full object-cover"
+                  style={vars({ '--column': String(offset + 1) })}
                 />
               ))}
+              {ids.slice(start, start + columns).map((id, offset) =>
+                selected.has(id) ? (
+                  <motion.span
+                    key={`ring-${id}`}
+                    aria-hidden
+                    initial={settled.current.has(id) ? false : { opacity: 0, scale: 1.08 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={SPRING}
+                    className="pointer-events-none col-start-(--column) row-start-1 outline-3 -outline-offset-3 outline-primary"
+                    style={vars({ '--column': String(offset + 1) })}
+                  />
+                ) : null,
+              )}
+              {cursor !== null && cursor >= start && cursor < start + columns && ids[cursor] !== undefined ? (
+                <FlightCell
+                  key={ids[cursor]}
+                  id={ids[cursor]}
+                  src={thumbSrc(ids[cursor], px)}
+                  column={cursor - start}
+                />
+              ) : null}
             </div>
           )
         }}

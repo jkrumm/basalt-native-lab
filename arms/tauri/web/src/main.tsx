@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BasaltProvider, routerDefaults } from 'basalt-ui/router'
 import { LucideProvider } from 'lucide-react'
+import { MotionConfig } from 'motion/react'
 import { RoutePending } from './components/route-pending'
 import { initImages } from './lab/image'
 import { readPort } from './lab/port'
@@ -34,6 +35,8 @@ export const router = createRouter({
   routeTree,
   context: { queryClient },
   ...defaults.options,
+  // SPEC SH6: a route change is the app's spring (`routes/_app.tsx`), not the router's timed crossfade.
+  defaultViewTransition: false,
   Wrap: ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   ),
@@ -41,9 +44,6 @@ export const router = createRouter({
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: RouteMissing,
 })
-// The route transition reads its direction from the nav `AppShell` registers on this router.
-defaults.bind(router)
-
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
@@ -63,7 +63,10 @@ restoreContrast()
 createRoot(document.getElementById('root')!).render(
   <BasaltProvider link={defaults.link}>
     <LucideProvider size={16} strokeWidth={1.5} absoluteStrokeWidth>
-      <RouterProvider router={router} />
+      {/* Under the system's reduced motion nothing moves or scales. */}
+      <MotionConfig reducedMotion="user">
+        <RouterProvider router={router} />
+      </MotionConfig>
     </LucideProvider>
   </BasaltProvider>,
 )
