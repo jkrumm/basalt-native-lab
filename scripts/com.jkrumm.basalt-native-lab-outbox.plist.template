@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.jkrumm.basalt-native-lab-outbox</string>
+  <!-- Pushes the Mac arms make deploy left in the outbox once the MacBook answers (scripts/mac-deploy.sh flush).
+       Installed by make outbox-setup, from the main checkout. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/.local/bin/jobrun</string>
+    <string>com.jkrumm.basalt-native-lab-outbox</string>
+    <string>--owner</string><string>basalt-native-lab</string>
+    <string>--every</string><string>600</string>
+    <string>--timeout</string><string>1800</string>
+    <string>--</string>
+    <string>__REPO_DIR__/scripts/mac-deploy.sh</string>
+    <string>flush</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>600</integer>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>__BUN_DIR__:__HOME__/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/basalt-native-lab-outbox.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/basalt-native-lab-outbox.log</string>
+</dict>
+</plist>

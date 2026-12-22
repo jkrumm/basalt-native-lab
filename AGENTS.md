@@ -76,14 +76,18 @@ filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` 
 `core`, `tokens`) differs from the MacBook's `installed.json`; `make arm-release ARM=id` is its build door (the arm's
 `make -C arms/<dir> release ARM=id` in the Apple slot, then the version and `LabSha` stamped, never committed).
 `make notarize TAG=campaign-<n>` notarizes, staples and pushes the arms and writes `results/<tag>/notarize.json`;
-`make verify` prints what the MacBook holds and fails on a stale arm. `make deploy` then installs each changed iPhone arm
+A built zip waits in the outbox
+(`$XDG_STATE_HOME/basalt-lab/outbox`, the newest version per arm) until the MacBook takes it: an away MacBook leaves the
+deploy pending with exit 0, and the `com.jkrumm.basalt-native-lab-outbox` job (`make outbox-setup`, every 600 s, from the
+main checkout) pushes it later. Never raise an Errand to wake the MacBook. `make verify` prints what the MacBook holds and
+fails on an arm that is neither installed nor pending; `make version` names the newest pending build before the installed one. `make deploy` then installs each changed iPhone arm
 (`platform = "ios"` in `arms/<dir>/arm-ios.toml`) on the paired iPhone with devicectl, development signed: the Mac part decides the
 exit code, `make arm-device ARM=id` is the iPhone build door (the arm's `make -C arms/<dir> device`, the version and LabSha
 stamped by the build), and a phone that is away is skipped and recorded in `$XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl`
 (`LAB_DEVICE=none` forces that path); `make verify` ends with the phone's table, "iphone: unreachable (pending)" when it is away.
 The MacBook's alias is `MACBOOK_SSH` (env or
 `~/.config/basalt-native-lab/env`). An arm's name in a zip and in `installed.json` is its id with `-` as `_` (the installer
-cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `mac-deploy.sh`, `ios-deploy.sh`, `mac-sign.sh`, `mac-notarize.sh`,
+cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `mac-deploy.sh`, `lab-outbox.sh`, `outbox-setup.sh`, `ios-deploy.sh`, `mac-sign.sh`, `mac-notarize.sh`,
 `lab-verify.sh`, `verify-signature.sh`, `apple-credentials.sh`; targets in `mk/deliver.mk`.
 
 ## Rules

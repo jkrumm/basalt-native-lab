@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # mac-deploy.sh [run] [id...]   make deploy: for each Mac arm whose version differs from the MacBook's installed.json,
-#                               build it, Developer ID sign it and push it (ARMS=id,id limits it; FORCE=1 rebuilds and
-#                               pushes an arm that is already current)
+#                               build it, Developer ID sign it, put it in the outbox and flush (ARMS=id,id limits it;
+#                               FORCE=1 rebuilds and pushes an arm that is already current). A MacBook that does not
+#                               answer leaves the arms in the outbox: "macbook: unreachable (pending)", exit 0
+# mac-deploy.sh flush           push every outbox entry to the MacBook (make deploy, and the scheduled job of
+#                               make outbox-setup); an away MacBook or a deferred install keeps it, exit 0
 # mac-deploy.sh release <id>    make arm-release ARM=<id>: the arm's release recipe in the Apple slot, then stamp
 #                               CFBundleShortVersionString (0.1.N, scripts/arms.sh) and LabSha (short HEAD sha); never committed
 # mac-deploy.sh build <id>      release and sign unless the built app already carries this version and sha, signed
-# mac-deploy.sh push <id>       zip the built app to app-<arm>-<version>.zip with a .sha256 sidecar, macbook-file put both
-#                               into basalt-lab (sidecar last), wait until the MacBook's installer took it
-# Zips land in build/deliver. The MacBook side is the installer of the delivery plan (docs/macbook.md of the dotfiles):
+# mac-deploy.sh push <id>       zip the built app to app-<arm>-<version>.zip with a .sha256 sidecar into the outbox
+#                               (an older version of the arm leaves it), then flush: macbook-file put both into
+#                               basalt-lab (sidecar last) and wait until the MacBook's installer took it
+# The outbox is $XDG_STATE_HOME/basalt-lab/outbox (scripts/lab-outbox.sh). The MacBook side is the installer of the delivery plan (docs/macbook.md of the dotfiles):
 # it installs, keeps the old copy as .previous and rewrites installed.json. MACBOOK_SSH (env or the host env file) is the
 # MacBook's ssh alias; the installer is synced first with `dotfiles-sync`.
 set -euo pipefail
@@ -15,8 +19,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 # shellcheck source=lab-env.sh
 source "$here/lab-env.sh"
+# shellcheck source=lab-outbox.sh
+source "$here/lab-outbox.sh"
 arms="$here/arms.sh"
-out="${DELIVER_OUT:-$root/build/deliver}"
+away=69 # macbook-file's exit for a MacBook that does not answer
 inbox="Inbox/mini/basalt-lab"
 plist_buddy=/usr/libexec/PlistBuddy
 
@@ -72,17 +78,21 @@ build() { # <id>
   "$here/mac-sign.sh" "$("$arms" app "$id")"
 }
 
-wait_installed() { # <zip name>: until the installer moved the zip out of the inbox; a rejection fails with its reason
+# wait_installed <zip name>: until the installer moved the zip out of the inbox. Returns $away when the MacBook stops
+# answering and 75 when the zip is still there at the deadline; a rejection drops the outbox entry and fails with its reason.
+wait_installed() {
   local base="$1" deadline listing names why tmp rc started=$SECONDS
   deadline=$((SECONDS + ${DEPLOY_WAIT_S:-240}))
   while (( SECONDS < deadline )); do
     rc=0
     listing="$(macbook-file ls "$inbox" 2>&1)" || rc=$?
+    (( rc != away )) || return "$away"
     (( rc == 0 )) || die "the MacBook inbox cannot be listed (macbook-file exit $rc): $listing"
     names="$(awk '{ print $NF }' <<<"$listing" | sed 's|.*/||')"
     if ! grep -Fxq "$base" <<<"$names"; then
       rc=0
       listing="$(macbook-file ls "$inbox/rejected" --newer $(( (SECONDS - started) / 60 + 2 )) 2>&1)" || rc=$?
+      (( rc != away )) || return "$away"
       # no rejected/ folder yet is the usual case (exit 1, notfound); anything else is an unknown outcome
       if (( rc != 0 )) && ! { (( rc == 1 )) && grep -q notfound <<<"$listing"; }; then
         die "the MacBook's rejected folder cannot be listed (macbook-file exit $rc): $listing"
@@ -92,6 +102,7 @@ wait_installed() { # <zip name>: until the installer moved the zip out of the in
         macbook-file get "$inbox/rejected/$base.why" "$tmp" >/dev/null 2>&1 || true
         why="$(cat "$tmp/$base.why" 2>/dev/null || echo "no reason read")"
         rm -rf "$tmp"
+        rm -f "$OUTBOX/$base" "$OUTBOX/$base.sha256" "$OUTBOX/$base.labsha"
         die "the installer rejected $base: $why"
       fi
       echo "push: the installer took $base"
@@ -99,52 +110,131 @@ wait_installed() { # <zip name>: until the installer moved the zip out of the in
     fi
     sleep 5
   done
-  die "$base is still in the MacBook inbox after ${DEPLOY_WAIT_S:-240} s (a run holds the lock, or the installer is not loaded)"
+  return 75
 }
 
-push() { # <id>
-  local id="$1" app ver key base have
+# stage <id>: the signed app as an outbox entry, replacing any other version of the arm. Runs under the outbox lock.
+stage() {
+  local id="$1" app ver key base
   app="$("$arms" app "$id")"
   ver="$("$arms" version "$id")"
   key="$("$arms" key "$id")"
   [[ "$(plist_get "$app" CFBundleShortVersionString)" == "$ver" ]] || die "$id: the built app is not at $ver, run make arm-release ARM=$id"
   "$here/verify-signature.sh" "$app" --developer-id >/dev/null || die "$id: the built app is not Developer ID signed, nothing pushed"
   base="app-$key-$ver.zip"
-  mkdir -p "$out"
-  rm -f "$out/$base" "$out/$base.sha256"
-  ditto -c -k --keepParent "$app" "$out/$base"
-  (cd "$out" && shasum -a 256 "$base" >"$base.sha256")
-  macbook-file put "$out/$base" --into basalt-lab
-  macbook-file put "$out/$base.sha256" --into basalt-lab
-  wait_installed "$base"
-  have="$("$here/lab-verify.sh" json | jq -r --arg k "$key" '[.apps[] | select(.arm == $k)] | first | .version // ""')"
-  [[ "$have" == "$ver" ]] || die "$id: the MacBook's installed.json says '$have' after the push, expected $ver"
+  rm -f "$OUTBOX/app-$key-"*
+  ditto -c -k --keepParent "$app" "$OUTBOX/$base"
+  plist_get "$app" LabSha >"$OUTBOX/$base.labsha"
+  (cd "$OUTBOX" && shasum -a 256 "$base" >"$base.sha256.part" && mv "$base.sha256.part" "$base.sha256")
+}
+
+# send <zip name>: one outbox entry to the MacBook and out of the outbox once installed.json has it. A zip that an
+# interrupted push left in the inbox is not put again (macbook-file refuses an existing file). Returns $away or 75.
+send() {
+  local base="$1" key ver listing names have rc=0
+  key="${base#app-}"; key="${key%-*}"
+  ver="${base##*-}"; ver="${ver%.zip}"
+  listing="$(macbook-file ls "$inbox" 2>&1)" || rc=$?
+  (( rc != away )) || return "$away"
+  names="$(awk '{ print $NF }' <<<"$listing" | sed 's|.*/||')"
+  if ! grep -Fxq "$base" <<<"$names"; then
+    macbook-file put "$OUTBOX/$base" --into basalt-lab || return $?
+  fi
+  if ! grep -Fxq "$base.sha256" <<<"$names"; then
+    macbook-file put "$OUTBOX/$base.sha256" --into basalt-lab || return $?
+  fi
+  wait_installed "$base" || return $?
+  listing="$("$here/lab-verify.sh" json)" || return $?
+  have="$(jq -r --arg k "$key" '[.apps[] | select(.arm == $k)] | first | .version // ""' <<<"$listing")"
+  [[ "$have" == "$ver" ]] || die "$key: the MacBook's installed.json says '$have' after the push, expected $ver"
+  rm -f "$OUTBOX/$base" "$OUTBOX/$base.sha256" "$OUTBOX/$base.labsha"
+}
+
+waiting() { # the outbox entries as "<key> <version>, ...", empty when none
+  local f b list=""
+  for f in "$OUTBOX"/*.zip; do
+    [[ -f "$f" && -f "$f.sha256" ]] || continue
+    b="${f##*/app-}"; b="${b%.zip}"
+    list+="${list:+, }${b%-*} ${b##*-}"
+  done
+  printf '%s' "$list"
+}
+
+# drain [strict]: every outbox entry, under the outbox lock. An away MacBook keeps the outbox and succeeds; a zip the
+# installer has not taken in time succeeds for the scheduled job (it retries) and fails a deploy (strict).
+drain() {
+  local f rc synced=""
+  for f in "$OUTBOX"/*.zip; do
+    [[ -f "$f" && -f "$f.sha256" ]] || continue
+    rc=0
+    macbook-file ls >/dev/null 2>&1 || rc=$?
+    if (( rc == away )); then
+      echo "macbook: unreachable (pending): $(waiting)"
+      return 0
+    fi
+    [[ -n "$synced" ]] || { sync_installer; synced=1; }
+    rc=0
+    send "${f##*/}" || rc=$?
+    case "$rc" in
+      0) ;;
+      "$away") echo "macbook: unreachable (pending): $(waiting)"; return 0 ;;
+      75)
+        [[ "${1:-}" != strict ]] || die "${f##*/} is still in the MacBook inbox after ${DEPLOY_WAIT_S:-240} s (a run holds the lock, or the installer is not loaded)"
+        echo "flush: ${f##*/} is not installed yet, pending"
+        return 0
+        ;;
+      *) die "${f##*/}: the push failed (exit $rc)" ;;
+    esac
+  done
+}
+
+# Staging and pushing hold one lock: make deploy and the scheduled job share the outbox and the MacBook's inbox.
+locked() { # <verb> [args]
+  mkdir -p "$OUTBOX"
+  lockf -k -t 900 "$LAB_STATE/outbox.lock" "$here/mac-deploy.sh" "$@"
 }
 
 run() { # [id...]
-  local ids id key ver have state
+  local ids id key ver have state rc=0
   ids="$("$arms" select "$@")"
   [[ -n "$ids" ]] || die "no Mac arms (arms/*/arm.toml with platform = \"macos\")"
-  sync_installer
-  state="$("$here/lab-verify.sh" json)"
+  state="$("$here/lab-verify.sh" json)" || rc=$?
+  if (( rc == away )); then
+    state="$(seen_apps)"
+  elif (( rc != 0 )); then
+    exit "$rc"
+  fi
   for id in $ids; do
     key="$("$arms" key "$id")"
     ver="$("$arms" version "$id")"
     have="$(jq -r --arg k "$key" '[.apps[] | select(.arm == $k)] | first | .version // ""' <<<"$state")"
-    if [[ "$have" == "$ver" && "${FORCE:-}" != 1 ]]; then
-      echo "deploy: $id $ver is on the MacBook already"
-      continue
+    if [[ "${FORCE:-}" != 1 ]]; then
+      if [[ "$have" == "$ver" ]]; then
+        echo "deploy: $id $ver is on the MacBook already"
+        continue
+      fi
+      if outbox_holds "$key" "$ver"; then
+        echo "deploy: $id $ver is in the outbox already"
+        continue
+      fi
     fi
     build "$id"
-    push "$id"
+    locked __stage "$id"
   done
+  locked __drain strict
 }
 
 verb="${1:-run}"
 case "$verb" in
   release) release "${2:?usage: mac-deploy.sh release <id>}" ;;
   build) build "${2:?usage: mac-deploy.sh build <id>}" ;;
-  push) push "${2:?usage: mac-deploy.sh push <id>}" ;;
+  push)
+    locked __stage "${2:?usage: mac-deploy.sh push <id>}"
+    locked __drain strict
+    ;;
+  flush) locked __drain ;;
+  __stage) stage "$2" ;;
+  __drain) drain "${2:-}" ;;
   run) shift || true; run "$@" ;;
   *) run "$@" ;;
 esac

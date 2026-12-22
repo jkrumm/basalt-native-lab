@@ -3,7 +3,7 @@
 # dotfiles). ARMS=id,id limits any of these to those arms (ids from arms/*/arm*.toml).
 # The iPhone arms (nl-deliver-ios): deploy also installs each changed one on the paired iPhone with devicectl, development
 # signed; an unreachable phone is recorded as skipped in XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl and never fails the deploy.
-.PHONY: deploy deploy-mac deploy-ios arm-release arm-device notarize verify version deliver-check
+.PHONY: outbox-setup outbox-teardown outbox-flush deploy deploy-mac deploy-ios arm-release arm-device notarize verify version deliver-check
 
 comma := ,
 
@@ -15,6 +15,15 @@ deploy-mac: ## Build, Developer ID sign and push every Mac arm that differs from
 
 deploy-ios: ## Build, development sign and devicectl-install every iPhone arm that differs from the paired iPhone's; skips and records when it is away (ARMS=ids, FORCE=1, LAB_DEVICE=<id>|none)
 	@scripts/ios-deploy.sh run $(subst $(comma), ,$(ARMS))
+
+outbox-flush: ## Push what waits in the delivery outbox to the MacBook; an away MacBook keeps it
+	@scripts/mac-deploy.sh flush
+
+outbox-setup: ## Install the LaunchAgent that runs outbox-flush every 600 s from the main checkout (once per host)
+	@scripts/outbox-setup.sh
+
+outbox-teardown: ## Remove that LaunchAgent
+	@scripts/outbox-setup.sh teardown
 
 arm-release: ## Run one arm's release recipe in the Apple slot and stamp its version and LabSha (ARM=id)
 	@test -n "$(ARM)" || { echo "arm-release: ARM=<arm id> is required" >&2; exit 2; }
@@ -28,7 +37,7 @@ notarize: ## Notarize, staple and push the Mac arms of a campaign tag, results/<
 	@test -n "$(TAG)" || { echo "notarize: TAG=campaign-<n> is required" >&2; exit 2; }
 	@scripts/mac-notarize.sh $(TAG) $(subst $(comma), ,$(ARMS))
 
-verify: ## Print each arm as the MacBook and the iPhone hold it; fails when a Mac arm is stale or the MacBook does not answer; an away iPhone is pending
+verify: ## Print each arm as the MacBook and the iPhone hold it; fails when a Mac arm is stale; an arm in the outbox and an away MacBook or iPhone are pending
 	@scripts/lab-verify.sh $(subst $(comma), ,$(ARMS))
 
 version: ## The LabSha of the newest install on the MacBook
@@ -37,6 +46,7 @@ version: ## The LabSha of the newest install on the MacBook
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse and test the delivery scripts with it.
 toolchain-check: deliver-check
 deliver-check:
-	@for f in scripts/arms.sh scripts/apple-credentials.sh scripts/verify-signature.sh scripts/mac-sign.sh scripts/mac-deploy.sh scripts/mac-notarize.sh scripts/lab-verify.sh scripts/ios-deploy.sh scripts/deploy.sh scripts/deliver.test.sh; do bash -n "$$f" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/arms.sh scripts/apple-credentials.sh scripts/verify-signature.sh scripts/mac-sign.sh scripts/mac-deploy.sh scripts/mac-notarize.sh scripts/lab-verify.sh scripts/ios-deploy.sh scripts/deploy.sh scripts/deliver.test.sh || exit 1; fi
+	@for f in scripts/arms.sh scripts/apple-credentials.sh scripts/verify-signature.sh scripts/mac-sign.sh scripts/mac-deploy.sh scripts/mac-notarize.sh scripts/lab-verify.sh scripts/lab-outbox.sh scripts/outbox-setup.sh scripts/ios-deploy.sh scripts/deploy.sh scripts/deliver.test.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/arms.sh scripts/apple-credentials.sh scripts/verify-signature.sh scripts/mac-sign.sh scripts/mac-deploy.sh scripts/mac-notarize.sh scripts/lab-verify.sh scripts/lab-outbox.sh scripts/outbox-setup.sh scripts/ios-deploy.sh scripts/deploy.sh scripts/deliver.test.sh || exit 1; fi
 	@scripts/deliver.test.sh
+	@[ ! -f "$$HOME/SourceRoot/dotfiles/scripts/mini-registry.ts" ] || bun "$$HOME/SourceRoot/dotfiles/scripts/mini-registry.ts" lint

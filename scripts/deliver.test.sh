@@ -7,6 +7,7 @@ arms="$here/arms.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/lab-deliver-test.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
+export XDG_STATE_HOME="$tmp/xdg" # verify and deploy read the outbox there, never the host's
 fail() { echo "deliver.test: $*" >&2; exit 1; }
 expect_eq() { [[ "$1" == "$2" ]] || fail "$3: got '$1', want '$2'"; }
 
@@ -85,5 +86,106 @@ expect_eq "$(tail -n 1 "$state/basalt-lab/deploy-ios.jsonl" | jq -r '[.result, .
 apps 0.0.1
 if LAB_IOS_APPS_JSON="$tmp/apps.json" "$here/lab-verify.sh" "$iid" >"$tmp/out" 2>&1; then fail "stale phone exited 0"; fi
 grep -q STALE "$tmp/out" || fail "stale phone not marked"
+
+# An away MacBook, against a throwaway repo with one Mac arm: real scripts, a fake macbook-file (which also plays the
+# installer), and stubs for the build and the signing.
+lab="$tmp/lab"
+mkdir -p "$lab/scripts" "$lab/arms/demo/out/Demo.app/Contents" "$tmp/bin" "$tmp/mac/inbox/rejected"
+cp "$here"/{arms,mac-deploy,lab-verify,lab-env,lab-outbox,verify-signature,apple-credentials,ios-deploy,lab-device}.sh "$lab/scripts/"
+mv "$lab/scripts/verify-signature.sh" "$lab/scripts/verify-signature.real.sh"
+printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/verify-signature.sh"
+printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/mac-sign.sh"
+printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/apple-slot"
+chmod +x "$lab/scripts/"*
+printf 'id = "demo"\nplatform = "macos"\napp_path = "arms/demo/out/Demo.app"\nbundle_id = "x.demo"\n' >"$lab/arms/demo/arm.toml"
+app="$lab/arms/demo/out/Demo.app"
+/usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string x.demo" "$app/Contents/Info.plist" >/dev/null
+cat >"$tmp/bin/macbook-file" <<'FAKE'
+#!/usr/bin/env bash
+mac="$FAKE_MAC"
+[[ ! -e "$mac/away" ]] || exit 69
+case "$1" in
+  ls)
+    case "${2:-}" in
+      */rejected) ls "$mac/inbox/rejected" ;;
+      *) ls "$mac/inbox" ;;
+    esac
+    ;;
+  get)
+    f="$mac/installed.json"
+    [[ "$2" != *.why ]] || f="$mac/inbox/rejected/${2##*/}"
+    [[ -f "$f" ]] || { echo notfound >&2; exit 1; }
+    cp "$f" "$3/${2##*/}"
+    ;;
+  put)
+    cp "$2" "$mac/inbox/"
+    [[ "$2" == *.sha256 ]] || exit 0
+    zip="${2##*/}"; zip="${zip%.sha256}"
+    (cd "$mac/inbox" && shasum -a 256 -c "$zip.sha256" >/dev/null) || exit 1
+    if [[ -e "$mac/reject" ]]; then
+      echo "another Team ID" >"$mac/inbox/rejected/$zip.why"
+    else
+      name="${zip#app-}"; ver="${name##*-}"
+      printf '{"apps":[{"arm":"%s","version":"%s","labsha":"%s","installed_at":"2026-01-01T00:00:00Z","quarantine":"absent"}]}\n' \
+        "${name%-*}" "${ver%.zip}" "$(cat "$mac/sha")" >"$mac/installed.json"
+      echo "$zip" >>"$mac/log"
+    fi
+    rm -f "$mac/inbox/$zip" "$mac/inbox/$zip.sha256"
+    ;;
+esac
+FAKE
+chmod +x "$tmp/bin/macbook-file"
+git -C "$lab" init -q
+commit() { # a change below arms/demo: the next version
+  echo "$1" >>"$lab/arms/demo/change"
+  git -C "$lab" add arms/demo/arm.toml arms/demo/change
+  git -C "$lab" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm "$1"
+  git -C "$lab" rev-parse --short HEAD >"$tmp/mac/sha"
+}
+in_lab() { # <script> [args]
+  local script="$1"
+  shift
+  PATH="$tmp/bin:$PATH" FAKE_MAC="$tmp/mac" XDG_STATE_HOME="$tmp/labstate" LAB_ENV_FILE=/dev/null MACBOOK_SSH="" "$lab/scripts/$script" "$@"
+}
+held() { (cd "$tmp/labstate/basalt-lab/outbox" && ls -- *.zip 2>/dev/null || true); }
+
+commit one
+: >"$tmp/mac/away"
+out="$(in_lab mac-deploy.sh run)" || fail "deploy with the MacBook away failed: $out"
+[[ "$out" == *"macbook: unreachable (pending): demo 0.1.1"* ]] || fail "deploy does not say pending: $out"
+out="$(in_lab lab-verify.sh demo)" || fail "verify with the MacBook away failed: $out"
+[[ "$out" == *"macbook: unreachable (pending)"* && "$out" == *"0.1.1 waits in the outbox"* ]] || fail "verify does not say pending: $out"
+expect_eq "$(in_lab lab-verify.sh version)" "$(cat "$tmp/mac/sha")" "version of a pending build"
+
+commit two
+in_lab mac-deploy.sh run >/dev/null || fail "a second deploy with the MacBook away failed"
+expect_eq "$(held)" app-demo-0.1.2.zip "only the newest version waits"
+in_lab mac-deploy.sh flush >/dev/null || fail "the job failed with the MacBook away"
+
+rm "$tmp/mac/away"
+in_lab mac-deploy.sh flush >/dev/null || fail "the job failed with the MacBook back"
+expect_eq "$(held)" "" "the outbox after the job"
+expect_eq "$(cat "$tmp/mac/log")" app-demo-0.1.2.zip "what reached the MacBook"
+out="$(in_lab lab-verify.sh demo)" || fail "verify after the job failed: $out"
+[[ "$out" == *"version=0.1.2"* && "$out" == *ok ]] || fail "verify after the job is not ok: $out"
+
+: >"$tmp/mac/away"
+out="$(in_lab lab-verify.sh demo)" || fail "verify of a delivered arm with the MacBook away failed: $out"
+[[ "$out" == *"ok (last seen)"* ]] || fail "a delivered arm is not judged as last seen: $out"
+commit three
+if in_lab lab-verify.sh demo >"$tmp/out" 2>&1; then fail "an arm in neither place exited 0"; fi
+grep -q STALE "$tmp/out" || fail "an arm in neither place is not marked"
+
+# a wrong signature fails, away or not, and reaches no outbox; so does the installer's rejection
+cp "$lab/scripts/verify-signature.real.sh" "$lab/scripts/verify-signature.sh"
+if in_lab mac-deploy.sh run >"$tmp/out" 2>&1; then fail "an unsigned app deployed"; fi
+grep -q "not Developer ID signed" "$tmp/out" || fail "the signature is not named: $(cat "$tmp/out")"
+expect_eq "$(held)" "" "the outbox after a wrong signature"
+printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/verify-signature.sh"
+rm "$tmp/mac/away"
+: >"$tmp/mac/reject"
+if in_lab mac-deploy.sh run >"$tmp/out" 2>&1; then fail "a rejected zip exited 0"; fi
+grep -q "another Team ID" "$tmp/out" || fail "the rejection's reason is missing: $(cat "$tmp/out")"
+expect_eq "$(held)" "" "the outbox after a rejection"
 
 echo "deliver.test: ok"

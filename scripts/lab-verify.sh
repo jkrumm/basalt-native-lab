@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# lab-verify.sh [id...]   print each Mac arm as the MacBook holds it (arm, version, LabSha, quarantine); exit 1 when a
-#                         Mac arm is missing or on another version than this checkout builds, or the MacBook does not answer.
+# lab-verify.sh [id...]   print each Mac arm as the MacBook holds it (arm, version, LabSha, quarantine). An arm whose
+#                         wanted version waits in the outbox is pending; a MacBook that does not answer prints
+#                         "macbook: unreachable (pending)" and is judged by its installed.json as last read. Exit 1 when a
+#                         Mac arm is neither installed nor pending at the version this checkout builds.
 #                         Then the iPhone table (scripts/ios-deploy.sh table): an away phone prints "iphone: unreachable
 #                         (pending)" and does not fail. Named ids of one platform leave the other platform's part out
-# lab-verify.sh json      the MacBook's installed.json on stdout ({"apps":[]} when nothing is installed yet)
-# lab-verify.sh version   the LabSha of the newest install (make version), "none" and exit 1 without one
+# lab-verify.sh json      the MacBook's installed.json on stdout ({"apps":[]} when nothing is installed yet); exit 69
+#                         when the MacBook does not answer
+# lab-verify.sh version   the LabSha of the newest build waiting in the outbox, else of the newest install (as last read
+#                         when the MacBook is away): make version; "none" and exit 1 without one
 # Test seam: LAB_INSTALLED_JSON=<file> reads that file instead of the MacBook.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lab-env.sh
 source "$here/lab-env.sh"
+# shellcheck source=lab-outbox.sh
+source "$here/lab-outbox.sh"
+away=69 # macbook-file's exit for a MacBook that does not answer
 
 installed_json() {
   if [[ -n "${LAB_INSTALLED_JSON:-}" ]]; then
@@ -20,23 +27,44 @@ installed_json() {
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/lab-verify.XXXXXX")"
   # shellcheck disable=SC2088  # macbook-file expands the ~ itself: it is the MacBook's home
   out="$(macbook-file get "~/Applications/Basalt Lab/installed.json" "$tmp" 2>&1)" || rc=$?
+  if (( rc == 1 )) && grep -q notfound <<<"$out"; then
+    echo '{"apps":[]}' >"$tmp/installed.json"
+    rc=0
+  fi
   if (( rc == 0 )); then
+    mkdir -p "$LAB_STATE"
+    cp "$tmp/installed.json" "$SEEN_JSON"
     cat "$tmp/installed.json"
-  elif (( rc == 1 )) && grep -q notfound <<<"$out"; then
-    echo '{"apps":[]}'
-  else
+  elif (( rc != away )); then
     echo "lab-verify: the MacBook's installed.json could not be read (macbook-file exit $rc): $out" >&2
-    rm -rf "$tmp"
-    return 1
+    rc=1
   fi
   rm -rf "$tmp"
+  return "$rc"
+}
+
+# read_apps: sets $state and $is_away, from the MacBook or from what was last seen there.
+read_apps() {
+  local rc=0
+  is_away=0
+  state="$(installed_json)" || rc=$?
+  if (( rc == away )); then
+    is_away=1
+    state="$(seen_apps)"
+  elif (( rc != 0 )); then
+    exit 1
+  fi
 }
 
 verb="${1:-}"
 case "$verb" in
   json) installed_json ;;
   version)
-    sha="$(installed_json | jq -r '[.apps[]] | sort_by(.installed_at) | last | .labsha // empty')"
+    sha="$(outbox_labsha)"
+    if [[ -z "$sha" ]]; then
+      read_apps
+      sha="$(jq -r '[.apps[]] | sort_by(.installed_at) | last | .labsha // empty' <<<"$state")"
+    fi
     echo "${sha:-none}"
     [[ -n "$sha" ]]
     ;;
@@ -44,20 +72,28 @@ case "$verb" in
     ids="$("$here/arms.sh" pick macos "$@")"
     ios_ids="$("$here/arms.sh" pick ios "$@")"
     stale=0
-    if [[ -n "$ids" || $# -eq 0 ]]; then state="$(installed_json)"; fi
+    if [[ -n "$ids" || $# -eq 0 ]]; then
+      read_apps
+      (( is_away == 0 )) || echo "macbook: unreachable (pending)"
+    fi
     for id in $ids; do
       key="$("$here/arms.sh" key "$id")"
       want="$("$here/arms.sh" version "$id")"
       row="$(jq -r --arg k "$key" '[.apps[] | select(.arm == $k)] | first // empty
         | "\(.version) \(.labsha) \(if .quarantine == "absent" then "false" else "true" end)"' <<<"$state")"
-      if [[ -z "$row" ]]; then
+      have="" labsha="" quarantine=""
+      [[ -z "$row" ]] || read -r have labsha quarantine <<<"$row"
+      if [[ "$have" == "$want" ]]; then
+        verdict=ok
+        (( is_away == 0 )) || verdict="ok (last seen)"
+      elif outbox_holds "$key" "$want"; then
+        printf '%-12s version=%s waits in the outbox  PENDING\n' "$id" "$want"
+        continue
+      elif [[ -z "$row" ]]; then
         printf '%-12s not installed, expected %s  STALE\n' "$id" "$want"
         stale=1
         continue
-      fi
-      read -r have labsha quarantine <<<"$row"
-      verdict=ok
-      if [[ "$have" != "$want" ]]; then
+      else
         verdict="STALE, expected $want"
         stale=1
       fi

@@ -1,0 +1,5 @@
+# Rows of this repo in the mini's service registry (dotfiles docs/mini-registry.md).
+services:
+  - { name: basalt-native-lab-outbox, kind: launchd, tier: core, label: com.jkrumm.basalt-native-lab-outbox, memory_mib: 100,
+      start: "make -C ~/SourceRoot/basalt-native-lab outbox-setup", stop: "make -C ~/SourceRoot/basalt-native-lab outbox-teardown",
+      note: "every 600 s: pushes the Mac arms make deploy left in the outbox once the MacBook answers" }
