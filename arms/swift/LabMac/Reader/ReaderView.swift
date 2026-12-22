@@ -11,6 +11,8 @@ struct ReaderView: View {
     @State private var failure: String?
 
     @State private var finding = false
+    @State private var jumping: Task<Void, Never>?
+    @State private var tops = SectionTops()
     @State private var focusRequest = 0
     @State private var find: ReaderFind?
     @State private var query = ""
@@ -22,9 +24,14 @@ struct ReaderView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: BasaltTokens.rhythm2) {
                     SeriesChart(points: points)
-                    ForEach(sections) { section in
+                    ForEach(sections, id: \.anchor) { section in
                         SectionText(markdown: section.markdown)
-                            .id(section.id)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.frame(in: .scrollView).minY
+                            } action: {
+                                tops.value[section.id] = $0
+                            }
+                            .onDisappear { tops.value[section.id] = nil }
                     }
                 }
                 .frame(maxWidth: 720)
@@ -40,7 +47,7 @@ struct ReaderView: View {
             }
             .inspector(isPresented: .constant(true)) {
                 TocView(headings: ReaderSections.contents(sections)) { id in
-                    model.react { proxy.scrollTo(id, anchor: .top) }
+                    model.react { jump(to: id, proxy) }
                 }
                 .inspectorColumnWidth(min: 200, ideal: 240, max: 320)
             }
@@ -68,6 +75,22 @@ struct ReaderView: View {
             OpenURLAction { $0.scheme == nil ? .discarded : .systemAction }
         )
         .onAppear(perform: load)
+    }
+
+    /// A lazy section has no height until it is on screen and its Markdown parsed, so one jump far ahead lands short.
+    /// Each pass lays out what it reached and lands nearer; it ends when the target stands still on screen.
+    private func jump(to section: Int, _ proxy: ScrollViewProxy) {
+        jumping?.cancel()
+        jumping = Task {
+            var previous: CGFloat?
+            for _ in 0..<30 where !Task.isCancelled {
+                proxy.scrollTo(ReaderSection.anchor(section), anchor: .top)
+                try? await Task.sleep(for: .milliseconds(200))
+                let top = tops.value[section]
+                if let top, let previous, abs(top - previous) < 1 { break }
+                previous = top
+            }
+        }
     }
 
     private func load() {
@@ -98,6 +121,11 @@ struct ReaderView: View {
 
     private func show(_ proxy: ScrollViewProxy) {
         guard matches.indices.contains(current) else { return }
-        proxy.scrollTo(matches[current], anchor: .top)
+        jump(to: matches[current], proxy)
     }
+}
+
+/// Where the sections on screen start. A plain box: writing it while scrolling redraws nothing.
+private final class SectionTops {
+    var value: [Int: CGFloat] = [:]
 }

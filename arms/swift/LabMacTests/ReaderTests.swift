@@ -52,6 +52,11 @@ struct ReaderTests {
         }
     }
 
+    @Test func aWrappedLinkKeepsItsSpace() {
+        let sections = ReaderSections.split(["> [The Rust\n> Book][book]\n"])
+        #expect(sections[0].markdown.contains("[The Rust Book][book]"))
+    }
+
     /// A line starting with `#` inside a fence is code, not a heading.
     @Test func aFenceKeepsItsHashLines() {
         let sections = ReaderSections.split(["## A\n\n```rust,ignore\n# fn main() {}\n```\n"])

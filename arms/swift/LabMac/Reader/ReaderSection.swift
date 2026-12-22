@@ -10,6 +10,11 @@ struct ReaderSection: Identifiable, Equatable {
     let source: String
     /// The source as rendered: fences cut to their language, the chapter's link definitions appended.
     let markdown: String
+
+    /// What the scroll proxy jumps to. A string, so it matches no row of the contents list, which the proxy sees too.
+    var anchor: String { Self.anchor(id) }
+
+    static func anchor(_ id: Int) -> String { "section-\(id)" }
 }
 
 enum ReaderSections {
@@ -28,7 +33,7 @@ enum ReaderSections {
                 sections.append(
                     ReaderSection(
                         id: sections.count, level: heading?.level ?? 1, title: heading?.title ?? "", source: source,
-                        markdown: fencesCut(source) + "\n\n" + definitions))
+                        markdown: linksJoined(fencesCut(source)) + "\n\n" + definitions))
             }
         }
         return sections
@@ -95,6 +100,11 @@ enum ReaderSections {
         guard (1...6).contains(level), line.dropFirst(level).first == " " else { return nil }
         let title = line.dropFirst(level).replacingOccurrences(of: "`", with: "")
         return (level, title.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Foundation drops the line break inside a link's text, so its words would run together.
+    private static func linksJoined(_ text: String) -> String {
+        text.replacing(/\[[^\[\]]*\n[^\[\]]*\][\[(]/) { $0.output.replacing(/\n[> ]*/, with: " ") }
     }
 
     /// mdBook writes `rust,ignore`; the highlighter knows `rust`.
