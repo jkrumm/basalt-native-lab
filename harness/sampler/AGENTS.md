@@ -27,7 +27,7 @@ labdrive passes `--session` for agent-lane scroll and key-to-screen runs only. B
 - **Cell status:** an explicit mark wins (blocked, not comparable, not run, pending); else "not comparable" when the control that guards the KPI failed for that arm and lane (ballast: idle-mem, mem-10k, mem-retained; stall: scroll-p95, hitch-ratio; input-delay: key-to-screen), "pending" when that control was never recorded or the runs are fewer than the protocol's repeats (18 for cold, warm and tti, 10 for scroll, hitch and key-to-screen, 5 for idle and memory, else 1), else "ok". The latest verdict of a control wins.
 - **Load gate:** per process, not summed: any process other than the sampler, its ancestors and the `top` it runs at 5 % of one core or more over the window fails and is named. A process that started and ended inside the window is not seen.
 - **CPU of a family:** summed over every process the family has had; an exited process keeps its last reading, so `cpu_s` never falls. Idle CPU is `(cpu_s end - cpu_s start) / seconds`.
-- **Core sha:** the last commit that touched `core/`, unless the arm reports its own (`--core-sha`). A device lane replaces host fields with `--set` (hw_model, display).
+- **Core sha:** the last commit that touched `core/`, unless the arm reports its own (`--core-sha`). A `stamp.json` (`git_sha`, `core_sha`) in `--repo` stands in for git: the owner kit's run root is no checkout. A device lane replaces host fields with `--set` (hw_model, display).
 
 ## Rules
 

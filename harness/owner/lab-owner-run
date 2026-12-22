@@ -1,0 +1,116 @@
+#!/bin/bash
+# lab-owner-run <campaign>: the owner lane on the MacBook (docs/PROTOCOL.md section 1), run from the installed kit
+# (tool-owner-kit, ~/BasaltLab/bin/owner-kit/current). Start it and take the hands off.
+#   1. ~/BasaltLab/run.lock (the installer defers while it exists)
+#   2. a run root in ~/BasaltLab/runs/<campaign>: the kit's scenarios and arm files, each pointed at the installed app
+#   3. sampler gates, labdrive campaign --lane owner, labdrive a11y per arm
+#   4. snap frames of every Mac arm (4 screens, light and dark), last
+#   results -> ~/BasaltLab/results/<campaign>/owner/ (env/ and frames/ inside), done.json, the pages in ~/BasaltLab/owner/<campaign>/
+# Runs under /bin/bash 3.2. Test seams: BASALT_LAB_HOME, LAB_APPS, LAB_JQ, LAB_ROUNDS.
+set -euo pipefail
+
+die() { echo "lab-owner-run: $*" >&2; exit 1; }
+
+kit="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+lab="${BASALT_LAB_HOME:-$HOME/BasaltLab}"
+apps="${LAB_APPS:-$HOME/Applications/Basalt Lab}"
+jq="${LAB_JQ:-jq}"
+labdrive="$kit/labdrive.app/Contents/MacOS/labdrive"
+export LAB_SAMPLER="$kit/sampler"
+
+campaign="${1:-}"
+case "$campaign" in
+  "" | [.-]* | *[!A-Za-z0-9._-]*) die "usage: lab-owner-run <campaign> (letters, digits, dot, dash, underscore)" ;;
+esac
+[ -f "$apps/installed.json" ] || die "no arm is installed: $apps/installed.json is missing"
+
+out="$lab/results/$campaign/owner"
+lock="$lab/run.lock"
+mkdir -p "$lab"
+if [ -f "$lock" ]; then
+  pid="$(cat "$lock" 2>/dev/null || true)"
+  case "$pid" in "" | *[!0-9]*) pid=0 ;; esac
+  if [ "$pid" -gt 0 ] && kill -0 "$pid" 2>/dev/null; then die "another run holds $lock (pid $pid)"; fi
+  rm -f "$lock" # a run that died
+fi
+(set -o noclobber; echo $$ >"$lock") 2>/dev/null || die "cannot take $lock"
+trap 'rm -f "$lock"' EXIT
+trap 'exit 130' INT TERM HUP
+[ ! -e "$out" ] || die "$out exists: take another campaign, or remove it to repeat the run"
+
+# The run root: what labdrive reads from a checkout.
+root="$lab/runs/$campaign"
+rm -rf "$root"
+mkdir -p "$root" "$lab/results"
+cp -R "$kit/root/." "$root/"
+ln -s "$lab/results" "$root/results"
+
+# arm_file <id>: the Mac arm file of the run root with that id
+arm_file() {
+  local f
+  for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm.toml; do
+    [ -f "$f" ] || continue
+    if grep -Eq "^id[[:space:]]*=[[:space:]]*\"$1\"" "$f" && grep -Eq '^platform[[:space:]]*=[[:space:]]*"macos"' "$f"; then
+      printf '%s\n' "$f"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ids=""
+while IFS=$'\t' read -r key name labsha; do
+  [ -n "$key" ] || continue
+  id="$(printf '%s' "$key" | tr _ -)"
+  if ! file="$(arm_file "$id")"; then echo "lab-owner-run: $name ($id) has no Mac arm file in the kit, left out"; continue; fi
+  [ -d "$apps/$name" ] || die "$id: $apps/$name is missing"
+  # one core per campaign: the app must be built from a commit that holds the kit's core
+  grep -q "^$labsha" "$kit/core-shas" || die "$id is built from $labsha, the kit is from another core: run make deploy and make deploy-kit on the dev host"
+  # `app` wins over app_path; it goes first, above every table
+  { printf 'app = "%s"\n' "$apps/$name"; grep -v '^app[[:space:]]*=' "$file"; } >"$file.new"
+  mv "$file.new" "$file"
+  ids="${ids:+$ids,}$id"
+done < <("$jq" -r '.apps[] | [.arm, .name, .labsha] | @tsv' "$apps/installed.json")
+[ -n "$ids" ] || die "installed.json names no Mac arm the kit knows"
+
+if ! "$labdrive" grants; then
+  "$labdrive" grants --request || true
+  die "allow labdrive under System Settings > Privacy & Security (Accessibility, Screen Recording), then start again"
+fi
+if command -v caffeinate >/dev/null 2>&1; then caffeinate -dims -w $$ & fi
+"$LAB_SAMPLER" gates --repo "$root" || die "the machine is not ready (the gate above): plug in, Low Power Mode off, quit other apps"
+
+echo "lab-owner-run: campaign $campaign, arms $ids. Hands off until it says done."
+"$labdrive" campaign --root "$root" --lane owner --arms "$ids" --campaign "$campaign" ${LAB_ROUNDS:+--rounds "$LAB_ROUNDS"} \
+  || die "the campaign failed; remove $lab/results/$campaign before a new start"
+
+mkdir -p "$out/a11y" "$out/frames" "$out/env"
+failures="$root/failures"
+: >"$failures"
+for id in ${ids//,/ }; do
+  if "$labdrive" a11y --root "$root" --arm "$id" --lane owner --campaign "$campaign" --out "$root/a11y/$id"; then
+    cp "$root/a11y/$id/a11y.json" "$out/a11y/$id.json"
+  else
+    echo "a11y $id" >>"$failures"
+  fi
+done
+for id in ${ids//,/ }; do
+  for screen in photos board reader theme; do
+    for scheme in light dark; do
+      "$labdrive" snap "$id" --root "$root" --screen "$screen" --scheme "$scheme" --out "$out/frames/$id/$screen-$scheme.png" \
+        || echo "snap $id $screen $scheme" >>"$failures"
+    done
+  done
+done
+if [ -d "$lab/results/$campaign/env" ]; then cp -R "$lab/results/$campaign/env/." "$out/env/"; fi
+
+pages="$lab/owner/$campaign"
+mkdir -p "$pages"
+cp -R "$kit/pages/." "$pages/"
+"$jq" -n --arg c "$campaign" --arg a "$ids" '{campaign: $c, arms: ($a | split(","))}' \
+  | sed '1s/^/globalThis.LAB_CAMPAIGN = /' >"$pages/campaign.js"
+
+"$jq" -n --arg c "$campaign" --arg a "$ids" --rawfile f "$failures" --arg at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
+  '{campaign: $c, arms: ($a | split(",")), failures: ($f | split("\n") | map(select(. != ""))), finished_at: $at}' >"$out/done.json"
+echo "lab-owner-run: done. Pages: $pages/index.html"
+[ ! -s "$failures" ] || { echo "lab-owner-run: these did not work (in done.json):"; cat "$failures"; }

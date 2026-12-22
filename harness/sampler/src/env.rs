@@ -47,6 +47,28 @@ pub fn rune_rev(cargo_toml: &str) -> Option<String> {
     (!rev.is_empty()).then(|| rev.to_string())
 }
 
+/// `stamp.json` of a run root that is no checkout (the owner kit): the shas of the commit it was built from.
+#[derive(Debug, PartialEq, serde::Deserialize)]
+pub struct Stamp {
+    /// The commit the kit was built from.
+    pub git_sha: String,
+    /// The last commit that touched `core/` there.
+    pub core_sha: String,
+}
+
+fn read_stamp(repo: &Path) -> Result<Option<Stamp>> {
+    let path = repo.join("stamp.json");
+    match std::fs::read_to_string(&path) {
+        Ok(text) => {
+            Ok(Some(serde_json::from_str(&text).map_err(|e| {
+                Error::usage(format!("{}: {e}", path.display()))
+            })?))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(Error::usage(format!("{}: {e}", path.display()))),
+    }
+}
+
 /// The fields of the host and the checkout.
 pub struct Opts<'a> {
     /// The repo root.
@@ -69,17 +91,23 @@ pub fn parse_set(s: &str) -> Result<(String, Value)> {
 /// Collect env.json's fields.
 pub fn collect(o: &Opts) -> Result<Map<String, Value>> {
     let repo = Some(o.repo);
-    let git_sha = cmd("git", &["rev-parse", "HEAD"], repo)
-        .ok_or_else(|| Error::usage(format!("{} is not a git checkout", o.repo.display())))?;
-    let dirty = cmd(
-        "git",
-        &["status", "--porcelain", "--untracked-files=no"],
-        repo,
-    )
-    .is_some_and(|s| !s.is_empty());
-    let core_sha = match &o.core_sha {
-        Some(s) => s.clone(),
-        None => cmd("git", &["log", "-1", "--format=%H", "--", "core"], repo)
+    let stamp = read_stamp(o.repo)?;
+    let git_sha = match &stamp {
+        Some(s) => s.git_sha.clone(),
+        None => cmd("git", &["rev-parse", "HEAD"], repo)
+            .ok_or_else(|| Error::usage(format!("{} is not a git checkout", o.repo.display())))?,
+    };
+    let dirty = stamp.is_none()
+        && cmd(
+            "git",
+            &["status", "--porcelain", "--untracked-files=no"],
+            repo,
+        )
+        .is_some_and(|s| !s.is_empty());
+    let core_sha = match (&o.core_sha, &stamp) {
+        (Some(s), _) => s.clone(),
+        (None, Some(s)) => s.core_sha.clone(),
+        (None, None) => cmd("git", &["log", "-1", "--format=%H", "--", "core"], repo)
             .filter(|s| !s.is_empty())
             .ok_or_else(|| Error::usage("no commit touches core/; pass --core-sha"))?,
     };
@@ -175,6 +203,22 @@ mod tests {
         let t = "[workspace.dependencies]\nrune = { git = \"https://example.com/rune\", rev = \"ff611433\" }\nother = { rev = \"abc\" }\n";
         assert_eq!(rune_rev(t).as_deref(), Some("ff611433"));
         assert_eq!(rune_rev("[package]\nname = \"x\"\n"), None);
+    }
+
+    #[test]
+    fn a_stamp_stands_in_for_the_checkout() {
+        let dir = std::env::temp_dir().join(format!("sampler-stamp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(read_stamp(&dir).unwrap(), None);
+        std::fs::write(dir.join("stamp.json"), r#"{"git_sha":"a","core_sha":"b"}"#).unwrap();
+        let stamp = read_stamp(&dir).unwrap().unwrap();
+        assert_eq!(
+            (stamp.git_sha.as_str(), stamp.core_sha.as_str()),
+            ("a", "b")
+        );
+        std::fs::write(dir.join("stamp.json"), "{}").unwrap();
+        assert!(read_stamp(&dir).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

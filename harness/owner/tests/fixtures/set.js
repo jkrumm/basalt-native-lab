@@ -1,0 +1,1 @@
+globalThis.LAB_SET = {"campaign":"campaign-0","pairs":[{"id":"p1","platform":"mac","left":"04211873.png","right":"59930012.png","repeat":null},{"id":"p2","platform":"phone","left":"11820045.png","right":"73310266.png","repeat":null}]};

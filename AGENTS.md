@@ -12,7 +12,7 @@ an arm's change never edits them.
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
 a11y.md) · `arms/<rune|swift|tauri|expo>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
-sampler, stats) · `results/` · `report/` · `scripts/`.
+sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
 
@@ -58,6 +58,11 @@ its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is 
 `spec/scenarios`. `make ios-selftest` plays 10 swipes against the system Settings app and prints the Animation Hitches
 count; `make measure LANE=phone ARMS=<ids|all|none> CAMPAIGN=<tag>` runs the phone lane (a phone away marks every cell
 "pending", exit 0). `scripts/ios-device.sh` resolves the paired phone. Both run in the Apple slot.
+
+## Owner lane
+
+`harness/owner/` (read its `AGENTS.md` before changing it) is the kit the owner runs on the MacBook: `make deploy-kit`,
+`make rating-set CAMPAIGN=c`, `make collect-owner CAMPAIGN=c`.
 
 ## Tokens
 

@@ -11,6 +11,7 @@
 # mac-deploy.sh push <id>       zip the built app to app-<arm>-<version>.zip with a .sha256 sidecar into the outbox
 #                               (an older version of the arm leaves it), then flush: macbook-file put both into
 #                               basalt-lab (sidecar last) and wait until the MacBook's installer took it
+# mac-deploy.sh put <zip>       the same outbox and push for a tool-<name>-<version>.zip or rating-<campaign>.zip
 # The outbox is $XDG_STATE_HOME/basalt-lab/outbox (scripts/lab-outbox.sh). The MacBook side is the installer of the delivery plan (docs/macbook.md of the dotfiles):
 # it installs, keeps the old copy as .previous and rewrites installed.json. MACBOOK_SSH (env or the host env file) is the
 # MacBook's ssh alias; the installer is synced first with `dotfiles-sync`.
@@ -144,6 +145,11 @@ send() {
     macbook-file put "$OUTBOX/$base.sha256" --into basalt-lab || return $?
   fi
   wait_installed "$base" || return $?
+  # a tool or a rating set has no line in installed.json: leaving the inbox is its receipt
+  if [[ "$base" != app-* ]]; then
+    rm -f "$OUTBOX/$base" "$OUTBOX/$base.sha256"
+    return 0
+  fi
   listing="$("$here/lab-verify.sh" json)" || return $?
   have="$(jq -r --arg k "$key" '[.apps[] | select(.arm == $k)] | first | .version // ""' <<<"$listing")"
   [[ "$have" == "$ver" ]] || die "$key: the MacBook's installed.json says '$have' after the push, expected $ver"
@@ -154,10 +160,23 @@ waiting() { # the outbox entries as "<key> <version>, ...", empty when none
   local f b list=""
   for f in "$OUTBOX"/*.zip; do
     [[ -f "$f" && -f "$f.sha256" ]] || continue
-    b="${f##*/app-}"; b="${b%.zip}"
+    b="${f##*/}"; b="${b#app-}"; b="${b%.zip}"
     list+="${list:+, }${b%-*} ${b##*-}"
   done
   printf '%s' "$list"
+}
+
+# stage_file <zip>: a tool-<name>-<version>.zip or rating-<campaign>.zip as an outbox entry, replacing an older version of
+# the same tool or the same campaign's set. Runs under the outbox lock.
+stage_file() {
+  local src="$1" base="${1##*/}"
+  case "$base" in
+    tool-*-*.zip) rm -f "$OUTBOX/${base%-*}-"* ;;
+    rating-*.zip) rm -f "$OUTBOX/$base" "$OUTBOX/$base.sha256" ;;
+    *) die "put takes tool-<name>-<version>.zip or rating-<campaign>.zip, not $base" ;;
+  esac
+  cp "$src" "$OUTBOX/$base"
+  (cd "$OUTBOX" && shasum -a 256 "$base" >"$base.sha256.part" && mv "$base.sha256.part" "$base.sha256")
 }
 
 # drain [strict]: every outbox entry, under the outbox lock. An away MacBook keeps the outbox and succeeds; a zip the
@@ -232,8 +251,13 @@ case "$verb" in
     locked __stage "${2:?usage: mac-deploy.sh push <id>}"
     locked __drain strict
     ;;
+  put)
+    locked __stage_file "${2:?usage: mac-deploy.sh put <zip>}"
+    locked __drain strict
+    ;;
   flush) locked __drain ;;
   __stage) stage "$2" ;;
+  __stage_file) stage_file "$2" ;;
   __drain) drain "${2:-}" ;;
   run) shift || true; run "$@" ;;
   *) run "$@" ;;
