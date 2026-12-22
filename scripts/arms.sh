@@ -8,6 +8,7 @@
 #   pick <platform> [id...]  of the named arms the ones on that platform (all of the platform when none is named); an
 #                         unknown id fails. Empty output with ids given means "none of them": the caller skips that part
 #   select [id...]        the named Mac arms (commas or spaces), or all of them; an unknown or non-Mac id fails
+#   file <id>             the arm's file
 #   field <id> <key>      a top-level string of the arm's file
 #   dir <id>              the arm directory below arms/ (tauri/cef for arms/tauri/cef/arm.toml)
 #   app <id>              absolute path of the built .app (arm.toml app_path)
@@ -109,6 +110,7 @@ case "$verb" in
       printf '%s\n' "$id"
     done
     ;;
+  file) file_of "${1:?id}" ;;
   field)
     f="$(file_of "${1:?id}")" || exit 1
     toml_get "$f" "${2:?key}"
@@ -131,5 +133,5 @@ case "$verb" in
     printf '0.1.%s\n' "$(git -C "$root" rev-list --count HEAD -- "arms/$dir" core tokens)"
     ;;
   sha) git -C "$root" rev-parse --short HEAD ;;
-  *) echo "usage: arms.sh files|ids|macos|ios|select|select-ios|pick|field|dir|app|bundle|key|version|sha" >&2; exit 2 ;;
+  *) echo "usage: arms.sh files|ids|macos|ios|select|select-ios|pick|file|field|dir|app|bundle|key|version|sha" >&2; exit 2 ;;
 esac

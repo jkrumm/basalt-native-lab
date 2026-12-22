@@ -34,6 +34,14 @@ struct Op: Decodable {
     var ops: [Op]?
     var text: String?
     var name: String?
+    var timeout_s: Double?
+    var seconds: Double?
+    var until: String?
+    var clicks: Int?
+    var hold_ms: Int?
+    var interval_ms: Int?
+    var key: String?
+    var modifiers: [String]?
 }
 
 func nowMs() -> Double {
@@ -93,38 +101,105 @@ final class LabScenarioTests: XCTestCase {
     }
 
     /// A drag at a velocity in points per second, from and to window fractions.
-    private func drag(from: [Double], to: [Double], velocity: Double) {
+    private func drag(from: [Double], to: [Double], velocity: Double, hold: Double = 0.02) {
         point(from[0], from[1]).press(
-            forDuration: 0.02,
+            forDuration: hold,
             thenDragTo: point(to[0], to[1]),
             withVelocity: XCUIGestureVelocity(rawValue: CGFloat(max(velocity, 1))),
             thenHoldForDuration: 0)
     }
 
-    private func play(_ op: Op) throws {
-        if op.op == "repeat" {
-            for _ in 0..<(op.n ?? 1) { for inner in op.ops ?? [] { try play(inner) } }
+    /// The app's pixels without the top and bottom strips, where the clock and the home indicator change on their own.
+    private func pixels() throws -> Data {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage, "the screenshot has no image")
+        let middle = CGRect(x: 0, y: 170, width: image.width, height: image.height - 340)
+        let cropped = try XCTUnwrap(image.cropping(to: middle), "the screenshot is too small to crop")
+        return try XCTUnwrap(UIImage(cgImage: cropped).pngData(), "the screenshot does not encode")
+    }
+
+    /// The phone's `wait_ready`: the bundle can read neither signposts nor the app's files, so ready is a screen that
+    /// stands still for half a second.
+    private func waitStill(timeout: Double) throws {
+        let deadline = nowMs() + timeout * 1000
+        var last = try pixels()
+        while nowMs() < deadline {
+            Thread.sleep(forTimeInterval: 0.5)
+            let now = try pixels()
+            if now == last { return }
+            last = now
+        }
+        XCTFail("wait_ready: the screen did not stand still within \(timeout) s")
+    }
+
+    /// `n` passes, or passes until `seconds` are over; `until: "end"` also stops when a pass changes nothing.
+    private func repeatOps(_ op: Op) throws {
+        let inner = op.ops ?? []
+        guard let seconds = op.seconds else {
+            for _ in 0..<(op.n ?? 1) { for one in inner { try play(one) } }
             return
         }
+        let toEnd = op.until == "end"
+        var last = toEnd ? try pixels() : Data()
+        let deadline = nowMs() + seconds * 1000
+        while nowMs() < deadline {
+            for one in inner where nowMs() < deadline { try play(one) }
+            if toEnd {
+                Thread.sleep(forTimeInterval: 1)
+                let now = try pixels()
+                if now == last { return }
+                last = now
+            }
+        }
+    }
+
+    private func press(_ op: Op) throws {
+        let named: [String: String] = [
+            "return": XCUIKeyboardKey.return.rawValue,
+            "escape": XCUIKeyboardKey.escape.rawValue,
+            "tab": XCUIKeyboardKey.tab.rawValue,
+            "space": XCUIKeyboardKey.space.rawValue,
+            "delete": XCUIKeyboardKey.delete.rawValue,
+            "up": XCUIKeyboardKey.upArrow.rawValue,
+            "down": XCUIKeyboardKey.downArrow.rawValue,
+            "left": XCUIKeyboardKey.leftArrow.rawValue,
+            "right": XCUIKeyboardKey.rightArrow.rawValue,
+        ]
+        let flags: [String: XCUIElement.KeyModifierFlags] = [
+            "cmd": .command, "shift": .shift, "alt": .option, "opt": .option, "ctrl": .control,
+        ]
+        let name = try XCTUnwrap(op.key, "key op without a key")
+        let key = try XCTUnwrap(named[name] ?? (name.count == 1 ? name : nil), "unknown key \(name)")
+        var held: XCUIElement.KeyModifierFlags = []
+        for modifier in op.modifiers ?? [] { held.insert(try XCTUnwrap(flags[modifier], "unknown modifier \(modifier)")) }
+        app.typeKey(key, modifierFlags: held)
+    }
+
+    private func play(_ op: Op) throws {
+        if op.op == "repeat" { return try repeatOps(op) }
         let start = nowMs()
         switch op.op {
         case "wait":
             Thread.sleep(forTimeInterval: Double(op.ms ?? 0) / 1000)
+        case "wait_ready":
+            try waitStill(timeout: op.timeout_s ?? 30)
         case "tap":
-            point(op.x, op.y).tap()
+            if op.clicks == 2 { point(op.x, op.y).doubleTap() } else { point(op.x, op.y).tap() }
+        case "key":
+            try press(op)
         case "press":
             point(op.x, op.y).press(forDuration: Double(op.ms ?? 500) / 1000)
         case "drag":
             let from = op.from ?? [0.5, 0.5]
             let to = op.to ?? [0.5, 0.5]
+            let hold = op.hold_ms.map { Double($0) / 1000 } ?? 0.02
             if let speed = op.velocity {
-                drag(from: from, to: to, velocity: speed)
+                drag(from: from, to: to, velocity: speed, hold: hold)
             } else {
                 let frame = app.frame
                 let dx = (to[0] - from[0]) * Double(frame.width)
                 let dy = (to[1] - from[1]) * Double(frame.height)
                 let seconds = max(Double(op.ms ?? 400) / 1000, 0.05)
-                drag(from: from, to: to, velocity: (dx * dx + dy * dy).squareRoot() / seconds)
+                drag(from: from, to: to, velocity: (dx * dx + dy * dy).squareRoot() / seconds, hold: hold)
             }
         case "swipe":
             let vectors: [String: ([Double], [Double])] = [
@@ -137,7 +212,15 @@ final class LabScenarioTests: XCTestCase {
             drag(from: op.from ?? ends.0, to: op.to ?? ends.1, velocity: op.velocity ?? 1500)
             swipes += 1
         case "type":
-            app.typeText(op.text ?? "")
+            guard let interval = op.interval_ms else {
+                app.typeText(op.text ?? "")
+                break
+            }
+            for character in op.text ?? "" {
+                let typed = nowMs()
+                app.typeText(String(character))
+                Thread.sleep(forTimeInterval: max(Double(interval) - (nowMs() - typed), 0) / 1000)
+            }
         case "snap":
             let shot = app.screenshot()
             attach(shot.pngRepresentation, type: "public.png", name: "frame-\(op.name ?? "snap").png")

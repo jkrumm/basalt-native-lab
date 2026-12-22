@@ -59,8 +59,9 @@ main display; the window size is in each run's file.
 | `theme.glass.on` | sets glass on |
 | `theme.glass.solid` | sets glass to solid |
 
-A scenario that names a target the arm does not place is "not run" for that arm, with the target in the reason. A name outside
-this table is refused.
+A scenario that names a target the arm does not place is "not run" for that arm on the Mac and "pending" on the phone, with
+the target in the reason. A name outside this table is refused. How the phone plays each step:
+`harness/ios-runner/AGENTS.md`.
 
 ## Scenario files
 

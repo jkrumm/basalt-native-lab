@@ -75,9 +75,13 @@ record_hitches() { # <udid> <bundle id> <trace> <attach|system> <seconds>
   fi
 }
 
-# Seconds a scenario plays for, with the defaults LabScenarioTests.swift reads (press 500 ms, repeat n 1); a screenshot or a gesture counts 1 s. Sizes the trace's time limit.
+# Seconds a scenario plays for at most, with the defaults LabScenarioTests.swift reads (press 500 ms, repeat n 1, wait_ready
+# 30 s); a screenshot or a gesture counts 1 s. Sizes the trace's time limit.
 scenario_seconds() { # <scenario>
-  jq -r 'def t: if .op == "repeat" then (.n // 1) * ([.ops[] | t] | add // 0)
+  jq -r 'def t: if .op == "repeat" and .seconds then .seconds * 1000
+      elif .op == "repeat" then (.n // 1) * ([.ops[] | t] | add // 0)
+      elif .op == "wait_ready" then (.timeout_s // 30) * 1000
+      elif .op == "type" and .interval_ms then (.text | length) * (.interval_ms + 500)
       elif .op == "wait" then (.ms // 0)
       elif .op == "press" then (.ms // 500)
       elif .op == "drag" then (.ms // 1000)

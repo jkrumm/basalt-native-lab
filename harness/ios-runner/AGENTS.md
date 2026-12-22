@@ -11,29 +11,44 @@ below are meant to be called from it (`make ios-selftest`, `make measure LANE=ph
 |-|-|
 | `Sources/LabScenarioTests.swift` | The test: launches `XCUIApplication(bundleIdentifier:)` with `--lab-reset`, `--lab-goto`, `--lab-control`, plays the ops, attaches `ops.json` and the `snap` frames |
 | `Scripts/run.sh` | `generate`, `build` (signed build-for-testing), `play` (one scenario on one app), `selftest` |
+| `Scripts/translate.py` | Shared scenario steps plus an arm's targets into runner ops |
 | `Scripts/hitches.py` | The Animation Hitches table of a trace, counted inside the scenario's window |
 | `Scripts/measure.sh` | The phone lane of `make measure`: rounds, gates, controls, results through `sampler record|control` |
 | `Scripts/runner.test.sh` | Hermetic tests (part of `make check-fast` through `ios-lint`): phone resolution, the hitch counter, the pending path, trace hygiene (stand-in xcrun) |
 | `selftest/settings-swipes.json` | 10 swipes against the system Settings app |
 | `scripts/ios-device.sh` | The paired phone: `udid`, `id`, `product`, `status`; reachable means paired and not "unavailable" |
 
-## Ops the runner plays
+## Scenarios and ops
 
-A scenario is `{"id", "launch": {"reset": true, "goto": "photos", "args": []}, "ops": [...]}`. `reset` defaults to true
-(`--lab-reset`); a warm scenario sets it false. Coordinates are window fractions (0 to 1). The runner takes the subset of the
-Mac driver's vocabulary that a touch screen can play and fails on any other op name.
+The scenarios are the shared steps of `spec/arm-toml.md`. `Scripts/translate.py` turns one into the runner's ops on the
+host, with the `[targets]` of the arm's `arm-ios.toml`; a target the arm does not place leaves the cell pending, named.
+
+| step | on the phone |
+|-|-|
+| `reset`, `launch` | the `launch` object: `--lab-reset` only after `reset` |
+| `wait_ready` | waits until the screen stands still for 0.5 s (the bundle reads no signpost and none of the app's files) |
+| `goto`, `click` | a tap, or a double tap for `clicks` 2; `watch` and `expect` are not checked |
+| `wheel` | upward swipes over the target at `velocity` and `floor` for `seconds` or to the end, between `scroll-start` and `scroll-end` |
+| `key` | the same key on a hardware keyboard: an iPhone arm answers `cmd+k`, `cmd+a` and `return` |
+| `drag` | a 600 ms long press, then the drag |
+| `settle`, `type`, `snap` | `wait`, one character each `interval_ms`, a PNG |
+
+The runner JSON is `{"id", "launch": {"reset", "goto", "args": []}, "ops": [...]}` (`selftest/` is written in it by hand).
+Coordinates are window fractions (0 to 1). The runner fails on an unknown op.
 
 | op | fields |
 |-|-|
 | `wait` | `ms` |
-| `tap` | `x`, `y` |
+| `wait_ready` | `timeout_s` (30) |
+| `tap` | `x`, `y`, `clicks` (2 is a double tap) |
 | `press` | `x`, `y`, `ms` |
-| `drag` | `from` [x, y], `to` [x, y], `ms` or `velocity` (points per second) |
+| `drag` | `from` [x, y], `to` [x, y], `ms` or `velocity` (points per second), `hold_ms` |
 | `swipe` | `dir` up, down, left, right; optional `from`, `to`, `velocity` (default 1500) |
-| `type` | `text` |
-| `snap` | `name`: a PNG of the app, status bar cropped, saved as results/<campaign>/frames/phone/<arm>/<scenario>-<name>.png |
+| `key` | `key`, `modifiers` |
+| `type` | `text`, `interval_ms` |
+| `snap` | `name`: a PNG of the app, status bar cropped, saved as results/&lt;campaign&gt;/frames/phone/&lt;arm&gt;/&lt;scenario&gt;-&lt;name&gt;.png |
 | `mark` | `name`: `scroll-start` and `scroll-end` bound the window the hitch table is counted in; without them the window is the first op to the last |
-| `repeat` | `n`, `ops` |
+| `repeat` | `ops`, and `n`, or `seconds` with optional `until: "end"` |
 
 `ops.json` (the run's log, mach_continuous_time ms, the clock of the trace epoch) holds `swipes`, `marks`, `launch_ms`
 and every op's start and end.

@@ -116,14 +116,22 @@ gates_ok() { # a failed gate is retried once after a pause
 # One run of one scenario on one arm. Leaves the run directory in $work/last. Returns 0 ran, 3 pending (reason in $work/why),
 # 4 phone away, 5 rejected by a gate, 6 the runner failed twice.
 run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
-  local arm="$1" scn="$2" scroll="$3" control="$4" file bundle out rc args
+  local arm="$1" scn="$2" scroll="$3" control="$4" file armfile played bundle out rc args
   file="$(scenario_file "$scn")"
   if [[ -z "$file" ]]; then echo "scenario $scn is not in spec/scenarios yet (nl-harness-labdrive)" >"$work/why"; return 3; fi
-  if ! jq -e 'has("ops")' "$file" >/dev/null; then echo "scenario $scn is in the steps of spec/arm-toml.md, which the runner does not play yet" >"$work/why"; return 3; fi
+  armfile="$(scripts/arms.sh file "$arm")"
+  played="$work/$scn.json"
+  rc=0
+  python3 -I "$here/translate.py" "$file" "$armfile" >"$played" 2>"$work/translate.err" || rc=$?
+  if (( rc != 0 )); then
+    tail -n 1 "$work/translate.err" >"$work/why"
+    [[ "$rc" == 3 ]] && return 3
+    return 6
+  fi
   bundle="$(scripts/arms.sh field "$arm" bundle_id)"
   if ! gates_ok; then echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"; return 5; fi
   out="$work/last"
-  args=(--bundle "$bundle" --scenario "$file" --out "$out")
+  args=(--bundle "$bundle" --scenario "$played" --out "$out")
   [[ -z "$control" ]] || args+=(--control "$control")
   (( scroll )) && args+=(--hitches)
   for _ in 1 2; do

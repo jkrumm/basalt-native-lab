@@ -70,6 +70,67 @@ fi
 grep -q 'pending' "$tmp/measure.out" || fail "measure did not say pending: $(cat "$tmp/measure.out")"
 expect_eq "$(jq -r .status "$tmp/results/testlane/phone/lane.json")" pending "lane status"
 [[ -n "$(jq -r .reason "$tmp/results/testlane/phone/lane.json")" ]] || fail "lane.json has no reason"
+# Every shared scenario translates to runner ops with a fixture arm that places all the targets; an arm without
+# photos.cell is told which target is missing (exit 3).
+cat >"$tmp/arm.toml" <<'TOML'
+id = "fix-ios"
+platform = "ios"
+bundle_id = "com.example.demo"
+
+[targets]
+nav.photos = [0.1, 0.95]
+nav.board = [0.35, 0.95]
+nav.reader = [0.6, 0.95]
+nav.theme = [0.85, 0.95]
+photos.grid = [0.0, 0.1, 1.0, 0.8]
+photos.cell = [0.15, 0.2]
+viewer.image = [0.0, 0.2, 1.0, 0.6]
+viewer.filmstrip.start = [0.1, 0.9]
+viewer.filmstrip.end = [0.9, 0.9]
+board.card = [0.05, 0.2, 0.4, 0.1]
+board.column2 = [0.5, 0.2, 0.4, 0.6]
+reader.body = [0.05, 0.1, 0.9, 0.8]
+reader.paragraph.start = [0.1, 0.5]
+reader.paragraph.end = [0.8, 0.6]
+theme.scheme.light = [0.2, 0.2]
+theme.scheme.dark = [0.4, 0.2]
+theme.contrast.on = [0.2, 0.3]
+theme.contrast.off = [0.4, 0.3]
+theme.accent.1 = [0.2, 0.4]
+theme.accent.2 = [0.4, 0.4]
+theme.glass.on = [0.2, 0.5]
+theme.glass.solid = [0.4, 0.5]
+TOML
+translated=0
+for f in spec/scenarios/*.json; do
+  python3 -I "$here/translate.py" "$f" "$tmp/arm.toml" >"$tmp/t-$(basename "$f")" || fail "$f did not translate"
+  translated=$((translated + 1))
+done
+expect_eq "$translated" 12 "shared scenarios translated"
+expect_eq "$(jq -c .launch "$tmp/t-s01-cold-launch.json")" '{"reset":true,"goto":"photos"}' "reset and launch"
+expect_eq "$(jq -c '[.ops[].op]' "$tmp/t-s04-fling.json")" '["wait_ready","wait","mark","repeat","mark"]' "a wheel between its marks"
+expect_eq "$(jq -c '[.ops[] | select(.op == "repeat") | .seconds, .ops[].velocity]' "$tmp/t-s04-fling.json")" '[20,6000,1200]' "the fling's swipes"
+expect_eq "$(jq -c '[.ops[] | select(.op == "key") | [.key, .modifiers]]' "$tmp/t-s09-type-title.json")" '[["a",["cmd"]],["return",null]]' "key steps"
+
+# The phone lane itself, in a copy of the tree with one arm that lacks photos.cell and stand-ins for the runner and the sampler.
+tree="$tmp/tree"
+mkdir -p "$tree/harness/ios-runner/Scripts" "$tree/scripts" "$tree/spec" "$tree/arms/fix"
+cp "$here/measure.sh" "$here/translate.py" "$tree/harness/ios-runner/Scripts/"
+cp scripts/arms.sh scripts/lab-env.sh scripts/ios-device.sh scripts/lab-device.sh "$tree/scripts/"
+cp -R spec/scenarios "$tree/spec/"
+grep -v '^photos.cell' "$tmp/arm.toml" >"$tree/arms/fix/arm-ios.toml"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$tree/harness/ios-runner/Scripts/run.sh"
+cat >"$tmp/sampler" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$SAMPLED"
+SH
+chmod +x "$tree/harness/ios-runner/Scripts/run.sh" "$tmp/sampler"
+SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
+  "$tree/harness/ios-runner/Scripts/measure.sh" --campaign testlane --arms fix-ios --rounds 1 --results "$tmp/tree-results" >"$tmp/tree.log" 2>&1 \
+  || { cat "$tmp/tree.log" >&2; fail "measure with an unplaced target must exit 0"; }
+grep -q -- '--kpi cold-start .*--status pending --reason scenario s01 needs target photos.cell, which fix/arm-ios.toml does not place' "$tmp/sampled" \
+  || fail "s01 is not pending with its target named: $(grep -- '--kpi cold-start' "$tmp/sampled")"
+
 # Traces stay in the run's directory. A recording's scratch goes to the run's own xctrace-tmp (not TMPDIR), the trace is
 # dropped once its table is exported, and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
 # the run hands them; TMPDIR is a directory of the test's own.
