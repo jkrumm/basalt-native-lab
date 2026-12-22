@@ -44,7 +44,9 @@ export function useLabReady(screen: Screen): void {
 export function react(reaction: () => void | Promise<unknown>): void {
   const run = () => {
     // A reaction that goes through the core is shown once its result is in: the signpost waits for it.
-    void Promise.resolve(reaction()).finally(() => afterPresent(() => signpost('presented')))
+    const done = reaction()
+    if (done instanceof Promise) void done.finally(() => afterPresent(() => signpost('presented')))
+    else afterPresent(() => signpost('presented'))
   }
   if (control !== 'input-delay') return run()
   void invoke<number>('lab_control_input_delay').then((ms) => setTimeout(run, ms))
