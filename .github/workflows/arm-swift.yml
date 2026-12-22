@@ -1,0 +1,28 @@
+name: arm-swift
+
+# The Swift arm on a hosted Mac: the core's XCFramework, the generated project, the Mac build, the tests and the lint.
+# Signing, delivery and device builds stay on the dev host.
+on:
+  push:
+    paths: &paths ["arms/swift/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "mk/swift.mk", "mk/ffi.mk", ".github/workflows/arm-swift.yml"]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm-swift-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  swift:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: core
+      - run: brew install xcodegen
+      - run: make swift-build-mac swift-test swift-lint

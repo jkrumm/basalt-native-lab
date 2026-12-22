@@ -48,10 +48,10 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
-| SH3 | todo | |
-| SH4 | todo | |
+| SH1 | done | `NavigationSplitView`; the sidebar cannot collapse |
+| SH2 | done | `.searchable` and a scheme toggle; the screen rows filter by its text |
+| SH3 | done | `MenuBarExtra` with the two counts, Open and Quit |
+| SH4 | done | One table (`LabMac/App/Actions.swift`); screen rows add their actions to it |
 | SH5 | n/a | |
 | SH6 | todo | |
 | SH7 | todo | |

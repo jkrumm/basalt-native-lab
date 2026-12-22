@@ -1,0 +1,156 @@
+# XcodeGen spec of the Swift arm. `make swift-generate` writes BasaltLab.xcodeproj (gitignored).
+name: BasaltLab
+options:
+  deploymentTarget:
+    macOS: "26.0"
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    LAB_SHA: dev
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_STYLE: Automatic
+    # Signing is injected per invocation: the slot and CI pass CODE_SIGNING_ALLOWED=NO, a device build the team.
+
+packages:
+  LabKit:
+    path: Packages/LabKit
+
+targets:
+  LabMac:
+    type: application
+    platform: macOS
+    sources:
+      - LabMac
+      - path: arm.toml
+        buildPhase: resources
+      - path: ../../dataset/manifest.json
+        buildPhase: resources
+      - path: ../../dataset/reader
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: LabKit
+    info:
+      path: build/plists/LabMac.plist
+      properties:
+        CFBundleDisplayName: Basalt Lab
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.mac
+        PRODUCT_NAME: Basalt Lab
+        PRODUCT_MODULE_NAME: LabMac
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG TEST_TOOLS
+
+  LabMacHello:
+    type: application
+    platform: macOS
+    sources:
+      - LabMac
+    dependencies:
+      - package: LabKit
+    info:
+      path: build/plists/LabMacHello.plist
+      properties:
+        CFBundleDisplayName: Basalt Lab Hello Swift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.mac.hello
+        PRODUCT_NAME: Basalt Lab Hello Swift
+        PRODUCT_MODULE_NAME: LabMacHello
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HELLO
+
+  LabPhone:
+    type: application
+    platform: iOS
+    sources:
+      - LabPhone
+    dependencies:
+      - package: LabKit
+    info:
+      path: build/plists/LabPhone.plist
+      properties:
+        CFBundleDisplayName: Basalt Lab
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LabSha: $(LAB_SHA)
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios
+        PRODUCT_NAME: Basalt Lab
+        PRODUCT_MODULE_NAME: LabPhone
+
+  LabPhoneHello:
+    type: application
+    platform: iOS
+    sources:
+      - LabPhone
+    dependencies:
+      - package: LabKit
+    info:
+      path: build/plists/LabPhoneHello.plist
+      properties:
+        CFBundleDisplayName: Basalt Lab Hello
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LabSha: $(LAB_SHA)
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios.hello
+        PRODUCT_NAME: Basalt Lab Hello
+        PRODUCT_MODULE_NAME: LabPhoneHello
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HELLO
+
+  LabMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [LabMacTests]
+    dependencies:
+      - target: LabMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.mac.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basalt Lab.app/Contents/MacOS/Basalt Lab
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  LabMac:
+    build:
+      targets:
+        LabMac: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [LabMacTests]
+      # The hosted app opens the core: its data goes to a scratch home, never the host's.
+      environmentVariables:
+        BASALT_LAB_HOME: /tmp/basalt-lab-swift-test
+  LabMacHello:
+    build:
+      targets:
+        LabMacHello: all
+  LabPhone:
+    build:
+      targets:
+        LabPhone: all
+  LabPhoneHello:
+    build:
+      targets:
+        LabPhoneHello: all

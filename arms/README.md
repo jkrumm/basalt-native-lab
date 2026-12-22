@@ -8,10 +8,10 @@ discovers arms only through these files.
 id = "swift-mac"            # PROTOCOL.md section 1
 platform = "macos"          # macos | ios
 stack = "swiftui-appkit"
-bundle_id = "com.jkrumm.basaltlab.swift"
-build = "make -f mk/swift.mk build-mac"          # release build, run inside scripts/apple-slot
+bundle_id = "com.jkrumm.basaltlab.swift.mac"
+build = "scripts/apple-slot make swift-build-mac"  # release build
 app_path = "arms/swift/build/Release/Basalt Lab.app"
-hello_build = "make -f mk/swift.mk build-mac-hello"
+hello_build = "scripts/apple-slot make swift-build-mac-hello"
 photos = "virtualized"      # PROTOCOL.md section 3, idioms
 family = "single"           # what the harness reads, [targets] and [testability] too: spec/arm-toml.md
 pins = { xcode = "27.1", swift = "6.4" }       # every stack pin the arm uses, exact
@@ -27,4 +27,4 @@ apps the phone reports; `app_path` is the development-signed .app. Its directory
 `make -C arms/<dir> device ARM=<id> LAB_VERSION=0.1.N LAB_SHA=<sha>` inside the Apple slot (`make arm-device ARM=<id>`): the build
 itself stamps `CFBundleShortVersionString` and `LabSha`, because a stamp after signing would break the signature.
 
-Bundle ids: `com.jkrumm.basaltlab.<rune|swift|tauri-cef|tauri-wry|expo>`, the hello twins add `.hello`.
+Bundle ids: `com.jkrumm.basaltlab.<rune|tauri-cef|tauri-wry|expo>` and, for the one Swift project, `com.jkrumm.basaltlab.swift.<mac|ios>`; the hello twins add `.hello`.

@@ -53,6 +53,18 @@ its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is 
 [arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-test`; builds:
 `scripts/apple-slot make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins.
 
+## Swift arm
+
+`arms/swift/` is one XcodeGen project (`project.yml`, the generated project is untracked): `LabMac`, `LabPhone` (a stub until
+its shell row), their hello twins (the same sources with `HELLO`) and `LabMacTests`. `Packages/LabKit` holds what both
+platforms share (port, signposts, paths, the runner) over the core's `LabCore` package and a link to the generated tokens;
+never run an in-place rewrite over that link. Mac screens are `LabMac/<Screen>/`, iPhone screens `LabPhone/<Screen>/`, so
+two screen rows never write one file; `LabMac/App/` is the shell and `Actions.swift` the one action table (SH4). Call
+`model.react` for the reaction to an input, so the input-delay control and `lab.presented` cover it. `arm.toml` is
+swift-mac's plus a `[swift-ios]` table; `arm-ios.toml` is what delivery reads. Files adapted from OpenBoard say so
+(`NOTICE`). Targets: `make swift-build-mac swift-test swift-lint` and `APP_SNAPSHOT=<dir> make swift-snap` (Debug only,
+with `APP_STRESS=<rounds>`; a snapshot does not draw Liquid Glass, so the sidebar is blank in it: `labdrive` sees it).
+
 ## iPhone runner
 
 `harness/ios-runner` (read its `AGENTS.md`) is the one XCUITest bundle that drives any iPhone arm by bundle id from

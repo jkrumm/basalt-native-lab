@@ -5,8 +5,12 @@ exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "*
 
 [rune]
 [swift-mac]
+shell = ["arms/swift/LabMac/App/*.swift"]
 [swift-ios]
+shell = ["arms/swift/LabPhone/App/*.swift"]
 [swift-shared]
+# BasaltTokens.swift is a link to tokens/out, so it is not listed.
+shell = ["arms/swift/Packages/LabKit/Sources/LabKit/[!B]*.swift"]
 [tauri]
 shell = [
   "arms/tauri/web/src/main.tsx",

@@ -1,6 +1,7 @@
-# The hello twin stands in until the swift shell row replaces build, app_path, bundle_id and the device recipe.
+# The Swift arm on the iPhone: what delivery and the iPhone runner read.
 id = "swift-ios"
 platform = "ios"
 stack = "swiftui"
-bundle_id = "com.jkrumm.basaltlab.swift.hello.ios"
-app_path = "build/hello/dd/Build/Products/Debug-iphoneos/HelloIOS.app"
+bundle_id = "com.jkrumm.basaltlab.swift.ios"
+app_path = "arms/swift/build/dd/Build/Products/Release-iphoneos/Basalt Lab.app"
+photos = "virtualized"

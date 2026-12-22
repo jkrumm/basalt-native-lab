@@ -1,6 +1,30 @@
-# The hello twin stands in until the swift shell row replaces build, app_path and the release recipe.
+# The Swift arm on the Mac. The top-level keys are swift-mac's, as every reader takes them; [swift-ios] records the
+# iPhone arm's port keys, and arm-ios.toml stays the file delivery and the iPhone runner read.
 id = "swift-mac"
 platform = "macos"
 stack = "swiftui-appkit"
-bundle_id = "com.jkrumm.basaltlab.swift"
-app_path = "build/hello/mac/Basalt Lab Hello Swift.app"
+bundle_id = "com.jkrumm.basaltlab.swift.mac"
+build = "scripts/apple-slot make swift-build-mac"
+app_path = "arms/swift/build/Release/Basalt Lab.app"
+hello_build = "scripts/apple-slot make swift-build-mac-hello"
+photos = "virtualized"
+hot_reload = "none"
+family = "single"
+runner = "labdrive"
+runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "swift-mac", "--campaign", "{campaign}"]
+pins = { xcode = "27.1", swift = "6.4" }
+
+# The screen rows place their own targets here.
+[targets]
+nav.photos = [0.06, 0.085]
+nav.board = [0.06, 0.125]
+nav.reader = [0.06, 0.165]
+nav.theme = [0.06, 0.205]
+
+[swift-ios]
+id = "swift-ios"
+bundle_id = "com.jkrumm.basaltlab.swift.ios"
+photos = "virtualized"
+hot_reload = "none"
+runner = "make"
+runner_args = ["measure", "LANE=phone", "ARMS=swift-ios"]
