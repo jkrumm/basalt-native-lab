@@ -2,7 +2,7 @@
   "$extensions": {
     "com.basalt-ui": {
       "generated": "@generated basalt-ui — do not edit; regenerate with the command in $provenance",
-      "provenance": "basalt-ui 3.41.0 — `basalt-ui tokens:css --format dtcg`"
+      "provenance": "basalt-ui 3.42.0 — `basalt-ui tokens:css --format dtcg`"
     }
   },
   "surface": {
@@ -109,11 +109,11 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.8314,
-          0.8314,
-          0.8471
+          0.7137,
+          0.7137,
+          0.7255
         ],
-        "hex": "#d4d4d8"
+        "hex": "#b6b6b9"
       }
     },
     "ink-faint": {
@@ -121,11 +121,11 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.6549,
-          0.6549,
-          0.6667
+          0.6314,
+          0.6314,
+          0.6471
         ],
-        "hex": "#a7a7aa"
+        "hex": "#a1a1a5"
       }
     }
   },

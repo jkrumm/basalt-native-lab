@@ -1,6 +1,7 @@
 /**
  * One card of the board. At rest it is basalt-ui's `KanbanCard`, whose menu and right-click menu carry Move to and the
- * entries here. `KanbanCard` has no inline title edit, so the card being renamed is a `Card` holding an `Input`.
+ * entries here. The card being renamed is a `Card` holding an `Input`, not `KanbanCard`'s `onRename`: the native menu's
+ * Rename and a double click open the field from outside the card, and `onRename` starts only from its own menu and F2.
  */
 import { KanbanCard } from 'basalt-ui/cards'
 import type { CheckedAction } from 'basalt-ui/core/action'
