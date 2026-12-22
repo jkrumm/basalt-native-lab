@@ -3,9 +3,13 @@
 SWIFT_DIR := arms/swift
 SWIFT_SLOT := scripts/apple-slot
 SWIFT_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derivedDataPath $(SWIFT_DIR)/build/dd -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO
-SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
+# The pinned simulator of the iPhone targets; snapshots and tests only, never a measured number.
+SWIFT_SIM ?= iPhone 17
+SWIFT_SIM_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derivedDataPath $(SWIFT_DIR)/build/dd -destination 'platform=iOS Simulator,name=$(SWIFT_SIM),arch=arm64' CODE_SIGNING_ALLOWED=NO
+SWIFT_SHOTS := /tmp/swift-phone-shots
+SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
-.PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint
+.PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-build-phone swift-test-phone swift-snap-phone
 
 swift-generate: ffi-xcframework ## Write arms/swift/BasaltLab.xcodeproj from project.yml
 	cd $(SWIFT_DIR) && xcodegen generate --spec project.yml --quiet
@@ -31,6 +35,22 @@ swift-snap: swift-generate ## Every screen in light and dark as PNGs: APP_SNAPSH
 	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMac -configuration Debug build
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && LAB_DB="$$tmp/lab.db" "$(SWIFT_DIR)/build/dd/Build/Products/Debug/Basalt Lab.app/Contents/MacOS/Basalt Lab"
 
+swift-build-phone: swift-generate ## LabPhone and its hello twin for the iOS simulator, unsigned
+	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Release build
+	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhoneHello -configuration Release build
+
+swift-test-phone: swift-generate ## LabPhoneTests on the pinned simulator
+	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug test
+
+swift-snap-phone: swift-generate ## Every iPhone screen in light and dark as PNGs in /tmp/swift-phone-shots (simulator)
+	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug build
+	@rm -rf $(SWIFT_SHOTS)
+	$(SWIFT_SLOT) --sim sh -c 'xcrun simctl bootstatus "$(SWIFT_SIM)" -b >/dev/null && \
+	  xcrun simctl install "$(SWIFT_SIM)" "$(SWIFT_DIR)/build/dd/Build/Products/Debug-iphonesimulator/Basalt Lab.app" && \
+	  SIMCTL_CHILD_APP_SNAPSHOT=$(SWIFT_SHOTS) SIMCTL_CHILD_LAB_DATASET_DIR="$${LAB_DATASET_DIR:-$${BASALT_LAB_HOME:-$$HOME/BasaltLab}/dataset/images}" \
+	  xcrun simctl launch --console-pty --terminate-running-process "$(SWIFT_SIM)" com.jkrumm.basaltlab.swift.ios --lab-reset'
+	@n=$$(ls $(SWIFT_SHOTS)/*.png 2>/dev/null | wc -l | tr -d ' '); [ "$$n" = 8 ] || { echo "swift-snap-phone: $$n of 8 PNGs" >&2; exit 1; }
+
 swift-device: swift-generate ## Development-signed iPhone build of LabPhone (delivery's make arm-device)
 	$(SWIFT_SLOT) $(SWIFT_DIR)/device.sh
 
@@ -43,4 +63,4 @@ swift-lint: ## swift format (strict) over the arm (not the linked generated toke
 	done
 
 check-fast: swift-lint
-check: swift-test
+check: swift-test swift-test-phone

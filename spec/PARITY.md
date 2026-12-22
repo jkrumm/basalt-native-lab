@@ -204,11 +204,11 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
+| SH1 | done | `TabView` with the four tabs |
+| SH2 | done | A `NavigationStack` per tab with `.searchable` and a scheme toggle; the screen rows filter by its text |
 | SH3 | n/a | |
 | SH4 | n/a | |
-| SH5 | todo | |
+| SH5 | done | System sheets with medium and large detents (`LabPhone/App/DetailSheet.swift`); screen rows open their details in it |
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |

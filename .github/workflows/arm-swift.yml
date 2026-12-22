@@ -1,6 +1,7 @@
 name: arm-swift
 
-# The Swift arm on a hosted Mac: the core's XCFramework, the generated project, the Mac build, the tests and the lint.
+# The Swift arm on a hosted Mac: the core's XCFramework, the generated project, the Mac build, the Mac and simulator tests and
+# the lint.
 # Signing, delivery and device builds stay on the dev host.
 on:
   push:
@@ -25,4 +26,4 @@ jobs:
         with:
           workspaces: core
       - run: brew install xcodegen
-      - run: make swift-build-mac swift-test swift-lint
+      - run: make swift-build-mac swift-test swift-test-phone swift-lint

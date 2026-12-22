@@ -78,6 +78,15 @@ targets:
     platform: iOS
     sources:
       - LabPhone
+      - path: ../../dataset/manifest.json
+        buildPhase: resources
+      - path: ../../dataset/reader
+        type: folder
+        buildPhase: resources
+    entitlements:
+      path: build/plists/LabPhone.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jkrumm.basaltlab]
     dependencies:
       - package: LabKit
     info:
@@ -93,6 +102,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios
         PRODUCT_NAME: Basalt Lab
         PRODUCT_MODULE_NAME: LabPhone
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG TEST_TOOLS
 
   LabPhoneHello:
     type: application
@@ -129,6 +141,19 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basalt Lab.app/Contents/MacOS/Basalt Lab
         BUNDLE_LOADER: $(TEST_HOST)
 
+  LabPhoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [LabPhoneTests]
+    dependencies:
+      - target: LabPhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basalt Lab.app/Basalt Lab
+        BUNDLE_LOADER: $(TEST_HOST)
+
 schemes:
   LabMac:
     build:
@@ -150,6 +175,11 @@ schemes:
     build:
       targets:
         LabPhone: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [LabPhoneTests]
   LabPhoneHello:
     build:
       targets:

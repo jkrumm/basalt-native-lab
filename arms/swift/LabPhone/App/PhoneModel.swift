@@ -1,0 +1,70 @@
+import LabKit
+import Observation
+import SwiftUI
+
+/// The shell's state and the port: what the harness asked for, the open core and the screen on show.
+@Observable
+final class PhoneModel {
+    var screen: LabScreen
+    var searchText = ""
+    /// Nil follows the system until the toolbar toggle picks one.
+    private(set) var scheme: ColorScheme?
+    private(set) var library: LabLibrary?
+    private(set) var failure: String?
+
+    @ObservationIgnored let port: LabPort
+    @ObservationIgnored let clock = PresentationClock()
+
+    init() {
+        do {
+            port = try LabPort(arguments: Array(CommandLine.arguments.dropFirst()))
+        } catch {
+            FileHandle.standardError.write(Data("lab: \(error)\n".utf8))
+            exit(2)
+        }
+        screen = port.goto ?? .photos
+        // The hello twin is the floor: the shell with nothing behind it.
+        #if !HELLO
+            do {
+                if port.reset, FileManager.default.fileExists(atPath: Footprint.file.path) {
+                    try FileManager.default.removeItem(at: Footprint.file)
+                }
+                guard let resources = Bundle.main.resourceURL else { return }
+                library = try LabLibrary.open(
+                    paths: .phone(arm: "swift-ios"), port: port,
+                    manifest: resources.appending(path: "manifest.json"),
+                    reader: resources.appending(path: "reader"))
+            } catch {
+                failure = String(describing: error)
+            }
+            if port.control == .stall, let core = library?.core {
+                clock.everyFrame = { _ = core.stallTick() }
+            }
+        #endif
+    }
+
+    /// The reaction to an input: held back by the input-delay control, then signposted on the frame that shows it.
+    func react(_ reaction: () -> Void) {
+        if port.control == .inputDelay { _ = library?.core.inputDelay() }
+        reaction()
+        clock.afterNextFrame { Signposts.presented() }
+    }
+
+    /// `lab.ready` for the screen on show, on the frame that holds its content, with the footprint beside it.
+    func screenAppeared(_ screen: LabScreen) {
+        // A failed open shows no content: no signal, so the harness counts the run as failed.
+        guard failure == nil else { return }
+        clock.afterNextFrame {
+            Signposts.ready(screen)
+            do {
+                try Footprint.append()
+            } catch {
+                FileHandle.standardError.write(Data("lab: footprint: \(error)\n".utf8))
+            }
+        }
+    }
+
+    func toggleScheme(from shown: ColorScheme) {
+        react { scheme = shown == .dark ? .light : .dark }
+    }
+}

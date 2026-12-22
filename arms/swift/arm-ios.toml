@@ -5,3 +5,11 @@ stack = "swiftui"
 bundle_id = "com.jkrumm.basaltlab.swift.ios"
 app_path = "arms/swift/build/dd/Build/Products/Release-iphoneos/Basalt Lab.app"
 photos = "virtualized"
+
+# Fractions of the screen (spec/arm-toml.md), read off the simulator snapshots. The screen rows add their own.
+[targets]
+nav.photos = [0.18, 0.924]
+nav.board = [0.388, 0.924]
+nav.reader = [0.595, 0.924]
+nav.theme = [0.802, 0.924]
+photos.grid = [0.0, 0.25, 1.0, 0.62]

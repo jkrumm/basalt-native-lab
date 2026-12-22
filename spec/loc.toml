@@ -10,7 +10,7 @@ shell = ["arms/swift/LabMac/App/*.swift"]
 shell = ["arms/swift/LabPhone/App/*.swift"]
 [swift-shared]
 # BasaltTokens.swift is a link to tokens/out, so it is not listed.
-shell = ["arms/swift/Packages/LabKit/Sources/LabKit/[!B]*.swift"]
+shell = ["arms/swift/Packages/LabKit/Sources/LabKit/[!B]*.swift", "arms/swift/Packages/LabKit/Sources/LabKit/Port/*.swift"]
 [tauri]
 shell = [
   "arms/tauri/web/src/main.tsx",
