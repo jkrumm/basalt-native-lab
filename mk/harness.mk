@@ -61,7 +61,7 @@ labdrive: ## Build, sign and install the Mac driver at BASALT_LAB_HOME/bin (Appl
 	scripts/apple-slot scripts/labdrive-build.sh
 
 labdrive-selftest: ## The driver counts the stalls of its own window (LANE=agent|owner); exit 3 when the session check fails
-	$(LABDRIVE) selftest --lane $(or $(LANE),agent)
+	scripts/apple-slot $(LABDRIVE) selftest --lane $(or $(LANE),agent)
 
 # The owner lane kit (harness/owner): what runs and is rated on the MacBook, and how it comes back.
 .PHONY: deploy-kit rating-set collect-owner owner-test

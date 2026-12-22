@@ -176,7 +176,12 @@ final class Runner {
         let deadline = Clock.now() + 2000
         while Clock.now() - display.lastChangeMs < 50, Clock.now() < deadline { Clock.sleep(ms: 10) }
         window = try front()
-        return try point(place)
+        let settled = try point(place)
+        if settled != p {
+            try Input.move(to: settled)
+            Clock.sleep(ms: 100)
+        }
+        return settled
     }
 
     /// A point target watches the whole window.

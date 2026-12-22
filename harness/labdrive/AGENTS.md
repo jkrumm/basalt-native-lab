@@ -45,7 +45,7 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - **Wheel:** 240 events a second, never under the floor speed, so a fluid arm has a new picture for every refresh.
 - **Stall control:** forced stalls = changed frames / 60. The port does not report its stalls.
 - **Time to interactive** holds the driver's own reaction, the same for every arm: the wake-up after `lab.ready` and the pointer's move.
-- **Session check:** once a series (one `campaign`), before the first run that needs it, and once more if it fails; that verdict holds. The other gates run before every run.
+- **Session check:** once a series (one `campaign`), before the first run that needs it, and once more if it fails. A green verdict holds for the series, a red one for its round. The other gates run before every run.
 - **A cell with no accepted run** is "not run" with the last reason. A run that fails twice, by a gate or on its own, is recorded as rejected.
 - **The ballast control** is its own short journey (Photos, 10 s), with and without the ballast.
 

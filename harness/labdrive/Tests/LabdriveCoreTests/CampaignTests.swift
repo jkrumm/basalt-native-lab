@@ -112,7 +112,7 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
     @Test func aRedSessionCheckLeavesScrollAndKeysNotRun() throws {
         host.session = "gate session"
         try run([arm("a"), arm("b")], rounds: 2)
-        #expect(host.sessionChecks == 2)   // once a series and its retry, not once a round or a run
+        #expect(host.sessionChecks == 4)   // a red verdict: once a round and its retry, not once a run
         for kpi in ["scroll-p95", "hitch-ratio", "key-to-screen"] {
             #expect(host.outcomes("b", kpi).last == .notRun("gate session"))
             #expect(!host.outcomes("b", kpi).contains { if case .run = $0 { true } else { false } })
@@ -120,6 +120,11 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
         #expect(host.outcomes("a", "warm-start").count == 3)   // two dropped warm-ups and the mark that says so
         #expect(host.outcomes("a", "mem-10k").count == 2)
         #expect(host.verdicts.map(\.control) == [.ballast, .ballast])
+    }
+
+    @Test func aGreenSessionCheckHoldsForTheSeries() throws {
+        try run([arm("a"), arm("b")], rounds: 3)
+        #expect(host.sessionChecks == 1)
     }
 
     @Test func theOwnerLaneHasNoSessionCheck() throws {

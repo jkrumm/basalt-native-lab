@@ -126,6 +126,8 @@ public struct Campaign {
         // One verdict for the whole series: each check is an Instruments recording that costs the host several GB.
         var session = SessionGate()
         for round in 1...max(1, min(rounds, scenarios.map(\.repeats).max() ?? 1)) {
+            // A green verdict holds; a red one is often passing host load and is looked at again each round.
+            if case .some(.some) = session.verdict { session.verdict = nil }
             for (arm, ready) in plan where !ready.isEmpty {
                 var idle: Double?
                 for s in ready where round <= s.repeats {
