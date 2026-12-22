@@ -15,10 +15,20 @@ Arm-blind: it knows an arm by its arm file (`spec/arm-toml.md`) and the port, no
 | `campaign --arms a,b --lane L --campaign TAG [--rounds N]` | `make measure`: rounds, gates, controls, results |
 | `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
 | `session-check` | `scripts/session-check.sh` |
+| `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is for an Errand's check: 0 while blocked, 1 once clear |
 | `a11y --arm ID \| --app APP [--campaign TAG]` | the automatic items of `spec/a11y.md`: verdicts, `a11y.json` and each screen's `<screen>.tree.json` in `--out`; `--campaign` records `voiceover` |
 | `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
 
 Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing).
+
+## The console
+
+`run`, `snap`, `campaign` (`make measure LANE=agent|owner`), `selftest`, `session-check`, `a11y` and the scenarios of `make arm-check` need the console: unlocked, display awake,
+both grants (`a11y` needs Accessibility only), no system dialog and no System Settings window. Each stops at the preflight with the reason, exit 3. A plan row or Issue that needs one of them says "needs the mini console".
+Not needed for `validate`, `grants`, `make labdrive-test`, the phone lane or `make kpi-*`. `make session-check` calls the script directly and has no preflight.
+
+A lead with several GUI runs runs `labdrive preflight` first and, if it is blocked, raises **one** Errand that covers all of them. Unlocking and dialogs are the owner's: never change lock or TCC settings.
+The Errand is `--need hands`, its summary names every run, `--host any` without `--cmd`, and its check runs on the mini, not the MacBook: `--check '"$HOME/BasaltLab/bin/labdrive" preflight --needed'`.
 
 ## How it works
 

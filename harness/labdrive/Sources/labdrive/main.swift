@@ -10,6 +10,7 @@ let usage = """
       campaign --arms all|ID,ID --lane agent|owner --campaign TAG [--rounds N]
       selftest --lane agent|owner [--no-session-check]
       session-check
+      preflight [--needed]
       grants [--request]
       a11y --arm ID|arm.toml | --app APP [--out DIR] [--campaign TAG [--lane agent|owner]]
 
@@ -105,6 +106,8 @@ func perform(_ verb: String, _ rest: [String]) throws {
         let sampler = Sampler(root: root), host = LiveHost(campaign: try a.required("campaign"), lane: lane, sampler: sampler)
         try sampler.requireBuilt()
         try host.requireFresh(arms)
+        // Before anything is written: a campaign on a blocked console would spend its tag on "not run" cells.
+        try Desktop.preflight()
         try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, host: host).execute()
 
     case "selftest":
@@ -113,7 +116,9 @@ func perform(_ verb: String, _ rest: [String]) throws {
 
     case "session-check":
         let a = try Arguments(rest, options: ["root"])
-        let status = try Selftest.sessionCheck(requireRoot(a["root"]))
+        let root = try requireRoot(a["root"])
+        try Desktop.preflight()
+        let status = try Selftest.sessionCheck(root)
         guard status == 0 else { throw LabError.notRun("session") }
 
     case "grants":
@@ -122,6 +127,19 @@ func perform(_ verb: String, _ rest: [String]) throws {
         let missing = Desktop.missingGrants()
         say("grants: " + (missing.isEmpty ? "ok" : "missing " + missing.joined(separator: ", ")))
         if !missing.isEmpty { throw LabError.notRun("grants") }
+
+    case "preflight":
+        let a = try Arguments(rest, options: [], flags: ["needed"])
+        guard a.positionals.isEmpty else { throw LabError.usage("preflight takes no name") }
+        guard a.has("needed") else {
+            try Desktop.preflight()
+            say("preflight: clear")
+            break
+        }
+        // An Errand's check: 0 only on an observed problem, so it closes the Errand once the console is clear.
+        let problem = Desktop.problem()
+        say("preflight: " + (problem ?? "clear"))
+        if problem == nil { exit(1) }
 
     case "a11y":
         let a = try Arguments(rest, options: ["arm", "app", "out", "campaign", "lane", "root"])

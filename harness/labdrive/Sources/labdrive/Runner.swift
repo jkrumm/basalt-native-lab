@@ -25,7 +25,7 @@ final class Runner {
 
     /// Runs the scenario; files of the run go to `out` under the request's id.
     static func run(_ request: RunRequest, app: URL, out: URL, sampler: Sampler) throws -> RunResult {
-        if let problem = Desktop.problem() { throw LabError.notRun("session: \(problem)") }
+        try Desktop.preflight()
         if let problem = request.arm.problem { throw LabError.notRun(problem) }
         let missing = request.arm.missingTargets(for: request.scenario)
         guard missing.isEmpty else { throw LabError.notRun("arm.toml of \(request.arm.id) places no target \(missing.joined(separator: ", "))") }

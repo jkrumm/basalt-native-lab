@@ -6,13 +6,10 @@ enum Selftest {
     static let seconds = 30.0
 
     static func run(lane: Lane, root: URL?, sessionCheck: Bool) throws {
+        try Desktop.preflight()
         if lane == .agent, sessionCheck {
             guard let root else { throw LabError.usage("selftest --lane agent runs the session check of a checkout: call it from one or pass --root") }
             guard try self.sessionCheck(root) == 0 else { throw LabError.notRun("session") }
-        }
-        if let problem = Desktop.problem() {
-            say(problem)
-            throw LabError.notRun("session")
         }
 
         guard let bin = Bundle.main.executableURL?.deletingLastPathComponent() else { throw LabError.usage("labdrive does not know its own path") }

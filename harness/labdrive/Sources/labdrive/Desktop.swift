@@ -13,13 +13,25 @@ enum Desktop {
 
     /// Why no window can be driven here now, or nil. Observed only: nothing here locks, unlocks or wakes a display.
     static func problem(capture: Bool = true) -> String? {
-        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return "no console session" }
-        if (session["CGSSessionScreenIsLocked"] as? NSNumber)?.boolValue == true { return "the console is locked" }
-        guard (session["kCGSSessionOnConsoleKey"] as? NSNumber)?.boolValue == true else { return "the session is not on the console" }
-        if CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return "the display sleeps" }
         // Reading the accessibility tree needs no screen capture.
-        let missing = missingGrants().filter { capture || $0 != "Screen Recording grant" }
-        return missing.isEmpty ? nil : "labdrive.app has no \(missing.joined(separator: " and no "))"
+        Console.problem(session: CGSessionCopyCurrentDictionary() as? [String: Any], displayAsleep: CGDisplayIsAsleep(CGMainDisplayID()) != 0,
+                        windows: consoleWindows(), missingGrants: missingGrants().filter { capture || $0 != "Screen Recording grant" })
+    }
+
+    /// Windows of every layer: a system dialog floats above the normal ones.
+    private static func consoleWindows() -> [Console.Window] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.compactMap { w in
+            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t, let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+                  let rect = w[kCGWindowBounds as String] as? NSDictionary, let bounds = CGRect(dictionaryRepresentation: rect)
+            else { return nil }
+            return Console.Window(bundleID: id, width: bounds.width, height: bounds.height, alpha: w[kCGWindowAlpha as String] as? Double ?? 1)
+        }
+    }
+
+    /// The same, as the check every GUI entry makes before it starts anything.
+    static func preflight(capture: Bool = true) throws {
+        if let problem = problem(capture: capture) { throw LabError.notRun("session: \(problem)") }
     }
 
     static func missingGrants() -> [String] {

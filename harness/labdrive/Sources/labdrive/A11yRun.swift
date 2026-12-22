@@ -4,7 +4,7 @@ import LabdriveCore
 /// `labdrive a11y`: walks an arm's screens (or one app's window) and judges the automatic items of spec/a11y.md.
 enum A11yRun {
     static func run(arm: Arm?, app: URL, out: URL) throws -> [A11yVerdict] {
-        if let problem = Desktop.problem(capture: false) { throw LabError.notRun("session: \(problem)") }
+        try Desktop.preflight(capture: false)
         _ = try ArmProcess.executable(of: app)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         let targets = arm?.targets ?? [:]
