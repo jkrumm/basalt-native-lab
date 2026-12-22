@@ -115,7 +115,7 @@ the same lines.
 | R5 | todo | |
 | R6 | todo | |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
-| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast; Off does not undo a system "more" until basalt-ui issue_9437 ships |
+| T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
 | T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
@@ -154,7 +154,7 @@ the same lines.
 | R5 | todo | |
 | R6 | todo | |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
-| T2 | done | data-contrast from a persisted choice and the media query; values follow nl-tok-contrast; Off does not undo a system "more" until basalt-ui issue_9437 ships |
+| T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
 | T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
