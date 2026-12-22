@@ -94,7 +94,7 @@ the same lines.
 | SH5 | n/a | |
 | SH6 | done | motion/react springs (`lab/spring.ts`) on the selection ring, the viewer and route changes; transforms stop under reduced motion |
 | SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
-| SH8 | blocked | No Liquid Glass window effect in Tauri 3 alpha.7; AppShell 3.41.0 has no glass seam (basalt-ui issue_9436, not in a release yet) |
+| SH8 | blocked | No Liquid Glass window effect in Tauri 3 alpha.7; AppShell's glass material (basalt-ui 3.42.0, issue_9436) is not adopted yet |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is ctrl-wheel in Chromium; the zoom layer is drawn through Lightbox renderImage |
 | P3 | done | Lightbox strip follows, windowed, and scrubs by drag: pulled like the picture, one photo per thumbnail |
@@ -117,7 +117,7 @@ the same lines.
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
 | T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
-| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T4 | todo | AppShell `material="glass"` ships in basalt-ui 3.42.0 (issue_9436), not adopted yet |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
 | T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | own-drawn | `KanbanCard` chip with choices for the estimate; Board has no column menu, so the sort is a PageBar action (gap filed on basalt-ui) |
@@ -133,7 +133,7 @@ the same lines.
 | SH5 | n/a | |
 | SH6 | done | motion/react springs (`lab/spring.ts`) on the selection ring, the viewer and route changes; transforms stop under reduced motion |
 | SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
-| SH8 | blocked | No Liquid Glass window effect in Tauri 3 alpha.7; AppShell 3.41.0 has no glass seam (basalt-ui issue_9436, not in a release yet) |
+| SH8 | blocked | No Liquid Glass window effect in Tauri 3 alpha.7; AppShell's glass material (basalt-ui 3.42.0, issue_9436) is not adopted yet |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is the gesturechange event in WebKit; not exercised on a trackpad |
 | P3 | done | Lightbox strip follows, windowed, and scrubs by drag: pulled like the picture, one photo per thumbnail |
@@ -156,7 +156,7 @@ the same lines.
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
 | T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
-| T4 | blocked | AppShell has no glass seam; basalt-ui issue_9436 |
+| T4 | todo | AppShell `material="glass"` ships in basalt-ui 3.42.0 (issue_9436), not adopted yet |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
 | T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
 | C1 | own-drawn | `KanbanCard` chip with choices for the estimate; Board has no column menu, so the sort is a PageBar action (gap filed on basalt-ui) |

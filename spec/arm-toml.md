@@ -60,7 +60,7 @@ main display; the window size is in each run's file.
 | `photos.cell` | a thumbnail in the first row. A click changes something on screen; a double click opens the viewer |
 | `viewer.image` | rectangle: the photo in the viewer. A double click toggles fit and 1:1 |
 | `viewer.filmstrip.start` | a thumbnail of the filmstrip near its left edge |
-| `viewer.filmstrip.end` | the filmstrip near its right edge: a drag from start to end scrubs |
+| `viewer.filmstrip.end` | the filmstrip near its right edge: a drag from end to start scrubs to later photos |
 | `board.card` | rectangle: the first card of the first column. A double click on its centre edits the title |
 | `board.column2` | rectangle: the visible card area of the second column |
 | `reader.body` | rectangle: the text |
