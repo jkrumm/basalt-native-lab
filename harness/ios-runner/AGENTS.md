@@ -61,9 +61,14 @@ The phone side of the port (docs/PROTOCOL.md section 4) writes `Documents/lab/re
 `devicectl device copy from --domain-type appDataContainer` reads it (only Library, Documents and tmp are readable).
 One JSON object per line:
 
-- a run: `{"kpi": "mem-10k", "unit": "MiB", "samples": [..], "value": optional}`; the KPI ids are `harness/sampler/src/kpi.rs`'s.
+- a run: `{"kpi": "tti", "unit": "ms", "samples": [..], "value": optional}`; the KPI ids are `harness/sampler/src/kpi.rs`'s.
   `scroll-p95` here is the in-app presented series (instrument B).
 - a control reading: `{"control": "stall", "expected": 40}`, the stalls the core forced in that run.
+
+The memory KPIs (`idle-mem`, `mem-10k`, `mem-retained`) are not in this file. Every phone arm writes
+`Documents/lab-footprint.jsonl`: starting over at each launch, one `{"t": <mach_continuous_time ms>, "mib": <phys_footprint>}`
+line a second, off the main thread. `measure.sh` takes the last line before the run's last op ended (`mem-10k` adds the
+run's peak, `mem-retained` subtracts the round's `idle-mem`).
 
 `hitch-ratio` is never in this file: the runner records it from xctrace (ms of hitch per second of the scroll window; the
 stall control counts hitch events of 25 ms or more).

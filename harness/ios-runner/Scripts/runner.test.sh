@@ -131,6 +131,26 @@ SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
 grep -q -- '--kpi cold-start .*--status pending --reason scenario s01 needs target photos.cell, which fix/arm-ios.toml does not place' "$tmp/sampled" \
   || fail "s01 is not pending with its target named: $(grep -- '--kpi cold-start' "$tmp/sampled")"
 
+# The memory cells come from the port's footprint: the last sample before the last op ended, the peak for mem-10k, this
+# round's idle-mem subtracted for mem-retained. The stand-in runner leaves the same files for every scenario.
+cat >"$tree/harness/ios-runner/Scripts/run.sh" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == play ]] || exit 0
+while [[ $# -gt 0 ]]; do [[ "$1" == --out ]] && out="$2"; shift; done
+mkdir -p "$out"
+echo '{"launch_ms":[1000,1500],"ops":[{"t0_ms":1500,"t1_ms":2000},{"t0_ms":2000,"t1_ms":9000}]}' >"$out/ops.json"
+printf '{"t":%s,"mib":%s}\n' 500 999 2000 100 5000 180.5 8500 120.3 9500 999 >"$out/lab-footprint.jsonl"
+SH
+cp "$tmp/arm.toml" "$tree/arms/fix/arm-ios.toml"
+: >"$tmp/sampled"
+SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
+  "$tree/harness/ios-runner/Scripts/measure.sh" --campaign testlane --arms fix-ios --rounds 1 --results "$tmp/mem-results" >"$tmp/mem.log" 2>&1 \
+  || { cat "$tmp/mem.log" >&2; fail "measure with a footprint file must exit 0"; }
+recorded() { grep -- "^record .*--kpi $1 .*--samples" "$tmp/sampled" | sed 's/.*--samples //'; }
+expect_eq "$(recorded idle-mem)" "[120.3]" "idle-mem from the footprint"
+expect_eq "$(recorded mem-10k)" "[120.3,180.5] --value 120.3" "mem-10k with its peak"
+expect_eq "$(recorded mem-retained)" "[0]" "mem-retained is footprint minus idle-mem"
+
 # A recording's scratch goes to a folder of the run's own in the user's temp folder, the trace is dropped once its table is
 # exported (kept with --keep-trace), and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
 # the run hands them; TMPDIR is a directory of the test's own.

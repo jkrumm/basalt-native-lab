@@ -82,7 +82,7 @@ so a section's scroll id is a string, and a far jump repeats until the section s
 iPhone, `make swift-build-phone swift-test-phone swift-snap-phone` run on the pinned simulator (PNGs in
 `/tmp/swift-phone-shots`, never a measured number); `LabPhone/App/DetailSheet.swift` is how a screen opens a detail (SH5).
 The iPhone arms share the photos in the App Group `group.com.jkrumm.basaltlab` (`LabKit.datasetURL()`, filled by
-`make dataset-phone`); the port there also appends each `lab.ready` footprint to `Documents/lab-footprint.jsonl`.
+`make dataset-phone`); the port there also writes its footprint every second and at each `lab.ready` to `Documents/lab-footprint.jsonl`, the source of the phone's memory cells.
 
 ## iPhone runner
 

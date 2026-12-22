@@ -4,7 +4,8 @@
 #   run.sh build                           generate, then build-for-testing signed for the phone into build/ios-runner/dd
 #   run.sh play --bundle ID --scenario F --out DIR [--control K] [--hitches [--system-app] [--keep-trace]] [--no-container]
 #                                          play one scenario file against the app with that bundle id; DIR gets ops.json,
-#                                          frames/*.png, lab/ (the app's Documents/lab), and with --hitches
+#                                          frames/*.png, lab/ (the app's Documents/lab), lab-footprint.jsonl (the app's
+#                                          Documents/lab-footprint.jsonl), and with --hitches
 #                                          hitches.xml (the Animation Hitches table) and hitches.json; the recording itself
 #                                          (hitches.trace) only with --keep-trace, its path printed
 #   run.sh a11y --bundle ID --out DIR [--arm arm-ios.toml]
@@ -169,6 +170,9 @@ play() {
     xcrun devicectl device copy from --device "$udid" --domain-type appDataContainer --domain-identifier "$bundle" \
       --source Documents/lab --destination "$out/lab" >"$out/devicectl.log" 2>&1 \
       || echo "run.sh: no Documents/lab in the container of $bundle (log $out/devicectl.log)" >&2
+    xcrun devicectl device copy from --device "$udid" --domain-type appDataContainer --domain-identifier "$bundle" \
+      --source Documents/lab-footprint.jsonl --destination "$out/lab-footprint.jsonl" >>"$out/devicectl.log" 2>&1 \
+      || echo "run.sh: no Documents/lab-footprint.jsonl in the container of $bundle (log $out/devicectl.log)" >&2
   fi
   if (( hitches )); then
     [[ -d "$out/hitches.trace" ]] || die "no hitches.trace was recorded (log $out/xctrace.log)"

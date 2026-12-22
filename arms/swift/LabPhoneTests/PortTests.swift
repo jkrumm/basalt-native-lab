@@ -17,6 +17,18 @@ struct PortTests {
         }
     }
 
+    @Test func footprintSamplingStartsTheFileOverAndAddsALineASecond() async throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("stale\n".utf8).write(to: file)
+        let sampler = Footprint.sample(to: file)
+        defer { sampler.cancel() }
+        try await Task.sleep(for: .seconds(2.5))
+        let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+        #expect(lines.count >= 1)
+        #expect(lines.allSatisfy { $0.hasPrefix("{") })
+    }
+
     @Test func imagesComeFromTheGroupAndDataStaysInTheApp() {
         let group = URL(fileURLWithPath: "/group", isDirectory: true)
         let paths = LabPaths.phone(arm: "swift-ios", environment: [:], dataset: datasetURL(container: group))

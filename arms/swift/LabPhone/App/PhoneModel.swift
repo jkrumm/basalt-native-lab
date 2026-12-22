@@ -14,6 +14,7 @@ final class PhoneModel {
 
     @ObservationIgnored let port: LabPort
     @ObservationIgnored let clock = PresentationClock()
+    @ObservationIgnored private let footprint = Footprint.sample()
 
     init() {
         do {
@@ -26,9 +27,6 @@ final class PhoneModel {
         // The hello twin is the floor: the shell with nothing behind it.
         #if !HELLO
             do {
-                if port.reset, FileManager.default.fileExists(atPath: Footprint.file.path) {
-                    try FileManager.default.removeItem(at: Footprint.file)
-                }
                 guard let resources = Bundle.main.resourceURL else { return }
                 library = try LabLibrary.open(
                     paths: .phone(arm: "swift-ios"), port: port,

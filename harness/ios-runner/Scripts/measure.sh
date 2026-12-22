@@ -150,12 +150,37 @@ port_lines() { find "$work/last" -name results.jsonl -path '*lab*' -exec cat {} 
 
 median_of() { jq -s -r '(.[0].value // (.[0].samples | sort | .[(length / 2 | floor)])) // empty'; }
 
+# The memory KPIs of the run, from the footprint the port samples (Documents/lab-footprint.jsonl): the last sample before the
+# run's last op ended (a memory scenario ends with its KPI's settle), taken on the phone's clock, which ops.json shares.
+# Nothing when the file has no sample within 3 s of that end. mem-10k adds the peak; mem-retained subtracts the round's idle-mem.
+footprint_line() { # <arm> <kpi>
+  local idle=null
+  [[ -f "$work/last/lab-footprint.jsonl" && -f "$work/last/ops.json" ]] || return 0
+  if [[ "$2" == mem-retained ]]; then
+    [[ -f "$work/base-$1-idle-mem" ]] || { echo "measure: no idle-mem of $1 in this round to subtract" >&2; return 0; }
+    idle="$(cat "$work/base-$1-idle-mem")"
+  fi
+  jq -s -c --arg k "$2" --argjson idle "$idle" --slurpfile ops "$work/last/ops.json" '
+    def r: . * 10 | round / 10;
+    $ops[0].launch_ms[0] as $from | $ops[0].ops[-1].t1_ms as $to
+    | map(select(.t >= $from and .t <= $to))
+    | select(length > 0 and $to - .[-1].t <= 3000)
+    | .[-1].mib as $end
+    | {kpi: $k, unit: "MiB"} + (
+        if $k == "mem-10k" then {samples: [$end, (map(.mib) | max)], value: $end}
+        elif $k == "mem-retained" then {samples: [$end - $idle | r]}
+        else {samples: [$end]} end)' "$work/last/lab-footprint.jsonl"
+}
+
 # Record what a run reported for these KPIs. <mode> plain records runs, control keeps the readings for the verdict.
 ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
   local arm="$1" kpis="$2" warm="$3" mode="$4" kpi line value flags
   for kpi in ${kpis//,/ }; do
     [[ "$kpi" == hitch-ratio ]] && continue
-    line="$(port_lines | jq -c --arg k "$kpi" 'select(.kpi == $k)' | head -n 1)"
+    case "$kpi" in
+      idle-mem | mem-10k | mem-retained) line="$(footprint_line "$arm" "$kpi")" ;;
+      *) line="$(port_lines | jq -c --arg k "$kpi" 'select(.kpi == $k)' | head -n 1)" ;;
+    esac
     if [[ -z "$line" ]]; then echo "measure: $arm reported no $kpi" >&2; continue; fi
     value="$(median_of <<<"$line")"
     if [[ "$mode" == control ]]; then
@@ -206,6 +231,7 @@ if (( ${#arms[@]} > 0 )); then
   "$here/run.sh" build
   for ((round = 1; round <= rounds; round++)); do
     for arm in "${arms[@]}"; do
+      rm -f "$work/base-$arm-idle-mem" # mem-retained subtracts this round's idle-mem only
       for c in "${cells[@]}"; do
         [[ -z "$away" ]] || break 3
         IFS='|' read -r scn kpis repeats scroll <<<"$c"

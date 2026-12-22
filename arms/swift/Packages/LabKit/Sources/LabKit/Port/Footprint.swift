@@ -3,7 +3,7 @@
     import Foundation
 
     /// The port's iPhone memory (docs/PROTOCOL.md section 2): the process's own `phys_footprint`, one JSON line in
-    /// `Documents/lab-footprint.jsonl` per `lab.ready`.
+    /// `Documents/lab-footprint.jsonl` per `lab.ready` and one a second; the runner takes the line at the end of a run.
     public enum Footprint {
         public static let file = URL.documentsDirectory.appending(path: "lab-footprint.jsonl")
 
@@ -19,8 +19,25 @@
             return status == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : nil
         }
 
+        /// Both writers, the sampler and `lab.ready`, append on this queue.
+        private static let queue = DispatchQueue(label: "com.jkrumm.basaltlab.footprint", qos: .utility)
+
+        /// Starts the file over and appends a line every second, off the main thread, until the source is released.
+        public static func sample(to url: URL = file) -> any DispatchSourceTimer {
+            queue.sync { try? FileManager.default.removeItem(at: url) }
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(100))
+            timer.setEventHandler { try? write(to: url) }
+            timer.resume()
+            return timer
+        }
+
         /// Appends `{"t":<ms of mach_continuous_time>,"mib":<footprint>}`.
         public static func append(to url: URL = file) throws {
+            try queue.sync { try write(to: url) }
+        }
+
+        private static func write(to url: URL) throws {
             guard let mib = mib() else { return }
             var timebase = mach_timebase_info_data_t()
             mach_timebase_info(&timebase)
