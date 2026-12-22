@@ -9,6 +9,9 @@ mode=${1:-bundle}
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${SESSION_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/session-check.XXXXXX")}
 
+# A trap waits for the run in progress: the run ends its probes on its own exit, and this script exits only after that.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 "$root/scripts/session-run.sh" "$mode" 40 "$out" >/dev/null || { echo "session-check: probe run failed (see $out)" >&2; exit 2; }
 summary=$out/summary.txt
 

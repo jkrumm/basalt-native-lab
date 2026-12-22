@@ -25,6 +25,8 @@ for a in "$@"; do [[ "$prev" == --log ]] && log="$a"; [[ "$a" == --stall ]] && s
 echo 'locked=0' >"$log"
 # The hitches run's probe stops itself and stays stopped, as the probe xctrace launched is left behind on a real run.
 [[ -z "$stall" ]] || { touch "$STUB_STOPPED"; kill -STOP $$; }
+# An observe probe that outlives its run: it sleeps on, as an app LaunchServices started does.
+if [[ -z "$stall" && -n "${STUB_LINGER:-}" ]]; then echo $$ >"$STUB_LINGER"; sleep 30; fi
 SH
 cat >"$tmp/bin/xctrace" <<'SH'
 #!/usr/bin/env bash
@@ -49,7 +51,16 @@ case "$1" in
 esac
 exit 0
 SH
-chmod +x "$tmp/probe/session-probe" "$tmp/bin/xctrace"
+# Stand-in open -W: as LaunchServices, it runs the app outside itself, so the app outlives this process.
+cat >"$tmp/bin/open" <<'SH'
+#!/usr/bin/env bash
+app=(); after=0
+for a in "$@"; do if [[ $after == 1 ]]; then app+=("$a"); elif [[ "$a" == --args ]]; then after=1; fi; done
+echo $$ >"$STUB_OPEN_PID"
+"$SESSION_PROBE_HOME/session-probe" "${app[@]}" >/dev/null 2>&1 &
+wait
+SH
+chmod +x "$tmp/probe/session-probe" "$tmp/bin/xctrace" "$tmp/bin/open"
 # Another run's probe, stopped the same way: the runs below must leave it alone.
 mkdir -p "$tmp/other"
 STUB_STOPPED="$tmp/stopped-other" "$tmp/probe/session-probe" --log "$tmp/other/stall.log" --stall &
@@ -79,4 +90,27 @@ wait "$pid" || true
 [[ -e "$tmp/pid2" ]] || fail "the killed run's xctrace stand-in launched no probe"
 gone "$(cat "$tmp/pid2")" || fail "a killed run left its probe behind (pid $(cat "$tmp/pid2"))"
 alive "$other" || fail "a killed run ended another run's probe"
+# Bundle mode, interrupted as a terminal does it: the run and its open(1) are signalled, the app it started is not.
+rm -f "$tmp/linger-pid" "$tmp/open-pid"
+mkdir -p "$tmp/probe/SessionProbe.app/Contents/MacOS"
+cp "$tmp/probe/session-probe" "$tmp/probe/SessionProbe.app/Contents/MacOS/SessionProbe"
+STUB_LINGER="$tmp/linger-pid" STUB_OPEN_PID="$tmp/open-pid" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-run.sh" bundle 1 "$tmp/out/run3" >"$tmp/run3.log" 2>&1 &
+pid=$!
+for _ in $(seq 1 100); do [[ -s "$tmp/linger-pid" && -s "$tmp/open-pid" ]] && break; sleep 0.1; done
+[[ -s "$tmp/linger-pid" ]] || fail "the app's observe probe never started"
+kill -TERM "$(cat "$tmp/open-pid")" "$pid" 2>/dev/null
+wait "$pid" || true
+gone "$(cat "$tmp/linger-pid")" || fail "an interrupted bundle run left its app's probe behind (pid $(cat "$tmp/linger-pid"))"
+
+# A signal to session-check alone waits for its run: the check exits only after the observe probe has ended.
+rm -f "$tmp/linger-pid"
+STUB_LINGER="$tmp/linger-pid" SESSION_OUT="$tmp/out/check1" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-check.sh" bare >"$tmp/check1.log" 2>&1 &
+pid=$!
+for _ in $(seq 1 100); do [[ -s "$tmp/linger-pid" ]] && break; sleep 0.1; done
+[[ -s "$tmp/linger-pid" ]] || fail "the check's observe probe never started"
+kill -TERM "$pid"
+wait "$pid" || true
+gone "$(cat "$tmp/linger-pid")" || fail "an interrupted check left its probe behind (pid $(cat "$tmp/linger-pid"))"
 echo "session-run.test: ok"

@@ -13,11 +13,11 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)   # open(1) starts the app elsewhere: every path handed to it is absolute
 scratch="$out/xctrace-tmp"
 # The recording's scratch is the run's own: TMPDIR points at it, and the exit removes it with the trace, killed or not.
-# xctrace leaves the probe it launched behind when the recording ends: stopped, parent 1. Matched by this run's own log path
-# (xctrace's launch line carries the path too, but it has ended by now), so no other run's probe is ended.
+# Every probe this run starts logs under its directory (probe.log, stall.log), and xctrace leaves the probe it launched
+# behind when the recording ends: stopped, parent 1. Matched by that path, so no other run's probe is ended.
 reap_probe() {
   local pid
-  for pid in $(ps -axo pid=,args= | PROBE_LOG="--log $out/stall.log" awk 'index($0, ENVIRON["PROBE_LOG"]) && $2 !~ /xctrace$/ { print $1 }'); do
+  for pid in $(ps -axo pid=,args= | RUN_LOGS="--log $out/" awk 'index($0, ENVIRON["RUN_LOGS"]) && $2 !~ /xctrace$/ { print $1 }'); do
     kill -KILL "$pid" 2>/dev/null
   done
 }
