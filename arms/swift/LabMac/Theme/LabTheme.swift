@@ -35,7 +35,10 @@ struct LabTheme: Equatable {
             case (true, true): .accessibilityHighContrastDarkAqua
             }
         let bare = Bundle(path: "/usr/bin")
-        return NSAppearance(appearanceNamed: name, bundle: bare) ?? .currentDrawing()
+        guard let appearance = NSAppearance(appearanceNamed: name, bundle: bare) else {
+            preconditionFailure("no appearance \(name.rawValue)")
+        }
+        return appearance
     }
 
     /// T5.
