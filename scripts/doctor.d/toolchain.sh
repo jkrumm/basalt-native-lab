@@ -37,6 +37,8 @@ if [[ -r "$LAB_ENV_FILE" ]]; then
 else
   fail "$LAB_ENV_FILE missing: it holds APPLE_LOCK=<the host's shared Apple lock path>"
 fi
-device_id >/dev/null 2>&1 || fail "no single reachable paired iPhone (xcrun devicectl list devices)"
+# A report, no failure: the phone leaves the house with its owner, and a red doctor holds every Issue of the repo, Mac and web ones too.
+# What needs the phone (deploy, arm-device, the iPhone runner) asks device_id itself and stops there.
+device_id >/dev/null 2>&1 || echo "toolchain: no single reachable paired iPhone, iPhone builds and runs wait for it (xcrun devicectl list devices)"
 [[ "$rc" == 0 ]] && echo "toolchain: ok"
 exit "$rc"
