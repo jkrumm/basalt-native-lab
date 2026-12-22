@@ -61,6 +61,9 @@ echo $$ >"$STUB_OPEN_PID"
 wait
 SH
 chmod +x "$tmp/probe/session-probe" "$tmp/bin/xctrace" "$tmp/bin/open"
+# Without `factory` (the MacBook, hosted CI) the slot is the bare command, and the script must not re-enter it forever.
+env -u LAB_APPLE_SLOT STUB_PID="$tmp/pidn" STUB_STOPPED="$tmp/stoppedn" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:/usr/bin:/bin" \
+  perl -e 'alarm 60; exec @ARGV' /bin/bash "$here/session-run.sh" bare 1 "$tmp/out/runn" >"$tmp/runn.log" 2>&1 || { cat "$tmp/runn.log" >&2; fail "a run on a host without factory failed"; }
 # Stand-in factory: records the slot it was asked for and runs the command.
 cat >"$tmp/bin/factory" <<'SH'
 #!/usr/bin/env bash

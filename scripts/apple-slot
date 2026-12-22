@@ -40,6 +40,7 @@ if [[ -n "${LAB_APPLE_SLOT:-}" ]]; then
 fi
 
 if ! command -v factory >/dev/null 2>&1; then
+  export LAB_APPLE_SLOT=1   # a script that puts itself in the slot would otherwise do so forever
   run "$@"
   exit $?
 fi
