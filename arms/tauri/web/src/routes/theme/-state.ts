@@ -91,6 +91,17 @@ export function cycleContrast(): void {
   contrast.set(nextOf(CONTRASTS, contrast.get()))
 }
 
+/**
+ * A harness launch (`--lab-goto`) starts from the default appearance, so what an earlier run or an aborted snap left in the
+ * webview's storage never reaches a measurement. The Swift arm stores none.
+ */
+export function resetAppearance(): void {
+  setScheme('auto')
+  setAppearance({ accent: null, density: 'normal' })
+  contrast.set('follow')
+  material.set('glass')
+}
+
 /** At start, before the first paint: the stored choice reaches the root, and a system change reaches it while the app runs. */
 export function restoreContrast(): void {
   applyContrast(contrast.get())

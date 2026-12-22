@@ -19,7 +19,7 @@ import { RoutePending } from './components/route-pending'
 import { initImages } from './lab/image'
 import { readPort } from './lab/port'
 import { queryClient } from './lab/query'
-import { restoreContrast } from './routes/theme/-state'
+import { resetAppearance, restoreContrast } from './routes/theme/-state'
 import { routeTree } from './routeTree.gen'
 
 // The error and not-found screens compose `basalt-ui/page` (about 80 kB gzip), so each is its own
@@ -58,6 +58,7 @@ const port = await readPort()
 await initImages().catch(() => undefined)
 if (port.goto) await router.navigate({ to: `/${port.goto}` })
 
+if (port.goto) resetAppearance()
 restoreContrast()
 
 createRoot(document.getElementById('root')!).render(
