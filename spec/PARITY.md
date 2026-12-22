@@ -103,7 +103,7 @@ the same lines.
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
 | B1 | done | basalt-ui `Board`, windowed columns |
 | B2 | done | `Board` drag; card menu and Cmd-Option-Up/Down |
-| B3 | done | plain `Input`, nothing written during composition; `KanbanCard` has no inline edit |
+| B3 | done | `KanbanCard` inline rename (`onRename`, `renaming`); the confirming IME Enter does not commit |
 | B4 | done | `CommandPalette` `groups`, 20 best cards |
 | B5 | done | `KanbanCard` context menu |
 | B6 | done | the core's history, Cmd-Z and Cmd-Shift-Z |
@@ -120,7 +120,7 @@ the same lines.
 | T4 | own-drawn | Theme › Glass, On or Solid (`AppShell material`); the glass is the CSS one of SH8 |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
 | T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
-| C1 | own-drawn | `KanbanCard` chip with choices for the estimate; Board has no column menu, so the sort is a PageBar action (gap filed on basalt-ui) |
+| C1 | done | `KanbanCard` chip with choices for the estimate; the sort is in each `Board` column menu (`columns[].menu`) |
 
 ## tauri-wry
 
@@ -142,7 +142,7 @@ the same lines.
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
 | B1 | done | basalt-ui `Board`, windowed columns |
 | B2 | done | `Board` drag; card menu and Cmd-Option-Up/Down |
-| B3 | done | plain `Input`, nothing written during composition; `KanbanCard` has no inline edit |
+| B3 | done | `KanbanCard` inline rename (`onRename`, `renaming`); the confirming IME Enter does not commit |
 | B4 | done | `CommandPalette` `groups`, 20 best cards |
 | B5 | done | `KanbanCard` context menu |
 | B6 | done | the core's history, Cmd-Z and Cmd-Shift-Z |
@@ -159,7 +159,7 @@ the same lines.
 | T4 | done | Theme › Glass, On or Solid (`AppShell material`) |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
 | T6 | done | Roles and type scale from basalt-ui/tokens BASALT |
-| C1 | own-drawn | `KanbanCard` chip with choices for the estimate; Board has no column menu, so the sort is a PageBar action (gap filed on basalt-ui) |
+| C1 | done | `KanbanCard` chip with choices for the estimate; the sort is in each `Board` column menu (`columns[].menu`) |
 
 ## rune-ios
 
