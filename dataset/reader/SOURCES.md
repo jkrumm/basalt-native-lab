@@ -14,6 +14,7 @@ Changes from the source, made so the files read as plain Markdown without mdBook
 - `<Listing number caption file-name>` becomes a bold `Listing N-M: caption` line; `</Listing>` is dropped.
 - `<span class="filename">` becomes bold text and `<span class="caption">` italic text; `<kbd>` becomes inline code;
   `<sup>` becomes `^`; `<img>` becomes an italic figure line carrying its alt text; HTML comments and empty anchors are dropped.
+- The link in `chapters/ch04-03-slices.md` to chapter 8 is unlinked (the word kept), since chapter 8 is not in this corpus.
 
 The licences of the book are in https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/LICENSE-MIT
 and `LICENSE-APACHE` of the same commit.
