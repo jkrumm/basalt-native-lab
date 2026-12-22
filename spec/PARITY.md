@@ -97,7 +97,7 @@ the same lines.
 | SH8 | todo | |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is ctrl-wheel in Chromium; the zoom layer is drawn through Lightbox renderImage |
-| P3 | done | Lightbox strip follows; drag-scrub added through renderImage; the strip renders all 10,000 items (basalt-ui gap) |
+| P3 | done | Lightbox strip follows; drag-scrub added through renderImage; the strip renders all 10,000 items (basalt-ui issue_9439) |
 | P4 | done | Arrow keys step in the viewer and in the grid |
 | P5 | done | Shift ranges, Cmd toggles, Cmd-A all |
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
@@ -136,7 +136,7 @@ the same lines.
 | SH8 | todo | |
 | P1 | done | VirtualList, one row per line of squares |
 | P2 | done | Pinch is the gesturechange event in WebKit; not exercised on a trackpad |
-| P3 | done | Lightbox strip follows; drag-scrub added through renderImage; the strip renders all 10,000 items (basalt-ui gap) |
+| P3 | done | Lightbox strip follows; drag-scrub added through renderImage; the strip renders all 10,000 items (basalt-ui issue_9439) |
 | P4 | done | Arrow keys step in the viewer and in the grid |
 | P5 | done | Shift ranges, Cmd toggles, Cmd-A all |
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
