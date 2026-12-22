@@ -11,6 +11,7 @@ let usage = """
       selftest --lane agent|owner [--no-session-check]
       session-check
       grants [--request]
+      a11y --arm ID|arm.toml | --app APP [--out DIR] [--campaign TAG [--lane agent|owner]]
 
     --root DIR names the checkout (default: the one around the working directory).
     Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing).
@@ -121,6 +122,39 @@ func perform(_ verb: String, _ rest: [String]) throws {
         let missing = Desktop.missingGrants()
         say("grants: " + (missing.isEmpty ? "ok" : "missing " + missing.joined(separator: ", ")))
         if !missing.isEmpty { throw LabError.notRun("grants") }
+
+    case "a11y":
+        let a = try Arguments(rest, options: ["arm", "app", "out", "campaign", "lane", "root"])
+        let root = findRoot(a["root"]), sampler = Sampler(root: root ?? URL(fileURLWithPath: "."))
+        var arm: Arm?, app: URL
+        if let path = a["app"] {
+            app = URL(fileURLWithPath: path).standardizedFileURL
+            // A fixture places its targets in the arm file of the directory beside it.
+            let file = app.deletingPathExtension().appendingPathComponent("arm.toml")
+            if FileManager.default.fileExists(atPath: file.path) { arm = try loadArms(file.path, app)[0] }
+        } else {
+            let root = try requireRoot(a["root"])
+            let found = try loadArms(a.required("arm"), root)
+            guard found.count == 1 else { throw LabError.usage("--arm names one arm") }
+            arm = found[0]
+            app = LiveHost(campaign: "a11y", lane: .agent, sampler: sampler).appURL(found[0])
+        }
+        let campaign = a["campaign"]
+        if campaign != nil, arm == nil || a["app"] != nil { throw LabError.usage("--campaign records an arm: use --arm") }
+        let lane = a["lane"] == nil ? Lane.agent : try a.lane()
+        let out = a["out"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("labdrive-a11y")
+        let verdicts = try A11yRun.run(arm: arm, app: app, out: out)
+        for v in verdicts {
+            say("\(v.item) \(v.result.rawValue)")
+            v.details.prefix(5).forEach { say("    \($0)") }
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(verdicts).write(to: out.appendingPathComponent("a11y.json"))
+        if let campaign, let arm { try sampler.record(a11y: verdicts, campaign: campaign, lane: lane, arm: arm) }
+        func count(_ r: A11yResult) -> Int { verdicts.filter { $0.result == r }.count }
+        say("a11y: \(count(.pass)) pass, \(count(.fail)) fail, \(count(.notApplicable)) n/a (\(out.path)/a11y.json)")
 
     case "help", "--help", "-h": say(usage)
     default: throw LabError.usage("unknown verb \(verb) (labdrive help)")

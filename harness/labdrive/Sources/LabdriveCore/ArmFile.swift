@@ -60,6 +60,13 @@ public struct Arm: Equatable, Sendable {
     /// Why the harness cannot measure this arm, or nil.
     public var problem: String? { family == nil ? "arm.toml of \(id) names no family (spec/arm-toml.md)" : nil }
 
+    /// Why a full a11y walk of this arm cannot be recorded, or nil.
+    public var walkProblem: String? {
+        if let problem { return problem }
+        let missing = A11y.missingTargets(targets.keys)
+        return missing.isEmpty ? nil : "arm.toml of \(id) places no target \(missing.joined(separator: ", "))"
+    }
+
     public func region(_ location: Location) throws -> Region {
         switch location {
         case .fixed(let region): return region

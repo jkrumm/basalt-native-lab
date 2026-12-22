@@ -13,6 +13,8 @@ let package = Package(
         .executableTarget(name: "labdrive", dependencies: ["LabdriveCore", "SignpostTap"], swiftSettings: [.swiftLanguageMode(.v5)]),
         // The instrument's own test window.
         .executableTarget(name: "StallWindow", path: "Fixtures/StallWindow", exclude: ["arm.toml"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        // The a11y walker's test window (scripts/a11y-fixture.sh wraps it into a bundle).
+        .executableTarget(name: "A11yFixture", path: "Fixtures/A11yFixture", exclude: ["arm.toml"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "LabdriveCoreTests", dependencies: ["LabdriveCore", "SignpostTap"]),
     ]
 )

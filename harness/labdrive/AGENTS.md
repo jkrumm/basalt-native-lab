@@ -15,6 +15,7 @@ Arm-blind: it knows an arm by its arm file (`spec/arm-toml.md`) and the port, no
 | `campaign --arms a,b --lane L --campaign TAG [--rounds N]` | `make measure`: rounds, gates, controls, results |
 | `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
 | `session-check` | `scripts/session-check.sh` |
+| `a11y --arm ID \| --app APP [--campaign TAG]` | the automatic items of `spec/a11y.md`: verdicts, `a11y.json` and each screen's `<screen>.tree.json` in `--out`; `--campaign` records `voiceover` |
 | `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
 
 Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing).
@@ -29,6 +30,9 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
   switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run".
 - **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails.
+
+- **a11y.** `LabdriveCore/A11y.swift` judges, `AXTree.swift` reads; the ios-runner compiles the same judge, so it imports only what both platforms have. The walk needs the Accessibility grant and an
+  unlocked console (a locked one answers with no window), not Screen Recording. An arm without `family` is walked as it opens; `--app` reads the arm file in the directory of the app's name.
 
 ## Definitions fixed here (the protocol leaves them open)
 
@@ -49,4 +53,5 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.
 - `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`
   proves a change to the driver without a built arm.
+- `Fixtures/A11yFixture` is built by `make a11y-fixture` (and `make labdrive`): `labdrive a11y --app harness/labdrive/Fixtures/A11yFixture.app` fails exactly A1, A6 and A11.
 - Swift builds and tests run through `scripts/apple-slot` (`make labdrive-test`).

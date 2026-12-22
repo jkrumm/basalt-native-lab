@@ -10,7 +10,8 @@ below are meant to be called from it (`make ios-selftest`, `make measure LANE=ph
 | File | Does |
 |-|-|
 | `Sources/LabScenarioTests.swift` | The test: launches `XCUIApplication(bundleIdentifier:)` with `--lab-reset`, `--lab-goto`, `--lab-control`, plays the ops, attaches `ops.json` and the `snap` frames |
-| `Scripts/run.sh` | `generate`, `build` (signed build-for-testing), `play` (one scenario on one app), `selftest` |
+| `Sources/LabA11yTests.swift` | The automatic items of `spec/a11y.md` over the XCUITest snapshot, judged by `harness/labdrive/Sources/LabdriveCore/A11y.swift` (A8 is n/a: the snapshot has no heading trait) |
+| `Scripts/run.sh` | `generate`, `build` (signed build-for-testing), `play` (one scenario on one app), `a11y` (`--bundle ID [--arm arm-ios.toml] --out DIR`; the phone must be unlocked), `selftest` |
 | `Scripts/translate.py` | Shared scenario steps plus an arm's targets into runner ops |
 | `Scripts/hitches.py` | The Animation Hitches table of a trace, counted inside the scenario's window |
 | `Scripts/measure.sh` | The phone lane of `make measure`: rounds, gates, controls, results through `sampler record|control` |

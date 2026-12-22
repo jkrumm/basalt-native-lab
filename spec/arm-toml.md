@@ -12,7 +12,8 @@ the scenario, never the reverse. `labdrive` reads the keys below and ignores the
 | `app` | the built app the harness starts, relative to the repo root. Without it, `app_path` (what delivery reads) |
 | `family` | which processes count as the arm: `single` (the pid), `cef` (the pid and its descendants), `wry` (the pid and new WebKit helpers). Required to be measured: a wrong family is a wrong memory figure, so without it every cell of the arm is "not run" |
 | `[targets]` | where the named targets are (below) |
-| `[testability]` | commands of the testability check, name = command; a command not declared scores 0 |
+| `[testability]` | commands of the testability check, name = command (below); a command not declared scores 0 |
+| `[kpi_build]` | what `scripts/kpi-build.sh` builds (below); without it the two build KPIs are "not run" |
 
 The file is plain TOML without dates, multi-line strings and arrays of tables.
 
@@ -26,6 +27,21 @@ photos.cell = [0.26, 0.18]               # x, y
 [testability]
 tree = "make -s swift-tree"
 ```
+
+## Testability and build
+
+`make arm-check ARM=<id>` runs each `[testability]` command from the repo root with 60 s, one point each, plus one point when
+s01 to s12 pass under `labdrive run` on the agent lane.
+
+| Command | Must |
+|-|-|
+| `tree` | dump the element tree without a display: exit 0 and print it |
+| `a11y_json` | print the accessibility tree as JSON |
+| `screenshot` | write a PNG to `$LAB_SHOT` without a GUI session |
+| `input` | play scripted input, wait for idle, exit 0 |
+
+`[kpi_build]` sits beside the top-level `build` (the release build) and needs all of: `clean_dirs` (paths inside the repo,
+removed before the clean build), `debug_build` (command), `edit_file`, `edit_from`, `edit_to` (the Board column header string).
 
 ## Targets
 

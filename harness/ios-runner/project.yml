@@ -16,6 +16,8 @@ targets:
     platform: iOS
     sources:
       - Sources
+      # The judge of spec/a11y.md, the one the Mac walker uses.
+      - ../labdrive/Sources/LabdriveCore/A11y.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.runner

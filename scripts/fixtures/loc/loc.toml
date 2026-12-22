@@ -1,0 +1,3 @@
+# The fixture of scripts/kpi.test.sh: one glob over 100 code lines of Rust.
+[fixture]
+lines = ["src/*.rs"]

@@ -1,6 +1,7 @@
 target/
 node_modules/
 .build/
+harness/labdrive/Fixtures/A11yFixture.app/
 target/
 DerivedData/
 build/

@@ -12,12 +12,13 @@ enum Desktop {
     }
 
     /// Why no window can be driven here now, or nil. Observed only: nothing here locks, unlocks or wakes a display.
-    static func problem() -> String? {
+    static func problem(capture: Bool = true) -> String? {
         guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return "no console session" }
         if (session["CGSSessionScreenIsLocked"] as? NSNumber)?.boolValue == true { return "the console is locked" }
         guard (session["kCGSSessionOnConsoleKey"] as? NSNumber)?.boolValue == true else { return "the session is not on the console" }
         if CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return "the display sleeps" }
-        let missing = missingGrants()
+        // Reading the accessibility tree needs no screen capture.
+        let missing = missingGrants().filter { capture || $0 != "Screen Recording grant" }
         return missing.isEmpty ? nil : "labdrive.app has no \(missing.joined(separator: " and no "))"
     }
 

@@ -6,6 +6,8 @@
 #                                          play one scenario file against the app with that bundle id; DIR gets ops.json,
 #                                          frames/*.png, lab/ (the app's Documents/lab), and with --hitches hitches.trace,
 #                                          hitches.xml (the Animation Hitches table) and hitches.json
+#   run.sh a11y --bundle ID --out DIR [--arm arm-ios.toml]
+#                                          the automatic items of spec/a11y.md; DIR/a11y.json. Without --arm the app is walked as it opens
 #   run.sh selftest [--out DIR]            10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
 # Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending).
 # Environment handed to the bundle is TEST_RUNNER_LAB_*: xcodebuild forwards it without the prefix (the bundle runs on the
@@ -167,6 +169,42 @@ play() {
   fi
 }
 
+a11y() {
+  local bundle="" out="" arm="" targets="" udid xctestrun rc=0 status att file
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --bundle) bundle="$2"; shift 2 ;;
+      --out) out="$2"; shift 2 ;;
+      --arm) arm="$2"; shift 2 ;;
+      *) die "a11y: unknown argument $1" 2 ;;
+    esac
+  done
+  [[ -n "$bundle" && -n "$out" && ( -z "$arm" || -f "$arm" ) ]] || die "a11y: --bundle and --out are required, --arm names a file" 2
+  status="$(scripts/ios-device.sh status || true)"
+  [[ "$status" == reachable ]] || die "$status" 4
+  udid="$(scripts/ios-device.sh udid)"
+  xctestrun="$(ls "$dd"/Build/Products/*.xctestrun 2>/dev/null | head -n 1 || true)"
+  [[ -n "$xctestrun" ]] || die "no built runner under $dd: run Scripts/run.sh build first" 2
+  if [[ -n "$arm" ]]; then
+    targets="$(python3 -I "$here/translate.py" --targets "$arm")"
+  fi
+  rm -rf "$out"
+  mkdir -p "$out"
+  TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_A11Y_TARGETS="$targets" \
+    xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -destination-timeout 60 \
+    -resultBundlePath "$out/run.xcresult" -only-testing:LabRunnerUITests/LabA11yTests/testA11y >"$out/xcodebuild.log" 2>&1 || rc=$?
+  if (( rc != 0 )); then
+    tail -n 30 "$out/xcodebuild.log" >&2
+    die "the a11y walk failed (xcodebuild exit $rc, log $out/xcodebuild.log)"
+  fi
+  att="$out/attachments"
+  xcrun xcresulttool export attachments --path "$out/run.xcresult" --output-path "$att" >/dev/null
+  file="$(jq -r '[.[]?.attachments[]? | select(.suggestedHumanReadableName | startswith("a11y")) | .exportedFileName][0] // empty' "$att/manifest.json")"
+  [[ -n "$file" ]] || die "the walk left no a11y.json attachment (log $out/xcodebuild.log)"
+  cp "$att/$file" "$out/a11y.json"
+  jq -r '.[] | "\(.item) \(.result)", (.details[:5][] | "    \(.)")' "$out/a11y.json"
+}
+
 # ops.json and the frames out of the result bundle's attachments.
 collect_attachments() { # <out>
   local att="$1/attachments" file name
@@ -224,6 +262,7 @@ case "$verb" in
   generate) generate ;;
   build) build ;;
   play) play "$@" ;;
+  a11y) a11y "$@" ;;
   selftest) selftest "$@" ;;
-  *) die "usage: run.sh generate|build|play|selftest" 2 ;;
+  *) die "usage: run.sh generate|build|play|a11y|selftest" 2 ;;
 esac

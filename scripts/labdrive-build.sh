@@ -17,6 +17,7 @@ identity="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Develop
 [[ -n "$identity" ]] || { echo "labdrive-build: no Apple Development identity in the keychain" >&2; exit 1; }
 
 swift build -c release --package-path "$pkg"
+"$root/scripts/a11y-fixture.sh"
 cargo build --release --locked --manifest-path "$root/harness/sampler/Cargo.toml"
 
 # Signed beside the old bundle, then swapped in: a failed build or signature leaves the working driver alone.

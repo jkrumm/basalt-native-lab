@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Hermetic tests of arm-check.sh and kpi-*.sh: a stand-in labdrive and sampler, nothing built. tokei is checked where it is.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/kpi-test.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "kpi-test: $*" >&2; exit 1; }
+expect() { [[ "$1" == "$2" ]] || fail "$3: got '$1', want '$2'"; }
+
+expect "$(grep -cE '^- [AM][0-9]+' "$root/spec/a11y.md")" 20 "items of spec/a11y.md"
+expect "$(grep -cE '^- A[0-9]+' "$root/spec/a11y.md")" 12 "automatic items"
+
+if command -v tokei >/dev/null 2>&1; then
+  expect "$("$root/scripts/kpi-loc.sh" --spec "$root/scripts/fixtures/loc/loc.toml" 2>/dev/null)" 100 "loc of the fixture"
+fi
+
+printf '#!/bin/sh\nexit 3\n' >"$tmp/labdrive"
+printf '#!/bin/sh\necho "$@" >>"%s"\n' "$tmp/sampler.log" >"$tmp/sampler"
+chmod +x "$tmp/labdrive" "$tmp/sampler"
+export LAB_LABDRIVE="$tmp/labdrive" SAMPLER="$tmp/sampler" LAB_RESULTS="$tmp/results"
+
+out="$("$root/scripts/arm-check.sh" fixture --campaign t 2>/dev/null)"
+expect "$(tail -n 1 <<<"$out")" "testability 0 of 5" "the fixture's score"
+grep -q -- '--campaign t .*--kpi testability .*--status not run' "$tmp/sampler.log" || fail "scenarios that never ran were scored"
+
+# Declared commands score when they do what they claim, and only then.
+cat >"$tmp/arm.toml" <<'TOML'
+id = "x"
+[testability]
+tree = "echo window"
+a11y_json = "echo not-json"
+screenshot = 'printf "\211PNG" > "$LAB_SHOT"'
+input = "sleep 5"
+TOML
+mkdir -p "$tmp/repo/harness/labdrive/Fixtures/x" "$tmp/repo/scripts" "$tmp/repo/spec/scenarios"
+cp "$root"/scripts/{arm-check.sh,arms.sh,lab-env.sh,kpi-lib.sh} "$tmp/repo/scripts/"
+cp "$tmp/arm.toml" "$tmp/repo/harness/labdrive/Fixtures/x/arm.toml"
+for n in 01 02 03 04 05 06 07 08 09 10 11 12; do : >"$tmp/repo/spec/scenarios/s$n-x.json"; done
+printf '#!/bin/sh\nexit 0\n' >"$tmp/labdrive"
+out="$(ARM_CHECK_TIMEOUT=1 "$tmp/repo/scripts/arm-check.sh" x --campaign scored 2>/dev/null)"
+expect "$(tail -n 1 <<<"$out")" "testability 3 of 5" "tree, screenshot and scenarios"
+grep -q -- '--campaign scored .*--value 3 --samples \[1,0,1,0,1\]' "$tmp/sampler.log" || fail "testability was not recorded"
+
+printf '#!/bin/sh\nexit 2\n' >"$tmp/labdrive"
+"$tmp/repo/scripts/arm-check.sh" x --campaign refused >/dev/null 2>&1
+grep -q -- '--campaign refused .*--status not run' "$tmp/sampler.log" || fail "a refused arm file was scored"
+
+# A host that cannot run the scenarios marks the cell instead of scoring the arm.
+printf '#!/bin/sh\necho "not run (session: the console is locked)"\nexit 3\n' >"$tmp/labdrive"
+"$tmp/repo/scripts/arm-check.sh" x --campaign locked >/dev/null 2>&1
+grep -q -- '--campaign locked .*--status not run' "$tmp/sampler.log" || fail "a locked console was scored"
+
+mkdir -p "$tmp/Demo.app/Contents"
+head -c 2097152 /dev/zero >"$tmp/Demo.app/Contents/blob"
+if command -v ditto >/dev/null 2>&1; then
+  "$root/scripts/kpi-size.sh" --app "$tmp/Demo.app" | grep -q '^bundle-size disk=2\.' || fail "size of a 2 MiB app"
+fi
+
+printf 'id = "x"\n' >"$tmp/bare.toml"
+rc=0
+"$root/scripts/kpi-build.sh" x --file "$tmp/bare.toml" --campaign t >/dev/null 2>&1 || rc=$?
+expect "$rc" 3 "an arm without [kpi_build]"
+grep -q -- '--kpi build-clean .*--status not run' "$tmp/sampler.log" || fail "the build cell was not marked"
+
+echo "kpi-test: ok"

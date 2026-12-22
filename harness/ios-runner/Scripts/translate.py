@@ -101,6 +101,11 @@ def translate(scenario, targets):
 
 
 def main():
+    # --targets <arm.toml>: only the flattened [targets], for the a11y walk.
+    if len(sys.argv) == 3 and sys.argv[1] == "--targets":
+        with open(sys.argv[2], "rb") as handle:
+            print(json.dumps(flatten(tomllib.load(handle).get("targets", {}))))
+        return 0
     if len(sys.argv) != 3:
         print("usage: translate.py <scenario.json> <arm.toml>", file=sys.stderr)
         return 2

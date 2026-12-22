@@ -62,3 +62,30 @@ labdrive: ## Build, sign and install the Mac driver at BASALT_LAB_HOME/bin (Appl
 
 labdrive-selftest: ## The driver counts the stalls of its own window (LANE=agent|owner); exit 3 when the session check fails
 	$(LABDRIVE) selftest --lane $(or $(LANE),agent)
+
+# Testability, size, build time, LOC and the accessibility walk (nl-harness-a11y). CAMPAIGN=c records through the sampler.
+.PHONY: a11y-fixture arm-check kpi-loc kpi-size kpi-build kpi-test
+
+a11y-fixture: ## The a11y walker's fixture app at harness/labdrive/Fixtures/A11yFixture.app (Apple slot)
+	scripts/apple-slot scripts/a11y-fixture.sh
+
+arm-check: ## Testability 0-5 of one arm (ARM=id [CAMPAIGN=c]); the scenarios need the GUI session and labdrive
+	@test -n "$(ARM)" || { echo "arm-check: ARM=<arm id> is required" >&2; exit 2; }
+	@scripts/arm-check.sh $(ARM) $(if $(CAMPAIGN),--campaign "$(CAMPAIGN)")
+
+kpi-loc: ## Code lines of spec/loc.toml ([ARM=id] [CAMPAIGN=c])
+	@scripts/kpi-loc.sh $(ARM) $(if $(CAMPAIGN),--campaign "$(CAMPAIGN)")
+
+kpi-size: ## Release .app size on disk and zipped (ARM=id [CAMPAIGN=c])
+	@test -n "$(ARM)" || { echo "kpi-size: ARM=<arm id> is required" >&2; exit 2; }
+	@scripts/kpi-size.sh $(ARM) $(if $(CAMPAIGN),--campaign "$(CAMPAIGN)")
+
+kpi-build: ## Clean and incremental build seconds, load under 1 (ARM=id [CAMPAIGN=c]; Apple slot)
+	@test -n "$(ARM)" || { echo "kpi-build: ARM=<arm id> is required" >&2; exit 2; }
+	@scripts/kpi-build.sh $(ARM) $(if $(CAMPAIGN),--campaign "$(CAMPAIGN)")
+
+check-fast: kpi-test
+kpi-test: ## Hermetic tests of arm-check and the kpi scripts
+	@for f in scripts/arm-check.sh scripts/kpi-*.sh scripts/a11y-fixture.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/arm-check.sh scripts/kpi-*.sh scripts/a11y-fixture.sh || exit 1; fi
+	@scripts/kpi.test.sh
