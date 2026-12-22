@@ -13,16 +13,22 @@ if [[ "$status" != reachable ]]; then
   exit 0
 fi
 
-source="${BASALT_LAB_HOME:-$HOME/BasaltLab}/dataset"
-for need in manifest.json images; do
-  [[ -e "$source/$need" ]] || { echo "dataset-phone: $source/$need is missing: run make dataset-fetch" >&2; exit 1; }
+# the same places make dataset-fetch writes: a named LAB_DATASET_DIR holds the images and its own manifest
+home="${BASALT_LAB_HOME:-$HOME/BasaltLab}/dataset"
+images="${LAB_DATASET_DIR:-$home/images}"
+manifest="$home/manifest.json"
+[[ -z "${LAB_DATASET_DIR:-}" ]] || manifest="$images/manifest.json"
+for need in "$manifest" "$images"; do
+  [[ -e "$need" ]] || { echo "dataset-phone: $need is missing: run make dataset-fetch" >&2; exit 1; }
 done
 
 # The copy runs in the Apple slot, one path at a time so that nothing else beside them (the image lists) travels.
 udid="$("$here/ios-device.sh" udid)"
-for part in manifest.json images; do
+for source in "$manifest" "$images"; do
+  part=manifest.json
+  [[ "$source" != "$images" ]] || part=images
   "$here/apple-slot" xcrun devicectl device copy to --device "$udid" \
     --domain-type appGroupDataContainer --domain-identifier group.com.jkrumm.basaltlab \
-    --source "$source/$part" --destination "dataset/$part"
+    --source "$source" --destination "dataset/$part"
 done
-echo "dataset-phone: $source is in the group's dataset/"
+echo "dataset-phone: $images and $manifest are in the group's dataset/"

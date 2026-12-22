@@ -1,5 +1,5 @@
 // Builds dataset/manifest.json and dataset/ATTRIBUTION.md from the Open Images image lists (nl-spike-dataset).
-// Run: make dataset-manifest. The kept images are downloaded into $BASALT_LAB_HOME/dataset/images.
+// Run: make dataset-manifest. The kept images are downloaded into LAB_DATASET_DIR, else $BASALT_LAB_HOME/dataset/images.
 import { mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import {
