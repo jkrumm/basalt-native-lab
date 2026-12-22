@@ -69,12 +69,12 @@ the same lines.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | Textual 0.5.0 `StructuredText`, one per heading section (cut at level 3 above 2,000 words) in a `LazyVStack` |
+| R2 | done | Textual's Prism highlighting in token colors; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence |
+| R3 | done | Swift Charts `LineMark` with axes; `chartXSelection` reads out the day under the pointer |
+| R4 | done | `.textual.textSelection(.enabled)`; a selection spans the blocks of one section, not two sections |
+| R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous (Cmd-G, Cmd-Shift-G); it scrolls to the section, with no highlight in the text |
+| R6 | done | Level-1 and level-2 headings in an inspector list; a row jumps with `ScrollViewReader` |
 | T1 | done | System, light, dark (`preferredColorScheme`); the toolbar toggle writes the same setting |
 | T2 | done | values follow nl-tok-contrast; the override colours the token roles, system controls follow the OS setting |
 | T3 | done | Accent presets through `.tint` and the accent roles; the sidebar selection keeps the system accent colour |

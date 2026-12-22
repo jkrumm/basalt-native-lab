@@ -22,6 +22,16 @@ settings:
 packages:
   LabKit:
     path: Packages/LabKit
+  Textual:
+    url: https://github.com/gonzalezreal/textual
+    exactVersion: 0.5.0
+  # Textual's own dependencies, named so their versions are pinned too.
+  swift-concurrency-extras:
+    url: https://github.com/pointfreeco/swift-concurrency-extras
+    exactVersion: 1.4.3
+  swiftui-math:
+    url: https://github.com/gonzalezreal/swiftui-math
+    exactVersion: 0.1.0
 
 targets:
   LabMac:
@@ -38,6 +48,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: LabKit
+      - package: Textual
     info:
       path: build/plists/LabMac.plist
       properties:
@@ -57,7 +68,9 @@ targets:
     type: application
     platform: macOS
     sources:
-      - LabMac
+      - path: LabMac
+        # The hello twin shows no screen, so it links no screen's packages.
+        excludes: [Reader/**]
     dependencies:
       - package: LabKit
     info:

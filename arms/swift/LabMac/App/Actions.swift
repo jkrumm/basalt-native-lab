@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The one action table (SH4): every action has its menu, its title and its shortcut here, and nowhere else.
 enum LabAction: String, CaseIterable, Identifiable {
-    case photos, board, reader, theme, find, toggleScheme, cycleContrast, nextAccent, toggleGlass, cycleDensity,
-        showWindow, runMeasurement, quit
+    case photos, board, reader, theme, find, findNext, findPrevious, toggleScheme, cycleContrast, nextAccent, toggleGlass,
+        cycleDensity, showWindow, runMeasurement, quit
 
     var id: String { rawValue }
 
@@ -15,6 +15,8 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .reader: LabScreen.reader.title
         case .theme: LabScreen.theme.title
         case .find: "Find"
+        case .findNext: "Find Next"
+        case .findPrevious: "Find Previous"
         case .toggleScheme: "Toggle Color Scheme"
         case .cycleContrast: "Cycle Contrast"
         case .nextAccent: "Next Accent"
@@ -33,6 +35,7 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .reader: "3"
         case .theme: "4"
         case .find: "f"
+        case .findNext, .findPrevious: "g"
         case .toggleScheme: "l"
         case .cycleContrast: "k"
         case .nextAccent: "a"
@@ -48,7 +51,7 @@ enum LabAction: String, CaseIterable, Identifiable {
         switch self {
         case .toggleScheme: [.command, .option]
         case .toggleGlass: [.command, .option]
-        case .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
+        case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
         default: .command
         }
     }
@@ -80,7 +83,11 @@ struct LabCommands: Commands {
         // The sidebar does not collapse (FixedSidebar), so the system's item for it goes.
         CommandGroup(replacing: .sidebar) {}
         CommandGroup(replacing: .appTermination) { item(.quit) }
-        CommandGroup(after: .textEditing) { item(.find) }
+        CommandGroup(after: .textEditing) {
+            item(.find)
+            item(.findNext)
+            item(.findPrevious)
+        }
         CommandGroup(after: .toolbar) {
             item(.toggleScheme)
             item(.cycleContrast)

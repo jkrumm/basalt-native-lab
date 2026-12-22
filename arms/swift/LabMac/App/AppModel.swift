@@ -10,6 +10,9 @@ final class AppModel {
     let theme: ThemeSettings
     /// Counts the requests to focus the search field (Cmd-F).
     private(set) var searchRequests = 0
+    /// Counts Find Next and Find Previous (Cmd-G, Cmd-Shift-G), which the Reader answers.
+    private(set) var findNextRequests = 0
+    private(set) var findPreviousRequests = 0
     private(set) var library: LabLibrary?
     private(set) var failure: String?
 
@@ -63,6 +66,8 @@ final class AppModel {
         case .reader: react { screen = .reader }
         case .theme: react { screen = .theme }
         case .find: react { searchRequests += 1 }
+        case .findNext: findNextRequests += 1
+        case .findPrevious: findPreviousRequests += 1
         case .toggleScheme: react { theme.toggleScheme() }
         case .cycleContrast: react { theme.cycleContrast() }
         case .nextAccent: react { theme.nextAccent() }
