@@ -29,6 +29,7 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 - **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
 - **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
   switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run".
+- **The display stays on** while a command runs (`main.swift`): an idle display turns off and locks the console. It does not unlock a locked one.
 - **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails.
 
 - **a11y.** `LabdriveCore/A11y.swift` judges, `AXTree.swift` reads; the ios-runner compiles the same judge, so it imports only what both platforms have. The walk needs the Accessibility grant and an

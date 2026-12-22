@@ -171,7 +171,8 @@ guard let verb = words.first else {
 // The driver blocks its own thread; the main thread runs the event loop AppKit and the capture service answer on.
 let application = NSApplication.shared
 application.setActivationPolicy(.prohibited)
-let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "a measured run")
+// Also holds the display on: an idle display turns off and locks the console, and then every later run of a lane is "not run".
+let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleDisplaySleepDisabled], reason: "a measured run")
 let driver = Thread {
     do {
         try perform(verb, Array(words.dropFirst()))
