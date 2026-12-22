@@ -7,6 +7,7 @@ import {
   cycleContrast,
   cycleDensity,
   cycleScheme,
+  toggleScheme,
   type Root,
 } from './-state'
 
@@ -71,6 +72,21 @@ describe('theme actions', () => {
     expect(attrs.has('data-contrast')).toBe(false)
     cycleContrast()
     expect(attrs.has('data-contrast')).toBe(false)
+  })
+})
+
+describe('the header switch', () => {
+  test('flips light and dark from the scheme it shows', () => {
+    toggleScheme()
+    expect(attrs.get('data-theme')).toBe('dark')
+    toggleScheme()
+    expect(attrs.get('data-theme')).toBe('light')
+  })
+
+  test('from system it goes to the opposite of the system scheme', () => {
+    Object.assign(globalThis.window, { matchMedia: () => ({ matches: true }) })
+    toggleScheme()
+    expect(attrs.get('data-theme')).toBe('light')
   })
 })
 
