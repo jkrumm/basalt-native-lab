@@ -57,7 +57,13 @@ reader = [
 ]
 board = [
   "arms/tauri/web/src/routes/_app/board.tsx",
-  "arms/tauri/web/src/routes/board/-{board,card,controller,model,palette,screen,store}.ts*",
+  "arms/tauri/web/src/routes/board/-board.ts",
+  "arms/tauri/web/src/routes/board/-card.tsx",
+  "arms/tauri/web/src/routes/board/-controller.ts",
+  "arms/tauri/web/src/routes/board/-model.ts",
+  "arms/tauri/web/src/routes/board/-palette.ts",
+  "arms/tauri/web/src/routes/board/-screen.tsx",
+  "arms/tauri/web/src/routes/board/-store.ts",
   "arms/tauri/web/src/queries/board.ts",
   "arms/tauri/web/src/lab/query.ts",
   "arms/tauri/app/src/board.rs",
