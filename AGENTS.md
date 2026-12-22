@@ -55,7 +55,7 @@ accelerators are the menu's, no command carries a chord. Motion is `motion/react
 transport. Photos is `web/src/routes/_app/photos.tsx` over its parts in `routes/photos/`;
 its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is `web/src/routes/board/` (the `-` prefix keeps the router off) over one command, `lab_board`
 (`app/src/board.rs`): an `Op` in, the whole board out, undo and redo being the core's history. Reader is `web/src/routes/_app/reader.tsx` over `routes/reader/`; its corpus is
-`dataset/reader`, shipped as the bundle resource `reader/` (both `tauri.conf.json`; `LAB_READER` overrides) and read by `app/src/reader.rs`. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and
+`dataset/reader`, shipped as the bundle resource `reader/` (both `tauri.conf.json`; `LAB_READER` overrides) and read by `app/src/reader.rs`. CEF's configured height is the content's, wry's the window's: CEF has 768 and wry 800, both a 1280 x 800 window. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and
 [arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-test`; builds:
 `scripts/apple-slot make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins.
 
