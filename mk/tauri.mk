@@ -27,5 +27,9 @@ tauri-parse:
 	@for f in scripts/tauri-build.sh scripts/tauri-spike.sh; do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/tauri-build.sh || exit 1; fi
 
-check-fast: tauri-web-check
+.PHONY: gate-web
+gate-web:
+	@scripts/changed.sh web -- $(MAKE) --no-print-directory tauri-web-check
+
+check-fast: gate-web
 check: tauri-test

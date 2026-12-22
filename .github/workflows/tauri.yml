@@ -5,9 +5,9 @@ name: tauri
 # A run whose job never got a runner is re-run once by rerun-unacquired.yml.
 on:
   push:
-    paths: ["arms/tauri/**", "core/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
+    paths: ["arms/tauri/**", "core/**", "tokens/**", "dataset/reader/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
   pull_request:
-    paths: ["arms/tauri/**", "core/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
+    paths: ["arms/tauri/**", "core/**", "tokens/**", "dataset/reader/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
 
 permissions:
   contents: read

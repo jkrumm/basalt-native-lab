@@ -1,6 +1,6 @@
 # sampler: agent notes
 
-The external sampler and the results pipeline (plan row `nl-harness-sampler`). Definitions are `docs/PROTOCOL.md`'s (sections 2, 3, 7); this crate only counts. Its own Cargo workspace (`Cargo.lock` here), macOS only. Check: `make harness-check` (part of `make check-fast`; fmt, clippy with warnings as errors, nextest). Run cargo under `factory slot run`.
+The external sampler and the results pipeline (plan row `nl-harness-sampler`). Definitions are `docs/PROTOCOL.md`'s (sections 2, 3, 7); this crate only counts. Its own Cargo workspace (`Cargo.lock` here), macOS only. Check: `make harness-check` (part of `make check-fast` when the branch touches it; fmt, clippy with warnings as errors, nextest). Run cargo under `factory slot run`.
 
 ## Commands
 

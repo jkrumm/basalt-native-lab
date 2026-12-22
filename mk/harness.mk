@@ -8,6 +8,11 @@ RESULTS ?= $(if $(wildcard results/$(CAMPAIGN)),results,$(SAMPLER_DIR)/tests/fix
 
 harness-check: harness-fmt harness-clippy harness-test ## Sampler: fmt, clippy with warnings as errors, nextest
 
+# macOS only (mach clock, proc_pid_rusage), so check.yml cannot judge it: the dev host's run is the only one.
+.PHONY: gate-harness
+gate-harness:
+	@scripts/changed.sh harness -- $(MAKE) --no-print-directory harness-clippy harness-test
+
 harness-fmt:
 	. scripts/lab-env.sh; cd $(SAMPLER_DIR) && cargo fmt --check
 
@@ -41,7 +46,7 @@ ios-lint:
 	@for f in scripts/ios-device.sh $(IOS_RUNNER)/Scripts/*.sh; do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/ios-device.sh $(IOS_RUNNER)/Scripts/*.sh || exit 1; fi
 	@python3 -I -c "import ast,sys; ast.parse(open('$(IOS_RUNNER)/Scripts/hitches.py').read())"
-	@$(IOS_RUNNER)/Scripts/runner.test.sh
+	@scripts/changed.sh runner -- $(IOS_RUNNER)/Scripts/runner.test.sh
 
 # The driver compiles in the Apple slot, whose queue can be long: the lead tier checks its scripts and the scenario files' syntax, the full gate runs its tests.
 LABDRIVE = "$(or $(BASALT_LAB_HOME),$(HOME)/BasaltLab)/bin/labdrive"

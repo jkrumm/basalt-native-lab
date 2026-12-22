@@ -2,11 +2,16 @@
 HELLO := arms/swift/hello/build.sh
 SLOT := scripts/apple-slot
 
-.PHONY: toolchain-check hello-core hello-mac hello-ios hello-ios-run toolchain-time
+.PHONY: toolchain-check hello-core-test gate-hello hello-core hello-mac hello-ios hello-ios-run toolchain-time
 
-toolchain-check: ## Scripts parse, hello-core tests pass (under a factory slot)
+toolchain-check: ## Scripts parse
 	@for f in scripts/apple-slot scripts/lab-doctor.sh scripts/lab-env.sh scripts/lab-device.sh scripts/doctor.d/*.sh $(HELLO) spikes/hello-core/time.sh; do bash -n "$$f" || exit 1; done
+
+hello-core-test: ## Tests of spikes/hello-core (under a factory slot where there is one; CI runs this too)
 	@. scripts/lab-env.sh; if command -v factory >/dev/null 2>&1; then factory slot run --name basalt-native-lab-check -- cargo test --locked --manifest-path spikes/hello-core/Cargo.toml; else cargo test --locked --manifest-path spikes/hello-core/Cargo.toml; fi
+
+gate-hello:
+	@scripts/changed.sh hello -- $(MAKE) --no-print-directory hello-core-test
 
 hello-core: ## Static libs, Swift bindings, XCFramework
 	$(SLOT) $(HELLO) core

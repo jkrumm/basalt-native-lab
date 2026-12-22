@@ -48,5 +48,5 @@ toolchain-check: deliver-check
 deliver-check:
 	@for f in scripts/arms.sh scripts/apple-credentials.sh scripts/verify-signature.sh scripts/mac-sign.sh scripts/mac-deploy.sh scripts/mac-notarize.sh scripts/lab-verify.sh scripts/lab-outbox.sh scripts/outbox-setup.sh scripts/ios-deploy.sh scripts/deploy.sh scripts/deliver.test.sh; do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/arms.sh scripts/apple-credentials.sh scripts/verify-signature.sh scripts/mac-sign.sh scripts/mac-deploy.sh scripts/mac-notarize.sh scripts/lab-verify.sh scripts/lab-outbox.sh scripts/outbox-setup.sh scripts/ios-deploy.sh scripts/deploy.sh scripts/deliver.test.sh || exit 1; fi
-	@scripts/deliver.test.sh
+	@scripts/changed.sh delivery -- scripts/deliver.test.sh
 	@[ ! -f "$$HOME/SourceRoot/dotfiles/scripts/mini-registry.ts" ] || bun "$$HOME/SourceRoot/dotfiles/scripts/mini-registry.ts" lint

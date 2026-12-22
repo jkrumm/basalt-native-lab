@@ -30,16 +30,19 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 
 ## CI
 
-`make check-fast` runs the formats, lints, script tests and web check before any cargo build; a new cargo check goes on the
-Makefile's last `check-fast` line.
+`make check-fast` runs the formats, lints and script tests before any cargo build. It compiles core, the sampler,
+hello-core, the Tauri web check and the slow script tests only where the branch or the working tree changes a file they
+read, against origin/master; `scripts/changed.sh` lists those files. `make check`, CI and a checkout without origin/master
+run all of them. A new cargo check gets a `gate-*` target on the Makefile's last `check-fast` line.
 
-`check.yml` runs `make ci-core` and is the run the merge guard judges. `tauri.yml` runs `make tauri-web-check` on Linux and
+`check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
+checked on the dev host alone. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
 (`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri` and `arm-swift`; a new hosted-macOS workflow (arm-rune, arm-expo) adds its name to `workflows:`.
 
 ## Harness
 
-`harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast`.
+`harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast` when the branch touches it.
 
 `spec/a11y.md` is the 20-item accessibility list (`labdrive a11y`, `run.sh a11y`); `make arm-check ARM=id` scores testability, and
 `make kpi-loc|kpi-size|kpi-build` measure LOC, bundle size and build time (`scripts/kpi-*.sh`, `CAMPAIGN=c` records; arm keys in `spec/arm-toml.md`).
