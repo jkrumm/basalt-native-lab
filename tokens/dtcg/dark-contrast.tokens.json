@@ -2,7 +2,7 @@
   "$extensions": {
     "com.basalt-ui": {
       "generated": "@generated basalt-ui — do not edit; regenerate with the command in $provenance",
-      "provenance": "basalt-ui 3.45.0 — `basalt-ui tokens:css --format dtcg`"
+      "provenance": "basalt-ui 3.45.1 — `basalt-ui tokens:css --format dtcg`"
     }
   },
   "ink": {
