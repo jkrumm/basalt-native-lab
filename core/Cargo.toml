@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["lab-core", "lab-cli", "imageio", "theme"]
+members = ["lab-core", "lab-cli", "imageio", "theme", "ffi"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ lab-core = { path = "lab-core" }
 imageio = { path = "imageio" }
 theme = { path = "theme" }
 
+cc = "=1.15.0"
 clap = { version = "=4.6.10", features = ["derive", "env"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
 objc2 = { version = "=0.6.5", default-features = false, features = ["std"] }

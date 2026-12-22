@@ -10,7 +10,7 @@ cd "$here" || exit 1 # rustup resolves the pinned toolchain (rust-toolchain.toml
 rc=0
 fail() { echo "toolchain: $*"; rc=1; }
 
-# The uniffi version every arm shares (docs/spikes/toolchain.md): the bindgen binary must match the uniffi crate.
+# The uniffi version of the hello core (docs/spikes/toolchain.md): the installed bindgen must match it. core/ffi generates with its own bin.
 UNIFFI_VERSION=0.32
 
 if command -v rustup >/dev/null 2>&1; then

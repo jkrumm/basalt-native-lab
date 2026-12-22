@@ -22,6 +22,10 @@ reader corpus, control hooks, dataset fetch and verify) and `lab-cli` (the `lab`
 everywhere, a disk cache of content-addressed files; read `core/imageio/AGENTS.md` before changing it). Run its checks as `make core-fmt core-clippy core-test`, under `factory slot run`. The image
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`.
 
+`core/ffi` (read its `AGENTS.md` before changing it, its `README.md` to call it) is the one UniFFI surface for the Swift and Expo arms:
+`make ffi-xcframework` builds the Swift package `LabCore` (`core/ffi/swift`), `make ffi-rn` the npm package `react-native-lab-core`
+(`core/ffi/rn`); their output is untracked. `make ffi-swift-test` calls every method from Swift (part of `make check`).
+
 ## Harness
 
 `harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast`.

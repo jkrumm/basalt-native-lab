@@ -1,0 +1,6 @@
+# Read by uniffi-bindgen from the crate root.
+[bindings.swift]
+module_name = "LabCore"
+ffi_module_name = "LabCoreFFI"
+# What imageio calls. Written into the module map, so an app that links the XCFramework names no framework itself.
+link_frameworks = ["CoreFoundation", "CoreGraphics", "ImageIO"]

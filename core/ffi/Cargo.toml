@@ -1,0 +1,51 @@
+[package]
+name = "lab-ffi"
+description = "The one UniFFI surface over the shared core: the Swift package LabCore and the React Native package are generated from it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "lib"]
+
+# The Swift bindings generator, built from the same uniffi as the scaffolding, so the two always match.
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[dependencies]
+imageio.workspace = true
+lab-core.workspace = true
+thiserror.workspace = true
+# One version for both bridges: the React Native generator (0.31.0-8) reads 0.31 metadata only. A bump is its own plan row.
+uniffi = "=0.31.0"
+
+[build-dependencies]
+cc.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+tempfile.workspace = true
+
+# Not `workspace = true`: the workspace forbids `unsafe_code`, and `forbid` cannot be relaxed further down. Denied here, so
+# the signpost shim's module can allow it and nothing else can (as in `imageio`).
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"

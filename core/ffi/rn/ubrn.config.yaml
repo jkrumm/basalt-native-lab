@@ -1,0 +1,9 @@
+---
+rust:
+  directory: ../..
+  manifestPath: ffi/Cargo.toml
+bindings:
+  cpp: cpp/generated
+  ts: src/generated
+ios:
+  cargoExtras: ["--locked"]

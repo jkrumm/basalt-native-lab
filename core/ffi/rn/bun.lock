@@ -1,0 +1,26 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "react-native-lab-core",
+      "dependencies": {
+        "@ubjs/core": "0.31.0-8",
+        "uniffi-bindgen-react-native": "0.31.0-8",
+      },
+      "peerDependencies": {
+        "react": "*",
+        "react-native": "*",
+      },
+      "optionalPeers": [
+        "react",
+        "react-native",
+      ],
+    },
+  },
+  "packages": {
+    "@ubjs/core": ["@ubjs/core@0.31.0-8", "", {}, "sha512-jkCckXuDkjX8PUlNRAHg5JzvqzKKZVx9Qxk3s+tVbeuycqdtQYXVdXQse/yJxY4mQjGQzl30+t4jNeDbiDrQ5A=="],
+
+    "uniffi-bindgen-react-native": ["uniffi-bindgen-react-native@0.31.0-8", "", { "bin": { "ubrn": "bin/cli.cjs", "uniffi-bindgen-react-native": "bin/cli.cjs" } }, "sha512-cW9ixYjkJw08vCcNlbK1/3icNnLuw1XRIvvHMzKt52iOs4mZXVVXzRnZYqaTB/ytFG8uwIZdg/6hLCGJxGgW7g=="],
+  }
+}
