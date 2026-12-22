@@ -26,10 +26,11 @@ passed='{"id":3,"name":"tauri-web","conclusion":"success","runner_id":8,"steps":
 # check <case> <want: rerun|none> <attempt> <annotation of job 1> <job>...
 check() {
   local name=$1 want=$2 attempt=$3 ann=$4
+  local conclusion=${CONCLUSION:-failure}
   shift 4
   export FIX="$tmp/$name"
   mkdir "$FIX"
-  echo "{\"run_attempt\":$attempt,\"conclusion\":\"failure\"}" >"$FIX/run"
+  echo "{\"run_attempt\":$attempt,\"conclusion\":\"$conclusion\"}" >"$FIX/run"
   echo "{\"jobs\":[$(IFS=,; echo "$*")]}" >"$FIX/jobs"
   echo "$ann" >"$FIX/ann-1"
   echo "$real" >"$FIX/ann-2"
@@ -45,6 +46,8 @@ check second-attempt none 2 "$lost" "$unacquired"
 check failed-step none 1 "$lost" "$failed"
 check mixed none 1 "$lost" "$unacquired" "$failed"
 check other-reason none 1 "$real" "$unacquired"
+CONCLUSION=startup_failure check startup-failure rerun 1 "$lost" "$unacquired"
+CONCLUSION=startup_failure check startup-failed-step none 1 "$lost" "$failed"
 # Stopped by the job-ran guard alone: the annotation would let it through.
 check ran-despite-annotation none 1 "$lost" '{"id":1,"name":"tauri-web","conclusion":"failure","runner_id":7,"steps":[{"name":"make"}]}'
 echo "rerun-unacquired.test: ok"

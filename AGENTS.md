@@ -35,7 +35,7 @@ Makefile's last `check-fast` line.
 
 `check.yml` runs `make ci-core` and is the run the merge guard judges. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
-(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red.
+(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri` and `arm-swift`; a new hosted-macOS workflow (arm-rune, arm-expo) adds its name to `workflows:`.
 
 ## Harness
 

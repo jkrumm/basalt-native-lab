@@ -15,7 +15,7 @@ meta=$(gh api "repos/$repo/actions/runs/$run")
 attempt=$(jq -r .run_attempt <<<"$meta")
 conclusion=$(jq -r .conclusion <<<"$meta")
 [ "$attempt" = 1 ] || skip "attempt $attempt, only the first is re-run"
-[ "$conclusion" = failure ] || skip "conclusion $conclusion"
+case "$conclusion" in failure | startup_failure) ;; *) skip "conclusion $conclusion" ;; esac
 
 jobs=$(gh api "repos/$repo/actions/runs/$run/attempts/1/jobs?per_page=100")
 bad=$(jq -c '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")' <<<"$jobs")
