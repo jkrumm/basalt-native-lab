@@ -25,6 +25,7 @@ shell = [
   "arms/tauri/app/src/image.rs",
   "arms/tauri/app/src/lib.rs",
   "arms/tauri/app/src/menu.rs",
+  "arms/tauri/app/src/photos.rs",
   "arms/tauri/app/src/port.rs",
   "arms/tauri/app/src/runner.rs",
   "arms/tauri/app/src/signpost.rs",
