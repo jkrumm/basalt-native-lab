@@ -1,7 +1,7 @@
 /**
  * SPEC P2 to P4: basalt-ui's `Lightbox` pages by the arrows and draws the filmstrip, which follows the current photo.
- * Two things are added through its `renderImage` seam: a zoom layer on the stage (pinch, scroll to pan, double click
- * for 1:1) and drag-to-scrub on the thumbnails.
+ * The strip scrubs by drag. One thing is added through its `renderImage` seam: a zoom layer on the stage (pinch,
+ * scroll to pan, double click for 1:1).
  */
 import { Lightbox, type LightboxImageProps, type LightboxItem } from 'basalt-ui/ui/lightbox'
 import { Button } from 'basalt-ui/ui/button'
@@ -14,7 +14,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent,
   type ReactNode,
 } from 'react'
 import { thumbSrc } from '../../lab/image'
@@ -23,9 +22,8 @@ import { flightId, thumbs } from './-flight'
 
 /** The largest edge the `lab` scheme serves; the core never upscales, so this is the photo's own size. */
 export const STAGE_EDGE = 4096
-/** A thumbnail of the strip and the step between two, in CSS px (`size-14` and `gap-2`). */
+/** A thumbnail of the strip, in CSS px (`size-14`). */
 const THUMB = 56
-const THUMB_STEP = 64
 
 export type Size = { width: number; height: number }
 /** `scale` is CSS px per image px, `null` while the photo fits the stage; `x` and `y` move its centre. */
@@ -198,43 +196,6 @@ function Stage({ id, opening, image, register }: StageProps) {
   )
 }
 
-/** A drag along the strip steps one photo per thumbnail travelled; the strip then centres on it. */
-function useScrub(onIndexChange: (index: number) => void, last: number) {
-  const drag = useRef<{ x: number; from: number; at: number } | null>(null)
-  const dragged = useRef(false)
-  return useCallback(
-    (index: number) => ({
-      onPointerDown: (event: PointerEvent<HTMLImageElement>) => {
-        event.currentTarget.setPointerCapture?.(event.pointerId)
-        drag.current = { x: event.clientX, from: index, at: index }
-        dragged.current = false
-      },
-      onPointerMove: (event: PointerEvent<HTMLImageElement>) => {
-        const d = drag.current
-        if (!d) return
-        const steps = Math.round((event.clientX - d.x) / THUMB_STEP)
-        const next = Math.min(Math.max(d.from + steps, 0), last)
-        if (next === d.at) return
-        d.at = next
-        dragged.current = true
-        onIndexChange(next)
-      },
-      onPointerUp: () => {
-        drag.current = null
-      },
-      onPointerCancel: () => {
-        drag.current = null
-      },
-      // The click that ends a drag must not jump back to the thumbnail it started on.
-      onClick: (event: { stopPropagation: () => void }) => {
-        if (dragged.current) event.stopPropagation()
-        dragged.current = false
-      },
-    }),
-    [onIndexChange, last],
-  )
-}
-
 export type PhotoViewerProps = {
   ids: readonly string[]
   /** The photo shown, `null` while the viewer is closed. */
@@ -258,8 +219,6 @@ export function PhotoViewer({ ids, index, onIndexChange, onClose, registerZoom, 
       })),
     [ids, thumbPx],
   )
-  const thumbIndex = useMemo(() => new Map(items.map((item, i) => [item.thumb!, i])), [items])
-  const scrub = useScrub(onIndexChange, ids.length - 1)
   const wasOpen = useRef(false)
   useEffect(() => {
     wasOpen.current = open
@@ -285,7 +244,7 @@ export function PhotoViewer({ ids, index, onIndexChange, onClose, registerZoom, 
         role === 'stage' ? (
           <Stage id={ids[index]!} opening={!wasOpen.current} image={props} register={registerZoom} />
         ) : (
-          <img {...props} alt="" {...scrub(thumbIndex.get(props.src!) ?? 0)} />
+          <img {...props} alt="" />
         )
       }
     >

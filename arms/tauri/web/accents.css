@@ -1,5 +1,5 @@
 /* @generated basalt-ui — do not edit; regenerate with the command on the next line */
-/* basalt-ui 3.41.0 — `basalt-ui tokens:css --accents violet,rose,orange,green,teal` */
+/* basalt-ui 3.42.0 — `basalt-ui tokens:css --accents violet,rose,orange,green,teal` */
 :root[data-accent='violet']:not([data-theme]),
 :root[data-accent='violet'][data-theme='light'] {
   --basalt-brand: #7646c0;
@@ -41,8 +41,8 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root[data-accent='violet']:not([data-theme]),
-  :root[data-accent='violet'][data-theme='light'] {
+  :root[data-accent='violet']:not([data-contrast]):not([data-theme]),
+  :root[data-accent='violet']:not([data-contrast])[data-theme='light'] {
     --basalt-brand: #5528a0;
     --basalt-brand-fill: #6c3db6;
     --basalt-on-brand: #ffffff;
@@ -56,7 +56,7 @@
     --basalt-seq-5: #7848c2;
   }
   @media not print {
-    :root[data-accent='violet'][data-theme='dark'] {
+    :root[data-accent='violet']:not([data-contrast])[data-theme='dark'] {
       --basalt-brand: #e6d0ff;
       --basalt-brand-fill: #c08fff;
       --basalt-on-brand: #1e1a24;
@@ -72,7 +72,7 @@
   }
   @media not print {
     @media (prefers-color-scheme: dark) {
-      :root[data-accent='violet']:not([data-theme]) {
+      :root[data-accent='violet']:not([data-contrast]):not([data-theme]) {
         --basalt-brand: #e6d0ff;
         --basalt-brand-fill: #c08fff;
         --basalt-on-brand: #1e1a24;
@@ -184,8 +184,8 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root[data-accent='rose']:not([data-theme]),
-  :root[data-accent='rose'][data-theme='light'] {
+  :root[data-accent='rose']:not([data-contrast]):not([data-theme]),
+  :root[data-accent='rose']:not([data-contrast])[data-theme='light'] {
     --basalt-brand: #8d0828;
     --basalt-brand-fill: #a6283b;
     --basalt-on-brand: #ffffff;
@@ -202,7 +202,7 @@
     --basalt-seq-5: #b33544;
   }
   @media not print {
-    :root[data-accent='rose'][data-theme='dark'] {
+    :root[data-accent='rose']:not([data-contrast])[data-theme='dark'] {
       --basalt-brand: #ffcdcc;
       --basalt-brand-fill: #ff7f85;
       --basalt-on-brand: #261818;
@@ -221,7 +221,7 @@
   }
   @media not print {
     @media (prefers-color-scheme: dark) {
-      :root[data-accent='rose']:not([data-theme]) {
+      :root[data-accent='rose']:not([data-contrast]):not([data-theme]) {
         --basalt-brand: #ffcdcc;
         --basalt-brand-fill: #ff7f85;
         --basalt-on-brand: #261818;
@@ -348,8 +348,8 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root[data-accent='orange']:not([data-theme]),
-  :root[data-accent='orange'][data-theme='light'] {
+  :root[data-accent='orange']:not([data-contrast]):not([data-theme]),
+  :root[data-accent='orange']:not([data-contrast])[data-theme='light'] {
     --basalt-brand: #812300;
     --basalt-brand-fill: #9b3908;
     --basalt-on-brand: #ffffff;
@@ -366,7 +366,7 @@
     --basalt-seq-5: #a84414;
   }
   @media not print {
-    :root[data-accent='orange'][data-theme='dark'] {
+    :root[data-accent='orange']:not([data-contrast])[data-theme='dark'] {
       --basalt-brand: #ffcfb9;
       --basalt-brand-fill: #f88854;
       --basalt-on-brand: #251913;
@@ -385,7 +385,7 @@
   }
   @media not print {
     @media (prefers-color-scheme: dark) {
-      :root[data-accent='orange']:not([data-theme]) {
+      :root[data-accent='orange']:not([data-contrast]):not([data-theme]) {
         --basalt-brand: #ffcfb9;
         --basalt-brand-fill: #f88854;
         --basalt-on-brand: #251913;
@@ -509,8 +509,8 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root[data-accent='green']:not([data-theme]),
-  :root[data-accent='green'][data-theme='light'] {
+  :root[data-accent='green']:not([data-contrast]):not([data-theme]),
+  :root[data-accent='green']:not([data-contrast])[data-theme='light'] {
     --basalt-brand: #005118;
     --basalt-brand-fill: #0a672c;
     --basalt-on-brand: #ffffff;
@@ -527,7 +527,7 @@
     --basalt-seq-5: #1b7236;
   }
   @media not print {
-    :root[data-accent='green'][data-theme='dark'] {
+    :root[data-accent='green']:not([data-contrast])[data-theme='dark'] {
       --basalt-brand: #b8e4bd;
       --basalt-brand-fill: #66b775;
       --basalt-on-brand: #141e15;
@@ -546,7 +546,7 @@
   }
   @media not print {
     @media (prefers-color-scheme: dark) {
-      :root[data-accent='green']:not([data-theme]) {
+      :root[data-accent='green']:not([data-contrast]):not([data-theme]) {
         --basalt-brand: #b8e4bd;
         --basalt-brand-fill: #66b775;
         --basalt-on-brand: #141e15;
@@ -667,8 +667,8 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root[data-accent='teal']:not([data-theme]),
-  :root[data-accent='teal'][data-theme='light'] {
+  :root[data-accent='teal']:not([data-contrast]):not([data-theme]),
+  :root[data-accent='teal']:not([data-contrast])[data-theme='light'] {
     --basalt-brand: #004e46;
     --basalt-brand-fill: #00645b;
     --basalt-on-brand: #ffffff;
@@ -685,7 +685,7 @@
     --basalt-seq-5: #077066;
   }
   @media not print {
-    :root[data-accent='teal'][data-theme='dark'] {
+    :root[data-accent='teal']:not([data-contrast])[data-theme='dark'] {
       --basalt-brand: #9ae7dc;
       --basalt-brand-fill: #5fb5a9;
       --basalt-on-brand: #0d1f1c;
@@ -704,7 +704,7 @@
   }
   @media not print {
     @media (prefers-color-scheme: dark) {
-      :root[data-accent='teal']:not([data-theme]) {
+      :root[data-accent='teal']:not([data-contrast]):not([data-theme]) {
         --basalt-brand: #9ae7dc;
         --basalt-brand-fill: #5fb5a9;
         --basalt-on-brand: #0d1f1c;

@@ -12,13 +12,13 @@
     "build": "vite build && tsc -b",
     "lint": "basalt-ui lint",
     "check": "bun run lint && bun run build",
-    "test": "bun test src"
+    "test": "bun test --isolate src"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.8",
     "@tanstack/react-router": "1.171.0",
     "@tauri-apps/api": "3.0.0-alpha.4",
-    "basalt-ui": "3.41.0",
+    "basalt-ui": "3.42.0",
     "lucide-react": "1.94.0",
     "motion": "14.14.0",
     "react": "19.3.1",

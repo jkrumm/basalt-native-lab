@@ -10,7 +10,7 @@ tauri-spike: ## Build, sign and probe both Tauri hello twins (slow: CEF compiles
 	scripts/apple-slot scripts/tauri-spike.sh
 
 tauri-web-check: ## The frontend: bun check (basalt-ui lint, build, types), basalt-ui doctor, bun test
-	cd $(TAURI_WEB) && bun install --frozen-lockfile && bun run check && ./node_modules/.bin/basalt-ui doctor && bun test src
+	cd $(TAURI_WEB) && bun install --frozen-lockfile && bun run check && ./node_modules/.bin/basalt-ui doctor && bun test --isolate src
 
 tauri-test: ## The lab-tauri crate: rustfmt, clippy with warnings as errors, nextest (under a factory slot where there is one)
 	cd $(TAURI_APP) && export PATH="$$HOME/.cargo/bin:$$PATH"; \
