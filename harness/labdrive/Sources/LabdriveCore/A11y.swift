@@ -217,9 +217,11 @@ private struct Judge {
             }
             let parents = found.up.suffix(2).map(\.role)
             let positioned = found.node.positioned || parents.contains { [.list, .tabBar, .radioGroup, .outline].contains($0) }
-            check("A3", found.node.selected != nil && positioned,
-                  "\(name) exposes \(found.node.selected == nil ? "no selected state" : "no position"): \(describe(found.node))")
-            if found.node.selected == true { selected += 1 }
+            // An outline exposes the selection on the row, not on the cell inside it.
+            let states = ([found.node] + found.up.suffix(2).filter { $0.role.pressFits }).compactMap(\.selected)
+            check("A3", !states.isEmpty && positioned,
+                  "\(name) exposes \(states.isEmpty ? "no selected state" : "no position"): \(describe(found.node))")
+            if states.contains(true) { selected += 1 }
         }
         if failures["A3"] == nil { check("A3", selected == 1, "\(selected) navigation items are selected") }
     }
@@ -242,6 +244,12 @@ private struct Judge {
         let images = all.filter { $0.node.role == .image && shown($0.node) && $0.node.frame.intersects(place) }
         guard let largest = images.max(by: { $0.node.frame.width * $0.node.frame.height < $1.node.frame.width * $1.node.frame.height }) else {
             check("A6", false, "no image at viewer.image")
+            return
+        }
+        // A fitted photo fills one side of the viewer; a grid tile left over from a viewer that did not open fills neither.
+        let seen = largest.node.frame.intersection(place)
+        guard seen.width >= place.width * 0.6 || seen.height >= place.height * 0.6 else {
+            check("A6", false, "the viewer is not open, the largest image at viewer.image is \(describe(largest.node))")
             return
         }
         check("A6", !largest.node.label.isEmpty, "no description: \(describe(largest.node))")

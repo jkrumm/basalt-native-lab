@@ -75,6 +75,18 @@ private func judge(_ children: [A11yNode], screen: A11yScreen = .app, targets: [
     #expect(arm.walkProblem?.contains("nav.photos") == true)
 }
 
+@Test func aThumbnailIsNotTheViewer() {
+    let tile = A11yNode(role: .image, label: "A tree", frame: box(400, 300, 160, 120))
+    #expect(result("A6", judge([tile], screen: .viewer, targets: ["viewer.image": box(100, 100, 800, 600)])) == .fail)
+}
+
+@Test func theSelectionMayBeOnTheRowAroundACell() {
+    let cell = A11yNode(role: .cell, label: "Photos", selected: false, frame: box(0, 0, 200, 30))
+    let row = A11yNode(role: .row, selected: true, frame: box(0, 0, 200, 30), children: [cell])
+    let list = A11yNode(role: .outline, frame: box(0, 0, 200, 30), children: [row])
+    #expect(result("A3", judge([list], targets: ["nav.photos": CGRect(x: 50, y: 15, width: 0, height: 0)])) == .pass)
+}
+
 @Test func aCardNeedsALabelledColumn() {
     let target = ["board.card": box(10, 10, 200, 60)]
     let card = A11yNode(role: .group, label: "Write tests", frame: box(10, 10, 200, 60))
