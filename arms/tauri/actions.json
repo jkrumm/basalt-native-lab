@@ -5,6 +5,7 @@
     "Go",
     "View",
     "Photos",
+    "Reader",
     "Lab"
   ],
   "actions": [
@@ -101,6 +102,12 @@
       "label": "Photo Info",
       "menu": "Photos",
       "accelerator": "CmdOrCtrl+I"
+    },
+    {
+      "id": "reader.find",
+      "label": "Find in Document",
+      "menu": "Reader",
+      "accelerator": "CmdOrCtrl+F"
     }
   ]
 }

@@ -3,3 +3,22 @@
 @import '../accents.css';
 @import '../basalt.tokens.css';
 @import '../.basalt/sources.css';
+
+/* The Reader: a chapter off screen is not laid out; its height is remembered once seen. */
+.reader-chapter {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--basalt-space) * 1000);
+}
+
+.reader-document :is(h2, h3, h4) {
+  scroll-margin-block-start: calc(var(--basalt-space) * 24);
+}
+
+::highlight(reader-find) {
+  background-color: var(--basalt-selected);
+}
+
+::highlight(reader-find-current) {
+  background-color: var(--basalt-selected);
+  text-decoration: underline 2px var(--basalt-brand);
+}

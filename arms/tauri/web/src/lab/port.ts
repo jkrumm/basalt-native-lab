@@ -26,7 +26,7 @@ export function signpost(name: 'ready' | 'presented'): void {
 }
 
 /** Runs `fn` after the frame that follows the next one: the frame that holds what the caller just changed. */
-function afterPresent(fn: () => void): void {
+export function afterPresent(fn: () => void): void {
   requestAnimationFrame(() => requestAnimationFrame(fn))
 }
 

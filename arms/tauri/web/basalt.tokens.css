@@ -1,2 +1,18 @@
 /* @generated basalt-ui — do not edit; regenerate with the command on the next line */
 /* basalt-ui 3.41.0 — `basalt-ui tokens:css --extra <file>` */
+:root,
+:root[data-theme='light'] {
+  --basalt-reader-value: #2871c7;
+}
+@media not print {
+  :root[data-theme='dark'] {
+    --basalt-reader-value: #5190f7;
+  }
+}
+@media not print {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --basalt-reader-value: #5190f7;
+    }
+  }
+}

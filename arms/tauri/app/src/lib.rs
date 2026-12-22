@@ -7,6 +7,7 @@ pub mod image;
 pub mod menu;
 pub mod photos;
 pub mod port;
+pub mod reader;
 pub mod runner;
 pub mod signpost;
 pub mod state;
@@ -62,6 +63,8 @@ pub fn builder(engine: Engine) -> Builder {
             photos::photos_index,
             photos::photo_info,
             photos::photo_open_source,
+            reader::reader_chapters,
+            reader::reader_series,
         ])
 }
 

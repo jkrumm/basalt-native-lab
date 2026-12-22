@@ -33,7 +33,7 @@ series earns a hue for a trend, a status or a split a reader must tell apart; th
 
 | Series     | Key | Why it earned a hue |
 | ---------- | --- | ------------------- |
-| _none yet_ |     |                     |
+| reader     | value | The Reader chart's one line: a trend. |
 
 ## Deviations
 

@@ -28,6 +28,7 @@ describe('actions', () => {
       'photos.zoom',
       'photos.select-all',
       'photos.info',
+      'reader.find',
     ])
   })
 

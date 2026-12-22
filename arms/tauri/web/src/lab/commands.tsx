@@ -14,6 +14,7 @@ import { react } from './port'
 export const host = {
   navigate: (_to: string) => {},
   photos: (_id: string) => {},
+  reader: (_id: string) => {},
   /** Selects every photo; false when the grid is not what the reader is looking at. */
   selectAllPhotos: (): boolean => false,
 }
@@ -42,6 +43,7 @@ function behaviour(action: ActionRow): () => void {
   if (route) return () => host.navigate(route)
   if (action.id === 'photos.select-all') return selectAll
   if (action.id.startsWith('photos.')) return () => host.photos(action.id)
+  if (action.id.startsWith('reader.')) return () => host.reader(action.id)
   const other = OTHER[action.id]
   if (!other) throw new Error(`action ${action.id} has no behaviour`)
   return other

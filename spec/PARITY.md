@@ -108,12 +108,12 @@ the same lines.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | basalt-ui Markdown, untrusted; one section per chapter with content-visibility |
+| R2 | done | CodeBlock (Shiki); mdBook fence attributes are cut to the language |
+| R3 | done | basalt-ui charts Lines with its axis and hover readout |
+| R4 | done | The web view's own selection |
+| R5 | done | CSS Custom Highlight API; the search waits for an IME commit |
+| R6 | done | basalt-ui Toc in a PageAside: chapters and sections |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
 | T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
@@ -147,12 +147,12 @@ the same lines.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | basalt-ui Markdown, untrusted; one section per chapter with content-visibility |
+| R2 | done | CodeBlock (Shiki); mdBook fence attributes are cut to the language |
+| R3 | done | basalt-ui charts Lines with its axis and hover readout |
+| R4 | done | The web view's own selection |
+| R5 | done | CSS Custom Highlight API; the search waits for an IME commit |
+| R6 | done | basalt-ui Toc in a PageAside: chapters and sections |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
 | T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |

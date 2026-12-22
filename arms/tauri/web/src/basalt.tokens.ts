@@ -15,5 +15,9 @@
 //
 //   fonts: { sans: "'Instrument Sans Variable', ui-sans-serif, sans-serif" },
 export default {
-  series: {},
+  series: {
+    reader: {
+      value: { light: '#2871c7', dark: '#5190f7' },
+    },
+  },
 } as const

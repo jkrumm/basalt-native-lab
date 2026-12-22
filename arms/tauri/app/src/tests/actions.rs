@@ -22,7 +22,8 @@ fn the_table_holds_the_actions_of_the_row() {
             "photos.prev",
             "photos.zoom",
             "photos.select-all",
-            "photos.info"
+            "photos.info",
+            "reader.find"
         ]
     );
 }

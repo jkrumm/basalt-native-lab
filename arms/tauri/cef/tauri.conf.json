@@ -23,6 +23,9 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      "../../../dataset/reader/": "reader/"
+    },
     "targets": [
       "app"
     ],

@@ -5,5 +5,5 @@ import { basalt } from 'basalt-ui/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss(), basalt()],
+  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss(), basalt({ codeLanguages: ['rust', 'typescript', 'toml'] })],
 })

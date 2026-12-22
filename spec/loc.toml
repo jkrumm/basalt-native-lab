@@ -39,4 +39,11 @@ photos = [
   "arms/tauri/web/src/routes/photos/-selection.tsx",
   "arms/tauri/web/src/queries/photos.ts",
 ]
+reader = [
+  "arms/tauri/web/src/routes/_app/reader.tsx",
+  "arms/tauri/web/src/routes/reader/-*.tsx",
+  "arms/tauri/web/src/routes/reader/-matches.ts",
+  "arms/tauri/web/src/queries/reader.ts",
+  "arms/tauri/web/src/index.css",
+]
 [expo]
