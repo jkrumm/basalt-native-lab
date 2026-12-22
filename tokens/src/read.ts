@@ -148,7 +148,7 @@ function setOf(id: string, tokens: Map<string, Token>, pending: boolean): ThemeS
 export interface ResolveOptions {
   /**
    * Take the increased-contrast sets from the export. False keeps `light-contrast` and `dark-contrast` as flagged copies of
-   * `light` and `dark` (plan row nl-tok-contrast flips this); a context the export does not list is a copy either way.
+   * `light` and `dark`; a context the export does not list is a copy either way.
    */
   useContrast: boolean;
 }
