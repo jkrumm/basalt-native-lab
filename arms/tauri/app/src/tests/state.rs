@@ -2,6 +2,8 @@
 
 use super::*;
 
+const ONE_PHOTO: &str = r#"{"count":1,"totalBytes":1,"images":[{"id":"p1","url":"u","sha256":"ab","bytes":1,"author":"a","authorUrl":"u","landingUrl":"u","licence":"CC","title":"t"}]}"#;
+
 fn lab_in(dir: &Path, port: Port) -> Lab {
     Lab::open(Engine::Wry, port, dir).expect("open")
 }
@@ -27,15 +29,30 @@ fn an_opened_lab_is_empty_and_counts_zero() {
 }
 
 #[test]
+fn an_empty_lab_is_seeded_from_the_lab_homes_manifest_again_after_a_reset() {
+    let home = tempfile::tempdir().unwrap();
+    fs::create_dir_all(home.path().join("dataset")).unwrap();
+    fs::write(home.path().join("dataset").join("manifest.json"), ONE_PHOTO).unwrap();
+    assert_eq!(
+        lab_in(home.path(), Port::default())
+            .counts()
+            .unwrap()
+            .photos,
+        1
+    );
+    let reset = Port {
+        reset: true,
+        ..Port::default()
+    };
+    assert_eq!(lab_in(home.path(), reset).counts().unwrap().photos, 1);
+}
+
+#[test]
 fn reset_wipes_the_database_and_the_thumbnails() {
     let home = tempfile::tempdir().unwrap();
     let data = data_dir(home.path(), Engine::Wry);
     let manifest = home.path().join("manifest.json");
-    fs::write(
-        &manifest,
-        r#"{"count":1,"totalBytes":1,"images":[{"id":"p1","url":"u","sha256":"ab","bytes":1,"author":"a","authorUrl":"u","landingUrl":"u","licence":"CC","title":"t"}]}"#,
-    )
-    .unwrap();
+    fs::write(&manifest, ONE_PHOTO).unwrap();
     {
         fs::create_dir_all(&data).unwrap();
         let mut db = lab_core::Db::open(&db_path(&data)).unwrap();

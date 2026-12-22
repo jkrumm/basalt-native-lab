@@ -90,6 +90,28 @@ fn verify_exits_1_and_names_a_file_with_a_wrong_sha256() {
 }
 
 #[test]
+fn fetch_puts_the_manifest_beside_the_images() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = tiny_manifest(dir.path());
+    let images = dir.path().join("home").join("images");
+    std::fs::create_dir_all(&images).unwrap();
+    std::fs::write(images.join("aa.jpg"), b"hello").unwrap();
+    let (m, d) = (
+        manifest.to_string_lossy().into_owned(),
+        images.to_string_lossy().into_owned(),
+    );
+    assert!(
+        lab(&["dataset", "fetch", "--manifest", &m, "--dir", &d])
+            .status
+            .success()
+    );
+    assert_eq!(
+        std::fs::read(dir.path().join("home").join("manifest.json")).unwrap(),
+        std::fs::read(&manifest).unwrap()
+    );
+}
+
+#[test]
 fn stats_of_a_missing_database_fails_and_creates_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let db = db_arg(dir.path(), "typo.db");

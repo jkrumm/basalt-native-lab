@@ -107,8 +107,8 @@ pub fn wipe(db: &Path, thumbs: &Path) -> io::Result<()> {
 }
 
 impl Lab {
-    /// Opens the lab for `engine` under `home`, honouring `--lab-reset`. After a reset, `LAB_MANIFEST` (if set) seeds the
-    /// empty database so the harness can start from a known catalogue.
+    /// Opens the lab for `engine` under `home`, honouring `--lab-reset`. An empty database is seeded from `LAB_MANIFEST`,
+    /// else from the lab home's `dataset/manifest.json`, as every arm is; without either file the lab stays empty.
     pub fn open(engine: Engine, port: Port, home: &Path) -> Result<Self, String> {
         let data = data_dir(home, engine);
         let thumbs = data.join("thumbs");
@@ -118,9 +118,15 @@ impl Lab {
             wipe(&db_file, &thumbs).map_err(|e| format!("--lab-reset: {e}"))?;
         }
         let mut db = Db::open(&db_file).map_err(|e| format!("{}: {e}", db_file.display()))?;
-        if let Some(manifest) = std::env::var_os("LAB_MANIFEST") {
-            lab_core::seed(&mut db, Path::new(&manifest))
-                .map_err(|e| format!("LAB_MANIFEST: {e}"))?;
+        let named = std::env::var_os("LAB_MANIFEST").map(PathBuf::from);
+        let manifest = named
+            .clone()
+            .unwrap_or_else(|| home.join("dataset").join("manifest.json"));
+        if named.is_some() || manifest.is_file() {
+            lab_core::seed(&mut db, &manifest)
+                .map_err(|e| format!("{}: {e}", manifest.display()))?;
+        } else {
+            eprintln!("lab: no {}, the catalogue stays empty", manifest.display());
         }
         let cache =
             Cache::open(&thumbs, CACHE_CAP).map_err(|e| format!("{}: {e}", thumbs.display()))?;

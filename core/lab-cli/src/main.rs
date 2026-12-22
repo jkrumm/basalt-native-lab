@@ -101,8 +101,14 @@ fn run(cli: Cli) -> lab_core::Result<ExitCode> {
             }
         }
         Command::Dataset(DatasetCommand::Fetch(args)) => {
-            let manifest = Manifest::parse(&std::fs::read(&args.manifest)?)?;
+            let bytes = std::fs::read(&args.manifest)?;
+            let manifest = Manifest::parse(&bytes)?;
             let dir = args.dir.unwrap_or_else(dataset::default_dir);
+            // The manifest goes beside the images: an app launched with no environment seeds its catalogue from it.
+            if let Some(parent) = dir.parent() {
+                std::fs::create_dir_all(parent)?;
+                std::fs::write(parent.join("manifest.json"), &bytes)?;
+            }
             let report = dataset::fetch(&manifest, &dir, &HttpSource)?;
             for p in report.failed.iter().take(20) {
                 println!("{}: {}", p.id, p.reason);

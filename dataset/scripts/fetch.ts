@@ -1,11 +1,14 @@
 // Downloads the manifest's images that are missing from disk and checks each sha256 (nl-spike-dataset).
 // Run: make dataset-fetch. Existing files are left to make dataset-verify.
-import { mkdir } from "node:fs/promises";
-import { CONCURRENCY, download, imagesDir, localPath, pool, readManifest, sha256, writeAtomic, type Image } from "./lib";
+import { copyFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { CONCURRENCY, download, imagesDir, localPath, manifestPath, pool, readManifest, sha256, writeAtomic, type Image } from "./lib";
 
 async function main(): Promise<void> {
   const manifest = await readManifest();
   await mkdir(imagesDir, { recursive: true });
+  // The manifest goes beside the images: an app launched with no environment seeds its catalogue from it.
+  await copyFile(manifestPath, join(imagesDir, "..", "manifest.json"));
   const present = await pool(manifest.images, CONCURRENCY, (img) => Bun.file(localPath(img.id)).exists());
   const missing: Image[] = manifest.images.filter((_, i) => !present[i]);
   const problems: string[] = [];
