@@ -4,7 +4,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/session-run-test.XXXXXX")"
-trap 'rm -rf "$tmp"' EXIT
+trap '[[ -z "${other:-}" ]] || kill -KILL "$other" 2>/dev/null; rm -rf "$tmp"' EXIT
 fail() { echo "session-run.test: $*" >&2; exit 1; }
 alive() { # <pid>: there, and not a zombie
   local s
@@ -50,6 +50,12 @@ esac
 exit 0
 SH
 chmod +x "$tmp/probe/session-probe" "$tmp/bin/xctrace"
+# Another run's probe, stopped the same way: the runs below must leave it alone.
+mkdir -p "$tmp/other"
+STUB_STOPPED="$tmp/stopped-other" "$tmp/probe/session-probe" --log "$tmp/other/stall.log" --stall &
+other=$!
+for _ in $(seq 1 50); do [[ -e "$tmp/stopped-other" ]] && break; sleep 0.1; done
+[[ -e "$tmp/stopped-other" ]] || fail "the other run's stand-in did not stop"
 
 STUB_PID="$tmp/pid1" STUB_STOPPED="$tmp/stopped1" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" bash "$here/session-run.sh" bare 1 "$tmp/out/run1" >"$tmp/run1.log" 2>&1 \
   || { cat "$tmp/run1.log" >&2; fail "a probe run failed"; }
@@ -58,6 +64,7 @@ STUB_PID="$tmp/pid1" STUB_STOPPED="$tmp/stopped1" SESSION_PROBE_HOME="$tmp/probe
 grep -q '^locked=0' "$tmp/out/run1/summary.txt" || fail "no summary.txt from the run"
 [[ -e "$tmp/pid1" ]] || fail "the xctrace stand-in launched no probe"
 gone "$(cat "$tmp/pid1")" || fail "a finished run left its probe behind (pid $(cat "$tmp/pid1"))"
+alive "$other" || fail "a finished run ended another run's probe"
 
 rm -f "$tmp/hang-started"
 STUB_HANG=1 HANG_STARTED="$tmp/hang-started" STUB_PID="$tmp/pid2" STUB_STOPPED="$tmp/stopped2" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
@@ -71,4 +78,5 @@ wait "$pid" || true
 [[ ! -e "$tmp/out/run2/hitches.trace" && ! -e "$tmp/out/run2/xctrace-tmp" ]] || fail "a killed run keeps its trace"
 [[ -e "$tmp/pid2" ]] || fail "the killed run's xctrace stand-in launched no probe"
 gone "$(cat "$tmp/pid2")" || fail "a killed run left its probe behind (pid $(cat "$tmp/pid2"))"
+alive "$other" || fail "a killed run ended another run's probe"
 echo "session-run.test: ok"
