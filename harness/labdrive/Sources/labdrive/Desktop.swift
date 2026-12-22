@@ -63,6 +63,12 @@ enum Desktop {
 
     static func isFront(_ pid: pid_t) -> Bool { windows().first?.pid == pid }
 
+    /// Who is in front instead, for the message of a run that lost it.
+    static func frontName() -> String {
+        guard let pid = windows().first?.pid else { return "no window" }
+        return "\(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "an unbundled process") (pid \(pid))"
+    }
+
     static func bringToFront(_ pid: pid_t) {
         AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
     }

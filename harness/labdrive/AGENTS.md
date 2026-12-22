@@ -40,7 +40,7 @@ The Errand is `--need hands`, its summary names every run, `--host any` without 
 - **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
   switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run".
 - **The display stays on** while a command runs (`main.swift`): an idle display turns off and locks the console. It does not unlock a locked one.
-- **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails.
+- **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails and names who was.
 
 - **a11y.** `LabdriveCore/A11y.swift` judges, `AXTree.swift` reads; the ios-runner compiles the same judge, so it imports only what both platforms have. The walk needs the Accessibility grant and an
   unlocked console (a locked one answers with no window), not Screen Recording. An arm without `family` is walked as it opens; `--app` reads the arm file in the directory of the app's name.
@@ -61,7 +61,7 @@ The Errand is `--need hands`, its summary names every run, `--host any` without 
 
 ## Rules
 
-- Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm.
+- Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm. `scripts/session-run.sh` takes the slot itself, so a session check waits for them.
 - Plan for 9 GiB free before a pass: the session check's Instruments recording has been seen at a 4.5 GiB step peak plus 4 GiB more in system processes, and the host swapped. Runs without it (`run`, `selftest --no-session-check`) moved host memory by under 3 GiB, no more than it moves by itself.
 - A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.

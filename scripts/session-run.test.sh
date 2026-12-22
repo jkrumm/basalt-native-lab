@@ -61,6 +61,21 @@ echo $$ >"$STUB_OPEN_PID"
 wait
 SH
 chmod +x "$tmp/probe/session-probe" "$tmp/bin/xctrace" "$tmp/bin/open"
+# Stand-in factory: records the slot it was asked for and runs the command.
+cat >"$tmp/bin/factory" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >>"$STUB_SLOT_LOG"
+while [[ $# -gt 0 && "$1" != -- ]]; do shift; done
+shift
+exec "$@"
+SH
+chmod +x "$tmp/bin/factory"
+# A run started outside the Apple slot takes it: a probe steals the front from another lane's GUI run.
+env -u LAB_APPLE_SLOT APPLE_LOCK="$tmp/apple.lock" APPLE_WAIT_LOG="$tmp/apple-wait.log" STUB_SLOT_LOG="$tmp/slot.log" \
+  STUB_PID="$tmp/pid0" STUB_STOPPED="$tmp/stopped0" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-run.sh" bare 1 "$tmp/out/run0" >"$tmp/run0.log" 2>&1 || { cat "$tmp/run0.log" >&2; fail "a run outside the slot failed"; }
+grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/slot.log" 2>/dev/null || fail "a run outside the Apple slot did not take it"
+export LAB_APPLE_SLOT=1   # the runs below are about the trace and the probes, not the slot
 # Another run's probe, stopped the same way: the runs below must leave it alone.
 mkdir -p "$tmp/other"
 STUB_STOPPED="$tmp/stopped-other" "$tmp/probe/session-probe" --log "$tmp/other/stall.log" --stall &

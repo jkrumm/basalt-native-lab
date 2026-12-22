@@ -4,6 +4,9 @@
 # result lines of docs/spikes/session.md. Never locks, unlocks or sleeps the display.
 #   scripts/session-run.sh <bundle|bare> <observe-seconds> <out-dir>
 set -uo pipefail
+# A probe takes the front, so it never runs beside another lane's GUI run: the whole run holds the Apple slot.
+# Re-entrant: a caller that already holds it (labdrive under `make measure`) runs on.
+[[ -n "${LAB_APPLE_SLOT:-}" ]] || exec "$(dirname "$0")/apple-slot" "$0" "$@"
 mode=${1:?bundle|bare}
 secs=${2:?observe seconds}
 out=${3:?out dir}

@@ -31,7 +31,7 @@ enum Selftest {
         Clock.sleep(ms: seconds * 1000)
         let end = Clock.now()
         Clock.sleep(ms: 200)
-        guard Desktop.isFront(fixture.pid) else { throw LabError.failed("StallWindow lost the front") }
+        guard Desktop.isFront(fixture.pid) else { throw LabError.failed("StallWindow lost the front to \(Desktop.frontName())") }
 
         let stalls = stallTimes(log: (try? String(contentsOf: log, encoding: .utf8)) ?? "").filter { (start...end).contains($0) }.count
         guard let stats = Frames.scroll(display.snapshot(), from: start, to: end, refreshMs: display.refreshMs) else { throw LabError.failed("the capture saw no motion") }

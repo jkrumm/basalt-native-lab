@@ -149,7 +149,7 @@ final class Runner {
             Clock.sleep(ms: 50)
         }
         if let problem = Desktop.problem() { throw LabError.notRun("session: \(problem)") }
-        throw LabError.failed("the arm's window is not frontmost")
+        throw LabError.failed("the arm's window is not frontmost, \(Desktop.frontName()) is")
     }
 
     // MARK: places
@@ -213,7 +213,7 @@ final class Runner {
         try watch(reaction.watch)
         var samples: [Double] = []
         for (i, c) in text.enumerated() {
-            guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front while typing") }
+            guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while typing") }
             let posted = try Input.key(KeyCombo(typing: c))
             guard let changed = display.wait(ms: reaction.timeoutMs, { Frames.firstChange($0, after: posted) }) else {
                 throw LabError.failed("character \(i + 1) of \(text.count) changed nothing in \(Int(reaction.timeoutMs)) ms")
@@ -246,7 +246,7 @@ final class Runner {
             phase = .changed
             if now - lastCheck > 1000 {
                 lastCheck = now
-                guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front while scrolling") }
+                guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while scrolling") }
             }
             if wheel.untilEnd, now - start > 1500, now - display.lastChangeMs > 1000 { break }
         }
