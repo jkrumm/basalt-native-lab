@@ -66,7 +66,7 @@ labdrive-selftest: ## The driver counts the stalls of its own window (LANE=agent
 # The owner lane kit (harness/owner): what runs and is rated on the MacBook, and how it comes back.
 .PHONY: deploy-kit rating-set collect-owner owner-test
 
-deploy-kit: ## Push the owner kit (lab-owner-run, pages, labdrive, sampler) to the MacBook ([CAMPAIGN=c]; Apple slot)
+deploy-kit: ## Push the owner kit (lab-owner-run, pages, labdrive, sampler) and tool-lab (the dataset) to the MacBook ([CAMPAIGN=c]; Apple slot)
 	@CAMPAIGN="$(CAMPAIGN)" scripts/owner-kit.sh
 
 rating-set: ## Blind rating set from results/<c>/frames to the MacBook, the key stays here (CAMPAIGN=c [SEED=n] [NOPUSH=1])
@@ -77,8 +77,8 @@ collect-owner: ## Fetch the owner lane's results and JSON files from the MacBook
 
 check-fast: owner-test
 owner-test: ## Hermetic tests of the owner kit: rating set, pages, runner with a stub driver
-	@for f in harness/owner/lab-owner-run "harness/owner/Start owner run.command" scripts/rating-set.sh scripts/owner-kit.sh scripts/collect-owner.sh; do bash -n "$$f" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning harness/owner/lab-owner-run "harness/owner/Start owner run.command" scripts/rating-set.sh scripts/owner-kit.sh scripts/collect-owner.sh || exit 1; fi
+	@for f in harness/owner/lab-owner-run "harness/owner/Start owner run.command" scripts/rating-set.sh scripts/owner-kit.sh scripts/collect-owner.sh harness/owner/tool-lab; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning harness/owner/lab-owner-run "harness/owner/Start owner run.command" scripts/rating-set.sh scripts/owner-kit.sh scripts/collect-owner.sh harness/owner/tool-lab || exit 1; fi
 	bun test ./harness/owner/tests
 
 # Testability, size, build time, LOC and the accessibility walk (nl-harness-a11y). CAMPAIGN=c records through the sampler.

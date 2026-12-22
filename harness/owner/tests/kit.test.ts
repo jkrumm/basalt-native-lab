@@ -147,3 +147,14 @@ test("lab-owner-run refuses an arm built from another core", async () => {
   expect(result.stderr.toString()).toContain("another core");
   expect(existsSync(join(lab, "run.lock"))).toBe(false);
 });
+
+test("tool-lab names the manifest shipped beside it, through the installer's current symlink", async () => {
+  const at = temp(), dir = join(at, "0.1.1");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "lab"), readFileSync(join(root, "harness/owner/tool-lab")));
+  writeFileSync(join(dir, "lab-bin"), '#!/bin/sh\necho "$LAB_MANIFEST $*"\n');
+  for (const f of ["lab", "lab-bin"]) chmodSync(join(dir, f), 0o755);
+  await $`ln -s 0.1.1 ${join(at, "current")}`;
+  const out = await $`env -u LAB_MANIFEST ${join(at, "current/lab")} dataset fetch`.text();
+  expect(out.trim()).toEndWith("/0.1.1/dataset/manifest.json dataset fetch");
+});

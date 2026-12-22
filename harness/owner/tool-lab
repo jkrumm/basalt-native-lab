@@ -1,0 +1,6 @@
+#!/bin/bash
+# The `lab` command of tool-lab (~/BasaltLab/bin/lab/current/lab), which the MacBook's installer calls to fetch the dataset.
+# lab-bin's own default manifest is the path of the checkout that built it, so the one shipped beside it is named here.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+export LAB_MANIFEST="${LAB_MANIFEST:-$here/dataset/manifest.json}"
+exec "$here/lab-bin" "$@"
