@@ -120,13 +120,11 @@ pub fn lab_board(
     lab: State<'_, Lab>,
     op: Option<Op>,
 ) -> Result<Vec<Column>, String> {
-    let edited = op.is_some();
     let columns = lab
         .with_db_mut(|db| apply(db, op))
         .map_err(|e| e.to_string())?;
-    if edited {
-        tray::refresh(&app);
-    }
+    // A read counts too: the first one of an empty database seeds the board the tray counts.
+    tray::refresh(&app);
     Ok(columns)
 }
 

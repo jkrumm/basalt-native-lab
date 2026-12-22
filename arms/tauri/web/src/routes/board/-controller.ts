@@ -3,6 +3,7 @@
  * answer replaces the query's data.
  */
 import type { QueryClient } from '@tanstack/react-query'
+import { notify } from 'basalt-ui'
 import { boardQuery } from '../../queries/board'
 import { type BoardPort, type Columns, type Op, stepOp } from './-model'
 import { boardView } from './-store'
@@ -15,11 +16,13 @@ export function createController(client: QueryClient, port: BoardPort) {
   }
 
   // One change at a time: a change that depends on the board (a step) reads it after the change before it answered.
-  let last: Promise<unknown> = Promise.resolve()
+  let last: Promise<void> = Promise.resolve()
   const queue = (change: () => Promise<void>): Promise<void> => {
-    const next = last.then(change, change)
-    last = next
-    return next
+    // A refused change (its card is gone) is said, and the changes after it still run.
+    last = last.then(change).catch((error: unknown) => {
+      notify('error', { title: 'Board change failed', message: String(error), key: 'board' })
+    })
+    return last
   }
 
   const run = (op: Op): Promise<void> => queue(() => send(op))
