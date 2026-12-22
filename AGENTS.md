@@ -29,7 +29,7 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 
 ## CI
 
-`make check-fast` runs the formats, lints and script tests before anything that compiles; a check that compiles goes on the
+`make check-fast` runs the formats, lints, script tests and web check before any cargo build; a new cargo check goes on the
 Makefile's last `check-fast` line.
 
 `check.yml` runs `make ci-core` and is the run the merge guard judges. `tauri.yml` runs `make tauri-web-check` on Linux and
