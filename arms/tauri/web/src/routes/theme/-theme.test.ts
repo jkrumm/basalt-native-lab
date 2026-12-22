@@ -80,7 +80,7 @@ describe('theme actions', () => {
     cycleContrast()
     expect(attrs.get('data-contrast')).toBe('more')
     cycleContrast()
-    expect(attrs.has('data-contrast')).toBe(false)
+    expect(attrs.get('data-contrast')).toBe('off')
     cycleContrast()
     expect(attrs.has('data-contrast')).toBe(false)
   })
@@ -107,6 +107,11 @@ describe('contrast follow', () => {
     expect(attrs.get('data-contrast')).toBe('more')
     applyContrast('follow', root, false)
     expect(attrs.has('data-contrast')).toBe(false)
+  })
+
+  test('off stays off while the system asks for more', () => {
+    applyContrast('off', root, true)
+    expect(attrs.get('data-contrast')).toBe('off')
   })
 
   test('the three values are the ones the control offers', () => {

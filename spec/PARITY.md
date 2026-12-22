@@ -115,7 +115,7 @@ the same lines.
 | R5 | done | CSS Custom Highlight API; the search waits for an IME commit |
 | R6 | done | basalt-ui Toc in a PageAside: chapters and sections |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
-| T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
+| T2 | done | data-contrast from a persisted choice and the media query; Off sets data-contrast="off", which undoes a system "more" |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
 | T4 | own-drawn | Theme › Glass, On or Solid (`AppShell material`); the glass is the CSS one of SH8 |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |
@@ -154,7 +154,7 @@ the same lines.
 | R5 | done | CSS Custom Highlight API; the search waits for an IME commit |
 | R6 | done | basalt-ui Toc in a PageAside: chapters and sections |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
-| T2 | done | data-contrast from a persisted choice and the media query; Off does not undo a system "more" until basalt-ui issue_9437 ships |
+| T2 | done | data-contrast from a persisted choice and the media query; Off sets data-contrast="off", which undoes a system "more" |
 | T3 | done | AppearanceSwitcher accent row and theme.accent.next (Cmd-Shift-A) |
 | T4 | done | Theme › Glass, On or Solid (`AppShell material`) |
 | T5 | done | AppearanceSwitcher density row and theme.density (Cmd-Shift-D) |

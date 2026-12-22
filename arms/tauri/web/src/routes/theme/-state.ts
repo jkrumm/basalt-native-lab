@@ -74,9 +74,13 @@ export function prefersMoreContrast(): boolean {
   return window.matchMedia('(prefers-contrast: more)').matches
 }
 
-/** `more` sets `data-contrast="more"`; `off` clears it; `follow` sets it only while the system asks for more. */
+/**
+ * `more` sets `data-contrast="more"`; `off` sets `data-contrast="off"`, because the sheets' `prefers-contrast` block yields only
+ * to a present attribute; `follow` sets `more` while the system asks for it and otherwise clears the attribute.
+ */
 export function applyContrast(value: Contrast, r: Root = root(), prefersMore: boolean = prefersMoreContrast()): void {
-  if (value === 'more' || (value === 'follow' && prefersMore)) r.setAttribute('data-contrast', 'more')
+  if (value === 'off') r.setAttribute('data-contrast', 'off')
+  else if (value === 'more' || prefersMore) r.setAttribute('data-contrast', 'more')
   else r.removeAttribute('data-contrast')
 }
 
