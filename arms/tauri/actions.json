@@ -2,6 +2,7 @@
   "note": "The one action table of the Tauri arm (SH4). src/lab/commands.tsx registers each id with defineCommands; app/src/actions.rs builds the menu bar from it. Accelerators are muda strings: the native menu owns the key equivalents.",
   "menus": [
     "App",
+    "Edit",
     "Go",
     "View",
     "Photos",
@@ -60,6 +61,48 @@
       "label": "Cycle Density",
       "menu": "View",
       "accelerator": "CmdOrCtrl+Shift+D"
+    },
+    {
+      "id": "edit.undo",
+      "label": "Undo",
+      "menu": "Edit",
+      "accelerator": "CmdOrCtrl+Z"
+    },
+    {
+      "id": "edit.redo",
+      "label": "Redo",
+      "menu": "Edit",
+      "accelerator": "CmdOrCtrl+Shift+Z"
+    },
+    {
+      "id": "board.rename",
+      "label": "Rename Card",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+E"
+    },
+    {
+      "id": "board.duplicate",
+      "label": "Duplicate Card",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+D"
+    },
+    {
+      "id": "board.delete",
+      "label": "Delete Card",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Shift+Backspace"
+    },
+    {
+      "id": "board.move-up",
+      "label": "Move Card Up",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Alt+Up"
+    },
+    {
+      "id": "board.move-down",
+      "label": "Move Card Down",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Alt+Down"
     },
     {
       "id": "lab.run-measurement",

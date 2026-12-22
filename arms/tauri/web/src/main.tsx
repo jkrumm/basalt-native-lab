@@ -12,12 +12,12 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter, lazyRouteComponent } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createQueryClient } from 'basalt-ui/data'
 import { BasaltProvider, routerDefaults } from 'basalt-ui/router'
 import { LucideProvider } from 'lucide-react'
 import { RoutePending } from './components/route-pending'
 import { initImages } from './lab/image'
 import { readPort } from './lab/port'
+import { queryClient } from './lab/query'
 import { restoreContrast } from './routes/theme/-state'
 import { routeTree } from './routeTree.gen'
 
@@ -28,7 +28,6 @@ const RouteMissing = lazyRouteComponent(() => import('./components/route-missing
 void RouteError.preload?.()
 void RouteMissing.preload?.()
 
-const queryClient = createQueryClient()
 const defaults = routerDefaults()
 
 export const router = createRouter({

@@ -45,6 +45,19 @@ fn a_second_seed_from_the_same_manifest_changes_nothing() {
 }
 
 #[test]
+fn a_manifest_seed_keeps_a_board_seeded_alone() {
+    let mut db = Db::open_in_memory().unwrap();
+    board::seed(&mut db).unwrap();
+    board::rename_card(&mut db, 1, "kept").unwrap();
+    assert_eq!(
+        seed(&mut db, &dataset_dir().join("manifest.json")).unwrap(),
+        Seeded::Fresh
+    );
+    assert_eq!(board::card(&db, 1).unwrap().title, "kept");
+    assert_eq!(board::count_cards(&db).unwrap(), 800);
+}
+
+#[test]
 fn a_seed_from_another_manifest_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let other = dir.path().join("other.json");

@@ -2,6 +2,7 @@
 //! and the commands the page calls, over `lab-core`. Runtime-free: `arms/tauri/cef` and `arms/tauri/wry` each add theirs.
 
 pub mod actions;
+pub mod board;
 pub mod commands;
 pub mod image;
 pub mod menu;
@@ -52,6 +53,7 @@ pub fn builder(engine: Engine) -> Builder {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            board::lab_board,
             commands::lab_image_base,
             commands::lab_port,
             commands::lab_counts,

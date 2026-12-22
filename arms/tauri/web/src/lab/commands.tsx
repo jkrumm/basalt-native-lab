@@ -5,6 +5,7 @@
  */
 import { defineCommands } from 'basalt-ui/shell'
 import { useEffect } from 'react'
+import { board } from '../routes/board/-board'
 import { ACTIONS, type ActionRow } from './actions'
 import { invoke, listen } from './native'
 import { cycleAccent, cycleContrast, cycleDensity, cycleScheme } from '../routes/theme/-state'
@@ -28,17 +29,34 @@ function selectAll(): void {
   if (typing || !host.selectAllPhotos()) document.execCommand('selectAll')
 }
 
-/** The ids that are no screen: the theme steps own the look, Rust owns the measurement runner and the exit. */
-const OTHER: Record<string, () => void> = {
+/** A focused text field keeps its own undo: Cmd-Z there is the typing's, not the board's. */
+function history(kind: 'undo' | 'redo'): void | Promise<void> {
+  const focused = document.activeElement
+  if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+    document.execCommand(kind)
+    return
+  }
+  return board[kind]()
+}
+
+/** The ids that are no screen: the theme steps own the look, the board its changes, Rust the measurement runner and the exit. */
+const OTHER: Record<string, () => void | Promise<void>> = {
   'theme.scheme': cycleScheme,
   'theme.contrast': cycleContrast,
   'theme.accent.next': cycleAccent,
   'theme.density': cycleDensity,
+  'edit.undo': () => history('undo'),
+  'edit.redo': () => history('redo'),
+  'board.rename': () => board.rename(),
+  'board.duplicate': () => board.duplicate(),
+  'board.delete': () => board.delete(),
+  'board.move-up': () => board.moveUp(),
+  'board.move-down': () => board.moveDown(),
   'lab.run-measurement': () => void invoke('lab_run_action', { id: 'lab.run-measurement' }),
   'app.quit': () => void invoke('lab_run_action', { id: 'app.quit' }),
 }
 
-function behaviour(action: ActionRow): () => void {
+function behaviour(action: ActionRow): () => void | Promise<void> {
   const { route } = action
   if (route) return () => host.navigate(route)
   if (action.id === 'photos.select-all') return selectAll

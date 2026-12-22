@@ -1,0 +1,96 @@
+/**
+ * The page's half of undo and redo: it applies nothing itself and draws what the port answers. The port here keeps
+ * snapshots as the core keeps its history; the core's own history is tested in `app/src/tests/board.rs`.
+ */
+import { describe, expect, test } from 'bun:test'
+import { createQueryClient } from 'basalt-ui/data'
+import { boardQuery } from '../../queries/board'
+import { createController } from './-controller'
+import { type BoardPort, type Columns, type Op, placeOf, searchCards, stepOp } from './-model'
+
+const seed = (): Columns =>
+  [1, 2, 3, 4].map((column) => ({
+    id: column,
+    title: `Column ${column}`,
+    cards: Array.from({ length: 20 }, (_, i) => ({ id: column * 100 + i, title: `Review native grid ${column * 100 + i}`, label: 'bug' })),
+  }))
+
+function memoryPort(): BoardPort {
+  let now = seed()
+  let next = 1000
+  const past: Columns[] = []
+  let future: Columns[] = []
+  return async (op?: Op) => {
+    if (!op) return structuredClone(now)
+    if (op.op === 'undo' || op.op === 'redo') {
+      const [from, to] = op.op === 'undo' ? [past, future] : [future, past]
+      const state = from.pop()
+      if (state) {
+        to.push(now)
+        now = state
+      }
+      return structuredClone(now)
+    }
+    past.push(now)
+    future = []
+    now = structuredClone(now)
+    const { column, index, card } = placeOf(now, op.id)!
+    if (op.op === 'rename') card.title = op.title
+    else if (op.op === 'duplicate') column.cards.splice(index + 1, 0, { ...card, id: next++ })
+    else {
+      column.cards.splice(index, 1)
+      if (op.op === 'move') now.find((c) => c.id === op.column)!.cards.splice(op.position, 0, card)
+    }
+    return structuredClone(now)
+  }
+}
+
+function random(seedValue: number) {
+  let state = seedValue
+  return (below: number) => {
+    state = (state * 48271) % 2147483647
+    return state % below
+  }
+}
+
+function randomOp(columns: Columns, pick: (below: number) => number, step: number): Op {
+  const cards = columns.flatMap((c) => c.cards)
+  const id = cards[pick(cards.length)]!.id
+  const kind = pick(4)
+  if (kind === 0) return { op: 'move', id, column: 1 + pick(4), position: pick(10) }
+  if (kind === 1) return { op: 'rename', id, title: `renamed ${step}` }
+  return kind === 2 ? { op: 'duplicate', id } : { op: 'delete', id }
+}
+
+describe('board controller', () => {
+  test('undo and redo of 50 random operations return the exact states', async () => {
+    const client = createQueryClient()
+    const port = memoryPort()
+    client.setQueryData(boardQuery.queryKey, await port())
+    const controller = createController(client, port)
+    const start = controller.columns()
+    const pick = random(7)
+    for (let step = 0; step < 50; step++) await controller.run(randomOp(controller.columns(), pick, step))
+    const end = controller.columns()
+    expect(end).not.toEqual(start)
+    for (let step = 0; step < 50; step++) await controller.undo()
+    expect(controller.columns()).toEqual(start)
+    for (let step = 0; step < 50; step++) await controller.redo()
+    expect(controller.columns()).toEqual(end)
+  })
+})
+
+describe('board model', () => {
+  test('a step stops at the ends of the column', () => {
+    expect(stepOp(seed(), 100, -1)).toBeUndefined()
+    expect(stepOp(seed(), 119, 1)).toBeUndefined()
+    expect(stepOp(seed(), 101, -1)).toEqual({ op: 'move', id: 101, column: 1, position: 0 })
+  })
+
+  test('the search ranks a substring over loose letters and ignores an empty query', () => {
+    expect(searchCards(seed(), '')).toEqual([])
+    expect(searchCards(seed(), 'grid 305')[0]?.card.id).toBe(305)
+    expect(searchCards(seed(), 'rvw ntv', 3)).toHaveLength(3)
+    expect(searchCards(seed(), 'zzz')).toEqual([])
+  })
+})

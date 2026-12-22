@@ -11,7 +11,7 @@ describe('actions', () => {
     expect(ACTION_IDS).toEqual(table.actions.map((a) => a.id))
   })
 
-  test('the screens, the theme and photo actions, the measurement runner and quit are all there', () => {
+  test('the screens, the theme, photo and board actions, the measurement runner and quit are all there', () => {
     expect(ACTION_IDS).toEqual([
       'screen.photos',
       'screen.board',
@@ -21,6 +21,13 @@ describe('actions', () => {
       'theme.contrast',
       'theme.accent.next',
       'theme.density',
+      'edit.undo',
+      'edit.redo',
+      'board.rename',
+      'board.duplicate',
+      'board.delete',
+      'board.move-up',
+      'board.move-down',
       'lab.run-measurement',
       'app.quit',
       'photos.next',

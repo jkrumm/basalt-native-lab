@@ -144,6 +144,18 @@ impl Lab {
         f(&db)
     }
 
+    /// Runs `f` on the database with write access.
+    pub fn with_db_mut<T>(
+        &self,
+        f: impl FnOnce(&mut Db) -> lab_core::Result<T>,
+    ) -> lab_core::Result<T> {
+        let mut db = self
+            .db
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        f(&mut db)
+    }
+
     /// The photo and card counts.
     pub fn counts(&self) -> lab_core::Result<Counts> {
         self.with_db(|db| {

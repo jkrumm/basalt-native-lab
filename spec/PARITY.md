@@ -101,13 +101,13 @@ the same lines.
 | P4 | done | Arrow keys step in the viewer and in the grid |
 | P5 | done | Shift ranges, Cmd toggles, Cmd-A all |
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | basalt-ui `Board`, windowed columns |
+| B2 | done | `Board` drag; card menu and Cmd-Option-Up/Down |
+| B3 | done | plain `Input`, nothing written during composition; `KanbanCard` has no inline edit |
+| B4 | done | `CommandPalette` `groups`, 20 best cards |
+| B5 | done | `KanbanCard` context menu |
+| B6 | done | the core's history, Cmd-Z and Cmd-Shift-Z |
+| B7 | done | every change is a core command |
 | R1 | done | basalt-ui Markdown, untrusted; one section per chapter with content-visibility |
 | R2 | done | CodeBlock (Shiki); mdBook fence attributes are cut to the language |
 | R3 | done | basalt-ui charts Lines with its axis and hover readout |
@@ -140,13 +140,13 @@ the same lines.
 | P4 | done | Arrow keys step in the viewer and in the grid |
 | P5 | done | Shift ranges, Cmd toggles, Cmd-A all |
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | basalt-ui `Board`, windowed columns |
+| B2 | done | `Board` drag; card menu and Cmd-Option-Up/Down |
+| B3 | done | plain `Input`, nothing written during composition; `KanbanCard` has no inline edit |
+| B4 | done | `CommandPalette` `groups`, 20 best cards |
+| B5 | done | `KanbanCard` context menu |
+| B6 | done | the core's history, Cmd-Z and Cmd-Shift-Z |
+| B7 | done | every change is a core command |
 | R1 | done | basalt-ui Markdown, untrusted; one section per chapter with content-visibility |
 | R2 | done | CodeBlock (Shiki); mdBook fence attributes are cut to the language |
 | R3 | done | basalt-ui charts Lines with its axis and hover readout |

@@ -1,0 +1,63 @@
+/**
+ * The board as the page reads it: the core's columns and the changes it can ask for. The core owns the data and the
+ * history; every change answers with the whole board (`lab_board`).
+ */
+export type BoardCard = { id: number; title: string; label: string }
+export type BoardColumn = { id: number; title: string; cards: BoardCard[] }
+export type Columns = BoardColumn[]
+
+export type Op =
+  | { op: 'move'; id: number; column: number; position: number }
+  | { op: 'rename'; id: number; title: string }
+  | { op: 'duplicate'; id: number }
+  | { op: 'delete'; id: number }
+  | { op: 'undo' }
+  | { op: 'redo' }
+
+/** Runs `op` (none reads only) and answers with the board after it. */
+export type BoardPort = (op?: Op) => Promise<Columns>
+
+export type Place = { column: BoardColumn; index: number; card: BoardCard }
+
+export function placeOf(columns: Columns, id: number): Place | undefined {
+  for (const column of columns) {
+    const index = column.cards.findIndex((card) => card.id === id)
+    if (index >= 0) return { column, index, card: column.cards[index]! }
+  }
+  return undefined
+}
+
+/** The move one step up (-1) or down (1) in the card's column; none past an end. */
+export function stepOp(columns: Columns, id: number, step: -1 | 1): Op | undefined {
+  const place = placeOf(columns, id)
+  if (!place) return undefined
+  const position = place.index + step
+  if (position < 0 || position >= place.column.cards.length) return undefined
+  return { op: 'move', id, column: place.column.id, position }
+}
+
+/** 3: the title holds the query; 2: every word of it; 1: its letters in order; 0: no match. */
+function score(title: string, query: string): number {
+  if (title.includes(query)) return 3
+  if (query.split(/\s+/).every((word) => title.includes(word))) return 2
+  let at = 0
+  for (const letter of query.replace(/\s+/g, '')) {
+    at = title.indexOf(letter, at) + 1
+    if (at === 0) return 0
+  }
+  return 1
+}
+
+/** The best `limit` cards for a typed query, fuzzy over every title; none for an empty one. */
+export function searchCards(columns: Columns, query: string, limit = 20): Place[] {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return []
+  return columns
+    .flatMap((column) =>
+      column.cards.map((card, index) => ({ place: { column, index, card }, score: score(card.title.toLowerCase(), needle) })),
+    )
+    .filter((hit) => hit.score > 0)
+    .toSorted((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((hit) => hit.place)
+}

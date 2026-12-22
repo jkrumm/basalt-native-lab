@@ -20,7 +20,16 @@ shell = [
   "arms/tauri/web/src/lab/image.ts",
   "arms/tauri/web/src/lab/native.ts",
   "arms/tauri/web/src/lab/port.ts",
-  "arms/tauri/app/src/**/*.rs",
+  "arms/tauri/app/src/actions.rs",
+  "arms/tauri/app/src/commands.rs",
+  "arms/tauri/app/src/image.rs",
+  "arms/tauri/app/src/lib.rs",
+  "arms/tauri/app/src/menu.rs",
+  "arms/tauri/app/src/port.rs",
+  "arms/tauri/app/src/runner.rs",
+  "arms/tauri/app/src/signpost.rs",
+  "arms/tauri/app/src/state.rs",
+  "arms/tauri/app/src/tray.rs",
   "arms/tauri/app/src/signpost.c",
   "arms/tauri/cef/src/**/*.rs",
   "arms/tauri/wry/src/**/*.rs",
@@ -45,5 +54,12 @@ reader = [
   "arms/tauri/web/src/routes/reader/-matches.ts",
   "arms/tauri/web/src/queries/reader.ts",
   "arms/tauri/web/src/index.css",
+]
+board = [
+  "arms/tauri/web/src/routes/_app/board.tsx",
+  "arms/tauri/web/src/routes/board/-{board,card,controller,model,palette,screen,store}.ts*",
+  "arms/tauri/web/src/queries/board.ts",
+  "arms/tauri/web/src/lab/query.ts",
+  "arms/tauri/app/src/board.rs",
 ]
 [expo]

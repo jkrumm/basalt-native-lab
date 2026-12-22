@@ -41,10 +41,10 @@ export function useLabReady(screen: Screen): void {
  * Wraps the reaction to an input (a key, a click, a command). With `--lab-control input-delay` it is held back by the
  * core's delay; either way `lab.presented` follows the frame that shows it.
  */
-export function react(reaction: () => void): void {
+export function react(reaction: () => void | Promise<unknown>): void {
   const run = () => {
-    reaction()
-    afterPresent(() => signpost('presented'))
+    // A reaction that goes through the core is shown once its result is in: the signpost waits for it.
+    void Promise.resolve(reaction()).finally(() => afterPresent(() => signpost('presented')))
   }
   if (control !== 'input-delay') return run()
   void invoke<number>('lab_control_input_delay').then((ms) => setTimeout(run, ms))

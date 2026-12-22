@@ -36,11 +36,15 @@ pub fn ids<'a>(plan: &[Group<'a>]) -> Vec<&'a str> {
         .collect()
 }
 
-/// The menu bar: the app menu, Edit (so text fields copy and paste), the table's menus and Window.
+/// The menu bar: the app menu, the table's menus (Edit adds the clipboard items, so text fields copy and paste) and Window.
 pub fn build(app: &AppHandle, table: &Table) -> tauri::Result<Menu<tauri::DynRuntime>> {
     let name = app.package_info().name.clone();
     let mut bar = tauri::menu::MenuBuilder::new(app);
     for group in plan(table) {
+        if group.menu == "Edit" {
+            bar = bar.item(&edit_menu(app, &group.actions)?);
+            continue;
+        }
         let mut sub = SubmenuBuilder::new(
             app,
             if group.menu == "App" {
@@ -57,11 +61,7 @@ pub fn build(app: &AppHandle, table: &Table) -> tauri::Result<Menu<tauri::DynRun
                 .separator();
         }
         for action in &group.actions {
-            let mut item = MenuItemBuilder::with_id(action.id.as_str(), &action.label);
-            if let Some(key) = &action.accelerator {
-                item = item.accelerator(key);
-            }
-            sub = sub.item(&item.build(app)?);
+            sub = sub.item(&item(app, action)?);
         }
         if group.menu == "View" {
             sub = sub
@@ -69,9 +69,6 @@ pub fn build(app: &AppHandle, table: &Table) -> tauri::Result<Menu<tauri::DynRun
                 .item(&PredefinedMenuItem::fullscreen(app, None)?);
         }
         bar = bar.item(&sub.build()?);
-        if group.menu == "App" {
-            bar = bar.item(&edit_menu(app)?);
-        }
     }
     let window = SubmenuBuilder::new(app, "Window")
         .item(&PredefinedMenuItem::minimize(app, None)?)
@@ -81,11 +78,28 @@ pub fn build(app: &AppHandle, table: &Table) -> tauri::Result<Menu<tauri::DynRun
     bar.item(&window).build()
 }
 
-fn edit_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Submenu<tauri::DynRuntime>> {
-    SubmenuBuilder::new(app, "Edit")
-        .item(&PredefinedMenuItem::undo(app, None)?)
-        .item(&PredefinedMenuItem::redo(app, None)?)
-        .separator()
+fn item(
+    app: &AppHandle,
+    action: &Action,
+) -> tauri::Result<tauri::menu::MenuItem<tauri::DynRuntime>> {
+    let mut item = MenuItemBuilder::with_id(action.id.as_str(), &action.label);
+    if let Some(key) = &action.accelerator {
+        item = item.accelerator(key);
+    }
+    item.build(app)
+}
+
+/// Edit: the table's undo and redo (the board's history; the page hands a focused text field its own) and the
+/// clipboard items.
+fn edit_menu(
+    app: &AppHandle,
+    actions: &[&Action],
+) -> tauri::Result<tauri::menu::Submenu<tauri::DynRuntime>> {
+    let mut sub = SubmenuBuilder::new(app, "Edit");
+    for action in actions {
+        sub = sub.item(&item(app, action)?);
+    }
+    sub.separator()
         .item(&PredefinedMenuItem::cut(app, None)?)
         .item(&PredefinedMenuItem::copy(app, None)?)
         .item(&PredefinedMenuItem::paste(app, None)?)

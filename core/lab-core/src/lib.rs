@@ -44,7 +44,11 @@ pub fn seed(db: &mut Db, manifest_path: &Path) -> Result<Seeded> {
     let manifest = dataset::Manifest::parse(&bytes)?;
     let tx = db.conn.transaction()?;
     photos::seed_in(&tx, &manifest)?;
-    board::seed_in(&tx)?;
+    // An arm may have seeded the board alone before the harness names a manifest; its cards stay.
+    match board::seed_in(&tx) {
+        Ok(()) | Err(Error::AlreadySeeded) => {}
+        Err(e) => return Err(e),
+    }
     db::meta_set(&tx, MANIFEST_KEY, &hash)?;
     tx.commit()?;
     Ok(Seeded::Fresh)
