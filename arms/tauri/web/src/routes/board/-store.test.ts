@@ -12,7 +12,7 @@ describe('reveal', () => {
     expect(boardView.get().selected).toBe(7)
   })
 
-  test('the Board leaving drops it, so it does not scroll again on its next mount', () => {
+  test('clearReveal drops the card asked for', () => {
     boardView.clearReveal()
     expect(boardView.get().reveal).toBeUndefined()
   })
