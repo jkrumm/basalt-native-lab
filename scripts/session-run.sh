@@ -2,7 +2,8 @@
 # One session-probe run: an observation run (lock flag, occlusion, display-link rate, events, capture) and a
 # hitches run (xctrace Animation Hitches over a probe with --stall). Writes <out>/summary.txt with the six
 # result lines of docs/spikes/session.md. Never locks, unlocks or sleeps the display.
-#   scripts/session-run.sh <bundle|bare> <observe-seconds> <out-dir>
+#   scripts/session-run.sh <bundle|bare> <observe-seconds> <out-dir> [--keep-trace]
+# --keep-trace leaves <out-dir>/hitches.trace after its figures are read, and prints its path.
 set -uo pipefail
 # A probe takes the front, so it never runs beside another lane's GUI run: the whole run holds the Apple slot.
 # Re-entrant: a caller that already holds it (labdrive under `make measure`) runs on.
@@ -10,12 +11,19 @@ set -uo pipefail
 mode=${1:?bundle|bare}
 secs=${2:?observe seconds}
 out=${3:?out dir}
+keep=0
+case "${4:-}" in
+  "") ;;
+  --keep-trace) keep=1 ;;
+  *) echo "session-run: unknown argument $4" >&2; exit 2 ;;
+esac
+# shellcheck source=xctrace-scratch.sh
+source "$(dirname "${BASH_SOURCE[0]}")/xctrace-scratch.sh"
 dest=${SESSION_PROBE_HOME:-$HOME/.local/share/basalt-native-lab}
 app=$dest/SessionProbe.app
 mkdir -p "$out"
 out=$(cd "$out" && pwd)   # open(1) starts the app elsewhere: every path handed to it is absolute
-scratch="$out/xctrace-tmp"
-# The recording's scratch is the run's own: TMPDIR points at it, and the exit removes it with the trace, killed or not.
+# The recording's scratch is the run's own (xctrace-scratch.sh): the exit removes it and the trace, killed or not.
 # Every probe this run starts logs under its directory (probe.log, stall.log), and xctrace leaves the probe it launched
 # behind when the recording ends: stopped, parent 1. Matched by that path, so no other run's probe is ended.
 reap_probe() {
@@ -24,7 +32,15 @@ reap_probe() {
     kill -KILL "$pid" 2>/dev/null
   done
 }
-cleanup() { reap_probe; rm -rf "$out/hitches.trace" "$scratch"; }
+cleanup() {
+  reap_probe
+  xct_drop
+  if (( keep )) && [[ -e "$out/hitches.trace" ]]; then
+    echo "session-run: kept trace: $out/hitches.trace" >&2
+  else
+    rm -rf "$out/hitches.trace"
+  fi
+}
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -50,10 +66,10 @@ launch "$out/probe.log" "${observe[@]}"
 
 # Hitches: the probe stalls 40 ms every 60 frames for 30 s while xctrace records it.
 rm -rf "$out/hitches.trace"
-mkdir -p "$scratch"
-TMPDIR="$scratch" xctrace record --template 'Animation Hitches' --time-limit 50s --no-prompt --output "$out/hitches.trace" \
+xct_new
+DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xctrace record --template 'Animation Hitches' --time-limit 50s --no-prompt --output "$out/hitches.trace" \
   --launch -- "$exe" --log "$out/stall.log" --stall --stall-secs 30 --duration 34 >"$out/xctrace.txt" 2>&1
-hitches=$(python3 -I "$(dirname "$0")/session-hitches.py" "$out/hitches.trace" "$out/stall.log" 2>"$out/hitches-err.txt" || echo "hitches=none/0 error=see_hitches-err.txt")
+hitches=$(DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" python3 -I "$(dirname "$0")/session-hitches.py" "$out/hitches.trace" "$out/stall.log" 2>"$out/hitches-err.txt" || echo "hitches=none/0 error=see_hitches-err.txt")
 
 {
   grep -E '^(locked|occlusion|displaylink_hz|events|capture)=' "$out/probe.log" 2>/dev/null

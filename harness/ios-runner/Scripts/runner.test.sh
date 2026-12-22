@@ -131,11 +131,12 @@ SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
 grep -q -- '--kpi cold-start .*--status pending --reason scenario s01 needs target photos.cell, which fix/arm-ios.toml does not place' "$tmp/sampled" \
   || fail "s01 is not pending with its target named: $(grep -- '--kpi cold-start' "$tmp/sampled")"
 
-# Traces stay in the run's directory. A recording's scratch goes to the run's own xctrace-tmp (not TMPDIR), the trace is
-# dropped once its table is exported, and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
+# A recording's scratch goes to a folder of the run's own in the user's temp folder, the trace is dropped once its table is
+# exported (kept with --keep-trace), and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
 # the run hands them; TMPDIR is a directory of the test's own.
 bin="$tmp/bin"; usertmp="$tmp/usertmp"; export FIXTURES="$tmp/fixtures" HANG_STARTED="$tmp/hang-started"
 mkdir -p "$bin" "$usertmp" "$FIXTURES" "$tmp/dd/Build/Products"
+export XCTRACE_TMP_ROOT="$usertmp" XCTRACE_CACHE_ROOT="$tmp/usercache"
 : >"$tmp/dd/Build/Products/LabRunner.xctestrun"
 cp "$tmp/info.xml" "$tmp/hitches-proc.xml" "$FIXTURES/"
 echo '{"marks":{},"ops":[{"t0_ms":100500,"t1_ms":104000}]}' >"$FIXTURES/ops.json"
@@ -144,8 +145,8 @@ echo '{"result":{"runningProcesses":[{"processIdentifier":35,"executable":"file:
 echo '{"id":"t","launch":{"reset":false},"ops":[{"op":"wait","ms":500},{"op":"swipe","dir":"up"}]}' >"$tmp/scenario.json"
 cat >"$bin/xcrun" <<'SH'
 #!/usr/bin/env bash
-# Stand-in for xcrun: devicectl answers the app and its process, xctrace records its arguments and TMPDIR and leaves the
-# scratch file a real recorder writes in TMPDIR, xcresulttool exports the ops attachment.
+# Stand-in for xcrun: devicectl answers the app and its process, xctrace records its arguments and suffix and leaves the
+# scratch file where a real recorder does (the user's temp folder moved by DIRHELPER_USER_DIR_SUFFIX), xcresulttool exports the ops attachment.
 arg_after() { # <flag> <args...>: the word after the flag
   local want=$1 prev=""; shift
   for a in "$@"; do [[ "$prev" == "$want" ]] && { echo "$a"; return; }; prev=$a; done
@@ -159,8 +160,8 @@ case "$1" in
   xctrace)
     out="$(arg_after --output "$@")"
     mkdir -p "$out"
-    printf '%s\n' "$*" "TMPDIR=$TMPDIR" >>"$RECORDED"
-    printf 'scratch\n' >"$TMPDIR/instruments-stub.ktrace" ;;
+    printf '%s\n' "$*" "SUFFIX=${DIRHELPER_USER_DIR_SUFFIX:-none}" >>"$RECORDED"
+    printf 'scratch\n' >"$XCTRACE_TMP_ROOT/${DIRHELPER_USER_DIR_SUFFIX:-}/instruments-stub.ktrace" ;;
   xcresulttool)
     att="$(arg_after --output-path "$@")"
     mkdir -p "$att"
@@ -188,11 +189,18 @@ chmod +x "$bin/xcrun" "$bin/xcodebuild" "$bin/xctrace"
 RECORDED="$tmp/run1.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
   bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --hitches --no-container --out "$tmp/run1" >"$tmp/run1.log" 2>&1 \
   || { cat "$tmp/run1.log" >&2; fail "a harness run failed"; }
-grep -qx -- "TMPDIR=$tmp/run1/xctrace-tmp" "$tmp/run1.recorded" || fail "the recording's scratch is not in the run directory: $(cat "$tmp/run1.recorded")"
+grep -q -- '^SUFFIX=basalt-lab-xctrace-' "$tmp/run1.recorded" || fail "the recording had no folder of its own: $(cat "$tmp/run1.recorded")"
 grep -q -- "--time-limit 70s" "$tmp/run1.recorded" || fail "the recording has no time limit sized to its scenario: $(cat "$tmp/run1.recorded")"
 [[ -f "$tmp/run1/hitches.json" ]] || fail "a harness run left no hitches.json"
-[[ ! -e "$tmp/run1/hitches.trace" && ! -e "$tmp/run1/xctrace-tmp" ]] || fail "a finished run keeps its trace"
-expect_eq "$(ls -A "$usertmp")" "" "a finished run leaves TMPDIR empty"
+[[ ! -e "$tmp/run1/hitches.trace" ]] || fail "a finished run keeps its trace"
+expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a finished run removes its folder"
+
+RECORDED="$tmp/run3.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --hitches --keep-trace --no-container --out "$tmp/run3" >"$tmp/run3.log" 2>&1 \
+  || { cat "$tmp/run3.log" >&2; fail "a kept run failed"; }
+[[ -d "$tmp/run3/hitches.trace" ]] || fail "--keep-trace did not keep the trace"
+expect_eq "$(grep -c "kept trace: $tmp/run3/hitches.trace" "$tmp/run3.log")" "1" "--keep-trace prints the path once"
+expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a kept run removes its scratch folder"
 
 # A killed run: TERM once the test run has started; the recording already wrote its scratch.
 rm -f "$HANG_STARTED"
@@ -203,6 +211,6 @@ for _ in $(seq 1 100); do [[ -e "$HANG_STARTED" ]] && break; sleep 0.1; done
 [[ -e "$HANG_STARTED" ]] || fail "the killed run never reached its test run"
 kill -TERM "$pid"
 wait "$pid" || true
-expect_eq "$(ls -A "$usertmp")" "" "a killed run leaves TMPDIR empty"
-[[ ! -e "$tmp/run2/hitches.trace" && ! -e "$tmp/run2/xctrace-tmp" ]] || fail "a killed run keeps its trace"
+expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a killed run removes its folder"
+[[ ! -e "$tmp/run2/hitches.trace" ]] || fail "a killed run keeps its trace"
 echo "runner.test: ok"

@@ -79,7 +79,7 @@ stall control counts hitch events of 25 ms or more).
   fields; `hw_model` is the phone's and `display` is null.
 - xctrace attaches to a device process by name, not pid; `run.sh` resolves the name from the app's install path. The test
   holds `LAB_ATTACH_WAIT` seconds (8) after launch so the recorder attaches before the first op.
-- Traces: a recording writes its scratch to the run's own `xctrace-tmp`, never TMPDIR (xctrace would leave 15-20 GiB there), and
-  the recording is dropped once its table is exported (a killed run drops it too); `hitches.json` and `hitches.xml` are kept.
+- Traces: a recording's scratch (15-20 GiB) goes to a folder of the run's own and is removed with it, a killed run's too
+  (`scripts/xctrace-scratch.sh`); `hitches.json` and `hitches.xml` are kept, the recording itself only with `--keep-trace`.
 - Frames are cropped 170 px top and bottom (the status bar shows the owner's other apps; the repo is public).
 - No phone, host or account names in files: the selftest and fixtures use synthetic ids.

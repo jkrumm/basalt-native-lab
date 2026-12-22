@@ -3,7 +3,7 @@
 # Exits 0 exactly when occlusion=visible, displaylink_hz >= 110, events=100/100, capture has distinct non-blank
 # frames and the counted hitches are within 10 % of the logged stalls (docs/spikes/session.md).
 # Observes the lock state, never changes it.
-#   scripts/session-check.sh [bundle|bare]
+#   scripts/session-check.sh [bundle|bare] [--keep-trace]
 set -uo pipefail
 mode=${1:-bundle}
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -12,7 +12,7 @@ out=${SESSION_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/session-check.XXXXXX")}
 # A trap waits for the run in progress: the run ends its probes on its own exit, and this script exits only after that.
 trap 'exit 130' INT
 trap 'exit 143' TERM
-"$root/scripts/session-run.sh" "$mode" 40 "$out" >/dev/null || { echo "session-check: probe run failed (see $out)" >&2; exit 2; }
+"$root/scripts/session-run.sh" "$mode" 40 "$out" "${@:2}" >/dev/null || { echo "session-check: probe run failed (see $out)" >&2; exit 2; }
 summary=$out/summary.txt
 
 val() { grep -E "^$1=" "$summary" | head -1 | sed -E "s/^$1=([^ ]*).*/\1/"; }

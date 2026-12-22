@@ -61,6 +61,7 @@ The Errand is `--need hands`, its summary names every run, `--host any` without 
 
 ## Rules
 
+- A script that records with `xctrace` sources `scripts/xctrace-scratch.sh`: Instruments ignores TMPDIR and leaves 15 GB at the top of the user's temp folder.
 - Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm. `scripts/session-run.sh` takes the slot itself, so a session check waits for them.
 - Plan for 9 GiB free before a pass: the session check's Instruments recording has been seen at a 4.5 GiB step peak plus 4 GiB more in system processes, and the host swapped. Runs without it (`run`, `selftest --no-session-check`) moved host memory by under 3 GiB, no more than it moves by itself.
 - A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.

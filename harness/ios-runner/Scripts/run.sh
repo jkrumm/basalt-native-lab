@@ -2,13 +2,15 @@
 # The iPhone runner's host side (docs/PROTOCOL.md section 4). Run it inside the Apple slot (make ios-selftest, make measure).
 #   run.sh generate                        the Xcode project from project.yml (never committed)
 #   run.sh build                           generate, then build-for-testing signed for the phone into build/ios-runner/dd
-#   run.sh play --bundle ID --scenario F --out DIR [--control K] [--hitches [--system-app]] [--no-container]
+#   run.sh play --bundle ID --scenario F --out DIR [--control K] [--hitches [--system-app] [--keep-trace]] [--no-container]
 #                                          play one scenario file against the app with that bundle id; DIR gets ops.json,
-#                                          frames/*.png, lab/ (the app's Documents/lab), and with --hitches hitches.trace,
-#                                          hitches.xml (the Animation Hitches table) and hitches.json
+#                                          frames/*.png, lab/ (the app's Documents/lab), and with --hitches
+#                                          hitches.xml (the Animation Hitches table) and hitches.json; the recording itself
+#                                          (hitches.trace) only with --keep-trace, its path printed
 #   run.sh a11y --bundle ID --out DIR [--arm arm-ios.toml]
 #                                          the automatic items of spec/a11y.md; DIR/a11y.json. Without --arm the app is walked as it opens
-#   run.sh selftest [--out DIR]            10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
+#   run.sh selftest [--out DIR] [--keep-trace]
+#                                          10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
 # Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending).
 # Environment handed to the bundle is TEST_RUNNER_LAB_*: xcodebuild forwards it without the prefix (the bundle runs on the
 # phone and reads no host path, so the scenario travels as JSON).
@@ -20,6 +22,8 @@ cd "$root"
 source scripts/lab-env.sh
 # shellcheck source=../../../scripts/lab-device.sh
 source scripts/lab-device.sh
+# shellcheck source=../../../scripts/xctrace-scratch.sh
+source scripts/xctrace-scratch.sh
 
 proj="harness/ios-runner/LabRunner.xcodeproj"
 dd="${IOS_RUNNER_DD:-$root/build/ios-runner/dd}"
@@ -27,6 +31,7 @@ settings_id=com.apple.Preferences
 attach_wait=${LAB_ATTACH_WAIT:-8}
 trace_pid=""
 trace_out=""
+keep_trace=0
 
 die() { echo "run.sh: $*" >&2; exit "${2:-1}"; }
 
@@ -66,14 +71,11 @@ record_hitches() { # <udid> <bundle id> <trace> <attach|system> <seconds>
   done
   [[ -n "$proc" ]] || { echo "run.sh: $2 never showed up on the phone to attach to" >&2; return 1; }
   rm -rf "$3"
-  local scratch
-  scratch="$(dirname "$3")/xctrace-tmp"
-  mkdir -p "$scratch"
   printf '%s\n' "${proc#* }" >"$3.process"
   if [[ "$4" == system ]]; then
-    TMPDIR="$scratch" xcrun xctrace record --template 'Animation Hitches' --device "$1" --all-processes --output "$3" --time-limit "$5"s --no-prompt
+    DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xcrun xctrace record --template 'Animation Hitches' --device "$1" --all-processes --output "$3" --time-limit "$5"s --no-prompt
   else
-    TMPDIR="$scratch" xcrun xctrace record --template 'Animation Hitches' --device "$1" --attach "${proc#* }" --output "$3" --time-limit "$5"s --no-prompt
+    DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xcrun xctrace record --template 'Animation Hitches' --device "$1" --attach "${proc#* }" --output "$3" --time-limit "$5"s --no-prompt
   fi
 }
 
@@ -101,9 +103,14 @@ stop_trace() {
   fi
 }
 
-# A trace is scratch once its table is exported: a run keeps hitches.json, never the 15 to 20 GiB recording.
+# A trace is scratch once its table is exported: a run keeps hitches.json, and the recording only when --keep-trace asks.
 drop_trace() { # <run dir>
-  rm -rf "$1/hitches.trace" "$1/xctrace-tmp"
+  xct_drop
+  if (( keep_trace )) && [[ -e "$1/hitches.trace" ]]; then
+    echo "run.sh: kept trace: $1/hitches.trace"
+  else
+    rm -rf "$1/hitches.trace"
+  fi
 }
 
 play() {
@@ -116,6 +123,7 @@ play() {
       --control) control="$2"; shift 2 ;;
       --hitches) hitches=1; shift ;;
       --system-app) attach=system; shift ;;
+      --keep-trace) keep_trace=1; shift ;;
       --no-container) container=0; shift ;;
       *) die "play: unknown argument $1" 2 ;;
     esac
@@ -140,6 +148,7 @@ play() {
   if (( hitches )); then
     wait="$attach_wait"
     trace_out="$out"
+    xct_new
     # The recording ends at its scenario's length, the attach wait and a minute for the launch: never a run's whole day.
     record_hitches "$udid" "$bundle" "$out/hitches.trace" "$attach" "$((attach_wait + $(scenario_seconds "$scenario") + 60))" >"$out/xctrace.log" 2>&1 &
     trace_pid=$!
@@ -163,9 +172,10 @@ play() {
   fi
   if (( hitches )); then
     [[ -d "$out/hitches.trace" ]] || die "no hitches.trace was recorded (log $out/xctrace.log)"
-    python3 -I "$here/hitches.py" --trace "$out/hitches.trace" --ops "$out/ops.json" --out "$out/hitches.json" --table-out "$out/hitches.xml" \
+    DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" python3 -I "$here/hitches.py" --trace "$out/hitches.trace" --ops "$out/ops.json" --out "$out/hitches.json" --table-out "$out/hitches.xml" \
       --process "$(cat "$out/hitches.trace.process")"
     drop_trace "$out"
+    trace_out=""
   fi
 }
 
@@ -230,15 +240,16 @@ crop_status_bar() { # <png>
 }
 
 selftest() {
-  local out="$root/build/ios-runner/selftest"
+  local out="$root/build/ios-runner/selftest" keep=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --out) out="$2"; shift 2 ;;
+      --keep-trace) keep=(--keep-trace); shift ;;
       *) die "selftest: unknown argument $1" 2 ;;
     esac
   done
   build
-  play --bundle "$settings_id" --scenario harness/ios-runner/selftest/settings-swipes.json --out "$out" --hitches --system-app --no-container
+  play --bundle "$settings_id" --scenario harness/ios-runner/selftest/settings-swipes.json --out "$out" --hitches --system-app --no-container ${keep[@]+"${keep[@]}"}
   local swipes
   swipes="$(jq -r '.swipes' "$out/ops.json")"
   [[ "$swipes" == 10 ]] || die "selftest: $swipes swipes played, want 10"

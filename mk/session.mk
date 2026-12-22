@@ -4,7 +4,7 @@
 # Syntax of the session scripts, part of the lead tier (the probe itself builds under the Apple slot)
 check-fast: session-lint
 session-lint:
-	@for s in scripts/session-*.sh scripts/doctor.d/session.sh; do bash -n "$$s" || exit 1; done
+	@for s in scripts/session-*.sh scripts/xctrace-scratch.sh scripts/doctor.d/session.sh; do bash -n "$$s" || exit 1; done
 	@python3 -I -c "import ast,sys; ast.parse(open('scripts/session-hitches.py').read())"
 	@scripts/session-run.test.sh
 	@echo "session-lint: ok"

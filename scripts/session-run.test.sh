@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Hermetic check of session-run.sh's trace hygiene: the recording and its scratch stay in the run's directory, and a
-# finished or a killed run leaves nothing in TMPDIR. The probe and xctrace are stand-ins: no GUI, no build, no Apple slot.
+# Hermetic check of session-run.sh's trace hygiene: the recording's scratch goes to a folder of the run's own, which a
+# finished, failed or killed run removes; the trace stays only with --keep-trace. The probe and xctrace are stand-ins: no GUI, no build, no Apple slot.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/session-run-test.XXXXXX")"
@@ -16,7 +16,8 @@ gone() { # <pid>: ends within about five seconds
   for _ in $(seq 1 50); do alive "$1" || return 0; sleep 0.1; done
   return 1
 }
-mkdir -p "$tmp/bin" "$tmp/probe" "$tmp/usertmp"
+mkdir -p "$tmp/bin" "$tmp/probe" "$tmp/usertmp" "$tmp/usercache"
+export XCTRACE_TMP_ROOT="$tmp/usertmp" XCTRACE_CACHE_ROOT="$tmp/usercache"
 cat >"$tmp/probe/session-probe" <<'SH'
 #!/usr/bin/env bash
 # Stand-in probe: writes the one line of its log that the summary reads.
@@ -30,13 +31,16 @@ if [[ -z "$stall" && -n "${STUB_LINGER:-}" ]]; then echo $$ >"$STUB_LINGER"; sle
 SH
 cat >"$tmp/bin/xctrace" <<'SH'
 #!/usr/bin/env bash
-# Stand-in xctrace: record makes the bundle and leaves a scratch file in TMPDIR; STUB_HANG holds it open until killed.
+# Stand-in xctrace: record makes the bundle and leaves its scratch where the real one does, in the user's temp folder moved
+# by DIRHELPER_USER_DIR_SUFFIX, whatever TMPDIR says; STUB_HANG holds it open until killed, STUB_FAIL fails it.
 case "$1" in
   record)
     out=""; prev=""
     for a in "$@"; do [[ "$prev" == --output ]] && out="$a"; prev="$a"; done
     mkdir -p "$out"
-    printf 'scratch\n' >"$TMPDIR/instruments-stub.ktrace"
+    printf 'scratch\n' >"$XCTRACE_TMP_ROOT/${DIRHELPER_USER_DIR_SUFFIX:-}/instruments-stub.ktrace"
+    printf '%s\n' "${DIRHELPER_USER_DIR_SUFFIX:-none}" >>"$XCTRACE_TMP_ROOT/../suffixes"
+    [[ -z "${STUB_FAIL:-}" ]] || exit 1
     if [[ " $* " == *" --launch "* ]]; then
       # As the real xctrace does: the target is launched, and the recording ends with the target left behind.
       target=(); after=0
@@ -89,7 +93,9 @@ for _ in $(seq 1 50); do [[ -e "$tmp/stopped-other" ]] && break; sleep 0.1; done
 STUB_PID="$tmp/pid1" STUB_STOPPED="$tmp/stopped1" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" bash "$here/session-run.sh" bare 1 "$tmp/out/run1" >"$tmp/run1.log" 2>&1 \
   || { cat "$tmp/run1.log" >&2; fail "a probe run failed"; }
 [[ -z "$(ls -A "$tmp/usertmp")" ]] || fail "a finished run left TMPDIR: $(ls -A "$tmp/usertmp")"
-[[ ! -e "$tmp/out/run1/hitches.trace" && ! -e "$tmp/out/run1/xctrace-tmp" ]] || fail "a finished run keeps its trace"
+[[ -z "$(ls -A "$tmp/usercache")" ]] || fail "a finished run left its cache folder: $(ls -A "$tmp/usercache")"
+grep -q '^basalt-lab-xctrace-' "$tmp/suffixes" || fail "the recording had no folder of its own: $(cat "$tmp/suffixes")"
+[[ ! -e "$tmp/out/run1/hitches.trace" ]] || fail "a finished run keeps its trace"
 grep -q '^locked=0' "$tmp/out/run1/summary.txt" || fail "no summary.txt from the run"
 [[ -e "$tmp/pid1" ]] || fail "the xctrace stand-in launched no probe"
 gone "$(cat "$tmp/pid1")" || fail "a finished run left its probe behind (pid $(cat "$tmp/pid1"))"
@@ -104,7 +110,7 @@ for _ in $(seq 1 100); do [[ -e "$tmp/hang-started" ]] && break; sleep 0.1; done
 kill -TERM "$pid"
 wait "$pid" || true
 [[ -z "$(ls -A "$tmp/usertmp")" ]] || fail "a killed run left TMPDIR: $(ls -A "$tmp/usertmp")"
-[[ ! -e "$tmp/out/run2/hitches.trace" && ! -e "$tmp/out/run2/xctrace-tmp" ]] || fail "a killed run keeps its trace"
+[[ ! -e "$tmp/out/run2/hitches.trace" ]] || fail "a killed run keeps its trace"
 [[ -e "$tmp/pid2" ]] || fail "the killed run's xctrace stand-in launched no probe"
 gone "$(cat "$tmp/pid2")" || fail "a killed run left its probe behind (pid $(cat "$tmp/pid2"))"
 alive "$other" || fail "a killed run ended another run's probe"
@@ -120,6 +126,32 @@ for _ in $(seq 1 100); do [[ -s "$tmp/linger-pid" && -s "$tmp/open-pid" ]] && br
 kill -TERM "$(cat "$tmp/open-pid")" "$pid" 2>/dev/null
 wait "$pid" || true
 gone "$(cat "$tmp/linger-pid")" || fail "an interrupted bundle run left its app's probe behind (pid $(cat "$tmp/linger-pid"))"
+
+# A recording that fails leaves no folder either.
+STUB_FAIL=1 STUB_PID="$tmp/pid4" STUB_STOPPED="$tmp/stopped4" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-run.sh" bare 1 "$tmp/out/run4" >"$tmp/run4.log" 2>&1 || true
+[[ -z "$(ls -A "$tmp/usertmp")$(ls -A "$tmp/usercache")" ]] || fail "a failed recording left its folder: $(ls -A "$tmp/usertmp")"
+
+# --keep-trace: the trace stays and its path is printed; the scratch goes all the same.
+STUB_PID="$tmp/pid5" STUB_STOPPED="$tmp/stopped5" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-run.sh" bare 1 "$tmp/out/run5" --keep-trace >"$tmp/run5.log" 2>&1 || { cat "$tmp/run5.log" >&2; fail "a kept run failed"; }
+[[ -d "$tmp/out/run5/hitches.trace" ]] || fail "--keep-trace did not keep the trace"
+grep -q "kept trace: .*/run5/hitches.trace" "$tmp/run5.log" || fail "--keep-trace did not print the path"
+[[ -z "$(ls -A "$tmp/usertmp")$(ls -A "$tmp/usercache")" ]] || fail "a kept run left its scratch: $(ls -A "$tmp/usertmp")"
+
+# The next run removes what a run killed outright left: this prefix, over an hour old, held by nobody.
+for d in basalt-lab-xctrace-stale basalt-lab-xctrace-held basalt-lab-xctrace-fresh other-stale; do
+  mkdir -p "$tmp/usertmp/$d"
+  : >"$tmp/usertmp/$d/instruments-stub.ktrace"
+done
+touch -t 202001010000 "$tmp/usertmp/basalt-lab-xctrace-stale" "$tmp/usertmp/basalt-lab-xctrace-held" "$tmp/usertmp/other-stale"
+sleep 30 3<"$tmp/usertmp/basalt-lab-xctrace-held/instruments-stub.ktrace" &
+holder=$!
+bash -c 'source "$1/xctrace-scratch.sh" && xct_sweep' _ "$here"
+kill "$holder"
+[[ "$(ls "$tmp/usertmp" | tr '\n' ' ')" == "basalt-lab-xctrace-fresh basalt-lab-xctrace-held other-stale " ]] \
+  || fail "the sweep of killed runs: left $(ls "$tmp/usertmp" | tr '\n' ' ')"
+rm -rf "${tmp:?}"/usertmp/*
 
 # A signal to session-check alone waits for its run: the check exits only after the observe probe has ended.
 rm -f "$tmp/linger-pid"
