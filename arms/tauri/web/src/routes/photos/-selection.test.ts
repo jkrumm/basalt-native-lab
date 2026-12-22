@@ -26,6 +26,18 @@ describe('selection', () => {
     expect(state.cursor).toBe(0)
   })
 
+  test('a viewed photo becomes the selection and the cursor', () => {
+    const state = run(pick(1), { type: 'view', all, index: 2 })
+    expect([...state.ids]).toEqual(['c'])
+    expect(state.cursor).toBe(2)
+  })
+
+  test('viewing keeps a selection of several and only moves the cursor', () => {
+    const state = run(pick(0), pick(2, { shift: true }), { type: 'view', all, index: 4 })
+    expect([...state.ids]).toEqual(['a', 'b', 'c'])
+    expect(state.cursor).toBe(4)
+  })
+
   test('select all takes every id', () => {
     expect(run({ type: 'all', all }).ids.size).toBe(5)
   })

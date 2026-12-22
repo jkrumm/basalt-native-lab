@@ -14,6 +14,17 @@ import { react } from './port'
 export const host = {
   navigate: (_to: string) => {},
   photos: (_id: string) => {},
+  /** Selects every photo; false when the grid is not what the reader is looking at. */
+  selectAllPhotos: (): boolean => false,
+}
+
+/**
+ * Cmd-A has one owner, this command (the Edit menu holds no Select All): in a text field or away from the grid it does
+ * what the predefined item did.
+ */
+function selectAll(): void {
+  const typing = document.activeElement?.closest('input, textarea, [contenteditable="true"]')
+  if (typing || !host.selectAllPhotos()) document.execCommand('selectAll')
 }
 
 /** The ids that are no screen: the theme steps own the look, Rust owns the measurement runner and the exit. */
@@ -29,6 +40,7 @@ const OTHER: Record<string, () => void> = {
 function behaviour(action: ActionRow): () => void {
   const { route } = action
   if (route) return () => host.navigate(route)
+  if (action.id === 'photos.select-all') return selectAll
   if (action.id.startsWith('photos.')) return () => host.photos(action.id)
   const other = OTHER[action.id]
   if (!other) throw new Error(`action ${action.id} has no behaviour`)

@@ -2,7 +2,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState, Page, PageAside, PageBar } from 'basalt-ui/page'
-import { useHotkey } from 'basalt-ui/shell'
 import { Info } from 'lucide-react'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { host } from '../../lab/commands'
@@ -33,14 +32,21 @@ function PhotosScreen() {
   }, [])
 
   const clamp = (i: number) => Math.min(Math.max(i, 0), ids.length - 1)
+  const view = useCallback(
+    (at: number) => {
+      setViewing(at)
+      dispatch({ type: 'view', all: ids, index: at })
+      setReveal(at)
+    },
+    [ids],
+  )
   const step = (by: number) => {
     if (ids.length === 0) return
-    if (viewing !== null) return setViewing(clamp(viewing + by))
+    if (viewing !== null) return view(clamp(viewing + by))
     const next = selection.cursor === null ? 0 : clamp(selection.cursor + by)
     dispatch({ type: 'pick', all: ids, index: next })
     setReveal(next)
   }
-  const selectAll = () => dispatch({ type: 'all', all: ids })
   const toggleInfo = () => setInfoOpen((open) => !open)
 
   // The menu's commands arrive here already wrapped in `react`.
@@ -48,24 +54,27 @@ function PhotosScreen() {
     'photos.next': () => step(1),
     'photos.prev': () => step(-1),
     'photos.zoom': () => zoomToggle.current?.(),
-    'photos.select-all': selectAll,
     'photos.info': toggleInfo,
   }
-  const latest = useRef(commands)
-  latest.current = commands
+  const selectAll = () => {
+    if (viewing !== null) return false
+    dispatch({ type: 'all', all: ids })
+    return true
+  }
+  const latest = useRef({ commands, selectAll })
+  latest.current = { commands, selectAll }
   useEffect(() => {
-    host.photos = (id) => latest.current[id]?.()
+    host.photos = (id) => latest.current.commands[id]?.()
+    host.selectAllPhotos = () => latest.current.selectAll()
     return () => {
       host.photos = () => {}
+      host.selectAllPhotos = () => false
     }
   }, [])
 
-  // The Edit menu's Select All holds Cmd-A too; the page takes the key first.
-  useHotkey('Mod+A', () => react(selectAll), { enabled: viewing === null })
-
   const onPick = (at: number, modifiers: Modifiers) =>
     react(() => dispatch({ type: 'pick', all: ids, index: at, ...modifiers }))
-  const onView = useCallback((at: number) => react(() => setViewing(at)), [])
+  const onView = useCallback((at: number) => react(() => view(at)), [view])
 
   const shown = viewing !== null ? ids[viewing] : selection.cursor === null ? undefined : ids[selection.cursor]
 

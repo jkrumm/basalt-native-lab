@@ -92,7 +92,7 @@
     },
     {
       "id": "photos.select-all",
-      "label": "Select All Photos",
+      "label": "Select All",
       "menu": "Photos",
       "accelerator": "CmdOrCtrl+A"
     },

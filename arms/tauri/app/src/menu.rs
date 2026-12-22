@@ -89,7 +89,7 @@ fn edit_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Submenu<tauri::DynRu
         .item(&PredefinedMenuItem::cut(app, None)?)
         .item(&PredefinedMenuItem::copy(app, None)?)
         .item(&PredefinedMenuItem::paste(app, None)?)
-        .item(&PredefinedMenuItem::select_all(app, None)?)
+        // No predefined Select All: it would take Cmd-A before the table's `photos.select-all`, which does its job too.
         .build()
 }
 
