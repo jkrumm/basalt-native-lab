@@ -4,7 +4,7 @@ import { Board } from 'basalt-ui/cards'
 import { EmptyState, Page, PageBar } from 'basalt-ui/page'
 import { drag } from 'basalt-ui/ui/sortable-list'
 import { VirtualList } from 'basalt-ui/ui/virtual-list'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { react, useLabReady } from '../../lab/port'
 import { boardQuery } from '../../queries/board'
 import { board } from './-board'
@@ -20,7 +20,8 @@ const ROW = CARD_HEIGHT + 10
 /** Scrolls the column that holds the card to it: a windowed card is not in the tree until then. */
 function useReveal(columns: Columns) {
   const reveal = useBoardView((view) => view.reveal)
-  // Only a new request scrolls: a later change to the board leaves the reader's scroll alone.
+  // Only a new request scrolls: a reveal the store still holds at mount was handled before the screen unmounted.
+  const handled = useRef(reveal?.nth)
   const scroll = useEffectEvent((id: number) => {
     const place = placeOf(columns, id)
     if (!place) return
@@ -31,7 +32,9 @@ function useReveal(columns: Columns) {
     region.scrollTop = top - (region.clientHeight - ROW) / 2
   })
   useEffect(() => {
-    if (reveal) scroll(reveal.id)
+    if (!reveal || reveal.nth === handled.current) return
+    handled.current = reveal.nth
+    scroll(reveal.id)
   }, [reveal])
 }
 
