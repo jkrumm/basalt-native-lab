@@ -22,7 +22,9 @@ fn the_menus_follow_the_table_order_and_hold_their_actions() {
     let names: Vec<&str> = plan.iter().map(|g| g.menu).collect();
     assert_eq!(
         names,
-        ["App", "Edit", "Go", "View", "Photos", "Reader", "Board", "Lab"]
+        [
+            "App", "Edit", "Go", "View", "Photos", "Reader", "Board", "Lab"
+        ]
     );
     let go: Vec<&str> = plan[2].actions.iter().map(|a| a.id.as_str()).collect();
     assert_eq!(
