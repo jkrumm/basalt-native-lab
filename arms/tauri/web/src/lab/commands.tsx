@@ -71,12 +71,29 @@ export function run(id: string): void {
 export function runFromMenu(id: string): void {
   const history = id === 'edit.undo' ? 'undo' : id === 'edit.redo' ? 'redo' : null
   const focused = document.activeElement
-  if (history && (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement)) {
+  const typing = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement
+  if (history && typing) {
     document.execCommand(history)
+    return
+  }
+  // The bare arrow items take their key before the field sees it: a field that has focus keeps its caret moving.
+  const step = id === 'photos.prev' ? -1 : id === 'photos.next' ? 1 : 0
+  if (step && typing) {
+    moveCaret(focused, step)
     return
   }
   run(id)
 }
+
+/** The field's caret one character left (-1) or right (1): a selection collapses to the side it moves toward. */
+export function moveCaret(field: CaretField, step: -1 | 1): void {
+  const { selectionStart: start, selectionEnd: end, value } = field
+  if (start === null || end === null) return
+  const at = start !== end ? (step < 0 ? start : end) : Math.min(Math.max(step < 0 ? start - 1 : end + 1, 0), value.length)
+  field.setSelectionRange(at, at)
+}
+
+type CaretField = Pick<HTMLInputElement, 'value' | 'selectionStart' | 'selectionEnd'> & Pick<HTMLInputElement, 'setSelectionRange'>
 
 export const COMMANDS = defineCommands(
   Object.fromEntries(
