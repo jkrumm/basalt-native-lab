@@ -7,6 +7,9 @@ SWIFT_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derive
 SWIFT_SIM ?= iPhone 17
 SWIFT_SIM_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derivedDataPath $(SWIFT_DIR)/build/dd -destination 'platform=iOS Simulator,name=$(SWIFT_SIM),arch=arm64' CODE_SIGNING_ALLOWED=NO
 SWIFT_SHOTS := /tmp/swift-phone-shots
+# Compile jobs of the test targets. Uncapped, a cold one runs a swift-frontend per core and takes the check past its
+# 2048 MiB budget. Builds stay uncapped: their seconds are a lab figure (PROTOCOL.md section 2).
+TEST_JOBS ?= 4
 SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
 .PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-build-phone swift-test-phone swift-snap-phone
@@ -28,7 +31,7 @@ swift-bundle = rm -rf "$(SWIFT_DIR)/build/Release/$(1).app" && mkdir -p $(SWIFT_
 
 swift-test: swift-generate ## LabKit's tests and LabMacTests
 	$(SWIFT_SLOT) swift test --package-path $(SWIFT_DIR)/Packages/LabKit
-	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMac -configuration Debug test
+	$(SWIFT_SLOT) $(SWIFT_XCB) -jobs $(TEST_JOBS) -scheme LabMac -configuration Debug test
 
 swift-snap: swift-generate ## Every screen in light and dark as PNGs: APP_SNAPSHOT=<dir> make swift-snap (needs the GUI session)
 	@test -n "$$APP_SNAPSHOT" || { echo "swift-snap: APP_SNAPSHOT=<dir> is required" >&2; exit 2; }
@@ -40,7 +43,7 @@ swift-build-phone: swift-generate ## LabPhone and its hello twin for the iOS sim
 	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhoneHello -configuration Release build
 
 swift-test-phone: swift-generate ## LabPhoneTests on the pinned simulator
-	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug test
+	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -jobs $(TEST_JOBS) -scheme LabPhone -configuration Debug test
 
 swift-snap-phone: swift-generate ## Every iPhone screen in light and dark as PNGs in /tmp/swift-phone-shots (simulator)
 	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug build

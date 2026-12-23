@@ -59,7 +59,7 @@ labdrive-lint:
 	@echo "labdrive-lint: ok"
 
 labdrive-test: ## Mac driver: swift test (Apple slot)
-	scripts/apple-slot swift test --package-path harness/labdrive
+	scripts/apple-slot swift test --jobs $(TEST_JOBS) --package-path harness/labdrive
 
 labdrive: ## Build, sign and install the Mac driver at BASALT_LAB_HOME/bin (Apple slot)
 	scripts/apple-slot scripts/labdrive-build.sh
