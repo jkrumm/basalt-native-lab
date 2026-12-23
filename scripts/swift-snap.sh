@@ -8,7 +8,8 @@ exe="${1:?usage: swift-snap.sh <LabMac executable>}"
 : "${APP_SNAPSHOT:?swift-snap: APP_SNAPSHOT=<dir> is required}"
 
 # The executable path, not the command line: a prompt or an editor that only names the app must not count.
-running="$(ps -axo pid=,comm= | grep '/Basalt Lab\.app/Contents/MacOS/Basalt Lab$' || true)"
+procs="$(ps -axo pid=,comm=)" # its own line: a failing ps fails the run instead of reading as "none running"
+running="$(grep '/Basalt Lab\.app/Contents/MacOS/Basalt Lab$' <<<"$procs" || true)"
 if [[ -n "$running" ]]; then
   printf 'swift-snap: LabMac is already running, quit it or wait for its run to end (pid, app):\n%s\n' "$running" >&2
   exit 1
