@@ -15,7 +15,7 @@ ffi-swift-test: ffi-xcframework ## Every method of the surface from Swift
 	scripts/apple-slot --build swift test --package-path core/ffi/swift
 
 ffi-rn: ## The React Native package core/ffi/rn: XCFramework, TypeScript and C++ bindings, turbo module, podspec
-	scripts/apple-slot core/ffi/build-rn.sh
+	scripts/apple-slot --build core/ffi/build-rn.sh
 
 .PHONY: gate-ffi
 gate-ffi:

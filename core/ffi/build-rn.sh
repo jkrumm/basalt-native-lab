@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-rn.sh: the React Native package in core/ffi/rn from the same crate. Run it inside the Apple slot (make ffi-rn).
+# build-rn.sh: the React Native package in core/ffi/rn from the same crate. Run it through scripts/apple-slot --build (make ffi-rn).
 #   bun install (the pinned uniffi-bindgen-react-native) -> ubrn: iOS static libs, XCFramework, TypeScript and C++ bindings,
 #   the turbo module and its podspec
 # Everything it writes under rn/ is untracked; package.json, bun.lock and ubrn.config.yaml are the package's sources.
