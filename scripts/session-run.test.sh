@@ -77,6 +77,8 @@ env -u LAB_APPLE_SLOT STUB_PID="$tmp/pidn" STUB_STOPPED="$tmp/stoppedn" SESSION_
 cat >"$tmp/bin/factory" <<'SH'
 #!/usr/bin/env bash
 echo "$*" >>"$STUB_SLOT_LOG"
+# A taken slot: a caller that would wait for it is a failure, one that asks once gets 75.
+[[ -z "${STUB_SLOT_BUSY:-}" ]] || { [[ "${FACTORY_SLOT_WAIT_MS:-}" == 0 ]] && exit 75; exit 1; }
 while [[ $# -gt 0 && "$1" != -- ]]; do shift; done
 shift
 exec "$@"
@@ -194,6 +196,9 @@ doctor() {
 doctor || fail "the doctor's probe failed: $(cat "$tmp/doctor.log")"
 [[ -e "$tmp/open-pid" ]] || fail "the doctor ran no probe with the slot free: $(cat "$tmp/doctor.log")"
 grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/doctor-slot.log" 2>/dev/null || fail "the doctor's probe did not take the Apple slot"
+STUB_SLOT_BUSY=1 doctor || fail "a skipped doctor probe failed the doctor: $(cat "$tmp/doctor.log")"
+[[ ! -e "$tmp/open-pid" ]] || fail "the doctor ran its probe without a factory slot"
+grep -q '^session: probe skipped, the Apple slot is taken' "$tmp/doctor.log" || fail "the doctor would wait for a taken factory slot: $(cat "$tmp/doctor.log")"
 if command -v lockf >/dev/null 2>&1; then
   lockf "$tmp/doctor.lock" sh -c 'touch "$1"; sleep 20' sh "$tmp/held" &
   holder=$!
