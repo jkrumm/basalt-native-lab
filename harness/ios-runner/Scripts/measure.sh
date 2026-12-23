@@ -203,13 +203,14 @@ port_line() { # <kpi>
     | {kpi: $k, unit: "ms", samples: ($samples | map(r))}'
 }
 
-# The stalls the port stamped inside the window the hitch table counts.
+# The stalls the port stamped inside the window the hitch table counts. Nothing without the port's file: a zero is a
+# reading the sampler judges.
 stalls_forced() {
-  [[ -f "$work/last/ops.json" ]] || return 0
+  [[ -f "$work/last/ops.json" && -n "$(port_lines)" ]] || return 0
   port_lines | jq -s --slurpfile ops "$work/last/ops.json" '
     $ops[0] as $o
     | ($o.marks["scroll-start"] // $o.ops[0].t0_ms) as $from | ($o.marks["scroll-end"] // $o.ops[-1].t1_ms) as $to
-    | map(select(.signpost == "lab.stall" and .t >= $from and .t <= $to)) | length | select(. > 0)'
+    | map(select(.signpost == "lab.stall" and .t >= $from and .t <= $to)) | length'
 }
 
 # Record what a run reported for these KPIs. <mode> plain records runs, control keeps the readings for the verdict.
