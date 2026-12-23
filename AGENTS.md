@@ -53,7 +53,7 @@ arm file gives the harness: the targets, the process family, the testability com
 
 ## Tauri arm
 
-Before you edit anything under `arms/tauri/`, Read `arms/tauri/AGENTS.md`.
+Before you edit anything under `arms/tauri/`, Read `arms/tauri/AGENTS.md`. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and [arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md).
 
 ## Swift arm
 
