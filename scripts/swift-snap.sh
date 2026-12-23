@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # swift-snap.sh <LabMac executable>: the Mac snapshot run of `make swift-snap`, inside the Apple slot. Writes the PNGs into
 # APP_SNAPSHOT. A second LabMac gets no window (the run hangs or exits 0 with nothing), so one already running fails it, and
-# so does a run that wrote no PNG.
+# so does a run that did not write all 8 PNGs.
 set -eu
 
 exe="${1:?usage: swift-snap.sh <LabMac executable>}"
@@ -30,7 +30,9 @@ if [[ "$exe" == *.app/Contents/MacOS/* ]]; then
 else
   LAB_DB="$tmp/lab.db" "$exe"
 fi
-if [[ -z "$(find "$APP_SNAPSHOT" -maxdepth 1 -name '*.png' -newer "$tmp/start" 2>/dev/null)" ]]; then
-  echo "swift-snap: the app ended without writing a PNG into $APP_SNAPSHOT" >&2
+# Four screens in light and dark: a run that stopped half way fails too.
+written="$(find "$APP_SNAPSHOT" -maxdepth 1 -name '*.png' -newer "$tmp/start" | wc -l | tr -d ' ')"
+if [[ "$written" != 8 ]]; then
+  echo "swift-snap: the app ended with $written of 8 PNGs in $APP_SNAPSHOT" >&2
   exit 1
 fi

@@ -16,17 +16,20 @@ fails() { # <what stderr must say>
 }
 
 table "  42 /x/Basalt Lab.app/Contents/MacOS/Basalt Lab"
-app 'touch "$APP_SNAPSHOT/a.png"'
+all='for n in 1 2 3 4 5 6 7 8; do touch "$APP_SNAPSHOT/$n.png"; done'
+app "$all"
 fails "already running"
-[ ! -e "$tmp/shots/a.png" ]
+[ ! -e "$tmp/shots/1.png" ]
 
 table "  42 /x/Basalt Lab Tauri CEF.app/Contents/MacOS/Basalt Lab Tauri CEF"
 "$here/swift-snap.sh" "$tmp/bin/app"
-[ -e "$tmp/shots/a.png" ]
+[ -e "$tmp/shots/8.png" ]
 
-touch -t 200001010000 "$tmp/shots/a.png"
+touch -t 200001010000 "$tmp"/shots/*.png
 app 'exit 0'
-fails "without writing a PNG"
+fails "0 of 8 PNGs"
+app 'touch "$APP_SNAPSHOT/1.png"'
+fails "1 of 8 PNGs"
 printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/ps"; chmod +x "$tmp/bin/ps"
 app 'touch "$APP_SNAPSHOT/b.png"'
 if "$here/swift-snap.sh" "$tmp/bin/app" 2>/dev/null; then echo "swift-snap.test: passed with ps failing" >&2; exit 1; fi

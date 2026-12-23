@@ -5,7 +5,7 @@ import SwiftUI
 @main
 struct LabMacApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    @State private var model = AppModel()
+    private var model: AppModel { delegate.model }
 
     var body: some Scene {
         Window("Basalt Lab", id: "main") {
@@ -23,6 +23,14 @@ struct LabMacApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = AppModel()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        #if TEST_TOOLS
+            TestTools.openWindowIfNone(model)
+        #endif
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
