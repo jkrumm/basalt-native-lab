@@ -36,12 +36,12 @@ struct SeriesChart: View {
                 ForEach(days, id: \.date) { point in
                     LineMark(x: .value("Day", point.date), y: .value("Value", point.value))
                 }
-                .foregroundStyle(theme.color(.reading("viz.chart-1")))
+                .foregroundStyle(theme.color(.chart1))
                 if let selected {
                     RuleMark(x: .value("Day", selected.date))
-                        .foregroundStyle(theme.color(.reading("viz.line")))
+                        .foregroundStyle(theme.color(.line))
                     PointMark(x: .value("Day", selected.date), y: .value("Value", selected.value))
-                        .foregroundStyle(theme.color(.reading("viz.chart-1")))
+                        .foregroundStyle(theme.color(.chart1))
                 }
             }
             .chartYScale(domain: .automatic(includesZero: false))

@@ -47,7 +47,7 @@ private struct LabCodeBlockStyle: StructuredText.CodeBlockStyle {
                 .monospaced()
                 .padding(BasaltTokens.rhythm1)
         }
-        .background(theme.color(.reading("surface.inset")))
+        .background(theme.color(.inset))
         .clipShape(RoundedRectangle(cornerRadius: BasaltTokens.radiusInset, style: .continuous))
         .textual.blockSpacing(.fontScaled(top: 0.8, bottom: 0.8))
     }
@@ -61,14 +61,26 @@ private struct LabBlockQuoteStyle: StructuredText.BlockQuoteStyle {
             .foregroundStyle(theme.color(.inkMuted))
             .padding(.leading, BasaltTokens.rhythm1)
             .overlay(alignment: .leading) {
-                theme.color(.reading("viz.dim-bar")).frame(width: 3)
+                theme.color(.dimBar).frame(width: 3)
             }
     }
 }
 
+/// The roles the Reader paints with and the theme names no constant for.
 extension Role {
-    /// A role of the set the theme names no constant for.
-    static func reading(_ id: String) -> Role {
+    static let inset = listed("surface.inset")
+    static let inkFaint = listed("ink.ink-faint")
+    static let brand = listed("brand.brand")
+    static let good = listed("status.good")
+    static let warn = listed("status.warn")
+    static let info = listed("status.info")
+    static let line = listed("viz.line")
+    static let dimBar = listed("viz.dim-bar")
+    static let chart1 = listed("viz.chart-1")
+    static let chart3 = listed("viz.chart-3")
+    static let chart4 = listed("viz.chart-4")
+
+    private static func listed(_ id: String) -> Role {
         guard let role = all.first(where: { $0.id == id }) else { preconditionFailure("no token role \(id)") }
         return role
     }
@@ -83,28 +95,28 @@ extension LabTheme {
 extension InlineStyle {
     fileprivate static func basalt(_ theme: LabTheme) -> InlineStyle {
         InlineStyle()
-            .code(.monospaced, .fontScale(0.9), .backgroundColor(theme.dynamic(.reading("surface.inset"))))
+            .code(.monospaced, .fontScale(0.9), .backgroundColor(theme.dynamic(.inset)))
             .emphasis(.italic)
             .strong(.fontWeight(.semibold))
             .strikethrough(.strikethroughStyle(.single))
-            .link(.foregroundColor(theme.dynamic(.reading("brand.brand"))))
+            .link(.foregroundColor(theme.dynamic(.brand)))
     }
 }
 
 extension StructuredText.HighlighterTheme {
     fileprivate static func basalt(_ theme: LabTheme) -> Self {
-        func color(_ role: String) -> AnyTextProperty {
-            AnyTextProperty(.foregroundColor(theme.dynamic(.reading(role))))
+        func color(_ role: Role) -> AnyTextProperty {
+            AnyTextProperty(.foregroundColor(theme.dynamic(role)))
         }
-        let keyword = color("viz.chart-3")
-        let string = color("status.good")
-        let number = color("status.warn")
-        let name = color("status.info")
-        let type = color("viz.chart-4")
-        let comment = color("ink.ink-faint")
+        let keyword = color(.chart3)
+        let string = color(.good)
+        let number = color(.warn)
+        let name = color(.info)
+        let type = color(.chart4)
+        let comment = color(.inkFaint)
         return Self(
             foregroundColor: theme.dynamic(.ink),
-            backgroundColor: theme.dynamic(.reading("surface.inset")),
+            backgroundColor: theme.dynamic(.inset),
             tokenProperties: [
                 .keyword: keyword, .boolean: number, .number: number, .constant: number,
                 .string: string, .char: string, .regex: string,
