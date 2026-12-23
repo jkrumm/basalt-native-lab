@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The one action table (SH4): every action has its menu, its title and its shortcut here, and nowhere else.
 enum LabAction: String, CaseIterable, Identifiable {
-    case photos, board, reader, theme, find, findNext, findPrevious, toggleScheme, cycleContrast, nextAccent, toggleGlass,
+    case photos, board, reader, theme, find, findNext, findPrevious, toggleScheme, cycleContrast, nextAccent,
+        toggleGlass,
         cycleDensity, showWindow, runMeasurement, quit
 
     var id: String { rawValue }
