@@ -23,7 +23,8 @@ dest=${SESSION_PROBE_HOME:-$HOME/.local/share/basalt-native-lab}
 app=$dest/SessionProbe.app
 mkdir -p "$out"
 out=$(cd "$out" && pwd)   # open(1) starts the app elsewhere: every path handed to it is absolute
-# The recording's scratch is the run's own (xctrace-scratch.sh): the exit removes it and the trace, killed or not.
+# The recording's scratch is the run's own (xctrace-scratch.sh): the exit removes it and the trace. A run killed outright
+# leaves its scratch to a later recording's sweep, once that folder is over an hour old.
 # Every probe this run starts logs under its directory (probe.log, stall.log), and xctrace leaves the probe it launched
 # behind when the recording ends: stopped, parent 1. Matched by that path, so no other run's probe is ended.
 reap_probe() {
