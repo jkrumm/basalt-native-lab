@@ -145,10 +145,15 @@ run() { # [id...]
 }
 
 table() { # [id...]
-  local ids id ver bundle have stale=0
+  local ids id ver bundle have stale=0 rc=0 verify_wait="${LAB_VERIFY_LOCK_WAIT:-180}"
   ids="$("$arms" select-ios "$@")"
   [[ -n "$ids" ]] || return 0
-  in_slot table "$@"
+  if [[ -z "${LAB_APPLE_SLOT:-}${LAB_IOS_IN_SLOT:-}" && "${LAB_DEVICE:-}" != none && -z "${LAB_IOS_APPS_JSON:-}" ]]; then
+    # A read: it waits for the Apple lock and the slot verify_wait seconds at most, then reports the phone busy (pending).
+    LAB_IOS_IN_SLOT=1 APPLE_LOCK_WAIT="$verify_wait" FACTORY_SLOT_WAIT_MS=$(( verify_wait * 1000 )) "$here/apple-slot" "$0" table "$@" || rc=$?
+    if (( rc == 75 )); then echo "iphone: busy (pending), no Apple lock or slot within ${verify_wait} s"; return 0; fi
+    return "$rc"
+  fi
   if ! reach_phone; then
     cleanup
     echo "iphone: unreachable (pending)"
