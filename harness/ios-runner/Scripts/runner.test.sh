@@ -176,6 +176,10 @@ case "$1" in
     case " $* " in
       *" apps "*) cp "$FIXTURES/apps.json" "$(arg_after --json-output "$@")" ;;
       *" processes "*) cp "$FIXTURES/processes.json" "$(arg_after --json-output "$@")" ;;
+      *" copy "*)
+        src="$(arg_after --source "$@")"; dst="$(arg_after --destination "$@")"
+        echo "$src $dst" >>"$COPIED"
+        [[ "$src" == Documents/lab-footprint.jsonl ]] && cp "$FIXTURES/footprint.jsonl" "$dst" ;;
     esac ;;
   xctrace)
     out="$(arg_after --output "$@")"
@@ -214,6 +218,15 @@ grep -q -- "--time-limit 70s" "$tmp/run1.recorded" || fail "the recording has no
 [[ -f "$tmp/run1/hitches.json" ]] || fail "a harness run left no hitches.json"
 [[ ! -e "$tmp/run1/hitches.trace" ]] || fail "a finished run keeps its trace"
 expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a finished run removes its folder"
+
+# A play from the container copies the footprint beside the Documents/lab copy, source and destination both named.
+printf '{"t":1,"mib":100}\n' >"$FIXTURES/footprint.jsonl"
+: >"$tmp/copied"
+COPIED="$tmp/copied" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --out "$tmp/run4" >"$tmp/run4.log" 2>&1 \
+  || { cat "$tmp/run4.log" >&2; fail "a container play failed"; }
+grep -qxF "Documents/lab-footprint.jsonl $tmp/run4/lab-footprint.jsonl" "$tmp/copied" || fail "the footprint copy was not asked for: $(cat "$tmp/copied")"
+[[ -f "$tmp/run4/lab-footprint.jsonl" ]] || fail "the footprint did not reach the run directory"
 
 RECORDED="$tmp/run3.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
   bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --hitches --keep-trace --no-container --out "$tmp/run3" >"$tmp/run3.log" 2>&1 \
