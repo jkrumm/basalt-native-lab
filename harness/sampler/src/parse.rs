@@ -197,6 +197,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ps_lines_are_pid_to_whole_command_line() {
+        let lines = ps_command_lines(
+            "    1 /sbin/launchd\n 4321 /opt/tool/bin/bun services/always-on/main.ts --port 1\n  123 \n",
+        );
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[&1], "/sbin/launchd");
+        assert_eq!(
+            lines[&4321],
+            "/opt/tool/bin/bun services/always-on/main.ts --port 1"
+        );
+    }
+
+    #[test]
     fn power() {
         assert_eq!(
             power_source("Now drawing from 'AC Power'\n"),
