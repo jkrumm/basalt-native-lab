@@ -10,6 +10,6 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "basalt-ui": "3.47.0"
+    "basalt-ui": "3.49.0"
   }
 }
