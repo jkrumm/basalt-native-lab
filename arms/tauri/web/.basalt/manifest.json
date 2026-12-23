@@ -1,7 +1,7 @@
 {
   "format": 1,
   "profile": "app",
-  "version": "3.50.0",
+  "version": "3.51.0",
   "roots": {
     ".": "app"
   },
@@ -17,7 +17,7 @@
     "repo:.claude/skills/basalt-v3-app/references/live.md": "e9e776dff7803b99ceef58e4cf1fbcb004a0a1288c0cf5165c44dc31d9870aa0",
     "repo:.claude/skills/basalt-v3-app/references/migrate.md": "ee34d06fffe0033cc6887c8188684355d66b8288ff1141bb8b8b4f7834927f0b",
     "repo:.claude/skills/basalt-v3-app/references/performance.md": "6d49854182f14d5d9af8aa7c4e7a5fd68f2bea7602d83f0015d4381efdc48510",
-    "repo:.claude/skills/basalt-v3-app/references/recipes.md": "2dee81c71d0ea51c4047a1f60f5ffc6ebae5aeefa1cbc7f411af4376a5174243",
+    "repo:.claude/skills/basalt-v3-app/references/recipes.md": "834c10a2f653b1ef617bc5f3ebfcc5a50617bec88951e290b7ffc507005ff2dd",
     "repo:.claude/skills/basalt-v3-app/references/setup.md": "9e1645aad09b4a9adde83ff271239308a87b9a32a37f2c0504034fb6b50ec39b",
     "repo:.claude/skills/basalt-v3-app/references/testing.md": "e2b09add3cb1b92c32034510d2e710e7702ac4f561cd8af1ec5d4910d474334f",
     "repo:.claude/skills/basalt-v3-app/SKILL.md": "0f4c3a800dc3195d9a1b276ef3ef0529f15e1cec75ba0be57c594ea7440f5ea4",
