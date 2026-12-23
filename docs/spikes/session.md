@@ -97,6 +97,11 @@ hitches=55/54 stalls_logged=54 hitches_counted=55 matched=52 extra=3 min_ms=25
 | capture | `ok`, `blank=0` and `nonblank_distinct` of 10 or more |
 | hitches | counted hitch events within 10 % of the logged stalls |
 
+The count takes every hitch of 25 ms or more in the stall window, so a loaded host adds hitches of its own and the line is red.
+It stays red: PROTOCOL.md section 3 asks the instrument for the forced count within 10 %. A `why` line under it says which case
+it is (`matched`, `extra` and the load): host noise (rerun on a quiet host), stalls the count missed, or no readable recording.
+A recording in which xctrace crashes, or that leaves no readable trace, is made once more.
+
 The lock flag is printed, not gated: it matters through the checks it spoils. `make session-build` builds the probe under the Apple slot, signs it with the
 Apple Development identity, and installs the bundle and the bare executable at `~/.local/share/basalt-native-lab/` so a grant survives a rebuild.
 `make doctor` runs `scripts/doctor.d/session.sh`, a 4 s report that never fails the doctor.

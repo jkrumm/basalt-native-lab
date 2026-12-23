@@ -66,11 +66,22 @@ observe=(--duration "$secs" --events --events-at 5 --capture --capture-at 12 --c
 launch "$out/probe.log" "${observe[@]}"
 
 # Hitches: the probe stalls 40 ms every 60 frames for 30 s while xctrace records it.
-rm -rf "$out/hitches.trace"
-xct_new
-DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xctrace record --template 'Animation Hitches' --time-limit 50s --no-prompt --output "$out/hitches.trace" \
-  --launch -- "$exe" --log "$out/stall.log" --stall --stall-secs 30 --duration 34 >"$out/xctrace.txt" 2>&1
-hitches=$(DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" python3 -I "$(dirname "$0")/session-hitches.py" "$out/hitches.trace" "$out/stall.log" 2>"$out/hitches-err.txt" || echo "hitches=none/0 error=see_hitches-err.txt")
+record_hitches() { # one recording and its count in $hitches; fails when xctrace crashed or left no readable trace
+  local rc
+  reap_probe
+  rm -rf "$out/hitches.trace" "$out/stall.log"
+  xct_new
+  DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xctrace record --template 'Animation Hitches' --time-limit 50s --no-prompt --output "$out/hitches.trace" \
+    --launch -- "$exe" --log "$out/stall.log" --stall --stall-secs 30 --duration 34 >"$out/xctrace.txt" 2>&1
+  rc=$?
+  hitches=$(DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" python3 -I "$(dirname "$0")/session-hitches.py" "$out/hitches.trace" "$out/stall.log" 2>"$out/hitches-err.txt") && (( rc < 128 ))
+}
+# xctrace segfaults now and then while recording: one more try.
+if ! record_hitches; then
+  echo "session-run: the hitches recording failed, recording once more" >&2
+  xct_drop
+  record_hitches || hitches="hitches=none/0 error=see_xctrace.txt_and_hitches-err.txt"
+fi
 
 {
   grep -E '^(locked|occlusion|displaylink_hz|events|capture)=' "$out/probe.log" 2>/dev/null

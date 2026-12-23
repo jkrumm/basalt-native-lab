@@ -41,6 +41,7 @@ case "$1" in
     printf 'scratch\n' >"$XCTRACE_TMP_ROOT/${DIRHELPER_USER_DIR_SUFFIX:-}/instruments-stub.ktrace"
     printf '%s\n' "${DIRHELPER_USER_DIR_SUFFIX:-none}" >>"$XCTRACE_TMP_ROOT/../suffixes"
     [[ -z "${STUB_FAIL:-}" ]] || exit 1
+    if [[ -n "${STUB_SEGV:-}" && ! -e "$STUB_SEGV" ]]; then touch "$STUB_SEGV"; kill -SEGV $$; fi
     if [[ " $* " == *" --launch "* ]]; then
       # As the real xctrace does: the target is launched, and the recording ends with the target left behind.
       target=(); after=0
@@ -51,7 +52,11 @@ case "$1" in
     fi
     if [[ -n "${STUB_HANG:-}" ]]; then touch "$HANG_STARTED"; sleep 5; fi
     ;;
-  export) echo '<trace-query-result/>' ;;
+  export)
+    case "$*" in
+      *time-info*) echo '<mach-continuous-time>0</mach-continuous-time><mach-timebase-info-field>1</mach-timebase-info-field><mach-timebase-info-field>1</mach-timebase-info-field>' ;;
+      *) echo '<trace-query-result/>' ;;
+    esac ;;
 esac
 exit 0
 SH
@@ -132,6 +137,14 @@ STUB_FAIL=1 STUB_PID="$tmp/pid4" STUB_STOPPED="$tmp/stopped4" SESSION_PROBE_HOME
   bash "$here/session-run.sh" bare 1 "$tmp/out/run4" >"$tmp/run4.log" 2>&1 || true
 [[ -z "$(ls -A "$tmp/usertmp")$(ls -A "$tmp/usercache")" ]] || fail "a failed recording left its folder: $(ls -A "$tmp/usertmp")"
 
+# xctrace crashing while it records costs one more recording, and only one.
+: >"$tmp/suffixes"
+STUB_SEGV="$tmp/segv" STUB_PID="$tmp/pid8" STUB_STOPPED="$tmp/stopped8" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-run.sh" bare 1 "$tmp/out/run8" >"$tmp/run8.log" 2>&1 || { cat "$tmp/run8.log" >&2; fail "a run whose xctrace crashed once failed"; }
+[[ $(grep -c . "$tmp/suffixes") == 2 ]] || fail "a crashed recording was not repeated once: $(cat "$tmp/suffixes")"
+grep -q '^hitches=0/0 ' "$tmp/out/run8/summary.txt" || fail "the repeated recording was not counted: $(cat "$tmp/out/run8/summary.txt")"
+[[ -z "$(ls -A "$tmp/usertmp")$(ls -A "$tmp/usercache")" ]] || fail "a repeated recording left its folder: $(ls -A "$tmp/usertmp")"
+
 # --keep-trace: the trace stays and its path is printed; the scratch goes all the same.
 STUB_PID="$tmp/pid5" STUB_STOPPED="$tmp/stopped5" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
   bash "$here/session-run.sh" bare 1 "$tmp/out/run5" --keep-trace >"$tmp/run5.log" 2>&1 || { cat "$tmp/run5.log" >&2; fail "a kept run failed"; }
@@ -171,4 +184,5 @@ STUB_PID="$tmp/pid7" STUB_STOPPED="$tmp/stopped7" SESSION_OUT="$tmp/out/check2" 
   bash "$here/session-check.sh" --keep-trace >"$tmp/check2.log" 2>&1 || true
 grep -q "probe run failed" "$tmp/check2.log" && fail "session-check --keep-trace did not reach the run: $(cat "$tmp/check2.log")"
 [[ -d "$tmp/out/check2/hitches.trace" ]] || fail "session-check --keep-trace kept no trace"
+grep -q 'why  hitches: the probe logged no stall' "$tmp/check2.log" || fail "a red hitches line gave no reason: $(cat "$tmp/check2.log")"
 echo "session-run.test: ok"
