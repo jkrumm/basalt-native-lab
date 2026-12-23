@@ -70,7 +70,7 @@ build() {
     if [[ -d "$(seeds_of "$ws")/$want" ]]; then continue; fi
     echo "target-seed: $(date '+%F %T') building $ws $want"
     (cd "$tree" && CARGO_BUILD_JOBS="$("$tool" jobs)" factory slot run --again --name "basalt-native-lab-seed-$ws" -- \
-      taskpolicy -b "$tool" "${opts[@]}" build -- make -C "$tree" --no-print-directory "target-seed-$ws") || rc=1
+      taskpolicy -c utility "$tool" "${opts[@]}" build -- make -C "$tree" --no-print-directory "target-seed-$ws") || rc=1
   done
   git -C "$root" worktree remove --force "$tree"
   return "$rc"
