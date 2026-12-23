@@ -78,7 +78,7 @@ build() { # <id>
     return 0
   fi
   release "$id"
-  "$here/mac-sign.sh" "$("$arms" app "$id")"
+  "$here/apple-slot" "$here/mac-sign.sh" "$("$arms" app "$id")"
 }
 
 # wait_installed <zip name>: until the installer moved the zip out of the inbox. Returns $MACBOOK_AWAY when the MacBook stops

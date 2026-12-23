@@ -24,7 +24,7 @@ gate-hello:
 	@scripts/changed.sh hello -- $(MAKE) --no-print-directory hello-core-test
 
 hello-core: ## Static libs, Swift bindings, XCFramework
-	$(SLOT) $(HELLO) core
+	$(SLOT) --build $(HELLO) core
 
 hello-mac: ## SwiftPM Mac hello, run once
 	$(SLOT) $(HELLO) mac

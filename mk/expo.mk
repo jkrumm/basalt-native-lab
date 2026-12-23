@@ -9,7 +9,7 @@ expo-check: ## Expo hello: the build script parses, the SDK pin is exact, TypeSc
 	@if [ -d arms/expo/hello/node_modules ] && [ -f arms/expo/hello/modules/hello-core/src/index.tsx ]; then cd arms/expo/hello && ./node_modules/.bin/tsc --noEmit; fi
 
 expo-core: ## hello-core at uniffi 0.31 through ubrn: XCFramework, bindings, turbo module
-	$(SLOT) $(EXPO_HELLO) core
+	$(SLOT) --build $(EXPO_HELLO) core
 
 expo-prebuild: ## expo prebuild --platform ios
 	$(SLOT) $(EXPO_HELLO) prebuild
