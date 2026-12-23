@@ -119,6 +119,8 @@ hold
 sleep 4
 offs_are 0 || fail "shut down without the lock"
 tickets 0 || fail "the late shutdown took a ticket"
+not_queued() { ! pgrep -f "lockf .*$tmp/lock sh -c .* late " >/dev/null; }
+until_true not_queued # a lockf that waits for the lock would stand here until it is released
 touch "$tmp/release"
 until_true offs_are 1
 until_true late_gone
