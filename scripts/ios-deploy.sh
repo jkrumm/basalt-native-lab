@@ -6,7 +6,8 @@
 # ios-deploy.sh device <id>     make arm-device ARM=<id>: the arm's device recipe in the Apple slot, the version (0.1.N,
 #                               scripts/arms.sh) and LabSha (short HEAD sha) stamped by the build; never committed
 # ios-deploy.sh table [id...]   make verify's iPhone table: arm, installed version, expected version; "iphone: unreachable
-#                               (pending)" and exit 0 when the phone is away; exit 1 when it answers and an arm is stale
+#                               (pending)" and exit 0 when the phone is away; "iphone: busy (pending)" and exit 0 when no Apple lock or slot
+#                               comes within LAB_VERIFY_LOCK_WAIT seconds (default 180; each of the lock and the slot); exit 1 when it answers and an arm is stale
 # Every arm of a run gets one line in $XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl (default ~/.local/state):
 #   {at, arm, version, result: installed|skipped, reason}   reasons: device unavailable, current, build failed, install failed
 # The device resolves through scripts/lab-device.sh (a paired iPhone whose tunnel is not unavailable; an idle one counts).
@@ -149,7 +150,7 @@ table() { # [id...]
   ids="$("$arms" select-ios "$@")"
   [[ -n "$ids" ]] || return 0
   if [[ -z "${LAB_APPLE_SLOT:-}${LAB_IOS_IN_SLOT:-}" && "${LAB_DEVICE:-}" != none && -z "${LAB_IOS_APPS_JSON:-}" ]]; then
-    # A read: it waits for the Apple lock and the slot verify_wait seconds at most, then reports the phone busy (pending).
+    # A read: it waits at most verify_wait seconds for the Apple lock and again for the slot, then reports the phone busy (pending).
     LAB_IOS_IN_SLOT=1 APPLE_LOCK_WAIT="$verify_wait" FACTORY_SLOT_WAIT_MS=$(( verify_wait * 1000 )) "$here/apple-slot" "$0" table "$@" || rc=$?
     if (( rc == 75 )); then echo "iphone: busy (pending), no Apple lock or slot within ${verify_wait} s"; return 0; fi
     return "$rc"
