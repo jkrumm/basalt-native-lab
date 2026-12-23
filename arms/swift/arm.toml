@@ -48,16 +48,16 @@ hot_reload = "none"
 runner = "make"
 runner_args = ["measure", "LANE=phone", "ARMS=swift-ios"]
 
-# Placeholders: the iPhone Board, Reader and Photos screens are not built yet, so these are read off no screen. Their rows read them off
-# the simulator and place them in arm-ios.toml, which is what the runner reads.
+# The photos and viewer targets are read off the simulator, as in arm-ios.toml, which is what the runner reads. The board and
+# reader ones are placeholders until their screens are built.
 [swift-ios.targets]
 board.card = [0.04, 0.24, 0.42, 0.1]
 board.column2 = [0.54, 0.24, 0.42, 0.55]
 reader.body = [0.0, 0.14, 1.0, 0.74]
 reader.paragraph.start = [0.08, 0.8]
 reader.paragraph.end = [0.6, 0.83]
-photos.grid = [0.0, 0.25, 1.0, 0.62]
-photos.cell = [0.17, 0.30]
-viewer.image = [0.10, 0.25, 0.80, 0.40]
-viewer.filmstrip.start = [0.10, 0.80]
-viewer.filmstrip.end = [0.90, 0.80]
+photos.grid = [0.0, 0.26, 1.0, 0.64]
+photos.cell = [0.123, 0.31]
+viewer.image = [0.10, 0.36, 0.80, 0.24]
+viewer.filmstrip.start = [0.10, 0.87]
+viewer.filmstrip.end = [0.90, 0.87]

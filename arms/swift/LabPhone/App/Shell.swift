@@ -43,7 +43,18 @@ private struct ScreenPage: View {
                     model.toggleScheme(from: colorScheme)
                 }
             }
-            .onAppear { model.screenAppeared(screen) }
+            .onAppear {
+                // Photos signals its own `lab.ready`, once its thumbnails show; the hello twin has none.
+                if screen != .photos || isHello { model.screenAppeared(screen) }
+            }
+    }
+
+    private var isHello: Bool {
+        #if HELLO
+            true
+        #else
+            false
+        #endif
     }
 
     @ViewBuilder private var content: some View {
@@ -55,7 +66,7 @@ private struct ScreenPage: View {
                     "Can’t Open the Lab", systemImage: "exclamationmark.triangle", description: Text(failure))
             } else {
                 switch screen {
-                case .photos: PhotosScreen()
+                case .photos: PhotosView(model: model)
                 case .board: BoardScreen()
                 case .reader: ReaderScreen()
                 case .theme: ThemeScreen()

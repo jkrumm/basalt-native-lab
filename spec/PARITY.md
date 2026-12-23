@@ -212,12 +212,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | `LazyVGrid` with adaptive columns (minimum 96 pt); thumbnails from the core at cell size |
+| P2 | done | `MagnifyGesture` and double tap between fit and 1:1; the photos are at most 1024 px wide, so 1:1 is often below fit. Pinch not exercised on a phone |
+| P3 | done | Lazy row under the viewer that follows the current photo; a drag scrubs |
+| P4 | done | Paging `ScrollView` with `scrollPosition` |
+| P5 | done | A Select toolbar button turns taps into toggles |
+| P6 | done | A detail sheet with author, licence and source links |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |

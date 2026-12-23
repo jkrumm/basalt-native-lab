@@ -12,6 +12,7 @@ board = ["arms/swift/LabMac/Board/*.swift"]
 photos = ["arms/swift/LabMac/Photos/*.swift"]
 [swift-ios]
 shell = ["arms/swift/LabPhone/App/*.swift"]
+photos = ["arms/swift/LabPhone/Photos/*.swift"]
 [swift-shared]
 # BasaltTokens.swift is a link to tokens/out, so it is not listed.
 shell = ["arms/swift/Packages/LabKit/Sources/LabKit/[!B]*.swift", "arms/swift/Packages/LabKit/Sources/LabKit/Port/*.swift"]
