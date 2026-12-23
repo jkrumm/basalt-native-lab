@@ -96,7 +96,7 @@ owner-test: ## Hermetic tests of the owner kit: rating set, pages, runner with a
 .PHONY: a11y-fixture arm-check kpi-loc kpi-size kpi-build kpi-test
 
 a11y-fixture: ## The a11y walker's fixture app at harness/labdrive/Fixtures/A11yFixture.app (Apple slot)
-	scripts/apple-slot scripts/a11y-fixture.sh
+	scripts/apple-slot --build scripts/a11y-fixture.sh
 
 arm-check: ## Testability 0-5 of one arm (ARM=id [CAMPAIGN=c]); the scenarios need the GUI session and labdrive
 	@test -n "$(ARM)" || { echo "arm-check: ARM=<arm id> is required" >&2; exit 2; }

@@ -9,9 +9,9 @@ id = "swift-mac"            # PROTOCOL.md section 1
 platform = "macos"          # macos | ios
 stack = "swiftui-appkit"
 bundle_id = "com.jkrumm.basaltlab.swift.mac"
-build = "scripts/apple-slot make swift-build-mac"  # release build
+build = "scripts/apple-slot --build make swift-build-mac"  # release build
 app_path = "arms/swift/build/Release/Basalt Lab.app"
-hello_build = "scripts/apple-slot make swift-build-mac-hello"
+hello_build = "scripts/apple-slot --build make swift-build-mac-hello"
 photos = "virtualized"      # PROTOCOL.md section 3, idioms
 family = "single"           # what the harness reads, [targets] and [testability] too: spec/arm-toml.md
 pins = { xcode = "27.1", swift = "6.4" }       # every stack pin the arm uses, exact
