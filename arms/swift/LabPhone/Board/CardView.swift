@@ -1,0 +1,101 @@
+import CoreTransferable
+import LabCore
+import LabKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// What a drag carries: the card's id.
+struct CardDrag: Codable, Transferable {
+    let id: UInt32
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .labCard)
+    }
+}
+
+extension UTType {
+    /// Declared in project.yml.
+    nonisolated static let labCard = UTType(exportedAs: "com.jkrumm.basaltlab.card")
+}
+
+/// One card: a tap selects, a tap on the selected card edits the title, a drag moves it, a long press opens the menu
+/// (B2, B3, B5).
+struct CardView: View {
+    let model: PhoneModel
+    let card: Card
+    @FocusState private var typing: Bool
+
+    private var board: BoardModel { model.board }
+    private var editing: Bool { board.editing == card.id }
+    private var selected: Bool { board.selection == card.id }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title
+            Text(card.body)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(2, reservesSpace: true)
+            Text(card.label)
+                .font(.caption)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(.quaternary, in: .rect(cornerRadius: BasaltTokens.radiusChip))
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: BasaltTokens.Surface.card), in: shape)
+        .overlay { shape.strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2) }
+        .contentShape(shape)
+        .onTapGesture {
+            guard !editing else { return }
+            model.react { board.tap(card.id) }
+        }
+        .draggable(CardDrag(id: card.id))
+        .contextMenu {
+            Menu("Move to") {
+                ForEach(board.columns, id: \.id) { column in
+                    Button(column.title) {
+                        model.react { board.move(card.id, to: column.id, at: board.cards[column.id]?.count ?? 0) }
+                    }
+                    .disabled(column.id == card.columnId)
+                }
+            }
+            Button("Duplicate") { model.react { board.duplicate(card.id) } }
+            Button("Delete", role: .destructive) { model.react { board.delete(card.id) } }
+        }
+        .accessibilityElement(children: editing ? .contain : .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: BasaltTokens.radiusInset)
+    }
+
+    @ViewBuilder private var title: some View {
+        if editing {
+            TextField("Title", text: draft)
+                .textFieldStyle(.plain)
+                .font(.body.weight(.medium))
+                .focused($typing)
+                .onAppear { typing = true }
+                .onSubmit { model.react { board.commitEdit() } }
+                .submitLabel(.done)
+                .onChange(of: typing) {
+                    if !typing && board.editing == card.id { model.react { board.commitEdit() } }
+                }
+        } else {
+            Text(card.title)
+                .font(.body.weight(.medium))
+                .lineLimit(1)
+        }
+    }
+
+    private var draft: Binding<String> {
+        Binding {
+            board.draft
+        } set: { text in
+            model.react { board.draft = text }
+        }
+    }
+}

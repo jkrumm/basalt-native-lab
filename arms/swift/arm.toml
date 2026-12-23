@@ -51,8 +51,8 @@ runner_args = ["measure", "LANE=phone", "ARMS=swift-ios"]
 # The photos and viewer targets are read off the simulator, as in arm-ios.toml, which is what the runner reads. The board and
 # reader ones are placeholders until their screens are built.
 [swift-ios.targets]
-board.card = [0.04, 0.24, 0.42, 0.1]
-board.column2 = [0.54, 0.24, 0.42, 0.55]
+board.card = [0.025, 0.298, 0.45, 0.118]
+board.column2 = [0.525, 0.298, 0.45, 0.6]
 reader.body = [0.0, 0.14, 1.0, 0.74]
 reader.paragraph.start = [0.08, 0.8]
 reader.paragraph.end = [0.6, 0.83]

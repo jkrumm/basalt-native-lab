@@ -1,0 +1,203 @@
+import Foundation
+import LabCore
+import Observation
+
+/// The sheet of B4; one at a time, so the id never changes.
+struct CardSearch: Identifiable {
+    let id = 0
+}
+
+/// The board over the core: every change is one core operation (B7) with one inverse registered for Undo (B6), which the
+/// shake gesture and the toolbar pair run. Copied from the Mac arm: each platform keeps its own.
+@Observable
+final class BoardModel {
+    /// How many changes the core's history holds (`HISTORY_DEPTH`): the UndoManager offers no more.
+    static let historyDepth = 100
+
+    private(set) var columns: [Column] = []
+    private(set) var cards: [UInt32: [Card]] = [:]
+    var selection: UInt32?
+    private(set) var editing: UInt32?
+    var draft = ""
+    var search: CardSearch?
+    /// The leading column of the page on show.
+    var page: UInt32?
+    /// What the toolbar pair can still step through.
+    private(set) var undoSteps = 0
+    private(set) var redoSteps = 0
+    /// The card a column is asked to scroll to; the column clears it.
+    var reveal: UInt32?
+    /// The last core error, shown until it is dismissed.
+    var failure: String?
+
+    @ObservationIgnored let core: Core?
+    @ObservationIgnored weak var undoManager: UndoManager? {
+        didSet { undoManager?.levelsOfUndo = Self.historyDepth }
+    }
+    /// Wraps what an input does that reaches the board directly, as Undo and Redo do: the shell's `react`.
+    @ObservationIgnored var react: (() -> Void) -> Void = { $0() }
+
+    init(core: Core?) {
+        self.core = core
+        reload()
+    }
+
+    func reload() {
+        guard let core else { return }
+        attempt {
+            columns = try core.columns()
+            cards = try Dictionary(uniqueKeysWithValues: columns.map { try ($0.id, core.cards(columnId: $0.id)) })
+        }
+    }
+
+    func card(_ id: UInt32?) -> Card? {
+        guard let id else { return nil }
+        for list in cards.values {
+            if let card = list.first(where: { $0.id == id }) { return card }
+        }
+        return nil
+    }
+
+    var allCards: [Card] { columns.flatMap { cards[$0.id] ?? [] } }
+
+    /// The columns a page holds: the next one stays in sight, so a card can be dragged to it.
+    static let columnsPerPage = 2
+
+    /// Pages to the page that holds `column`.
+    func show(column: UInt32) {
+        guard let index = columns.firstIndex(where: { $0.id == column }) else { return }
+        page = columns[index - index % Self.columnsPerPage].id
+    }
+
+    func isOnPage(_ column: UInt32) -> Bool {
+        let first = columns.firstIndex { $0.id == page } ?? 0
+        guard let index = columns.firstIndex(where: { $0.id == column }) else { return false }
+        return (first..<first + Self.columnsPerPage).contains(index)
+    }
+
+    // MARK: Changes
+
+    func move(_ id: UInt32, to column: UInt32, at position: Int) {
+        guard let card = card(id), let target = cards[column] else { return }
+        let end = column == card.columnId ? target.count - 1 : target.count
+        let position = max(0, min(position, end))
+        guard column != card.columnId || position != Int(card.position) else { return }
+        change("Move Card") { try $0.moveCard(id: id, toColumn: column, toPosition: UInt32(position)) }
+    }
+
+    /// A card dropped on a card takes its place; dropped on a column it goes to the end.
+    func drop(_ id: UInt32, on target: Card) {
+        guard id != target.id else { return }
+        move(id, to: target.columnId, at: Int(target.position))
+        selection = id
+    }
+
+    func drop(_ id: UInt32, on column: Column) {
+        move(id, to: column.id, at: cards[column.id]?.count ?? 0)
+        selection = id
+    }
+
+    func duplicate(_ id: UInt32) {
+        change("Duplicate Card") { _ = try $0.duplicateCard(id: id) }
+    }
+
+    func delete(_ id: UInt32) {
+        guard let card = card(id), let list = cards[card.columnId] else { return }
+        if editing == id { editing = nil }
+        let next = list.first { $0.position == card.position + 1 } ?? list.last { $0.id != id }
+        change("Delete Card") { try $0.deleteCard(id: id) }
+        if selection == id { selection = next?.id }
+    }
+
+    /// A tap selects; a tap on the selected card edits its title (B3).
+    func tap(_ id: UInt32) {
+        guard editing != id else { return }
+        if selection == id {
+            edit(id)
+        } else {
+            commitEdit()
+            selection = id
+        }
+    }
+
+    func edit(_ id: UInt32) {
+        commitEdit()
+        guard let card = card(id) else { return }
+        selection = id
+        draft = card.title
+        editing = id
+    }
+
+    /// Saves the open title; an empty or unchanged one leaves the card as it is.
+    func commitEdit() {
+        guard let id = editing else { return }
+        editing = nil
+        let title = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let card = card(id), !title.isEmpty, title != card.title else { return }
+        change("Rename Card") { try $0.renameCard(id: id, title: title) }
+    }
+
+    func cancelEdit() {
+        editing = nil
+    }
+
+    func open(_ id: UInt32) {
+        commitEdit()
+        selection = id
+        if let card = card(id) { show(column: card.columnId) }
+        reveal = id
+    }
+
+    // MARK: Undo
+
+    /// Runs one core change that adds one entry to the core's history, and registers its inverse.
+    private func change(_ name: String, _ body: (Core) throws -> Void) {
+        guard let core else { return }
+        guard attempt({ try body(core) }) else { return }
+        register(name, undoing: true)
+        undoSteps = min(undoSteps + 1, Self.historyDepth)
+        redoSteps = 0
+        reload()
+    }
+
+    private func register(_ name: String, undoing: Bool) {
+        guard let undoManager else { return }
+        undoManager.beginUndoGrouping()
+        undoManager.registerUndo(withTarget: self) { board in
+            MainActor.assumeIsolated { board.react { board.replay(name, undo: undoing) } }
+        }
+        undoManager.setActionName(name)
+        undoManager.endUndoGrouping()
+    }
+
+    /// The inverse: the core's history holds what the change did, so undo and redo step through it.
+    private func replay(_ name: String, undo: Bool) {
+        guard let core else { return }
+        editing = nil
+        var stepped = false
+        guard attempt({ stepped = try undo ? core.undo() : core.redo() }), stepped else {
+            // The entry is spent and cannot be put back from inside an undo: drop the stack, so no menu item names a
+            // step the core's history would not take.
+            undoManager?.removeAllActions(withTarget: self)
+            undoSteps = 0
+            redoSteps = 0
+            return
+        }
+        register(name, undoing: !undo)
+        undoSteps += undo ? -1 : 1
+        redoSteps += undo ? 1 : -1
+        reload()
+    }
+
+    @discardableResult
+    private func attempt(_ body: () throws -> Void) -> Bool {
+        do {
+            try body()
+            failure = nil
+            return true
+        } catch {
+            failure = String(describing: error)
+            return false
+        }
+    }
+}

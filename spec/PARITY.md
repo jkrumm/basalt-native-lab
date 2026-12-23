@@ -218,13 +218,13 @@ the same lines.
 | P4 | done | Paging `ScrollView` with `scrollPosition` |
 | P5 | done | A Select toolbar button turns taps into toggles |
 | P6 | done | A detail sheet with author, licence and source links |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | Four columns, two to a page (`.scrollTargetBehavior(.paging)`) under a chip row; each a `LazyVStack` |
+| B2 | done | `.draggable` and `.dropDestination` on cards, columns and chips; Move to in the context menu |
+| B3 | done | A tap on the selected card opens a system `TextField`; Japanese input not exercised |
+| B4 | done | A search sheet (Cmd-K or the toolbar) with a subsequence scorer; Return on a hardware keyboard not exercised on a device |
+| B5 | done | `.contextMenu` with Move to, Duplicate and Delete |
+| B6 | done | `UndoManager`: a toolbar pair and the system shake gesture (the shake not exercised) |
+| B7 | done | Every change is one core board operation |
 | R1 | todo | |
 | R2 | todo | |
 | R3 | todo | |

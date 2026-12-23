@@ -67,7 +67,7 @@ private struct ScreenPage: View {
             } else {
                 switch screen {
                 case .photos: PhotosView(model: model)
-                case .board: BoardScreen()
+                case .board: BoardView(model: model)
                 case .reader: ReaderScreen()
                 case .theme: ThemeScreen()
                 }

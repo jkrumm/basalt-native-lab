@@ -12,6 +12,9 @@ final class PhoneModel {
     private(set) var library: LabLibrary?
     private(set) var failure: String?
 
+    /// The board's state outlives its screen, and its undo history with it.
+    private(set) var board = BoardModel(core: nil)
+
     @ObservationIgnored let port: LabPort
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let footprint = Footprint.sample()
@@ -36,6 +39,8 @@ final class PhoneModel {
             } catch {
                 failure = String(describing: error)
             }
+            board = BoardModel(core: library?.core)
+            board.react = { [weak self] reaction in self?.react(reaction) }
             if port.control == .stall, let core = library?.core {
                 clock.everyFrame = { if core.stallTick() { Signposts.stall() } }
             }
