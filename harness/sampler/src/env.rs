@@ -5,6 +5,7 @@
 //! checkouts with the same core tree history share it. A device lane overrides the host fields it replaces with `--set`.
 
 use crate::error::{Error, Result};
+use crate::gates::BaselineLoad;
 use crate::parse;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -86,6 +87,21 @@ pub fn parse_set(s: &str) -> Result<(String, Value)> {
         .ok_or_else(|| Error::usage(format!("--set {s}: expected key=value")))?;
     let value = serde_json::from_str(v).unwrap_or_else(|_| Value::String(v.to_string()));
     Ok((k.to_string(), value))
+}
+
+/// Put the baseline load of one gate check into a run's env file; a check that never sampled the load clears it.
+pub fn set_gate_baseline(path: &Path, load: Option<BaselineLoad>) -> Result<()> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| Error::usage(format!("{}: {e}", path.display())))?;
+    let mut map: Map<String, Value> = serde_json::from_str(&text)?;
+    map.remove("gate_baseline_cpu");
+    map.remove("gate_baseline_n");
+    if let Some((cpu, n)) = load {
+        map.insert("gate_baseline_cpu".into(), json!(cpu));
+        map.insert("gate_baseline_n".into(), json!(n));
+    }
+    std::fs::write(path, serde_json::to_string_pretty(&map)? + "\n")?;
+    Ok(())
 }
 
 /// Collect env.json's fields.

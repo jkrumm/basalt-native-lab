@@ -384,6 +384,8 @@ mod tests {
 
     fn line(kpi: &str, value: f64) -> RunLine {
         RunLine {
+            gate_baseline_cpu: None,
+            gate_baseline_n: None,
             campaign: "c".into(),
             lane: "owner".into(),
             arm: "a".into(),

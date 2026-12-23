@@ -21,8 +21,11 @@ private final class FakeHost: CampaignHost {
 
     func blocker(_ arm: Arm) -> String? { blocked.contains(arm.id) ? "\(arm.id).app is not built" : nil }
     func consoleProblem() -> String? { console }
-    func gateFailure(session wanted: Bool) throws -> String? {
+    var gatedEnvs: [String] = []
+    func gateFailure(session wanted: Bool, env: String?) throws -> String? {
         if wanted { sessionChecks += 1; return session }
+        #expect(env.map(envs.contains) == true)   // every run's gate writes into that run's env file
+        if let env { gatedEnvs.append(env) }
         gates += 1
         return gate(gates)
     }

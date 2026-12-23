@@ -108,7 +108,7 @@ gone() { away="$1"; echo "measure: phone away: $1" >&2; }
 gates_ok() { # a failed gate is retried once after a pause
   local _
   for _ in 1 2; do
-    if sampler gates --exclude-pid $$ >/dev/null 2>"$work/gate.err"; then return 0; fi
+    if sampler gates --exclude-pid $$ --env "$env_file" >/dev/null 2>"$work/gate.err"; then return 0; fi
     sleep 10
   done
   return 1

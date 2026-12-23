@@ -67,8 +67,9 @@ public protocol CampaignHost {
     func blocker(_ arm: Arm) -> String?
     /// Why the console cannot show a window now (locked, a grant missing), or nil.
     func consoleProblem() -> String?
-    /// Why the run gates fail, or nil. `session` adds the session check, about two minutes.
-    func gateFailure(session: Bool) throws -> String?
+    /// Why the run gates fail, or nil. `session` adds the session check, about two minutes. `env` is the run's env file, which
+    /// gets the gate's baseline load; nil when no run is behind the check.
+    func gateFailure(session: Bool, env: String?) throws -> String?
     func writeEnv(id: String) throws
     func run(_ request: RunRequest) throws -> RunResult
     func record(arm: String, kpi: String, env: String, _ outcome: Outcome) throws
@@ -182,7 +183,7 @@ public struct Campaign {
                 why = .notRun("session: \(problem)")
             } else if lane == .agent, request.scenario.needsSession, let red = try sessionVerdict(&session) {
                 return .failure(.notRun(red))
-            } else if let red = try host.gateFailure(session: false) {
+            } else if let red = try host.gateFailure(session: false, env: request.id) {
                 why = .notRun(red)
             } else {
                 do {
@@ -201,8 +202,8 @@ public struct Campaign {
 
     private func sessionVerdict(_ session: inout SessionGate) throws -> String? {
         if let known = session.verdict { return known }
-        var red = try host.gateFailure(session: true)
-        if red != nil { red = try host.gateFailure(session: true) }
+        var red = try host.gateFailure(session: true, env: nil)
+        if red != nil { red = try host.gateFailure(session: true, env: nil) }
         session.verdict = .some(red)
         if let red { host.log("session gate: \(red)") }
         return red

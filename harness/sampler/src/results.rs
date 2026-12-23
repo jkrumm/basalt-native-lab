@@ -44,6 +44,12 @@ pub struct RunLine {
     pub samples: Vec<f64>,
     /// The id of the run's env file.
     pub env: String,
+    /// CPU of the gate baseline over the run's gate window, percent of one core; absent where no gate ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_baseline_cpu: Option<f64>,
+    /// How many processes that sum covers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_baseline_n: Option<u64>,
     /// Explicit cell status (not run, not comparable, pending, blocked); absent or ok for a run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
@@ -179,6 +185,24 @@ pub fn require_env(results: &Path, campaign: &str, id: &str) -> Result<()> {
     }
 }
 
+/// The gate's baseline fields of an env file.
+fn gate_baseline(results: &Path, campaign: &str, id: &str) -> Result<(Option<f64>, Option<u64>)> {
+    let path = env_path(results, campaign, id);
+    let text = read_joined(&path)?.unwrap_or_default();
+    // A packed env rewritten since reads as two documents: the last one is current.
+    let Some(env) = serde_json::Deserializer::from_str(&text)
+        .into_iter::<serde_json::Value>()
+        .last()
+    else {
+        return Ok((None, None));
+    };
+    let env = env.map_err(|e| Error::usage(format!("{}: {e}", path.display())))?;
+    Ok((
+        env["gate_baseline_cpu"].as_f64(),
+        env["gate_baseline_n"].as_u64(),
+    ))
+}
+
 /// Append one line to `<kpi>.jsonl`; returns the file written.
 pub fn record(r: &Record) -> Result<PathBuf> {
     check_name("campaign", r.campaign)?;
@@ -226,7 +250,7 @@ pub fn record(r: &Record) -> Result<PathBuf> {
         None if is_mark => String::new(),
         None => return Err(Error::usage("a run needs --unit")),
     };
-    let line = RunLine {
+    let mut line = RunLine {
         campaign: r.campaign.into(),
         lane: r.lane.into(),
         arm: r.arm.into(),
@@ -236,11 +260,19 @@ pub fn record(r: &Record) -> Result<PathBuf> {
         n: r.samples.len(),
         samples: r.samples.clone(),
         env: r.env.into(),
+        gate_baseline_cpu: None,
+        gate_baseline_n: None,
         status: r.status.filter(|s| *s != "ok").map(str::to_string),
         reason: r.reason.map(str::to_string),
         rejected: r.rejected,
         warmup: r.warmup,
     };
+    // A mark is no run: it must not inherit the sum of the run its env file last gated.
+    if !is_mark || r.rejected {
+        let (cpu, n) = gate_baseline(r.results, r.campaign, r.env)?;
+        line.gate_baseline_cpu = cpu;
+        line.gate_baseline_n = n;
+    }
     append_line(
         &cell_path(r.results, r.campaign, r.lane, r.arm, r.kpi),
         &serde_json::to_string(&line)?,

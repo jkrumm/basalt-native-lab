@@ -65,6 +65,9 @@ enum Cmd {
         /// The repo root for the session gate (default: the checkout of the working directory).
         #[arg(long)]
         repo: Option<PathBuf>,
+        /// The run's env file: gets gate_baseline_cpu and gate_baseline_n of this check's sample.
+        #[arg(long)]
+        env: Option<PathBuf>,
     },
     /// Write env.json: the environment of a run.
     Env {
@@ -220,18 +223,27 @@ fn run(cli: Cli) -> Result<()> {
             load_secs,
             exclude_pid,
             repo,
+            env,
         } => {
+            // First, so an error below cannot leave the previous run's sum for this run's line.
+            if let Some(file) = &env {
+                env::set_gate_baseline(file, None)?;
+            }
             let host = SystemHost {
                 repo: repo_root(repo)?,
             };
-            for line in gates::run(
-                &host,
-                &gates::Opts {
-                    session,
-                    load_secs,
-                    exclude: exclude_pid,
-                },
-            )? {
+            let opts = gates::Opts {
+                session,
+                load_secs,
+                exclude: exclude_pid,
+                baseline: gates::load_baseline()?,
+            };
+            let mut sampled = None;
+            let verdict = gates::run(&host, &opts, &mut sampled);
+            if let Some(file) = env {
+                env::set_gate_baseline(&file, sampled)?;
+            }
+            for line in verdict? {
                 println!("gate ok {line}");
             }
             Ok(())

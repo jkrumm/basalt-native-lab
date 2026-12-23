@@ -462,6 +462,87 @@ fn env_writes_the_fields_of_the_protocol() {
 }
 
 #[test]
+fn a_run_line_carries_the_gate_baseline_of_its_env() {
+    let d = tempfile::tempdir().unwrap();
+    let results = d.path().to_str().unwrap().to_string();
+    let env_dir = d.path().join("c/env");
+    std::fs::create_dir_all(&env_dir).unwrap();
+    std::fs::write(
+        env_dir.join("run1.json"),
+        r#"{"id":"run1","gate_baseline_cpu":104.5,"gate_baseline_n":4}"#,
+    )
+    .unwrap();
+    let rec = |extra: &[&str]| {
+        let mut a = vec![
+            "record",
+            "--campaign",
+            "c",
+            "--lane",
+            "agent",
+            "--arm",
+            "swift-mac",
+            "--kpi",
+            "idle-cpu",
+            "--env",
+            "run1",
+            "--results",
+            &results,
+        ];
+        a.extend_from_slice(extra);
+        let o = sampler(&a);
+        assert!(o.status.success(), "{}", text(&o));
+    };
+    rec(&["--unit", "%", "--samples", "[1]"]);
+    rec(&["--rejected", "--reason", "gate baseline"]);
+    rec(&["--status", "not run", "--reason", "no app"]);
+    let lines: Vec<serde_json::Value> =
+        std::fs::read_to_string(d.path().join("c/agent/swift-mac/idle-cpu.jsonl"))
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+    for run in &lines[..2] {
+        assert_eq!(run["gate_baseline_cpu"], 104.5);
+        assert_eq!(run["gate_baseline_n"], 4);
+    }
+    // A mark is no run: nothing to carry.
+    assert!(lines[2].get("gate_baseline_cpu").is_none());
+}
+
+#[test]
+fn a_gate_check_writes_its_baseline_into_the_env_file_or_clears_it() {
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("run1.json");
+    let read = || -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap()
+    };
+    std::fs::write(&file, r#"{"id":"run1"}"#).unwrap();
+    sampler::env::set_gate_baseline(&file, Some((104.5, 4))).unwrap();
+    assert_eq!(read()["gate_baseline_cpu"], 104.5);
+    assert_eq!(read()["gate_baseline_n"], 4);
+    sampler::env::set_gate_baseline(&file, None).unwrap();
+    assert_eq!(read(), serde_json::json!({"id": "run1"}));
+}
+
+#[test]
+fn a_gate_check_that_errors_leaves_no_earlier_baseline_in_the_env_file() {
+    let d = tempfile::tempdir().unwrap();
+    // A directory where the baseline file belongs: reading it fails before any gate runs.
+    std::fs::create_dir_all(d.path().join("basalt-native-lab/gate-baseline")).unwrap();
+    let file = d.path().join("run2.json");
+    std::fs::write(&file, r#"{"gate_baseline_cpu":120.0,"gate_baseline_n":4}"#).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_sampler"))
+        .args(["gates", "--repo", ".", "--env", file.to_str().unwrap()])
+        .env("XDG_CONFIG_HOME", d.path())
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", text(&o));
+    let env: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(env, serde_json::json!({}));
+}
+
+#[test]
 fn gates_exit_3_and_name_the_gate_when_one_fails() {
     // The session gate cannot pass without a probe build in a bare checkout; point it at an empty repo with a failing make target.
     let d = tempfile::tempdir().unwrap();

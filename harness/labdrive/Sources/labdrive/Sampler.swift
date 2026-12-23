@@ -74,8 +74,9 @@ struct LiveHost: CampaignHost {
 
     func consoleProblem() -> String? { Desktop.problem() }
 
-    func gateFailure(session: Bool) throws -> String? {
-        try sampler.call(["gates", "--repo", sampler.root.path] + (session ? ["--session"] : []))
+    func gateFailure(session: Bool, env: String?) throws -> String? {
+        try sampler.call(["gates", "--repo", sampler.root.path] + (session ? ["--session"] : [])
+            + (env.map { ["--env", envFile($0).path] } ?? []))
     }
 
     private func envFile(_ id: String) -> URL { results.appendingPathComponent("\(campaign)/env/\(id).json") }
