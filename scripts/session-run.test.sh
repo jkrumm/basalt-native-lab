@@ -165,4 +165,10 @@ for _ in $(seq 1 100); do [[ -s "$tmp/linger-pid" ]] && break; sleep 0.1; done
 kill -TERM "$pid"
 wait "$pid" || true
 gone "$(cat "$tmp/linger-pid")" || fail "an interrupted check left its probe behind (pid $(cat "$tmp/linger-pid"))"
+# session-check takes --keep-trace without a mode: the run keeps its trace and the check does not report a failed run.
+rm -rf "${tmp:?}"/usertmp/*
+STUB_PID="$tmp/pid7" STUB_STOPPED="$tmp/stopped7" SESSION_OUT="$tmp/out/check2" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-check.sh" --keep-trace >"$tmp/check2.log" 2>&1 || true
+grep -q "probe run failed" "$tmp/check2.log" && fail "session-check --keep-trace did not reach the run: $(cat "$tmp/check2.log")"
+[[ -d "$tmp/out/check2/hitches.trace" ]] || fail "session-check --keep-trace kept no trace"
 echo "session-run.test: ok"
