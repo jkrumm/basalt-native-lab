@@ -13,6 +13,9 @@ NS_ASSUME_NONNULL_BEGIN
                    handler:(void (^)(NSString *name, int32_t pid, uint64_t ticks))handler
                      error:(NSError **)error;
 
+/// The reason the system gave when it ended the stream by itself, or -1. An ended stream delivers nothing more.
+@property (atomic, readonly) NSInteger invalidation;
+
 - (void)stop;
 
 @end

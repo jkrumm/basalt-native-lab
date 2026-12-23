@@ -70,6 +70,10 @@ impl From<Counts> for CountsView {
 pub fn lab_signpost(name: String) -> Result<(), String> {
     let signpost = Signpost::parse(&name).ok_or_else(|| format!("unknown signpost {name:?}"))?;
     signpost::emit(signpost);
+    // In the arm's log, so a harness that saw no signpost can tell a page that never posted from a lost post.
+    if signpost == Signpost::Ready {
+        eprintln!("lab: lab.ready posted");
+    }
     Ok(())
 }
 

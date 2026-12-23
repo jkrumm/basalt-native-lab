@@ -41,5 +41,14 @@ final class SignpostStream {
         }
     }
 
+    /// What the stream delivered so far, for the message of a wait that ran out.
+    func report(pid: pid_t) -> String {
+        condition.lock()
+        defer { condition.unlock() }
+        let names = seen.filter { $0.pid == pid }.map(\.name)
+        let ended = tap.invalidation < 0 ? "" : ", the stream ended (reason \(tap.invalidation))"
+        return "signposts of the arm: \(names.isEmpty ? "none" : names.joined(separator: " ")), of all processes: \(seen.count)\(ended)"
+    }
+
     func stop() { tap.stop() }
 }

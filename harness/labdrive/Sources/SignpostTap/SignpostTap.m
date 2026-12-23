@@ -22,6 +22,11 @@ static const NSUInteger kSignpostEvent = 0x600;
     id _stream;
 }
 
+- (instancetype)init {
+    if ((self = [super init])) _invalidation = -1;
+    return self;
+}
+
 static BOOL fail(NSError **error, NSString *why) {
     if (error) *error = [NSError errorWithDomain:@"SignpostTap" code:1 userInfo:@{NSLocalizedDescriptionKey : why}];
     return NO;
@@ -53,7 +58,11 @@ static BOOL fail(NSError **error, NSString *why) {
     id stream = [[streamClass alloc] initWithLiveSource:source];
     [stream setFlags:kStreamSignposts];
     [stream setFilterPredicate:[NSPredicate predicateWithFormat:@"subsystem == %@", subsystem]];
-    [stream setInvalidationHandler:^(void *s, NSUInteger reason, void *info) {}];
+    __weak SignpostTap *tap = self;
+    [stream setInvalidationHandler:^(void *s, NSUInteger reason, void *info) {
+        SignpostTap *strong = tap;
+        if (strong) strong->_invalidation = (NSInteger)reason;
+    }];
     [stream setEventHandler:^(id event) {
         // Key-value coding throws on a property that is gone: a missing signpost then fails the caller's proof, not the process.
         @try {

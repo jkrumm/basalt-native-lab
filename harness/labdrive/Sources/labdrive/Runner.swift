@@ -118,7 +118,7 @@ final class Runner {
         var ready: Double?
         while ready == nil {
             guard arm.isRunning else { throw LabError.failed("the arm exited, see \(request.id).arm.log") }
-            guard Clock.now() < deadline else { throw LabError.failed("no lab.ready signpost in \(timeoutS) s") }
+            guard Clock.now() < deadline else { throw LabError.failed("no lab.ready signpost in \(timeoutS) s; \(missedReady(arm.pid))") }
             ready = posts.wait("lab.ready", pid: arm.pid, after: asked, ms: 25)
             if Desktop.mainWindow(of: arm.pid) != nil, !Desktop.isFront(arm.pid) { Desktop.bringToFront(arm.pid) }
         }
@@ -136,6 +136,15 @@ final class Runner {
             startEnd = shown
             result.readings.append(Reading(kpi: kpi, unit: "ms", samples: [rounded(shown - arm.execMs)]))
         }
+    }
+
+    /// What tells apart an arm that never posted (its log, its window) from a post the stream did not deliver.
+    private func missedReady(_ pid: pid_t) -> String {
+        let seen = posts.report(pid: pid)
+        guard let w = Desktop.mainWindow(of: pid) else { return "\(seen); no window" }
+        let name = "\(request.id)-no-ready.png"
+        do { try snapWindow(w.id, to: out.appendingPathComponent(name)) } catch { return "\(seen); no snapshot: \(error)" }
+        return "\(seen); window in \(name)"
     }
 
     /// The arm's window, after making sure input goes to it: events never reach another app.
