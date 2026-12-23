@@ -48,6 +48,11 @@ sh -c 'exit 0' & dead=$!; wait "$dead"
 APPLE_LOCK_WAIT=5 "$here/apple-slot" true 2>/dev/null || fail "a dead marker blocked"
 tickets 0 || fail "the dead marker is still there"
 
+# Nor does a marker long past its deadline, whose pid another process has since got.
+echo 1 >"$queue/0.0000000001.000000.$$"
+APPLE_LOCK_WAIT=5 "$here/apple-slot" true 2>/dev/null || fail "an expired marker blocked"
+tickets 0 || fail "the expired marker is still there"
+
 # The step's exit code is the run's.
 rc=0; "$here/apple-slot" sh -c 'exit 7' 2>/dev/null || rc=$?
 [[ $rc == 7 ]] || fail "exit code $rc, want 7"

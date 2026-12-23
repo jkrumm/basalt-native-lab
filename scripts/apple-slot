@@ -12,7 +12,7 @@
 # Order (dev host): every waiting run keeps a ticket `<rank>.<asked at>.<pid>` in `<lock>.queue/`. Only the run with the first
 # live ticket goes on; one that gets the lock while an earlier ticket is there gives it back and waits on, under the same
 # APPLE_LOCK_WAIT. A run `factory land` started (FACTORY_LANDING=window|line) goes first, `window` before `line`; the rest
-# keep the order they asked in. A ticket whose process is gone is removed. A step that holds the lock is never interrupted,
+# keep the order they asked in. A ticket whose process is gone, or a minute past its deadline, is removed. A step that holds the lock is never interrupted,
 # and a script that only knows `lockf` on the same path ignores the tickets.
 # Exit 75 = no lock or slot within the wait (APPLE_LOCK_WAIT seconds, default 1800 for the lock; FACTORY_SLOT_WAIT_MS for the slot).
 # Exit 2 = no lock path configured. Every run appends to APPLE_WAIT_LOG (default ~/Library/Logs/apple-slot.log, shared across
@@ -39,12 +39,16 @@ run() {
   "$@"
 }
 
-# No live ticket before mine; dead ones are removed on the way. The glob is sorted, so the first live one decides.
+# No live ticket before mine; dead ones are removed on the way. The glob is sorted, so the first live one decides. A ticket
+# holds its run's deadline: one well past it is dead too, though another process has since got its pid.
 first_in_line() {
-  local t
+  local t until now
+  now=$(date +%s)
   for t in "$APPLE_QUEUE"/*; do
     [[ "$t" != "$APPLE_TICKET" ]] || return 0
-    if kill -0 "${t##*.}" 2>/dev/null; then return 1; fi
+    until=""
+    read -r until 2>/dev/null <"$t"
+    if kill -0 "${t##*.}" 2>/dev/null && (( ${until:-now} + 60 >= now )); then return 1; fi
     rm -f "$t"
   done
 }
@@ -102,10 +106,10 @@ export APPLE_QUEUE="$lock.queue"
 mkdir -p "$APPLE_QUEUE"
 asked="$(perl -MTime::HiRes=time -e 'printf "%.6f", time')"
 export APPLE_TICKET="$APPLE_QUEUE/$rank.$asked.$$"
-: >"$APPLE_TICKET"
+deadline=$(( APPLE_WAIT_FROM + ${APPLE_LOCK_WAIT:-1800} ))
+echo "$deadline" >"$APPLE_TICKET"
 trap 'rm -f "$APPLE_TICKET" "$APPLE_QUEUE/.back.$$"' EXIT
 
-deadline=$(( APPLE_WAIT_FROM + ${APPLE_LOCK_WAIT:-1800} ))
 while :; do
   left=$(( deadline - $(date +%s) ))
   (( left > 0 )) || left=0
