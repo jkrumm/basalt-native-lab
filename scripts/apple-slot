@@ -16,6 +16,8 @@
 #         start and at its end (so a step killed outright is covered), which replaces the earlier one; it takes the Apple lock
 #         without waiting before it shuts down, tries again while the lock is held, and leaves once it has run.
 #         Without `factory` or `lockf` the shutdown is at the end of the step. KEEP_SIM=1 keeps the simulator up.
+# xcodebuild: in every mode the command finds scripts/xcode-shim first on PATH, which adds `-jobs ${APPLE_JOBS:-4}` to a build or
+# test (APPLE_JOBS=0: none) and `-collect-test-diagnostics never` to a test, unless the call names its own.
 # Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare.
 # Order (dev host): every waiting run keeps a ticket `<rank>.<asked at>.<pid>` in `<lock>.queue/`. Only the run with the first
 # live ticket goes on; one that gets the lock while an earlier ticket is there gives it back and waits on, under the same
@@ -38,6 +40,9 @@ case "${1:-}" in
   --build) build=1; shift ;;
 esac
 [[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim | --build] <cmd…>" >&2; exit 2; }
+
+# Every xcodebuild started below is the narrow one (scripts/xcode-shim).
+[[ "$PATH" == "$here/xcode-shim:"* ]] || export PATH="$here/xcode-shim:$PATH"
 
 sim_off() { xcrun simctl shutdown all >/dev/null 2>&1 || true; }
 

@@ -24,7 +24,7 @@ set -f # the list below holds patterns, never expanded against the tree
 all="rust-toolchain.toml .cargo/ scripts/changed.sh"
 rust="$all scripts/lab-env.sh"
 # What the Swift package of the core is built from (mk/ffi.mk); both Swift apps link it and LabKit.
-ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot"
+ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot scripts/xcode-shim/"
 swift="$ffi arms/swift/Packages/ arms/swift/project.yml tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
 case "$part" in
   core) # include_str! of themes.json (core/theme); tests read dataset/
@@ -42,7 +42,7 @@ case "$part" in
   swift-phone)
     reads="$swift arms/swift/LabPhone/ arms/swift/LabPhoneTests/" ;;
   labdrive) # its tests load every arm file, the scenarios and two docs
-    reads="scripts/changed.sh scripts/apple-slot scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
+    reads="scripts/changed.sh scripts/apple-slot scripts/xcode-shim/ scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
   tauri) # the lab-tauri crate; include_str! of actions.json
     reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
   expo) # the app imports the core's generated package and the tokens, and bundles the dataset's manifest and reader
@@ -54,7 +54,7 @@ case "$part" in
   gate) # scripts/changed.test.sh
     reads="scripts/changed.sh scripts/changed.test.sh scripts/lab-env.sh Makefile mk/" ;;
   lock) # scripts/apple-slot.test.sh
-    reads="$all scripts/apple-slot scripts/apple-slot.test.sh scripts/lab-env.sh mk/toolchain.mk" ;;
+    reads="$all scripts/apple-slot scripts/apple-slot.test.sh scripts/xcode-shim/ scripts/lab-env.sh mk/toolchain.mk" ;;
   *)
     echo "changed.sh: unknown part '$part'" >&2
     exit 2 ;;

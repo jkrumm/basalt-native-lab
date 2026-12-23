@@ -128,7 +128,10 @@ cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `ma
   Waiting runs take the lock in the order they asked, and the checks of a `factory land` (`FACTORY_LANDING`, `window`
   before `line`) go before them; `make apple-slot-test` covers it. What only compiles, or runs tests that touch nothing
   outside the worktree, takes `apple-slot --build`: a slot and no lock. The lock is for a simulator, a device, an app window,
-  a signing identity and a measured run. A test run through xcodebuild passes `-collect-test-diagnostics never`.
+  a signing identity and a measured run. Every
+  mode puts `scripts/xcode-shim` first on PATH: an `xcodebuild` under it, a script's own too, gets `-jobs ${APPLE_JOBS:-4}`
+  on a build or test and `-collect-test-diagnostics never` on a test, unless it names its own (`xcrun xcodebuild` passes it
+  by). `APPLE_JOBS=0` adds no `-jobs`: `kpi-build` sets it, build seconds are a lab figure.
 - **No dev servers left running**, no simulator left booted by hand: `apple-slot --sim` keeps one up for the next step and
   shuts it down after ten quiet minutes or under memory pressure.
 - **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.

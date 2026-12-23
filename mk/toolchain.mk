@@ -11,11 +11,11 @@ export CARGO_PROFILE_DEV_DEBUG ?= 0
 check-fast: apple-slot-test
 
 apple-slot-test: ## The Apple lock order, with stub commands
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/apple-slot scripts/apple-slot.test.sh || exit 1; fi
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/apple-slot scripts/apple-slot.test.sh scripts/xcode-shim/xcodebuild || exit 1; fi
 	@scripts/changed.sh lock -- scripts/apple-slot.test.sh
 
 toolchain-check: ## Scripts parse
-	@for f in scripts/apple-slot scripts/lab-doctor.sh scripts/lab-env.sh scripts/lab-device.sh scripts/doctor.d/*.sh $(HELLO) spikes/hello-core/time.sh; do bash -n "$$f" || exit 1; done
+	@for f in scripts/apple-slot scripts/xcode-shim/xcodebuild scripts/lab-doctor.sh scripts/lab-env.sh scripts/lab-device.sh scripts/doctor.d/*.sh $(HELLO) spikes/hello-core/time.sh; do bash -n "$$f" || exit 1; done
 
 hello-core-test: ## Tests of spikes/hello-core (under a factory slot where there is one; CI runs this too)
 	@. scripts/lab-env.sh; if command -v factory >/dev/null 2>&1; then factory slot run --name basalt-native-lab-check -- cargo test --locked --manifest-path spikes/hello-core/Cargo.toml; else cargo test --locked --manifest-path spikes/hello-core/Cargo.toml; fi

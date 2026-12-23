@@ -58,6 +58,7 @@ until awk -v l="$(load)" 'BEGIN { exit !(l < 1) }'; do
 done
 
 export RUSTC_WRAPPER="" CARGO_BUILD_RUSTC_WRAPPER=""
+export APPLE_JOBS=0 # build seconds are a lab figure: apple-slot's xcodebuild adds no -jobs (PROTOCOL.md section 2)
 now() { python3 -I -c 'import time; print(time.monotonic())'; }
 timed() { # <command>: seconds of one build, its output on stderr
   local t0 t1

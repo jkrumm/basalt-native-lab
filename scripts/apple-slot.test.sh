@@ -171,4 +171,36 @@ rm "$tmp/bin/factory"
 PATH="$tmp/bin:/usr/bin:/bin:/usr/sbin" "$here/apple-slot" --sim true
 offs_are 1 || fail "without factory: $(offs) shutdowns"
 
+# Every mode puts scripts/xcode-shim in front of xcodebuild. The stub xcrun finds a stub xcodebuild that records its arguments.
+printf '#!/bin/sh\necho "$*" >"%s/args"\n' "$tmp" >"$tmp/real-xcodebuild"
+printf '#!/bin/sh\n[ "$1" != -f ] || echo "%s/real-xcodebuild"\n' "$tmp" >"$tmp/bin/xcrun"
+printf '#!/bin/sh\nshift 5\nexec "$@"\n' >"$tmp/bin/factory"
+chmod +x "$tmp/real-xcodebuild" "$tmp/bin/xcrun" "$tmp/bin/factory"
+unset APPLE_JOBS
+gives() { # <arguments xcodebuild should get> <apple-slot arguments…>
+  local want="$1"
+  shift
+  "$here/apple-slot" "$@" 2>/dev/null || fail "apple-slot $* failed"
+  [[ "$(cat "$tmp/args")" == "$want" ]] || fail "apple-slot $*: xcodebuild got '$(cat "$tmp/args")', want '$want'"
+}
+never="-collect-test-diagnostics never"
+for mode in "" --build --sim; do
+  gives "-jobs 4 -scheme A build" $mode xcodebuild -scheme A build
+done
+gives "-jobs 4 -scheme A build" sh -c 'exec xcodebuild -scheme A build' # a script that starts it itself
+gives "-jobs 4 -scheme A" xcodebuild -scheme A # no action is a build
+gives "-jobs 4 $never -scheme A test" xcodebuild -scheme A test
+gives "-jobs 4 $never test-without-building -xctestrun x" xcodebuild test-without-building -xctestrun x
+gives "$never -jobs 8 -scheme A test" xcodebuild -jobs 8 -scheme A test
+gives "-jobs 4 -collect-test-diagnostics on-failure test" xcodebuild -collect-test-diagnostics on-failure test
+gives "-jobs 4 -scheme test build" xcodebuild -scheme test build # a scheme of that name is no test
+for call in "-version" "-list -project p" "-create-xcframework -output o" "-exportArchive -archivePath a" \
+  "-showBuildSettings -scheme A" "-scheme A clean"; do
+  # shellcheck disable=SC2086 # the words of one call
+  gives "$call" xcodebuild $call
+done
+APPLE_JOBS=2 gives "-jobs 2 build" xcodebuild build
+APPLE_JOBS=0 gives "-scheme A build" xcodebuild -scheme A build
+APPLE_JOBS=0 gives "$never test" xcodebuild test
+
 echo "apple-slot.test: ok"
