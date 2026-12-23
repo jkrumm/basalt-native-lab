@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # rune-mac.sh <lab-rune|lab-rune-hello>: the release build of that Mac binary and its ad-hoc signed bundle in
-# arms/rune/target/bundle (the measured build carries no tooling feature).
+# arms/rune/target/bundle (the measured build carries no tooling feature). The compile runs in a factory slot; only the
+# bundling and signing hold the Apple lock.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 pkg="${1:?package}"
@@ -9,7 +10,10 @@ case "$pkg" in
   lab-rune-hello) name="Basalt Lab Hello Rune" id="com.jkrumm.basaltlab.rune.hello" ;;
   *) echo "rune-mac: unknown package $pkg" >&2; exit 2 ;;
 esac
-"$root/scripts/rune-cargo.sh" build --release -p "$pkg"
+if [[ "${2:-}" != _bundle ]]; then
+  "$root/scripts/rune-cargo.sh" build --release -p "$pkg"
+  exec "$root/scripts/apple-slot" "$0" "$pkg" _bundle
+fi
 app="$root/arms/rune/target/bundle/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
