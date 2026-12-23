@@ -27,6 +27,8 @@ run run s
 run run s
 [[ "$out" == *"same sources"* ]] || fail "same"
 echo two >"$repo/harness/labdrive/Sources/a.swift"
+run run s
+[[ "$out" == *"without this tree's uncommitted edits"* ]] || fail "same commit"
 g commit -qam two
 run run s
 [[ "$out" == *"WARNING"*"older than this tree"*"ran run s"* ]] || fail "older"

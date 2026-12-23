@@ -42,7 +42,11 @@ case "${1:-}" in
       exit 0
     fi
     age="not in this tree's history"
-    if git -C "$root" merge-base --is-ancestor "${commit%+uncommitted}" HEAD 2>/dev/null; then age="older than this tree"; fi
+    if [[ "$commit" == "$head" ]]; then
+      age="without this tree's uncommitted edits"
+    elif git -C "$root" merge-base --is-ancestor "${commit%+uncommitted}" HEAD 2>/dev/null; then
+      age="older than this tree"
+    fi
     [[ "$commit" != *+uncommitted ]] || age="with uncommitted changes"
     echo "labdrive: WARNING driver built from $commit ($age) differs from harness/labdrive of this tree ($head): run make labdrive" >&2
     ;;
