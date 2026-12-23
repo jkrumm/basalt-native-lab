@@ -20,10 +20,11 @@ for arg in "$@"; do
     -alltargets) target=1 ;;
     -list | -showBuildSettings | -showdestinations | -showTestPlans | -exportArchive | -create-xcframework | clean) query=1 ;;
     -project | -workspace | -configuration | -destination | -sdk | -arch | -derivedDataPath | -resultBundlePath | -xcconfig | \
-      -xctestrun | -testPlan | -archivePath | -toolchain) value=1 ;;
+      -xctestrun | -testPlan | -archivePath | -toolchain | -exportPath | -exportOptionsPlist | -output | -destination-timeout | \
+      -enableCodeCoverage | -clonedSourcePackagesDirPath | -packageCachePath | -testLanguage | -testRegion) value=1 ;;
   esac
 done
-# Without an action xcodebuild builds.
+# A call with -scheme or -target and no action or query builds.
 (( builds || query || !target )) || builds=1
 
 add=()

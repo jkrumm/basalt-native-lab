@@ -195,7 +195,7 @@ gives "$never -jobs 8 -scheme A test" xcodebuild -jobs 8 -scheme A test
 gives "-jobs 4 -collect-test-diagnostics on-failure test" xcodebuild -collect-test-diagnostics on-failure test
 gives "-jobs 4 -scheme test build" xcodebuild -scheme test build # a scheme of that name is no test
 for call in "-version" "-list -project p" "-create-xcframework -output o" "-exportArchive -archivePath a" \
-  "-showBuildSettings -scheme A" "-scheme A clean"; do
+  "-showBuildSettings -scheme A" "-scheme A clean" "-exportArchive -exportPath build" "-create-xcframework -output test"; do
   # shellcheck disable=SC2086 # the words of one call
   gives "$call" xcodebuild $call
 done

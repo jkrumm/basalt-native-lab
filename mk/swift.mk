@@ -9,7 +9,8 @@ SWIFT_SIM_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -de
 SWIFT_SHOTS := /tmp/swift-phone-shots
 SWIFT_SHOTS_LOG := $(SWIFT_DIR)/build/swift-snap-phone.log
 # Compile jobs of the test targets. Uncapped, a cold one runs a swift-frontend per core and takes the check past its
-# 2048 MiB budget. Builds stay uncapped: their seconds are a lab figure (PROTOCOL.md section 2).
+# 2048 MiB budget. Builds take apple-slot's cap
+# (APPLE_JOBS, default 4), which kpi-build turns off: their seconds are a lab figure (PROTOCOL.md section 2).
 TEST_JOBS ?= 4
 # Without it a red run collects diagnostics for up to ten minutes while it holds the Apple lock.
 NO_DIAG := -collect-test-diagnostics never
