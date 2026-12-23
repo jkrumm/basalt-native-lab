@@ -27,4 +27,8 @@ table "  42 /x/Basalt Lab Tauri CEF.app/Contents/MacOS/Basalt Lab Tauri CEF"
 touch -t 200001010000 "$tmp/shots/a.png"
 app 'exit 0'
 fails "without writing a PNG"
+printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/ps"; chmod +x "$tmp/bin/ps"
+app 'touch "$APP_SNAPSHOT/b.png"'
+if "$here/swift-snap.sh" "$tmp/bin/app" 2>/dev/null; then echo "swift-snap.test: passed with ps failing" >&2; exit 1; fi
+[ ! -e "$tmp/shots/b.png" ]
 echo "swift-snap.test: ok"
