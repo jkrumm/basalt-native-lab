@@ -2,6 +2,10 @@
 HELLO := arms/swift/hello/build.sh
 SLOT := scripts/apple-slot
 
+# Dev and test builds carry no debuginfo: it is most of a worktree's target/, and one exists per live lead. Release
+# builds, what is measured, are untouched. CARGO_PROFILE_DEV_DEBUG=2 in the environment turns it back on.
+export CARGO_PROFILE_DEV_DEBUG ?= 0
+
 .PHONY: toolchain-check hello-core-test gate-hello hello-core hello-mac hello-ios hello-ios-run toolchain-time
 
 toolchain-check: ## Scripts parse

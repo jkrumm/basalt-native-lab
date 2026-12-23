@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.jkrumm.basalt-native-lab-outbox</string>
-  <!-- Pushes the Mac arms make deploy left in the outbox once the MacBook answers (scripts/mac-deploy.sh flush).
-       Installed by make outbox-setup, from the main checkout. -->
+  <!-- Pushes the Mac arms make deploy left in the outbox once the MacBook answers (scripts/mac-deploy.sh flush),
+       after dropping the build output of idle worktrees (scripts/outbox-job.sh). Installed by make outbox-setup, from the main checkout. -->
   <key>ProgramArguments</key>
   <array>
     <string>__HOME__/.local/bin/jobrun</string>
@@ -13,8 +13,7 @@
     <string>--every</string><string>600</string>
     <string>--timeout</string><string>1800</string>
     <string>--</string>
-    <string>__REPO_DIR__/scripts/mac-deploy.sh</string>
-    <string>flush</string>
+    <string>__REPO_DIR__/scripts/outbox-job.sh</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>StartInterval</key><integer>600</integer>

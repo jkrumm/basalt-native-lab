@@ -141,4 +141,5 @@ cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `ma
 - **Apple builds run through `scripts/apple-slot`** (the host-wide lock shared with the other Apple repos, then a factory
   slot). Never run xcodebuild, `cargo tauri build`, Expo prebuild builds or Rune bundles outside it on the dev host.
 - **No dev servers left running**, no simulator left booted.
+- **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.
 - Conventional commits with an empty scope.
