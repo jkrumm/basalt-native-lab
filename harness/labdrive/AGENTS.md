@@ -62,6 +62,8 @@ factory errand raise <issue> --need hands --host macbook --cmd 'open vnc://mini'
 - **Hitch count:** intervals of 25 ms or more (docs/spikes/session.md). **Hitch ratio:** the time beyond one refresh of every interval over 1.5 refreshes, per second of motion.
 - **Wheel:** 240 events a second, never under the floor speed, so a fluid arm has a new picture for every refresh.
 - **Stall control:** forced stalls = changed frames / 60. The port does not report its stalls.
+- **Doubled intervals** (over 1.5 refreshes, under 25 ms; `selftest` prints them) are not the wheel's doing: seen 2026-12-22/23 on a loaded host, 2.5 to
+  3.5 % with and without a wheel, and the 240 Hz wheel gave StallWindow movement at each display-link tick. Most were ticks that did not fire. A hitch gate read on a loaded host proves nothing.
 - **Time to interactive** holds the driver's own reaction, the same for every arm: the wake-up after `lab.ready` and the pointer's move.
 - **Session check:** once a series (one `campaign`), before the first run that needs it, and once more if it fails. A green verdict holds for the series, a red one for its round. The other gates run before every run.
 - **A cell with no accepted run** is "not run" with the last reason. A run that fails twice, by a gate or on its own, is recorded as rejected.

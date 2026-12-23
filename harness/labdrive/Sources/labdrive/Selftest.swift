@@ -36,7 +36,8 @@ enum Selftest {
         let stalls = stallTimes(log: (try? String(contentsOf: log, encoding: .utf8)) ?? "").filter { (start...end).contains($0) }.count
         guard let stats = Frames.scroll(display.snapshot(), from: start, to: end, refreshMs: display.refreshMs) else { throw LabError.failed("the capture saw no motion") }
         let pass = withinTenPercent(counted: stats.hitches, forced: stalls)
-        say("selftest: hitches=\(stats.hitches) stalls=\(stalls) frames=\(stats.frames) hitch_ratio=\(String(format: "%.1f", stats.hitchRatio))ms/s \(pass ? "within" : "NOT within") 10 %")
+        let doubled = stats.intervals.filter { $0 > 1.5 * display.refreshMs && $0 < ScrollStats.hitchMs }.count
+        say("selftest: hitches=\(stats.hitches) stalls=\(stalls) frames=\(stats.frames) doubled=\(doubled) hitch_ratio=\(String(format: "%.1f", stats.hitchRatio))ms/s \(pass ? "within" : "NOT within") 10 %")
         if !pass { throw LabError.failed("the hitch count is not within 10 % of the stalls") }
     }
 
