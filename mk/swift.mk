@@ -7,6 +7,7 @@ SWIFT_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derive
 SWIFT_SIM ?= iPhone 17
 SWIFT_SIM_XCB := xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derivedDataPath $(SWIFT_DIR)/build/dd -destination 'platform=iOS Simulator,name=$(SWIFT_SIM),arch=arm64' CODE_SIGNING_ALLOWED=NO
 SWIFT_SHOTS := /tmp/swift-phone-shots
+SWIFT_SHOTS_LOG := $(SWIFT_DIR)/build/swift-snap-phone.log
 # Compile jobs of the test targets. Uncapped, a cold one runs a swift-frontend per core and takes the check past its
 # 2048 MiB budget. Builds stay uncapped: their seconds are a lab figure (PROTOCOL.md section 2).
 TEST_JOBS ?= 4
@@ -53,7 +54,10 @@ swift-snap-phone: swift-generate ## Every iPhone screen in light and dark as PNG
 	$(SWIFT_SLOT) --sim sh -c 'xcrun simctl bootstatus "$(SWIFT_SIM)" -b >/dev/null && \
 	  xcrun simctl install "$(SWIFT_SIM)" "$(SWIFT_DIR)/build/dd/Build/Products/Debug-iphonesimulator/Basalt Lab.app" && \
 	  SIMCTL_CHILD_APP_SNAPSHOT=$(SWIFT_SHOTS) SIMCTL_CHILD_LAB_DATASET_DIR="$${LAB_DATASET_DIR:-$${BASALT_LAB_HOME:-$$HOME/BasaltLab}/dataset/images}" \
-	  xcrun simctl launch --console-pty --terminate-running-process "$(SWIFT_SIM)" com.jkrumm.basaltlab.swift.ios --lab-reset'
+	  xcrun simctl launch --console-pty --terminate-running-process "$(SWIFT_SIM)" com.jkrumm.basaltlab.swift.ios --lab-reset' \
+	  >$(SWIFT_SHOTS_LOG) 2>&1; rc=$$?; cat $(SWIFT_SHOTS_LOG); exit $$rc
+# A lab that failed to open leaves all 8 PNGs and simctl drops the app's exit code, so the app's own words are the verdict.
+	@! grep -q '^TEST RUN failed' $(SWIFT_SHOTS_LOG) || { echo "swift-snap-phone: the app reported a failed test run" >&2; exit 1; }
 	@n=$$(ls $(SWIFT_SHOTS)/*.png 2>/dev/null | wc -l | tr -d ' '); [ "$$n" = 8 ] || { echo "swift-snap-phone: $$n of 8 PNGs" >&2; exit 1; }
 
 swift-device: swift-generate ## Development-signed iPhone build of LabPhone (delivery's make arm-device)

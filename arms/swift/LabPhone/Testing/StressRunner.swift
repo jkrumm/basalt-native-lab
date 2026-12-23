@@ -21,7 +21,7 @@
                 }
                 log("round \(round) \(footprint())")
             }
-            exit(model.failure == nil ? 0 : 1)
+            TestTools.finish(model)
         }
 
         private static func log(_ line: String) {

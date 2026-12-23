@@ -17,7 +17,7 @@ with `APP_STRESS=<rounds>`; it fails while any LabMac runs; a snapshot does not 
 (`LabMac/Reader/`, Textual) is also blank in a snapshot below its toolbar. Its `ScrollViewReader` sees the contents list too,
 so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). On the
 iPhone, `make swift-build-phone swift-test-phone swift-snap-phone` run on the pinned simulator (PNGs in
-`/tmp/swift-phone-shots`, never a measured number); `LabPhone/App/DetailSheet.swift` is how a screen opens a detail (SH5).
+`/tmp/swift-phone-shots`, never a measured number; `swift-snap-phone` fails on a `TEST RUN failed` line from the app); `LabPhone/App/DetailSheet.swift` is how a screen opens a detail (SH5).
 The iPhone arms share the photos in the App Group `group.com.jkrumm.basaltlab` (`LabKit.datasetURL()`, its
 `Library/dataset`, filled by `make dataset-phone`); the port there also writes its footprint every second and at each `lab.ready` to `Documents/lab-footprint.jsonl`, the source of the phone's memory cells.
 
