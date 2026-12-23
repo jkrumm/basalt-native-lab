@@ -8,7 +8,7 @@ ffi-xcframework: ## core/ffi/build/LabCore.xcframework (Mac, iPhone, simulator) 
 	if [ -n "$$FFI_KEEP" ] && [ -n "$$key" ] && [ -d $$out/LabCore.xcframework ] && [ -f core/ffi/swift/Sources/LabCore/LabCore.swift ] && [ "$$(cat $$out/.content 2>/dev/null)" = "$$key" ]; then \
 	  echo "ffi-xcframework: kept, built from this content"; exit 0; \
 	fi; \
-	rm -f $$out/.content; scripts/apple-slot core/ffi/build-xcframework.sh && printf '%s\n' "$$key" >$$out/.content
+	scripts/apple-slot core/ffi/build-xcframework.sh
 
 ffi-swift-test: ffi-xcframework ## Every method of the surface from Swift
 	scripts/apple-slot swift test --package-path core/ffi/swift

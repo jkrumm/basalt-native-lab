@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # build-xcframework.sh: lab-ffi as an XCFramework and its Swift bindings. Run it inside the Apple slot (make ffi-xcframework).
 #   cargo static libs for macOS, iOS and the iOS simulator -> the crate's own uniffi-bindgen -> xcodebuild -create-xcframework
-# Writes core/ffi/build/LabCore.xcframework and core/ffi/swift/Sources/LabCore/LabCore.swift, both untracked.
+# Writes core/ffi/build/LabCore.xcframework and core/ffi/swift/Sources/LabCore/LabCore.swift, both untracked, and names the
+# content they were built from in core/ffi/build/.content (scripts/changed.sh --key ffi), which `make ffi-xcframework` reads.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=build-env.sh
@@ -9,6 +10,9 @@ source "$here/build-env.sh"
 
 out="$here/build"
 targets=(aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim)
+content() { (cd "$here/../.." && scripts/changed.sh --key ffi 2>/dev/null) || true; }
+key="$(content)"
+rm -f "$out/.content"
 cd "$here/.."
 for t in "${targets[@]}"; do
   cargo build --locked --release -p lab-ffi --lib --target "$t"
@@ -29,4 +33,6 @@ xcodebuild -create-xcframework "${args[@]}" -output "$out/LabCore.xcframework" >
 mkdir -p "$here/swift/Sources/LabCore"
 mv "$gen/LabCore.swift" "$here/swift/Sources/LabCore/LabCore.swift"
 rm -rf "$gen"
+# not for a build whose sources changed under it
+if [[ -n "$key" && "$key" == "$(content)" ]]; then echo "$key" >"$out/.content"; fi
 echo "ffi-xcframework: $out/LabCore.xcframework"
