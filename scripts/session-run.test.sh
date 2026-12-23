@@ -147,7 +147,8 @@ done
 touch -t 202001010000 "$tmp/usertmp/basalt-lab-xctrace-stale" "$tmp/usertmp/basalt-lab-xctrace-held" "$tmp/usertmp/other-stale"
 sleep 30 3<"$tmp/usertmp/basalt-lab-xctrace-held/instruments-stub.ktrace" &
 holder=$!
-bash -c 'source "$1/xctrace-scratch.sh" && xct_sweep' _ "$here"
+STUB_PID="$tmp/pid6" STUB_STOPPED="$tmp/stopped6" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
+  bash "$here/session-run.sh" bare 1 "$tmp/out/run6" >"$tmp/run6.log" 2>&1 || { cat "$tmp/run6.log" >&2; fail "the sweeping run failed"; }
 kill "$holder"
 wait "$holder" 2>/dev/null || true
 [[ "$(ls "$tmp/usertmp" | tr '\n' ' ')" == "basalt-lab-xctrace-fresh basalt-lab-xctrace-held other-stale " ]] \
