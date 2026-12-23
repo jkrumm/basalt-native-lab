@@ -25,7 +25,9 @@ mkdir -p "$bin"
 stage="$(mktemp -d "$bin/.labdrive.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 new="$stage/labdrive.app"
-mkdir -p "$new/Contents/MacOS"
+mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources"
+# Inside the bundle before it is signed; scripts/labdrive-stamp.sh compares it with the tree a run comes from.
+"$root/scripts/labdrive-stamp.sh" write "$new/Contents/Resources/lab-build"
 cp "$pkg/.build/release/labdrive" "$pkg/.build/release/StallWindow" "$new/Contents/MacOS/"
 cp "$pkg/Info.plist" "$new/Contents/Info.plist"
 codesign --force --sign "$identity" --identifier "$id.stall-window" "$new/Contents/MacOS/StallWindow"
@@ -34,11 +36,8 @@ codesign --verify --strict --deep "$new"
 rm -rf "$app"
 mv "$new" "$app"
 
-cat >"$stage/labdrive" <<'SHIM'
-#!/bin/sh
-exec "$(dirname "$0")/labdrive.app/Contents/MacOS/labdrive" "$@"
-SHIM
+cp "$root/scripts/labdrive-shim.sh" "$stage/labdrive"
 chmod +x "$stage/labdrive"
 mv -f "$stage/labdrive" "$bin/labdrive"
-echo "labdrive-build: installed $app"
+echo "labdrive-build: installed $app ($(head -1 "$app/Contents/Resources/lab-build"))"
 "$bin/labdrive" grants || true

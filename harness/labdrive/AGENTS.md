@@ -7,6 +7,9 @@ Arm-blind: it knows an arm by its arm file (`spec/arm-toml.md`) and the port, no
 
 `make labdrive` builds and installs `$BASALT_LAB_HOME/bin/labdrive.app` (default `~/BasaltLab`) and the command `$BASALT_LAB_HOME/bin/labdrive`.
 
+The installed driver is one for all worktrees, and any tree's build replaces it. Every verb that drives an app first says which commit built it
+(`scripts/labdrive-stamp.sh`), with a `WARNING` when this tree's driver sources differ: read it before a failure is blamed on an arm.
+
 | Command | Does |
 |-|-|
 | `validate <json..>` | checks scenario files |

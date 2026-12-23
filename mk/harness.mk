@@ -54,7 +54,10 @@ check-fast: labdrive-lint
 check: labdrive-test
 
 labdrive-lint:
-	@for s in scripts/labdrive-build.sh scripts/measure.sh scripts/doctor.d/labdrive.sh; do bash -n "$$s" || exit 1; done
+	@for s in scripts/labdrive-build.sh scripts/measure.sh scripts/doctor.d/labdrive.sh scripts/labdrive-stamp.sh scripts/labdrive-stamp.test.sh; do bash -n "$$s" || exit 1; done
+	@sh -n scripts/labdrive-shim.sh
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/labdrive-stamp.sh scripts/labdrive-stamp.test.sh scripts/labdrive-shim.sh || exit 1; fi
+	@scripts/labdrive-stamp.test.sh
 	@for f in spec/scenarios/*.json; do python3 -I -m json.tool "$$f" >/dev/null || { echo "labdrive-lint: $$f" >&2; exit 1; }; done
 	@echo "labdrive-lint: ok"
 
@@ -65,7 +68,8 @@ labdrive: ## Build, sign and install the Mac driver at BASALT_LAB_HOME/bin (Appl
 	scripts/apple-slot scripts/labdrive-build.sh
 
 labdrive-selftest: ## The driver counts the stalls of its own window (LANE=agent|owner); exit 3 when the session check fails
-	scripts/apple-slot $(LABDRIVE) selftest --lane $(or $(LANE),agent)
+	@scripts/labdrive-stamp.sh check
+	LAB_DRIVER_CHECKED=1 scripts/apple-slot $(LABDRIVE) selftest --lane $(or $(LANE),agent)
 
 # The owner lane kit (harness/owner): what runs and is rated on the MacBook, and how it comes back.
 .PHONY: deploy-kit rating-set collect-owner owner-test

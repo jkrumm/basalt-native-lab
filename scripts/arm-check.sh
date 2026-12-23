@@ -86,6 +86,11 @@ if [[ "$(python3 -I -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],
   why="no driver runs the iPhone scenarios for arm-check yet" unmeasured="$why"
 fi
 if [[ "$why" == ok ]]; then
+  # Here, not in each run's captured log.
+  if [[ -z "${LAB_LABDRIVE:-}" ]]; then
+    "$root/scripts/labdrive-stamp.sh" check
+    export LAB_DRIVER_CHECKED=1
+  fi
   for s in "${scenarios[@]}"; do
     rc=0
     "$labdrive" run "$s" --arm "$file" --lane agent --out "$tmp/runs" --root "$root" >"$tmp/run.log" 2>&1 || rc=$?
