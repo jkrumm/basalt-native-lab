@@ -185,4 +185,24 @@ STUB_PID="$tmp/pid7" STUB_STOPPED="$tmp/stopped7" SESSION_OUT="$tmp/out/check2" 
 grep -q "probe run failed" "$tmp/check2.log" && fail "session-check --keep-trace did not reach the run: $(cat "$tmp/check2.log")"
 [[ -d "$tmp/out/check2/hitches.trace" ]] || fail "session-check --keep-trace kept no trace"
 grep -q 'why  hitches: the probe logged no stall' "$tmp/check2.log" || fail "a red hitches line gave no reason: $(cat "$tmp/check2.log")"
+# The doctor's probe takes the front too: it runs in the Apple slot, and is skipped, not waited for, while that is held.
+doctor() {
+  rm -f "$tmp/open-pid"
+  env -u LAB_APPLE_SLOT APPLE_LOCK="$tmp/doctor.lock" APPLE_WAIT_LOG="$tmp/apple-wait.log" STUB_SLOT_LOG="$tmp/doctor-slot.log" \
+    STUB_OPEN_PID="$tmp/open-pid" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" bash "$here/doctor.d/session.sh" >"$tmp/doctor.log" 2>&1
+}
+doctor || fail "the doctor's probe failed: $(cat "$tmp/doctor.log")"
+[[ -e "$tmp/open-pid" ]] || fail "the doctor ran no probe with the slot free: $(cat "$tmp/doctor.log")"
+grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/doctor-slot.log" 2>/dev/null || fail "the doctor's probe did not take the Apple slot"
+if command -v lockf >/dev/null 2>&1; then
+  lockf "$tmp/doctor.lock" sh -c 'touch "$1"; sleep 20' sh "$tmp/held" &
+  holder=$!
+  for _ in $(seq 1 50); do [[ -e "$tmp/held" ]] && break; sleep 0.1; done
+  [[ -e "$tmp/held" ]] || fail "the lock holder never started"
+  doctor || fail "a skipped doctor probe failed the doctor: $(cat "$tmp/doctor.log")"
+  [[ ! -e "$tmp/open-pid" ]] || fail "the doctor ran its probe while another run held the Apple lock"
+  grep -q '^session: probe skipped' "$tmp/doctor.log" || fail "a skipped probe was not reported: $(cat "$tmp/doctor.log")"
+  kill "$holder" 2>/dev/null
+  wait "$holder" 2>/dev/null || true
+fi
 echo "session-run.test: ok"
