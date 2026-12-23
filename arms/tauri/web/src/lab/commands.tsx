@@ -46,16 +46,9 @@ const OTHER: Record<string, () => void | Promise<void>> = {
   'app.quit': () => void invoke('lab_run_action', { id: 'app.quit' }),
 }
 
-/** A menu item leaves the focus where it is: an open field must blur, and so save, before its screen unmounts. */
-function leaveFor(route: string): void {
-  const focused = document.activeElement
-  if (focused instanceof HTMLElement) focused.blur()
-  host.navigate(route)
-}
-
 function behaviour(action: ActionRow): () => void | Promise<void> {
   const { route } = action
-  if (route) return () => leaveFor(route)
+  if (route) return () => host.navigate(route)
   if (action.id === 'photos.select-all') return selectAll
   if (action.id.startsWith('photos.')) return () => host.photos(action.id)
   if (action.id.startsWith('reader.')) return () => host.reader(action.id)

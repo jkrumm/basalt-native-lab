@@ -1,7 +1,7 @@
 {
   "format": 1,
   "profile": "app",
-  "version": "3.45.1",
+  "version": "3.47.0",
   "roots": {
     ".": "app"
   },
@@ -32,7 +32,7 @@
     "repo:.claude/skills/basalt-v3-design/references/chart-form.md": "e98df9fd640b6597525d8204c50af3b6800121798b38e697c0e16426b2924d65",
     "repo:.claude/skills/basalt-v3-design/references/chart-honest.md": "39044d9ead757145ca3e38d5c8b1813ea8bc28042a5b4e972665edf68432fd7b",
     "repo:.claude/skills/basalt-v3-design/references/chart-labels.md": "7475af53781517015e2314ed296c43015d7e1733bc94b25560e97ecefcb9f209",
-    "repo:.claude/skills/basalt-v3-design/references/chart-view.md": "ef7ed760ca6d9727a779a01ed83a0614f94a6899354095933fb10f8d305a766b",
+    "repo:.claude/skills/basalt-v3-design/references/chart-view.md": "c859a4dd57c58539522d99e19285c23851fafcfa6f97bd396778b5fad0831cbc",
     "repo:.claude/skills/basalt-v3-design/references/charts.md": "ab7db00957ca34151ff7d264ef19f6ce525055cde2814e674a13adad00860aea",
     "repo:.claude/skills/basalt-v3-design/references/concept.md": "c4e0516105688011c1cd6ab0cda4ea599e0e2a47da976ff6802d76c7a856ed8f",
     "repo:.claude/skills/basalt-v3-design/references/controls.md": "c67015977170b2af82967ecadc2f6a3e18f6f677c3e6cac14a57154d3d693241",
@@ -46,7 +46,7 @@
     "repo:.claude/skills/basalt-v3-design/references/phone.md": "3cd2a2dc403dbf20759217c6cbf987e55f341bc36087ec45a7b9f3144e487ed6",
     "repo:.claude/skills/basalt-v3-design/references/state.md": "5656a8e50b0a551ba5c02d67a86b8057fc0ac7eb46a95028c9fbdc04ee9a9e68",
     "repo:.claude/skills/basalt-v3-design/references/states.md": "d6a406366cf882820dcf711a73ad051affb808de4324567e6700a2dc15a9ee3a",
-    "repo:.claude/skills/basalt-v3-design/references/table.md": "7d4c9d40dbbb8590d384734be58dc96e45fb34b56c5a98052337b4977b6df5bb",
+    "repo:.claude/skills/basalt-v3-design/references/table.md": "3f3288de3d1c061ea5bf3f944ac61e313d0d5cc3963bbff0da58c816277e56c1",
     "repo:.claude/skills/basalt-v3-design/SKILL.md": "78366a0fb6c6b14317743aece232d30992daadadf05a480529890a3b2c464155"
   },
   "deepRender": [],

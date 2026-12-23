@@ -7,7 +7,7 @@ app_path = "arms/tauri/cef/target/release/bundle/macos/Basalt Lab Tauri CEF.app"
 hello_build = "make tauri-spike"
 photos = "virtualized"
 family = "cef"
-pins = { tauri = "3.0.0-alpha.7", tauri-runtime-cef = "3.0.0-alpha.8", cef = "156.6.1+156.0.30", tauri-build = "3.0.0-alpha.5", cargo-tauri = "3.0.0-alpha.7", api = "3.0.0-alpha.4", react = "19.3.1", basalt-ui = "3.45.1", vite = "8.4.4", bun = "1.5.0", rust = "1.99.1" }
+pins = { tauri = "3.0.0-alpha.7", tauri-runtime-cef = "3.0.0-alpha.8", cef = "156.6.1+156.0.30", tauri-build = "3.0.0-alpha.5", cargo-tauri = "3.0.0-alpha.7", api = "3.0.0-alpha.4", react = "19.3.1", basalt-ui = "3.47.0", vite = "8.4.4", bun = "1.5.0", rust = "1.99.1" }
 
 [targets]
 nav.photos = [0.094, 0.204]
