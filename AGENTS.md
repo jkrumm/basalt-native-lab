@@ -140,6 +140,8 @@ cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `ma
 - **Rune is pinned** to one dev rev in `arms/rune/Cargo.toml`; it moves only in a row that names the bump.
 - **Apple builds run through `scripts/apple-slot`** (the host-wide lock shared with the other Apple repos, then a factory
   slot). Never run xcodebuild, `cargo tauri build`, Expo prebuild builds or Rune bundles outside it on the dev host.
+  Waiting runs take the lock in the order they asked, and the checks of a `factory land` (`FACTORY_LANDING`, `window`
+  before `line`) go before them; `make apple-slot-test` covers it.
 - **No dev servers left running**, no simulator left booted.
 - **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.
 - Conventional commits with an empty scope.

@@ -9,6 +9,11 @@
 # --sim   the command may boot a simulator: shut every simulator down when it ends, success or failure
 #         (KEEP_SIM=1 keeps it for the next step of a hands-on session).
 # Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare.
+# Order (dev host): every waiting run keeps a ticket `<rank>.<asked at>.<pid>` in `<lock>.queue/`. Only the run with the first
+# live ticket goes on; one that gets the lock while an earlier ticket is there gives it back and waits on, under the same
+# APPLE_LOCK_WAIT. A run `factory land` started (FACTORY_LANDING=window|line) goes first, `window` before `line`; the rest
+# keep the order they asked in. A ticket whose process is gone is removed. A step that holds the lock is never interrupted,
+# and a script that only knows `lockf` on the same path ignores the tickets.
 # Exit 75 = no lock or slot within the wait (APPLE_LOCK_WAIT seconds, default 1800 for the lock; FACTORY_SLOT_WAIT_MS for the slot).
 # Exit 2 = no lock path configured. Every run appends to APPLE_WAIT_LOG (default ~/Library/Logs/apple-slot.log, shared across
 # repos): a `queued` line, then a `waited=<n>s` line once it holds the lock; a queued line with no waited line is a run that
@@ -33,6 +38,28 @@ run() {
   fi
   "$@"
 }
+
+# No live ticket before mine; dead ones are removed on the way. The glob is sorted, so the first live one decides.
+first_in_line() {
+  local t
+  for t in "$APPLE_QUEUE"/*; do
+    [[ "$t" != "$APPLE_TICKET" ]] || return 0
+    if kill -0 "${t##*.}" 2>/dev/null; then return 1; fi
+    rm -f "$t"
+  done
+}
+
+# `apple-slot --held <cmd…>`: what lockf runs once it has the lock.
+if [[ "${1:-}" == "--held" ]]; then
+  shift
+  kill -0 "$APPLE_WAIT_PID" 2>/dev/null || exit 143 # the run that asked was killed while it waited: start nothing
+  first_in_line || { : >"$APPLE_QUEUE/.back.$APPLE_WAIT_PID"; exit 0; }
+  rm -f "$APPLE_TICKET"
+  waited=$(( $(date +%s) - APPLE_WAIT_FROM ))
+  echo "apple-slot: waited ${waited}s for the Apple lock" >&2
+  echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$APPLE_WAIT_PID waited=${waited}s" >>"$APPLE_WAIT_LOG" 2>/dev/null
+  exec "$@"
+fi
 
 if [[ -n "${LAB_APPLE_SLOT:-}" ]]; then
   run "$@"
@@ -63,9 +90,34 @@ APPLE_WAIT_LOG="${APPLE_WAIT_LOG:-$HOME/Library/Logs/apple-slot.log}"
 export APPLE_WAIT_FROM APPLE_WAIT_PID APPLE_WAIT_NAME APPLE_WAIT_LOG
 mkdir -p "$(dirname "$APPLE_WAIT_LOG")" 2>/dev/null
 echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$$ queued" >>"$APPLE_WAIT_LOG" 2>/dev/null
-# shellcheck disable=SC2016
-held='waited=$(( $(date +%s) - APPLE_WAIT_FROM )); echo "apple-slot: waited ${waited}s for the Apple lock" >&2; echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$APPLE_WAIT_PID waited=${waited}s" >>"$APPLE_WAIT_LOG" 2>/dev/null; exec "$@"'
-if command -v lockf >/dev/null 2>&1; then
-  exec lockf -t "${APPLE_LOCK_WAIT:-1800}" "$lock" sh -c "$held" apple-slot factory slot run --name "$APPLE_WAIT_NAME" -- "${inner[@]}"
-fi
-exec factory slot run --name "$APPLE_WAIT_NAME" -- "${inner[@]}"
+slotted=(factory slot run --name "$APPLE_WAIT_NAME" -- "${inner[@]}")
+command -v lockf >/dev/null 2>&1 || exec "${slotted[@]}"
+
+case "${FACTORY_LANDING:-}" in
+  window) rank=0 ;;
+  "") rank=2 ;;
+  *) rank=1 ;;
+esac
+export APPLE_QUEUE="$lock.queue"
+mkdir -p "$APPLE_QUEUE"
+asked="$(perl -MTime::HiRes=time -e 'printf "%.6f", time')"
+export APPLE_TICKET="$APPLE_QUEUE/$rank.$asked.$$"
+: >"$APPLE_TICKET"
+trap 'rm -f "$APPLE_TICKET" "$APPLE_QUEUE/.back.$$"' EXIT
+
+deadline=$(( APPLE_WAIT_FROM + ${APPLE_LOCK_WAIT:-1800} ))
+while :; do
+  left=$(( deadline - $(date +%s) ))
+  (( left > 0 )) || left=0
+  if first_in_line; then
+    lockf -t "$left" "$lock" "$0" --held "${slotted[@]}"
+    rc=$?
+    [[ -e "$APPLE_QUEUE/.back.$$" ]] || exit "$rc"
+    rm -f "$APPLE_QUEUE/.back.$$"
+  elif (( left == 0 )); then
+    echo "apple-slot: gave up waiting for the Apple lock: $lock" >&2
+    exit 75
+  else
+    sleep 1
+  fi
+done

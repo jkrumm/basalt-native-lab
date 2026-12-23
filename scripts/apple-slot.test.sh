@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Hermetic check of apple-slot's lock order: a temporary lock, a stub `factory` and stub commands; no Apple tool, no slot.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+command -v lockf >/dev/null 2>&1 || { echo "apple-slot.test: skipped, no lockf"; exit 0; }
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/apple-slot-test.XXXXXX")"
+marker="" # a stand-in for a live landing run
+trap '[[ -z "$marker" ]] || kill "$marker" 2>/dev/null; touch "$tmp/release"; wait; rm -rf "$tmp"' EXIT
+fail() { echo "apple-slot.test: $*" >&2; exit 1; }
+
+mkdir -p "$tmp/bin"
+printf '#!/bin/sh\nshift 5\nexec "$@"\n' >"$tmp/bin/factory" # factory slot run --name <n> -- <cmd…>
+chmod +x "$tmp/bin/factory"
+unset LAB_APPLE_SLOT FACTORY_LANDING APPLE_LOCK_WAIT
+export HOME="$tmp" LAB_ENV_FILE="$tmp/env" APPLE_LOCK="$tmp/lock" APPLE_WAIT_LOG="$tmp/wait.log" PATH="$tmp/bin:$PATH"
+queue="$tmp/lock.queue"
+
+until_true() { # <command…>: within ten seconds
+  local _
+  for _ in $(seq 1 100); do if "$@"; then return 0; fi; sleep 0.1; done
+  fail "timed out waiting for: $*"
+}
+tickets() { [[ "$(ls "$queue" 2>/dev/null | wc -l)" -eq "$1" ]]; }
+hold() { # another repo's script: plain lockf on the same path, until $tmp/release
+  rm -f "$tmp/release" "$tmp/held"
+  lockf -t 0 "$tmp/lock" sh -c 'touch "$1/held"; while [ ! -e "$1/release" ]; do sleep 0.1; done' hold "$tmp" &
+  until_true test -e "$tmp/held"
+}
+ask() { # <name> [FACTORY_LANDING]: a run whose step records its name
+  FACTORY_LANDING="${2:-}" "$here/apple-slot" sh -c 'echo "$1" >>"$2/order"' step "$1" "$tmp" 2>/dev/null &
+}
+
+# Landing runs that ask last go next, window before line; plain runs keep their order behind them.
+hold
+ask plain1; until_true tickets 1
+ask plain2; until_true tickets 2
+ask line line; until_true tickets 3
+ask window window; until_true tickets 4
+touch "$tmp/release"
+wait
+[[ "$(tr '\n' ' ' <"$tmp/order")" == "window line plain1 plain2 " ]] || fail "order: $(tr '\n' ' ' <"$tmp/order")"
+[[ "$(grep -c ' queued$' "$tmp/wait.log")" == 4 && "$(grep -c ' waited=' "$tmp/wait.log")" == 4 ]] || fail "log: $(cat "$tmp/wait.log")"
+tickets 0 || fail "tickets left: $(ls -A "$queue")"
+
+# A marker whose process is gone does not block and is removed.
+sh -c 'exit 0' & dead=$!; wait "$dead"
+: >"$queue/0.0000000001.000000.$dead"
+APPLE_LOCK_WAIT=5 "$here/apple-slot" true 2>/dev/null || fail "a dead marker blocked"
+tickets 0 || fail "the dead marker is still there"
+
+# The step's exit code is the run's.
+rc=0; "$here/apple-slot" sh -c 'exit 7' 2>/dev/null || rc=$?
+[[ $rc == 7 ]] || fail "exit code $rc, want 7"
+
+# A run that gets the lock behind a live marker gives it back, and still gives up after APPLE_LOCK_WAIT in all.
+hold
+from=$(date +%s)
+APPLE_LOCK_WAIT=4 "$here/apple-slot" touch "$tmp/ran" 2>/dev/null & pid=$!
+until_true tickets 1
+sleep 60 & marker=$!
+: >"$queue/0.0000000001.000000.$marker"
+touch "$tmp/release"
+rc=0; wait "$pid" || rc=$?
+took=$(( $(date +%s) - from ))
+[[ $rc == 75 && ! -e "$tmp/ran" ]] || fail "behind a live marker: exit $rc"
+(( took >= 4 && took <= 8 )) || fail "gave up after ${took}s, want 4"
+lockf -t 0 "$tmp/lock" true || fail "the run that stepped back kept the lock"
+kill "$marker"; wait "$marker" 2>/dev/null || true; marker=""
+rm -f "${queue:?}"/*
+
+# A run killed while it waits starts nothing.
+hold
+"$here/apple-slot" touch "$tmp/ran" 2>/dev/null & pid=$!
+until_true tickets 1
+sleep 0.5 # in lockf by now
+kill "$pid"; wait "$pid" 2>/dev/null || true
+touch "$tmp/release"
+wait
+sleep 0.5
+[[ ! -e "$tmp/ran" ]] || fail "a killed run still ran its step"
+
+echo "apple-slot.test: ok"

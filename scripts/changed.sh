@@ -28,6 +28,8 @@ case "$part" in
     reads="scripts/ harness/ios-runner/ spec/scenarios/ mk/harness.mk" ;;
   gate) # scripts/changed.test.sh
     reads="scripts/changed.sh scripts/changed.test.sh scripts/lab-env.sh Makefile mk/" ;;
+  lock) # scripts/apple-slot.test.sh
+    reads="$all scripts/apple-slot scripts/apple-slot.test.sh scripts/lab-env.sh mk/toolchain.mk" ;;
   *)
     echo "changed.sh: unknown part '$part'" >&2
     exit 2 ;;

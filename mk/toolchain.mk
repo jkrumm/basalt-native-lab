@@ -6,7 +6,13 @@ SLOT := scripts/apple-slot
 # builds, what is measured, are untouched. CARGO_PROFILE_DEV_DEBUG=2 in the environment turns it back on.
 export CARGO_PROFILE_DEV_DEBUG ?= 0
 
-.PHONY: toolchain-check hello-core-test gate-hello hello-core hello-mac hello-ios hello-ios-run toolchain-time
+.PHONY: apple-slot-test toolchain-check hello-core-test gate-hello hello-core hello-mac hello-ios hello-ios-run toolchain-time
+
+check-fast: apple-slot-test
+
+apple-slot-test: ## The Apple lock order, with stub commands
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/apple-slot scripts/apple-slot.test.sh || exit 1; fi
+	@scripts/changed.sh lock -- scripts/apple-slot.test.sh
 
 toolchain-check: ## Scripts parse
 	@for f in scripts/apple-slot scripts/lab-doctor.sh scripts/lab-env.sh scripts/lab-device.sh scripts/doctor.d/*.sh $(HELLO) spikes/hello-core/time.sh; do bash -n "$$f" || exit 1; done
