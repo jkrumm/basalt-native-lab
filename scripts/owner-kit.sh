@@ -47,6 +47,7 @@ ditto -c -k "$kit" "$zip"
 "$here/mac-deploy.sh" put "$zip"
 
 # Last: the installer fetches the dataset after it took the zips, and takes no other until it is done.
+"$here/target-seed.sh" clone core
 "$here/apple-slot" cargo build --release --locked --manifest-path "$root/core/Cargo.toml" -p lab-cli --target-dir "$root/core/target"
 mkdir -p "$tmp/lab/dataset"
 cp "$root/core/target/release/lab" "$tmp/lab/lab-bin"

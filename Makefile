@@ -12,7 +12,7 @@ check-fast: core-fmt harness-fmt expo-static ## Lead tier
 
 # Make runs this recipe rule's prerequisites first, then those of mk/*.mk (lints, script tests, the web check), then these
 # cargo builds. A red run stops before the builds it does not need. A gate-* target compiles only what the branch touches.
-check-fast: toolchain-check gate-hello gate-core gate-harness
+check-fast: toolchain-check gate-hello gate-core gate-harness gate-seed
 
 # Every part, whatever the branch touches: the target-specific export reaches all prerequisites.
 check: export LAB_ALL := 1

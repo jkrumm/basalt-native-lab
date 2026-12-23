@@ -1,6 +1,6 @@
 # Warm cargo targets for new worktrees (scripts/target-seed.sh). The two compile targets are what a seed holds: what the
 # gates compile, with their flags and environment. A gate that compiles something new adds it here.
-.PHONY: target-seed target-seed-core target-seed-tauri seed-test
+.PHONY: target-seed target-seed-core target-seed-tauri
 
 target-seed: ## Build the missing cargo seeds of origin/master now, in the foreground
 	@scripts/target-seed.sh build
@@ -20,8 +20,12 @@ target-seed-tauri:
 	rm -rf "$${CARGO_TARGET_DIR:?}"/*
 	. scripts/lab-env.sh; cd arms/tauri/app && cargo clippy --all-targets --locked -- -D warnings && cargo test -p lab-tauri --locked --no-run
 
-check-fast: seed-test
-seed-test: ## An edit older than the seed is still compiled; the include_ inputs lie under --own
-	@bash -n scripts/target-seed.sh
+.PHONY: seed-lint gate-seed
+check-fast: seed-lint
+seed-lint:
+	@for f in scripts/target-seed.sh scripts/target-seed.test.sh; do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -x -S warning scripts/target-seed.sh scripts/target-seed.test.sh || exit 1; fi
+
+# An edit older than the seed is still compiled; the include_ inputs lie under --own.
+gate-seed:
 	@scripts/changed.sh seed -- scripts/target-seed.test.sh

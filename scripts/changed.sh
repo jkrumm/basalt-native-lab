@@ -51,7 +51,7 @@ case "$part" in
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh
     reads="scripts/ harness/ios-runner/ spec/scenarios/ mk/harness.mk" ;;
-  seed) # scripts/target-seed.test.sh: the include_ lines of both workspaces
+  seed) # scripts/target-seed.test.sh (make gate-seed): the include_ lines of both workspaces
     reads="$rust scripts/target-seed.test.sh mk/seed.mk core/ arms/tauri/app/" ;;
   gate) # scripts/changed.test.sh
     reads="scripts/changed.sh scripts/changed.test.sh scripts/lab-env.sh Makefile mk/" ;;
