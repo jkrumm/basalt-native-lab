@@ -30,8 +30,8 @@ else
   LAB_DB="$tmp/lab.db" "$exe" 2>"$tmp/err" || { cat "$tmp/err" >&2; exit 1; }
 fi
 cat "$tmp/err" >&2 2>/dev/null || true
-# A stall after the snapshot leaves all 8 PNGs, so the app's own words are the verdict there.
-if grep -q '^TEST RUN not done' "$tmp/err" 2>/dev/null; then exit 1; fi
+# A stall after the snapshot, or a lab that failed to open, leaves all 8 PNGs, so the app's own words are the verdict there.
+if grep -qE '^TEST RUN (not done|failed)' "$tmp/err" 2>/dev/null; then exit 1; fi
 # Four screens in light and dark: a run that stopped half way fails too.
 written="$(find "$APP_SNAPSHOT" -maxdepth 1 -name '*.png' -newer "$tmp/start" | wc -l | tr -d ' ')"
 if [[ "$written" != 8 ]]; then

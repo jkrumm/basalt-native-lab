@@ -32,6 +32,11 @@ app 'touch "$APP_SNAPSHOT/1.png"'
 fails "1 of 8 PNGs"
 app "$all; echo 'TEST RUN not done after 302 s' >&2"
 fails "not done after"
+# The bundle branch: `open` drops the app's exit code and hands its stderr over in the --stderr file.
+printf '#!/bin/sh\nfor a; do [ "${p:-}" = --stderr ] && err="$a"; p="$a"; done\n%s\necho "TEST RUN failed: no dataset" >"$err"\n' "$all" >"$tmp/bin/open"
+chmod +x "$tmp/bin/open"
+if "$here/swift-snap.sh" "$tmp/Lab.app/Contents/MacOS/Lab" 2>"$tmp/err"; then echo "swift-snap.test: passed with a failed lab" >&2; exit 1; fi
+grep -q "TEST RUN failed: no dataset" "$tmp/err" || { cat "$tmp/err" >&2; exit 1; }
 printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/ps"; chmod +x "$tmp/bin/ps"
 app 'touch "$APP_SNAPSHOT/b.png"'
 if "$here/swift-snap.sh" "$tmp/bin/app" 2>/dev/null; then echo "swift-snap.test: passed with ps failing" >&2; exit 1; fi

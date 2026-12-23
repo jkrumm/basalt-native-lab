@@ -32,7 +32,7 @@
             model.theme.scheme = chosen
             // A stress run asked for beside it follows in the same process.
             if StressRunner.requestedRounds == nil || model.failure != nil {
-                exit(model.failure == nil ? 0 : 1)
+                TestTools.finish(model)
             }
         }
 

@@ -13,7 +13,7 @@ two screen rows never write one file; `LabMac/App/` is the shell and `Actions.sw
 own `lab.ready`, once the first 20 thumbnails show (all of them when fewer); the other screens signal on appear. `arm.toml` is
 swift-mac's plus a `[swift-ios]` table; `arm-ios.toml` is what delivery reads. Files adapted from OpenBoard say so
 (`NOTICE`). Targets: `make swift-build-mac swift-test swift-lint` and `APP_SNAPSHOT=<dir> make swift-snap` (Debug only,
-with `APP_STRESS=<rounds>`; it fails while any LabMac runs; under a locked console SwiftUI opens no window, so a test run
+with `APP_STRESS=<rounds>`; it fails while any LabMac runs, or on a `TEST RUN failed` or `not done` line from the app; under a locked console SwiftUI opens no window, so a test run
 opens its own (`Testing/TestTools.swift`); a snapshot does not draw Liquid Glass, so the sidebar is blank in it: `labdrive` sees it). The Photos
 grid and the Reader (`LabMac/Reader/`, Textual) are also blank in a snapshot below their toolbar. Its `ScrollViewReader` sees the contents list too,
 so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). On the

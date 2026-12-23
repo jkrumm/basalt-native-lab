@@ -11,6 +11,16 @@ import SwiftUI
             ProcessInfo.processInfo.environment["APP_SNAPSHOT"] != nil || StressRunner.requestedRounds != nil
         }
 
+        /// Ends a test run. `open` drops the exit code, so a lab that failed to open also says so on stderr, where
+        /// swift-snap reads it: the PNGs of its failure screen count like any others.
+        static func finish(_ model: AppModel) -> Never {
+            if let failure = model.failure {
+                FileHandle.standardError.write(Data("TEST RUN failed: \(failure)\n".utf8))
+                exit(1)
+            }
+            exit(0)
+        }
+
         /// A run that stalls (a main thread that never returns too) must still end. Both runners exit the app, so nothing
         /// disarms this; a stress round gets a second on top.
         static func boundRun() {
