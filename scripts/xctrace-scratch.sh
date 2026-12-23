@@ -43,5 +43,5 @@ xct_drop() {
   local root
   [[ -n "$XCT_NAME" ]] || return 0
   while IFS= read -r root; do rm -rf "${root:?}/$XCT_NAME"; done < <(xct_roots)
-  XCT_NAME="" XCT_TMP=""
+  XCT_NAME=""
 }
