@@ -42,8 +42,10 @@ swift-build-phone: swift-generate ## LabPhone and its hello twin for the iOS sim
 	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Release build
 	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhoneHello -configuration Release build
 
+# Boots the simulator first: xcodebuild shuts down one it booted itself, and each boot costs the host minutes of load.
 swift-test-phone: swift-generate ## LabPhoneTests on the pinned simulator
-	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -jobs $(TEST_JOBS) -scheme LabPhone -configuration Debug test
+	$(SWIFT_SLOT) --sim sh -c 'xcrun simctl bootstatus "$(SWIFT_SIM)" -b >/dev/null && exec "$$@"' sh \
+	  $(SWIFT_SIM_XCB) -jobs $(TEST_JOBS) -scheme LabPhone -configuration Debug test
 
 swift-snap-phone: swift-generate ## Every iPhone screen in light and dark as PNGs in /tmp/swift-phone-shots (simulator)
 	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug build
