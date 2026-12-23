@@ -6,8 +6,12 @@
 #   elsewhere        (hosted CI, the MacBook; no `factory`): the bare command
 #
 # The lock path is APPLE_LOCK from the environment or from ~/.config/basalt-native-lab/env (outside git; see scripts/lab-env.sh).
-# --sim   the command may boot a simulator: shut every simulator down when it ends, success or failure
-#         (KEEP_SIM=1 keeps it for the next step of a hands-on session).
+# --sim   the command may boot a simulator, which stays up for the next --sim step: every simulator is shut down after
+#         APPLE_SIM_QUIET seconds (default 600) without one, or at the end of the step under memory pressure (level 2 or more).
+#         The late shutdown is a process of its own (own session, no file of this checkout): each --sim step arms one at its
+#         start and at its end (so a step killed outright is covered), which replaces the earlier one; it takes the Apple lock
+#         without waiting before it shuts down, tries again while the lock is held, and leaves once it has run.
+#         Without `factory` or `lockf` the shutdown is at the end of the step. KEEP_SIM=1 keeps the simulator up.
 # Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare.
 # Order (dev host): every waiting run keeps a ticket `<rank>.<asked at>.<pid>` in `<lock>.queue/`. Only the run with the first
 # live ticket goes on; one that gets the lock while an earlier ticket is there gives it back and waits on, under the same
@@ -31,10 +35,57 @@ if [[ "${1:-}" == "--sim" ]]; then
 fi
 [[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim] <cmd…>" >&2; exit 2; }
 
+sim_off() { xcrun simctl shutdown all >/dev/null 2>&1 || true; }
+
+# What the late shutdown runs: <state file> <its token> <lock> <due, epoch seconds> <poll seconds>. It ends as soon as the
+# state file holds another token.
+# shellcheck disable=SC2016
+LATE='
+while [[ "$(cat "$1" 2>/dev/null)" == "$2" ]]; do
+  if (( $(date +%s) >= $4 )) && lockf -t 0 "$3" sh -c \
+    "[ \"\$(cat \"\$1\" 2>/dev/null)\" = \"\$2\" ] || exit 0; xcrun simctl shutdown all; rm -f \"\$1\"" late "$1" "$2"; then
+    exit 0
+  fi
+  sleep "$5"
+done'
+
+# arm <lock>: replace any pending late shutdown with one due APPLE_SIM_QUIET from now. The descriptors above stderr are
+# closed because one of them is the Apple lock, which the process would otherwise hold for as long as it lives.
+arm() {
+  local state="$1.sim-off" token="$$.$RANDOM$RANDOM"
+  echo "$token" >"$state.$$" && mv -f "$state.$$" "$state" || return 1
+  perl -MPOSIX -e 'exit 0 if fork // die; setsid; chdir "/"; POSIX::close($_) for 3..1023; exec @ARGV or die' \
+    bash -c "$LATE" apple-slot-sim-off "$state" "$token" "$1" $(( $(date +%s) + ${APPLE_SIM_QUIET:-600} )) "${APPLE_SIM_POLL:-5}" \
+    </dev/null >/dev/null 2>&1
+}
+
+# The end of a --sim step: <lock>.
+sim_end() {
+  local level
+  level="$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)"
+  if (( ${level:-1} < 2 )) && arm "$1"; then return 0; fi
+  rm -f "$1.sim-off"
+  sim_off
+}
+
 run() {
-  if (( sim )) && [[ "${KEEP_SIM:-}" != 1 ]]; then
-    trap 'xcrun simctl shutdown all >/dev/null 2>&1 || true' EXIT
-    trap 'exit 143' TERM HUP INT
+  if (( sim )); then
+    local lock=""
+    if command -v factory >/dev/null 2>&1 && command -v lockf >/dev/null 2>&1; then
+      lock="${APPLE_LOCK:-$(lab_env_get APPLE_LOCK || true)}"
+    fi
+    if [[ "${KEEP_SIM:-}" == 1 ]]; then
+      [[ -z "$lock" ]] || rm -f "$lock.sim-off"
+    else
+      if [[ -n "$lock" ]]; then
+        arm "$lock" || true
+        # shellcheck disable=SC2064 # the lock path as it is now
+        trap "sim_end $(printf '%q' "$lock")" EXIT
+      else
+        trap sim_off EXIT
+      fi
+      trap 'exit 143' TERM HUP INT
+    fi
   fi
   "$@"
 }

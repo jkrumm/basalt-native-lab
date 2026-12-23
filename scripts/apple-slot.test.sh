@@ -84,4 +84,79 @@ wait
 sleep 0.5
 [[ ! -e "$tmp/ran" ]] || fail "a killed run still ran its step"
 
+# The simulator stays up between --sim steps. xcrun is a fake that records each call; sysctl gives the pressure level.
+printf '#!/bin/sh\necho "$*" >>"%s/xcrun"\n' "$tmp" >"$tmp/bin/xcrun"
+printf '#!/bin/sh\ncat "%s/pressure"\n' "$tmp" >"$tmp/bin/sysctl"
+chmod +x "$tmp/bin/xcrun" "$tmp/bin/sysctl"
+echo 1 >"$tmp/pressure"
+export APPLE_SIM_QUIET=3 APPLE_SIM_POLL=0.1
+unset KEEP_SIM
+offs() { grep -c '^simctl shutdown all$' "$tmp/xcrun" 2>/dev/null || true; }
+offs_are() { [[ "$(offs)" -eq "$1" ]]; }
+late_gone() { ! pgrep -f "apple-slot-sim-off $tmp/" >/dev/null; }
+step() { "$here/apple-slot" --sim "$@" 2>/dev/null; }
+
+# Two steps in a row give one shutdown, after the quiet time, and the pending one does not hold the lock.
+step true; step true
+lockf -t 0 "$tmp/lock" true || fail "the late shutdown holds the lock"
+sleep 1
+offs_are 0 || fail "shut down before the quiet time"
+until_true offs_are 1
+until_true late_gone
+
+# A step within the quiet time cancels it, however long the step runs.
+rm "$tmp/xcrun"
+step true
+step sleep 5
+offs_are 0 || fail "shut down during a step"
+until_true offs_are 1
+until_true late_gone
+
+# While another script holds the lock it waits, without a place in line.
+rm "$tmp/xcrun"
+step true
+hold
+sleep 4
+offs_are 0 || fail "shut down without the lock"
+tickets 0 || fail "the late shutdown took a ticket"
+touch "$tmp/release"
+until_true offs_are 1
+until_true late_gone
+
+# Memory pressure shuts down at the end of the step.
+rm "$tmp/xcrun"
+echo 2 >"$tmp/pressure"
+rc=0; step sh -c 'exit 7' || rc=$?
+[[ $rc == 7 ]] || fail "sim step exit code $rc, want 7"
+offs_are 1 || fail "pressure 2: $(offs) shutdowns at the end of the step"
+until_true late_gone
+echo 1 >"$tmp/pressure"
+
+# A killed step still ends in a shutdown, also when nothing of it can run a trap.
+for signal in TERM KILL; do
+  rm "$tmp/xcrun"
+  set -m # a process group of its own, to be killed whole
+  "$here/apple-slot" --sim sh -c 'touch "$1/booted"; exec sleep 30' s "$tmp" 2>/dev/null &
+  pid=$!
+  set +m
+  until_true test -e "$tmp/booted"
+  kill -"$signal" -- "-$pid"
+  wait "$pid" 2>/dev/null || true
+  until_true offs_are 1
+  until_true late_gone
+  rm "$tmp/booted"
+done
+
+# KEEP_SIM=1 keeps the simulator, a pending shutdown included.
+rm "$tmp/xcrun"
+step true
+KEEP_SIM=1 step true
+until_true late_gone
+offs_are 0 || fail "KEEP_SIM=1 shut down"
+
+# Where there is no factory the shutdown is at the end of the step.
+rm "$tmp/bin/factory"
+PATH="$tmp/bin:/usr/bin:/bin:/usr/sbin" "$here/apple-slot" --sim true
+offs_are 1 || fail "without factory: $(offs) shutdowns"
+
 echo "apple-slot.test: ok"
