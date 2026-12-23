@@ -62,6 +62,10 @@ checked on the dev host alone. `tauri.yml` runs `make tauri-web-check` on Linux 
 bundle, `make labdrive-test` runs its tests, `make measure LANE=agent|owner ARMS=<ids|all> CAMPAIGN=<tag>` runs a lane. `spec/arm-toml.md` says what an
 arm file gives the harness: the targets, the process family, the testability commands.
 
+## Rune arm
+
+Before you edit anything under `arms/rune/`, Read `arms/rune/AGENTS.md`.
+
 ## Tauri arm
 
 Before you edit anything under `arms/tauri/`, Read `arms/tauri/AGENTS.md`. Before you edit the app, read [arms/tauri/web/AGENTS.md](arms/tauri/web/AGENTS.md) and [arms/tauri/web/DESIGN.md](arms/tauri/web/DESIGN.md).

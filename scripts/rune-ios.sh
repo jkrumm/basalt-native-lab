@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Rune hello on the paired iPhone: profile -> bundle -> install -> verify. Run it inside the Apple slot (make rune-hello-ios).
-#   scripts/rune-ios.sh src       clone Rune at the pinned rev into arms/rune/.rune-src (its scripts/ios-app is the bundler)
-#   scripts/rune-ios.sh install   build the device binary, sign it, devicectl install, print the apps count
-# The device and the signing credentials resolve at run time through scripts/lab-device.sh; none is tracked.
+# The iPhone bundle of the Rune arm, with Rune's own bundler (scripts/ios-app, from a clone at the pinned rev).
+#   scripts/rune-ios.sh src                      clone Rune at the pinned rev into arms/rune/.rune-src
+#   scripts/rune-ios.sh sim|device [package]     build (in a factory slot), then bundle and sign (in the Apple slot):
+#                                                arms/rune/target/ios-<sim|device>/<name>.app (default package lab-rune)
+# The compile runs before the Apple slot is taken, so a compile does not hold the host-wide lock; delivery's own device
+# build is already inside it. device signs for the paired iPhone's team with the App Group of the photos; the device and the
+# credentials resolve at run time through scripts/lab-device.sh and none is tracked. LAB_VERSION and LAB_SHA stamp the bundle.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+root="$PWD"
 # shellcheck source=lab-env.sh
 source scripts/lab-env.sh
 # shellcheck source=lab-device.sh
 source scripts/lab-device.sh
 RUNE_DIR=arms/rune
 SRC="$RUNE_DIR/.rune-src"
-BUNDLE_ID="com.jkrumm.basaltlab.rune.hello"
-work=""
-# Rune's bundler runs cargo from here, not from $RUNE_DIR: select the pinned toolchain by hand.
+# Rune's bundler runs cargo from the repo root, not from $RUNE_DIR: select the pinned toolchain by hand.
 RUSTUP_TOOLCHAIN="$(sed -nE 's/^channel = "(.*)"/\1/p' "$RUNE_DIR/rust-toolchain.toml")"
-export RUSTUP_TOOLCHAIN
+export RUSTUP_TOOLCHAIN PATH="$HOME/.cargo/bin:$PATH" IPHONEOS_DEPLOYMENT_TARGET=15.0
 
 rev() { sed -nE 's/^rune = \{ git = "[^"]+", rev = "([0-9a-f]{40})".*/\1/p' "$RUNE_DIR/Cargo.toml"; }
 
@@ -29,17 +31,40 @@ src() {
   git -C "$SRC" checkout --quiet --detach "$r"
 }
 
-install() {
-  local dev dd stub profile identity app
+# bundle <sim|device> <package>: the already built binary into an .app; runs inside the Apple slot.
+bundle() {
+  local mode="$1" pkg="$2" name id triple out app
+  case "$pkg" in
+    lab-rune) name="Basalt Lab Rune" id="com.jkrumm.basaltlab.rune.ios" ;;
+    lab-rune-hello) name="Basalt Lab Hello Rune" id="com.jkrumm.basaltlab.rune.hello" ;;
+    *) echo "rune-ios: unknown package $pkg" >&2; exit 2 ;;
+  esac
+  triple=aarch64-apple-ios-sim
+  [ "$mode" = device ] && triple=aarch64-apple-ios
+  out="$root/$RUNE_DIR/target/ios-$mode"
   src
-  dev="$(device_id)"
+  local -a args=(--manifest-path "$root/$RUNE_DIR/Cargo.toml" -p "$pkg" --bin "$pkg" --name "$name" --bundle-id "$id"
+    --binary "$root/$RUNE_DIR/target/$triple/release/$pkg" --target "$mode" --release
+    --deployment-target "$IPHONEOS_DEPLOYMENT_TARGET" --version "${LAB_VERSION:-0.1.0}" --out "$out" --no-sign)
+  "$SRC/scripts/ios-app" "${args[@]}"
+  app="$out/$name.app"
+  [ -d "$app" ] || { echo "rune-ios: no $app" >&2; exit 1; }
+  /usr/libexec/PlistBuddy -c "Add :LabSha string ${LAB_SHA:-dev}" "$app/Info.plist"
+  if [ "$mode" = sim ]; then
+    codesign --force --sign - --timestamp=none "$app"
+    echo "rune-ios: $app"
+    return
+  fi
+
+  # A profile for the bundle id with the App Group: a throwaway stub build registers the App ID and fetches it.
+  local dev dd stub profile identity
   work="$(mktemp -d "${TMPDIR:-/tmp}/rune-ios.XXXXXX")"
   trap 'rm -rf "${work:-}"; rm -f "${KEY_FILE:-}"' EXIT
+  dev="$(device_id)"
   paid_signing_setup # TEAM_ID, SIGNING_ARGS, KEY_FILE
-
-  # 1. a profile for the bundle id: build the stub, which registers the App ID and the device.
   mkdir -p "$work/stub"
-  cp "$RUNE_DIR/hello/ios/project.yml" "$RUNE_DIR/hello/ios/Stub.swift" "$work/stub/"
+  cp "$RUNE_DIR/ios/Stub.swift" "$work/stub/"
+  sed "s/__BUNDLE_ID__/$id/" "$RUNE_DIR/ios/project.yml" >"$work/stub/project.yml"
   (cd "$work/stub" && xcodegen generate --quiet)
   dd="$work/dd"
   xcodebuild -project "$work/stub/profilestub.xcodeproj" -scheme profilestub -configuration Debug -derivedDataPath "$dd" \
@@ -51,22 +76,22 @@ install() {
   plutil -extract Entitlements xml1 -o "$work/ent.plist" "$work/profile.plist"
   identity="$(codesign -dvv "$stub" 2>&1 | sed -nE 's/^Authority=(Apple Development: .*)$/\1/p' | head -n 1)"
   [ -n "$identity" ] || { echo "rune-ios: no Apple Development identity on the stub" >&2; exit 1; }
-
-  # 2. the Rune binary, bundled and signed with that profile by Rune's own script.
-  "$SRC/scripts/ios-app" --manifest-path "$PWD/$RUNE_DIR/Cargo.toml" -p hello --bin hello \
-    --name BasaltLabRuneHello --display-name "Rune hello" --bundle-id "$BUNDLE_ID" \
-    --target device --release --features tooling --sign "$identity" \
-    --provisioning-profile "$profile" --entitlements "$work/ent.plist" --out "$PWD/$RUNE_DIR/target/ios-app"
-  app="$RUNE_DIR/target/ios-app/BasaltLabRuneHello.app"
-  [ -d "$app" ] || { echo "rune-ios: no $app" >&2; exit 1; }
-
-  # 3. install and verify.
-  xcrun devicectl device install app --device "$dev" "$app"
-  xcrun devicectl device info apps --device "$dev" | rg -c 'rune.hello' || true
+  cp "$profile" "$app/embedded.mobileprovision"
+  codesign --force --sign "$identity" --entitlements "$work/ent.plist" "$app"
+  codesign --verify --strict "$app"
+  echo "rune-ios: $app"
 }
 
-case "${1:-}" in
+mode="${1:-}"
+pkg="${2:-lab-rune}"
+case "$mode" in
   src) src ;;
-  install) install ;;
-  *) echo "usage: scripts/rune-ios.sh src|install" >&2; exit 2 ;;
+  sim|device)
+    triple=aarch64-apple-ios-sim
+    [ "$mode" = device ] && triple=aarch64-apple-ios
+    scripts/rune-cargo.sh build --release -p "$pkg" --target "$triple"
+    exec scripts/apple-slot "$0" "_bundle" "$mode" "$pkg"
+    ;;
+  _bundle) bundle "$2" "$3" ;;
+  *) echo "usage: scripts/rune-ios.sh src | sim|device [package]" >&2; exit 2 ;;
 esac

@@ -1,0 +1,16 @@
+# Rune arm: agent notes
+
+One crate for the Mac and the iPhone (`app`, package `lab-rune`) and its floor twin (`hello`: the same shell and port,
+empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source in `.rune-src`
+(`scripts/rune-ios.sh src`) before using an API.
+
+- `app/src/lib.rs` state and the per-frame `poll`; `shell.rs` the Mac and iPhone layouts; `mac.rs` window, menu and menu bar
+  extra; `actions.rs` the one table of actions (a new action goes there, SH4); `port.rs` + `lab.c` the port
+  (PROTOCOL.md section 4); `kit.rs` the basalt tokens on Rune's Kit.
+- The layout follows `State::phone`, not the target, so headless trees and tests cover both (scenes `shell`, `shell-phone`).
+- A signpost goes out in the poll after the frame that shows its cause (`Pending`): Rune has no after-present hook.
+- Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,
+  `rune-ios-build [TARGET=device] [PKG=lab-rune-hello]`. For a fast loop on a warm tree:
+  `factory slot run --quick -- cargo nextest run --locked` in `arms/rune`.
+- A changed layout moves the `[targets]` of `arm.toml` and `arm-ios.toml`: read them off the tree (`Runtime::elements`).
+- `rune-ios` keeps its keys in `arm.toml`'s `[rune-ios]` table and in `arm-ios.toml`; keep both equal.

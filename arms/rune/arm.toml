@@ -1,0 +1,31 @@
+# The Rune arm on the Mac. The top-level keys are rune-mac's; [rune-ios] records the iPhone arm's port keys, and
+# arm-ios.toml stays the file delivery and the iPhone runner read.
+id = "rune-mac"
+platform = "macos"
+stack = "rune"
+bundle_id = "com.jkrumm.basaltlab.rune.mac"
+build = "scripts/apple-slot make rune-build"
+app_path = "arms/rune/target/bundle/Basalt Lab Rune.app"
+hello_build = "scripts/apple-slot make rune-hello-build"
+photos = "virtualized"
+hot_reload = "none"
+family = "single"
+runner = "labdrive"
+runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "rune-mac", "--campaign", "{campaign}"]
+pins = { rune = "ff611433f2dd67b660a38bca3655eb675038581e", rust = "1.99.1" }
+
+# Window fractions (spec/arm-toml.md), read off the headless tree of the 1280 x 800 shell. The screen rows add their own.
+[targets]
+nav.photos = [0.078, 0.0875]
+nav.board = [0.078, 0.1225]
+nav.reader = [0.078, 0.1575]
+nav.theme = [0.078, 0.1925]
+photos.grid = [0.17, 0.08, 0.81, 0.9]
+
+[rune-ios]
+id = "rune-ios"
+bundle_id = "com.jkrumm.basaltlab.rune.ios"
+photos = "virtualized"
+hot_reload = "none"
+runner = "make"
+runner_args = ["measure", "LANE=phone", "ARMS=rune-ios"]

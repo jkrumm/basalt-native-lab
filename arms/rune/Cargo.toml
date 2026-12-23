@@ -1,11 +1,11 @@
-# The Rune arm workspace (arms/rune/hello now; the app crates join with their rows).
+# The Rune arm workspace: the lab app (app, one crate for Mac and iPhone) and its floor twin (hello).
 # Rune is pinned to ONE dev rev, here and only here. It moves only in a row that names the bump
 # (docs/PROTOCOL.md section 3), together with docs/spikes/rune.md.
 # Every Rune dependency must share this URL and rev, or Cargo builds two copies of Rune.
 
 [workspace]
 resolver = "3"
-members = ["hello"]
+members = ["app", "hello"]
 
 [workspace.package]
 edition = "2024"
@@ -14,10 +14,14 @@ publish = false
 
 [workspace.dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e" }
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e", default-features = false }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e", features = ["shell-layout", "extra-widgets"] }
+lab-core = { path = "../../core/lab-core" }
+imageio = { path = "../../core/imageio" }
+theme = { path = "../../core/theme" }
 objc2 = "=0.6.5"
-objc2-app-kit = { version = "=0.3.2", default-features = false }
 objc2-foundation = { version = "=0.3.2", default-features = false }
+cc = "=1.15.0"
+serde_json = "=1.0.157"
 
 [profile.release]
 lto = "thin"

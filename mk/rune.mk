@@ -1,30 +1,34 @@
-# The Rune arm: hello on the Mac and the iPhone, headless runs. Apple steps run through scripts/apple-slot.
+# The Rune arm: one app for the Mac and the iPhone and its floor twin. Plain compiles run in a factory test slot
+# (scripts/rune-cargo.sh); only the iPhone bundling and signing hold the Apple lock.
+# Cold builds are long (docs/spikes/rune.md): a Mac release about 40 min, an iPhone one about 40 min.
 RUNE_DIR := arms/rune
-RUNE_OUT := $(RUNE_DIR)/target/release/hello
-RUNE_SLOT := scripts/apple-slot
-RUNE_JOBS ?= 4
-RUNE_CARGO := cd $(RUNE_DIR) && PATH="$$HOME/.cargo/bin:$$PATH" taskpolicy -b cargo
+RUNE_CARGO := scripts/rune-cargo.sh
+TARGET ?= sim
+PKG ?= lab-rune
 
-.PHONY: rune-hello-mac rune-hello-ios rune-headless rune-test rune-parse
+.PHONY: rune-fmt rune-check rune-build rune-ios-build rune-hello-build rune-parse
+
+check-fast: rune-fmt
+check: rune-check
 
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
 toolchain-check: rune-parse
 rune-parse:
-	@bash -n scripts/rune-ios.sh
+	@for f in scripts/rune-cargo.sh scripts/rune-mac.sh scripts/rune-ios.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x scripts/rune-cargo.sh scripts/rune-mac.sh scripts/rune-ios.sh || exit 1; fi
 
-rune-hello-mac: ## Release build of the Mac hello (tooling on: --snap, --tree, --script)
-	$(RUNE_SLOT) --build bash -c '$(RUNE_CARGO) build --locked --release -p hello --features tooling -j $(RUNE_JOBS)'
+rune-fmt: ## rustfmt over the Rune arm
+	cd $(RUNE_DIR) && PATH="$$HOME/.cargo/bin:$$PATH" cargo fmt --all --check
 
-rune-hello-ios: ## Build, sign with a development profile, install on the paired iPhone, print the rune.hello count
-	$(RUNE_SLOT) scripts/rune-ios.sh install
+rune-check: rune-fmt ## Clippy with warnings as errors and the tests of the Rune arm
+	$(RUNE_CARGO) clippy --all-targets -- -D warnings
+	$(RUNE_CARGO) nextest run
 
-rune-headless: ## The four theme combinations as --tree and --snap files in arms/rune/target/headless
-	@mkdir -p $(RUNE_DIR)/target/headless
-	@for s in light dark light-contrast dark-contrast; do \
-	  $(RUNE_OUT) --scene $$s --tree $(RUNE_DIR)/target/headless/$$s.tree.json >/dev/null 2>&1 && \
-	  $(RUNE_OUT) --scene $$s --snap $(RUNE_DIR)/target/headless/$$s.png >/dev/null 2>&1 || { echo "rune-headless: $$s failed (make rune-hello-mac first)"; exit 1; }; \
-	done
-	@ls $(RUNE_DIR)/target/headless
+rune-build: ## Release build and ad-hoc signed bundle of the Mac app, in arms/rune/target/bundle
+	scripts/rune-mac.sh lab-rune
 
-rune-test: ## Unit tests of the hello crate
-	$(RUNE_SLOT) --build bash -c '$(RUNE_CARGO) test --locked -p hello -j $(RUNE_JOBS)'
+rune-hello-build: ## The hello twin of the Mac app
+	scripts/rune-mac.sh lab-rune-hello
+
+rune-ios-build: ## The iPhone app for the simulator; TARGET=device signs for the paired iPhone, PKG=lab-rune-hello builds the twin
+	scripts/rune-ios.sh $(TARGET) $(PKG)

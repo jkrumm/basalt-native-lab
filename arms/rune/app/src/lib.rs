@@ -1,0 +1,354 @@
+//! The Rune arm of the Basalt Lab (docs/SPEC.md): one crate for the Mac and the iPhone. This row is the shell and the
+//! port; the four screens are placeholders until their rows.
+
+mod actions;
+mod kit;
+mod port;
+mod shell;
+#[cfg(test)]
+mod tests;
+
+use std::{cell::Cell, path::PathBuf, time::Duration};
+
+use lab_core::controls::{self, Ballast, Stall, ThreadSleeper};
+#[cfg(not(target_os = "macos"))]
+use rune::App;
+use rune::{AppSpec, ColorScheme, Cx, El, TextEdit, Tx};
+use rune_kit_core::{
+    KitEnv, KitTheme, SheetConfig, SheetDesktopPresentation, SheetDetent, SheetState,
+};
+
+pub use port::Screen;
+use port::{Args, Control, Counts, Paths, Runner, Stamps, sys};
+
+/// The full arm, or its floor twin: the same shell and port, empty screens, no core.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Variant {
+    Lab,
+    Hello,
+}
+
+/// The scheme the toggle cycles (T1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Scheme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl Scheme {
+    fn next(self) -> Self {
+        match self {
+            Scheme::System => Scheme::Light,
+            Scheme::Light => Scheme::Dark,
+            Scheme::Dark => Scheme::System,
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Scheme::System => "Auto",
+            Scheme::Light => "Light",
+            Scheme::Dark => "Dark",
+        }
+    }
+}
+
+/// A signpost that waits for the frame that shows its cause: the poll after the one that armed it.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+enum Pending {
+    #[default]
+    No,
+    Asked,
+    Since(f64),
+}
+
+impl Pending {
+    /// True once, on the first call of a later frame than the one it was asked in.
+    fn due(&mut self, t: f64) -> bool {
+        match *self {
+            Pending::Asked => *self = Pending::Since(t),
+            Pending::Since(at) if t > at => {
+                *self = Pending::No;
+                return true;
+            }
+            _ => {}
+        }
+        false
+    }
+}
+
+pub struct State {
+    pub screen: Screen,
+    /// The iPhone layout; a scene picks it for headless trees.
+    pub phone: bool,
+    pub hello: bool,
+    pub scheme: Scheme,
+    pub search: TextEdit,
+    pub sheet: SheetState,
+    pub counts: Counts,
+    theme: KitTheme,
+    control: Option<Control>,
+    stall: Stall<ThreadSleeper>,
+    frame: f64,
+    _ballast: Option<Ballast>,
+    /// The screen the last view build drew.
+    built: Cell<Option<Screen>>,
+    ready: Pending,
+    presented: Pending,
+    stamps: Option<Stamps>,
+    footprint: Option<PathBuf>,
+    home: PathBuf,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            screen: Screen::default(),
+            phone: cfg!(target_os = "ios"),
+            hello: false,
+            scheme: Scheme::default(),
+            search: TextEdit::default(),
+            sheet: SheetState::with_config(
+                SheetConfig::default()
+                    .medium_fraction(0.5)
+                    .large_fraction(1.0)
+                    .top_margin(0.0)
+                    .desktop_presentation(SheetDesktopPresentation::Sheet),
+            ),
+            counts: Counts::default(),
+            theme: kit::theme(),
+            control: None,
+            stall: Stall::new(ThreadSleeper),
+            frame: -1.0,
+            _ballast: None,
+            built: Cell::new(None),
+            ready: Pending::Asked,
+            presented: Pending::No,
+            stamps: None,
+            footprint: None,
+            home: PathBuf::new(),
+        }
+    }
+}
+
+impl State {
+    /// The input-delay control holds every reaction back; `lab.presented` follows with its frame.
+    pub(crate) fn react(&mut self, tx: &mut Tx) {
+        if self.control == Some(Control::InputDelay) {
+            controls::input_delay(&ThreadSleeper);
+        }
+        self.presented = Pending::Asked;
+        tx.request_poll();
+    }
+
+    pub(crate) fn navigate(&mut self, screen: Screen, tx: &mut Tx) {
+        self.react(tx);
+        if self.screen != screen {
+            self.screen = screen;
+            self.ready = Pending::Asked;
+        }
+    }
+
+    pub(crate) fn focus_search(&mut self, tx: &mut Tx) {
+        self.react(tx);
+        tx.focus("search", true);
+    }
+
+    pub(crate) fn cycle_scheme(&mut self, tx: &mut Tx) {
+        self.react(tx);
+        self.scheme = self.scheme.next();
+        // The Mac's native chrome follows; iOS has no override, so the view resolves the theme from the state too.
+        tx.set_color_scheme(match self.scheme {
+            Scheme::System => ColorScheme::System,
+            Scheme::Light => ColorScheme::Light,
+            Scheme::Dark => ColorScheme::Dark,
+        });
+    }
+
+    pub(crate) fn open_sheet(&mut self, tx: &mut Tx) {
+        self.react(tx);
+        let _ = self.sheet.open_at(SheetDetent::Medium);
+    }
+
+    pub(crate) fn run_measurement(&mut self) {
+        let Some(runner) = Runner::parse(include_str!("../../arm.toml")) else {
+            return;
+        };
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+        let (program, args) = runner.command(&self.home, &format!("owner-{}", stamp.as_secs()));
+        if let Err(e) = std::process::Command::new(&program)
+            .args(args)
+            .env("LAB_ARM", "rune-mac")
+            .spawn()
+        {
+            eprintln!("lab: runner {}: {e}", program.display());
+        }
+    }
+
+    fn mark(&self, signpost: &str) {
+        if let Some(stamps) = &self.stamps
+            && let Err(e) = stamps.append(signpost, sys::now_ms())
+        {
+            eprintln!("lab: stamps: {e}");
+        }
+    }
+}
+
+pub fn view(s: &State, cx: &mut Cx<State>) -> El {
+    let mut env = KitEnv::of(cx);
+    match s.scheme {
+        Scheme::System => {}
+        Scheme::Light => env.dark = false,
+        Scheme::Dark => env.dark = true,
+    }
+    let k = s.theme.kit(&env);
+    s.built.set(Some(s.screen));
+    if s.phone {
+        shell::phone(s, &k, cx)
+    } else {
+        shell::mac(s, &k)
+    }
+}
+
+/// Every frame: the stall control, then the signposts whose frame has been presented.
+fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
+    if s.control == Some(Control::Stall) {
+        // Frames keep coming so there is something to stall, under the control only.
+        if t > s.frame && s.stall.stall_tick() {
+            sys::signpost_stall();
+            s.mark("lab.stall");
+        }
+        tx.wake_after(Duration::from_millis(4));
+    }
+    s.frame = t;
+    if s.built.get() == Some(s.screen) && s.ready.due(t) {
+        sys::signpost_ready();
+        s.mark("lab.ready");
+        if let Some(file) = &s.footprint {
+            write_footprint(file);
+        }
+    }
+    if s.presented.due(t) {
+        sys::signpost_presented();
+        s.mark("lab.presented");
+    }
+    if s.ready != Pending::No || s.presented != Pending::No {
+        tx.wake_after(Duration::from_millis(4));
+    }
+    false
+}
+
+fn write_footprint(file: &std::path::Path) {
+    if let Some(mib) = sys::footprint_mib()
+        && let Err(e) = port::append_footprint(file, sys::now_ms(), mib)
+    {
+        eprintln!("lab: footprint: {e}");
+    }
+}
+
+fn spec() -> AppSpec<State> {
+    AppSpec {
+        scenes: &[
+            ("shell", |s| s.phone = false),
+            ("shell-phone", |s| s.phone = true),
+        ],
+        poll: Some(poll),
+        ..AppSpec::new("Basalt Lab (Rune)", (1280.0, 800.0), State::default, view)
+    }
+}
+
+/// The flags of Rune's headless tooling: such a run opens no data, tray or menu.
+fn headless() -> bool {
+    std::env::args().any(|a| {
+        matches!(
+            a.as_str(),
+            "--snap"
+                | "--tree"
+                | "--script"
+                | "--list-scenes"
+                | "--list-windows"
+                | "--trace"
+                | "--strip"
+                | "--video"
+                | "--html"
+        )
+    })
+}
+
+/// The state of a real launch: the port's arguments applied, the arm's data opened.
+fn launch(variant: Variant, args: Args) -> State {
+    let arm = if cfg!(target_os = "ios") {
+        "rune-ios"
+    } else {
+        "rune-mac"
+    };
+    let home = port::lab_home();
+    let mut s = State {
+        hello: variant == Variant::Hello,
+        screen: args.goto.unwrap_or_default(),
+        control: args.control,
+        _ballast: (args.control == Some(Control::Ballast)).then(Ballast::new),
+        home: home.clone(),
+        ..State::default()
+    };
+    if headless() {
+        return s;
+    }
+    #[cfg(target_os = "ios")]
+    {
+        let documents =
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Documents");
+        match Stamps::start(documents.join("lab/results.jsonl"), sys::process_start_ms()) {
+            Ok(stamps) => s.stamps = Some(stamps),
+            Err(e) => eprintln!("lab: stamps: {e}"),
+        }
+        let file = documents.join("lab-footprint.jsonl");
+        if let Err(e) = std::fs::write(&file, "") {
+            eprintln!("lab: footprint: {e}");
+        }
+        // One line a second, off the main thread (harness/ios-runner/AGENTS.md); each lab.ready adds one more.
+        let tick = file.clone();
+        std::thread::spawn(move || {
+            loop {
+                write_footprint(&tick);
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        });
+        s.footprint = Some(file);
+    }
+    if variant == Variant::Lab {
+        match port::open_lab(&paths(&home, arm), args.reset) {
+            Ok((_, counts)) => s.counts = counts,
+            Err(e) => eprintln!("lab: {e}"),
+        }
+    }
+    s
+}
+
+fn paths(home: &std::path::Path, arm: &str) -> Paths {
+    #[cfg(target_os = "ios")]
+    let group = sys::group_container();
+    #[cfg(not(target_os = "ios"))]
+    let group: Option<PathBuf> = None;
+    let images = std::env::var_os("LAB_DATASET_DIR").map(PathBuf::from);
+    port::paths(home, arm, images, group.as_deref())
+}
+
+pub fn start(variant: Variant) {
+    let args = Args::parse(std::env::args().skip(1)).unwrap_or_else(|e| {
+        eprintln!("lab: {e}");
+        std::process::exit(2);
+    });
+    let state = launch(variant, args);
+    #[cfg(target_os = "macos")]
+    mac::run(state);
+    #[cfg(not(target_os = "macos"))]
+    App::new(spec()).with_state(state).run();
+}
+
+#[cfg(target_os = "macos")]
+mod mac;

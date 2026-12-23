@@ -1,0 +1,22 @@
+# Throwaway app that only exists so that xcodebuild -allowProvisioningUpdates registers the App ID (with the App Group of the
+# shared photos) and fetches a development profile. scripts/rune-ios.sh fills in the bundle id, generates it with xcodegen
+# in a temp directory, builds it, reads embedded.mobileprovision out of it and signs the Rune binary with that profile.
+name: profilestub
+options:
+  bundleIdPrefix: com.jkrumm.basaltlab
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  profilestub:
+    type: application
+    platform: iOS
+    sources: [Stub.swift]
+    entitlements:
+      path: stub.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jkrumm.basaltlab]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: __BUNDLE_ID__
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic

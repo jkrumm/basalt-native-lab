@@ -9,10 +9,10 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
-| SH3 | todo | |
-| SH4 | todo | |
+| SH1 | own-drawn | Rune's drawn Sidebar over the sidebar material; no NSSplitViewController |
+| SH2 | own-drawn | Rune's drawn Toolbar with a text field and a scheme button; no NSToolbar |
+| SH3 | done | NSStatusItem with the counts, Open and Quit (`Tray`) |
+| SH4 | done | Native menu items with key equivalents from one table (`app/src/actions.rs`); screen rows add theirs |
 | SH5 | n/a | |
 | SH6 | todo | |
 | SH7 | todo | |
@@ -165,11 +165,11 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
+| SH1 | own-drawn | Drawn tab bar; Rune has no UITabBar (anomalyco/rune#11928) |
+| SH2 | own-drawn | Drawn top bar with a text field and a scheme button; no UINavigationBar |
 | SH3 | n/a | |
 | SH4 | n/a | |
-| SH5 | todo | |
+| SH5 | own-drawn | Rune's drawn Sheet, medium and large detents; no UISheetPresentationController (anomalyco/rune#11928) |
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |

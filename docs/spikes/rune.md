@@ -1,6 +1,9 @@
 # Spike: Rune
 
-Plan row `nl-spike-rune`. One pinned dev rev, a hello on the Mac and the iPhone, headless runs, a theme pick, and what Rune can do per SPEC item. Written 2026-12-21 on the dev host (macOS 26.7, Xcode 27.1, Rust 1.99.1).
+Plan row `nl-spike-rune`. The probe this describes (the `rune-hello-*` targets and `arms/rune/hello`'s themes and view walk) was replaced by the
+arm's floor twin in the shell row; its code is at commit `5b65a28`, the arm's targets are in `mk/rune.mk`.
+
+One pinned dev rev, a hello on the Mac and the iPhone, headless runs, a theme pick, and what Rune can do per SPEC item. Written 2026-12-21 on the dev host (macOS 26.7, Xcode 27.1, Rust 1.99.1).
 
 ## Pin
 
