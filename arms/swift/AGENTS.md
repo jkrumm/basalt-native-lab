@@ -4,7 +4,7 @@ Read before you edit anything under `arms/swift/`. Moved from the root AGENTS.md
 
 ## Layout and rules
 
-`arms/swift/` is one XcodeGen project (`project.yml`, the generated project is untracked): `LabMac`, `LabPhone` (its screens are
+`arms/swift/` is one XcodeGen project (`project.yml`, the generated project is untracked): `LabMac`, `LabPhone` (Board, Reader and Theme are
 placeholders until their rows), their hello twins (the same sources with `HELLO`), `LabMacTests` and `LabPhoneTests`. `Packages/LabKit` holds what both
 platforms share (port, signposts, paths, the runner) over the core's `LabCore` package and a link to the generated tokens;
 never run an in-place rewrite over that link. Mac screens are `LabMac/<Screen>/`, iPhone screens `LabPhone/<Screen>/`, so
