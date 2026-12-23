@@ -28,6 +28,7 @@ struct Shell: View {
         .searchFocused($searching)
         // The Reader has a find bar of its own.
         .onChange(of: model.searchRequests) { searching = model.screen != .reader }
+        .onChange(of: searching) { model.searching = searching }
         .toolbar {
             ToolbarItem {
                 Button(LabAction.toggleScheme.title, systemImage: "circle.lefthalf.filled") {
@@ -61,7 +62,7 @@ struct Shell: View {
             } else {
                 switch model.screen {
                 case .photos: PhotosScreen()
-                case .board: BoardScreen()
+                case .board: BoardView(model: model)
                 case .reader: ReaderView(model: model)
                 case .theme: ThemeView(model: model)
                 }

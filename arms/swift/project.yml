@@ -55,6 +55,9 @@ targets:
         CFBundleDisplayName: Basalt Lab
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UTExportedTypeDeclarations: &cardTypes
+          - UTTypeIdentifier: com.jkrumm.basaltlab.card
+            UTTypeConformsTo: [public.data]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.mac
@@ -79,6 +82,7 @@ targets:
         CFBundleDisplayName: Basalt Lab Hello Swift
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UTExportedTypeDeclarations: *cardTypes
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.mac.hello

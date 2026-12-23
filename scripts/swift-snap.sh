@@ -17,8 +17,19 @@ fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$APP_SNAPSHOT"
+APP_SNAPSHOT="$(cd "$APP_SNAPSHOT" && pwd)"
 touch "$tmp/start"
-LAB_DB="$tmp/lab.db" "$exe"
+# A bundle goes through LaunchServices: a binary run straight from an agent's shell may get no window and never end.
+# `open` drops the app's exit code, so the PNGs below are the verdict.
+if [[ "$exe" == *.app/Contents/MacOS/* ]]; then
+  stress=""
+  if [[ -n "${APP_STRESS:-}" ]]; then stress="--env APP_STRESS=$APP_STRESS"; fi
+  open -n -W --env APP_SNAPSHOT="$APP_SNAPSHOT" --env LAB_DB="$tmp/lab.db" $stress --stderr "$tmp/err" "${exe%/Contents/MacOS/*}"
+  cat "$tmp/err" >&2 2>/dev/null || true
+else
+  LAB_DB="$tmp/lab.db" "$exe"
+fi
 if [[ -z "$(find "$APP_SNAPSHOT" -maxdepth 1 -name '*.png' -newer "$tmp/start" 2>/dev/null)" ]]; then
   echo "swift-snap: the app ended without writing a PNG into $APP_SNAPSHOT" >&2
   exit 1

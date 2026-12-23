@@ -32,6 +32,8 @@ reader.body = [0.12, 0.08, 0.69, 0.9]
 # Read off the window with the Reader at its end: the first and the last word of the book's last paragraph.
 reader.paragraph.start = [0.192, 0.919]
 reader.paragraph.end = [0.363, 0.948]
+board.card = [0.131, 0.128, 0.181, 0.107]      # first card of the first column
+board.column2 = [0.334, 0.128, 0.181, 0.85]    # card area of the second column
 
 [swift-ios]
 id = "swift-ios"
@@ -41,9 +43,11 @@ hot_reload = "none"
 runner = "make"
 runner_args = ["measure", "LANE=phone", "ARMS=swift-ios"]
 
-# Placeholders: the iPhone Reader is not built yet, so these are read off no screen. Its row reads them off the
-# simulator and places them in arm-ios.toml, which is what the runner reads.
+# Placeholders: the iPhone Board and Reader are not built yet, so these are read off no screen. Their rows read them off
+# the simulator and place them in arm-ios.toml, which is what the runner reads.
 [swift-ios.targets]
+board.card = [0.04, 0.24, 0.42, 0.1]
+board.column2 = [0.54, 0.24, 0.42, 0.55]
 reader.body = [0.0, 0.14, 1.0, 0.74]
 reader.paragraph.start = [0.08, 0.8]
 reader.paragraph.end = [0.6, 0.83]

@@ -8,6 +8,8 @@ final class AppModel {
     var screen: LabScreen
     var searchText = ""
     let theme: ThemeSettings
+    /// Whether the toolbar's search field has the keyboard.
+    var searching = false
     /// Counts the requests to focus the search field (Cmd-F).
     private(set) var searchRequests = 0
     /// Counts Find Next and Find Previous (Cmd-G, Cmd-Shift-G), which the Reader answers.
@@ -16,11 +18,15 @@ final class AppModel {
     private(set) var library: LabLibrary?
     private(set) var failure: String?
 
+    /// The board's state outlives its screen: the menus act on its selection.
+    private(set) var board = BoardModel(core: nil)
+
     @ObservationIgnored let port: LabPort
     @ObservationIgnored let clock = PresentationClock()
-    @ObservationIgnored private let paths = LabPaths(arm: "swift-mac")
+    @ObservationIgnored private let paths: LabPaths
 
-    init() {
+    init(paths: LabPaths = LabPaths(arm: "swift-mac")) {
+        self.paths = paths
         do {
             port = try LabPort(arguments: Array(CommandLine.arguments.dropFirst()))
         } catch {
@@ -39,6 +45,8 @@ final class AppModel {
             } catch {
                 failure = String(describing: error)
             }
+            board = BoardModel(core: library?.core)
+            board.react = { [weak self] reaction in self?.react(reaction) }
             if port.control == .stall, let core = library?.core {
                 clock.everyFrame = { _ = core.stallTick() }
             }
@@ -75,8 +83,34 @@ final class AppModel {
         case .cycleDensity: react { theme.cycleDensity() }
         case .showWindow: break  // the views open the window: only they hold `openWindow`
         case .runMeasurement: runMeasurement()
-        case .quit: NSApp.terminate(nil)
+        case .quit:
+            board.commitEdit()
+            NSApp.terminate(nil)
+        case .palette:
+            react {
+                board.commitEdit()
+                screen = .board
+                board.paletteOpen.toggle()
+            }
+        case .editCard: react { board.selection.map(board.edit) }
+        case .duplicateCard: react { board.selection.map(board.duplicate) }
+        case .deleteCard: react { board.selection.map(board.delete) }
+        case .moveCardUp: react { board.moveSelection(columns: 0, rows: -1) }
+        case .moveCardDown: react { board.moveSelection(columns: 0, rows: 1) }
+        case .moveCardLeft: react { board.moveSelection(columns: -1, rows: 0) }
+        case .moveCardRight: react { board.moveSelection(columns: 1, rows: 0) }
         }
+    }
+
+    /// Whether the action has what it acts on: the card actions need a selected card on the board and no open text field.
+    func isAvailable(_ action: LabAction) -> Bool {
+        guard action.actsOnCard else { return true }
+        return screen == .board && board.selection != nil && board.editing == nil && !searching
+    }
+
+    /// The menu's state: the open palette keeps the card shortcuts for its own field, but still lists the actions.
+    func isEnabled(_ action: LabAction) -> Bool {
+        isAvailable(action) && !(action.actsOnCard && board.paletteOpen)
     }
 
     private func runMeasurement() {

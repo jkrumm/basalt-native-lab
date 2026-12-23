@@ -6,6 +6,7 @@ enum LabAction: String, CaseIterable, Identifiable {
     case photos, board, reader, theme, find, findNext, findPrevious, toggleScheme, cycleContrast, nextAccent,
         toggleGlass,
         cycleDensity, showWindow, runMeasurement, quit
+    case palette, editCard, duplicateCard, deleteCard, moveCardUp, moveCardDown, moveCardLeft, moveCardRight
 
     var id: String { rawValue }
 
@@ -26,6 +27,22 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .showWindow: "Open Basalt Lab"
         case .runMeasurement: "Run Measurement"
         case .quit: "Quit Basalt Lab"
+        case .palette: "Command Palette"
+        case .editCard: "Edit Card Title"
+        case .duplicateCard: "Duplicate Card"
+        case .deleteCard: "Delete Card"
+        case .moveCardUp: "Move Card Up"
+        case .moveCardDown: "Move Card Down"
+        case .moveCardLeft: "Move Card Left"
+        case .moveCardRight: "Move Card Right"
+        }
+    }
+
+    /// Whether the action needs a selected card.
+    var actsOnCard: Bool {
+        switch self {
+        case .editCard, .duplicateCard, .deleteCard, .moveCardUp, .moveCardDown, .moveCardLeft, .moveCardRight: true
+        default: false
         }
     }
 
@@ -45,6 +62,14 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .showWindow: "0"
         case .runMeasurement: "r"
         case .quit: "q"
+        case .palette: "k"
+        case .editCard: KeyEquivalent.return.character
+        case .duplicateCard: "d"
+        case .deleteCard: KeyEquivalent.delete.character
+        case .moveCardUp: KeyEquivalent.upArrow.character
+        case .moveCardDown: KeyEquivalent.downArrow.character
+        case .moveCardLeft: KeyEquivalent.leftArrow.character
+        case .moveCardRight: KeyEquivalent.rightArrow.character
         }
     }
 
@@ -53,6 +78,7 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .toggleScheme: [.command, .option]
         case .toggleGlass: [.command, .option]
         case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
+        case .moveCardUp, .moveCardDown, .moveCardLeft, .moveCardRight: [.command, .option]
         default: .command
         }
     }
@@ -74,6 +100,7 @@ struct ActionButton: View {
             }
         }
         .keyboardShortcut(KeyEquivalent(action.key), modifiers: action.modifiers)
+        .disabled(!model.isEnabled(action))
     }
 }
 
@@ -97,7 +124,19 @@ struct LabCommands: Commands {
             item(.cycleDensity)
         }
         CommandGroup(before: .windowList) { item(.showWindow) }
+        CommandMenu("Card") {
+            item(.editCard)
+            item(.duplicateCard)
+            item(.deleteCard)
+            Divider()
+            item(.moveCardUp)
+            item(.moveCardDown)
+            item(.moveCardLeft)
+            item(.moveCardRight)
+        }
         CommandMenu("Go") {
+            item(.palette)
+            Divider()
             item(.photos)
             item(.board)
             item(.reader)

@@ -8,6 +8,7 @@ exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "*
 shell = ["arms/swift/LabMac/App/*.swift"]
 theme = ["arms/swift/LabMac/Theme/*.swift"]
 reader = ["arms/swift/LabMac/Reader/*.swift"]
+board = ["arms/swift/LabMac/Board/*.swift"]
 [swift-ios]
 shell = ["arms/swift/LabPhone/App/*.swift"]
 [swift-shared]

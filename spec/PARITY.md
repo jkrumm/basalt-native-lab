@@ -62,13 +62,13 @@ the same lines.
 | P4 | todo | |
 | P5 | todo | |
 | P6 | todo | |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | Four `LazyVStack` columns in a horizontal `ScrollView` |
+| B2 | done | `draggable` and `dropDestination`; Opt-Cmd-arrows in the Card menu |
+| B3 | done | Inline `TextField` on double-click or Return; the system input method handles IME (not tried with kana) |
+| B4 | done | Cmd-K overlay over cards and commands, a word-wise subsequence scorer (`Board/Palette.swift`) |
+| B5 | done | `contextMenu` with Move to, Duplicate, Delete |
+| B6 | done | Edit > Undo and Redo: one `UndoManager` entry per change, replayed through the core’s history |
+| B7 | done | Every change is a core board operation |
 | R1 | done | Textual 0.5.0 `StructuredText`, one per heading section (cut at level 3 above 2,000 words) in a `LazyVStack` |
 | R2 | done | Textual's Prism highlighting in token colors; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence |
 | R3 | done | Swift Charts `LineMark` with axes; `chartXSelection` reads out the day under the pointer |
