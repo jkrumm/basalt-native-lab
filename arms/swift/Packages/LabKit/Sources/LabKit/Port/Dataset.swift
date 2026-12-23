@@ -4,12 +4,12 @@
     /// The App Group the three iPhone arms share the photos through (docs/spikes/dataset.md: over 1536 MiB).
     public let datasetGroup = "group.com.jkrumm.basaltlab"
 
-    /// `<group container>/dataset`, what `make dataset-phone` fills. Nil without the entitlement, as in an unsigned
+    /// `<group container>/Library/dataset`, what `make dataset-phone` fills (`devicectl` cannot write at the root). Nil without the entitlement, as in an unsigned
     /// simulator build.
     public func datasetURL(
         container: URL? = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: datasetGroup)
     ) -> URL? {
-        container?.appending(path: "dataset", directoryHint: .isDirectory)
+        container?.appending(path: "Library/dataset", directoryHint: .isDirectory)
     }
 
     extension LabPaths {

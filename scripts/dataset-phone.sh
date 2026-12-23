@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# dataset-phone.sh: the fetched dataset (manifest.json and images/) into <App Group>/dataset on the paired iPhone, which the
+# dataset-phone.sh: the fetched dataset (manifest.json and images/) into <App Group>/Library/dataset on the paired iPhone, which the
 # three iPhone arms share (make dataset-phone). An arm of the group has to be installed: it is what puts the group there.
+# devicectl refuses a destination at the container root, so the dataset sits under Library/.
 # devicectl skips files that have not changed. A phone that is away is a note and exit 0; a failed copy exits 1.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,6 +30,6 @@ for source in "$manifest" "$images"; do
   [[ "$source" != "$images" ]] || part=images
   "$here/apple-slot" xcrun devicectl device copy to --device "$udid" \
     --domain-type appGroupDataContainer --domain-identifier group.com.jkrumm.basaltlab \
-    --source "$source" --destination "dataset/$part"
+    --source "$source" --destination "Library/dataset/$part"
 done
-echo "dataset-phone: $images and $manifest are in the group's dataset/"
+echo "dataset-phone: $images and $manifest are in the group's Library/dataset/"

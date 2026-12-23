@@ -48,7 +48,7 @@ struct PortTests {
     @Test func imagesComeFromTheGroupAndDataStaysInTheApp() {
         let group = URL(fileURLWithPath: "/group", isDirectory: true)
         let paths = LabPaths.phone(arm: "swift-ios", environment: [:], dataset: datasetURL(container: group))
-        #expect(paths.images.path == "/group/dataset/images")
+        #expect(paths.images.path == "/group/Library/dataset/images")
         #expect(paths.data.path.hasPrefix(URL.applicationSupportDirectory.path))
         // A reset removes the database and the thumbnails, never the dataset.
         #expect(!paths.database.path.hasPrefix("/group"))
