@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# shellcheck disable=SC2034  # XCT_TMP is read by the sourcing script
 # Sourced by every script that records with xctrace. Instruments writes a recording's scratch (instruments*.ktrace, about
 # 15 GB) into the user's temp folder and ignores TMPDIR; it does follow DIRHELPER_USER_DIR_SUFFIX, which moves that folder
 # to a subfolder. Each run gets a subfolder of its own, made here first (one the system makes cannot be removed), and the
@@ -6,7 +7,6 @@
 #   DIRHELPER_USER_DIR_SUFFIX="$XCT_NAME" TMPDIR="$XCT_TMP/" xctrace ...
 XCT_PREFIX=basalt-lab-xctrace
 XCT_NAME=""
-# shellcheck disable=SC2034  # read by the sourcing script
 XCT_TMP=""
 
 # The user's temp and cache folders; the suffix moves both.

@@ -149,6 +149,7 @@ sleep 30 3<"$tmp/usertmp/basalt-lab-xctrace-held/instruments-stub.ktrace" &
 holder=$!
 bash -c 'source "$1/xctrace-scratch.sh" && xct_sweep' _ "$here"
 kill "$holder"
+wait "$holder" 2>/dev/null || true
 [[ "$(ls "$tmp/usertmp" | tr '\n' ' ')" == "basalt-lab-xctrace-fresh basalt-lab-xctrace-held other-stale " ]] \
   || fail "the sweep of killed runs: left $(ls "$tmp/usertmp" | tr '\n' ' ')"
 rm -rf "${tmp:?}"/usertmp/*
