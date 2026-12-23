@@ -24,6 +24,11 @@ seeds an empty database from that copy (the Tauri arm takes `LAB_MANIFEST` first
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`;
 `make dataset-fetch` also leaves one inside a set `LAB_DATASET_DIR`.
 
+A new worktree's `core/target` and `arms/tauri/app/target` are clones of a seed (`scripts/target-seed.sh`,
+`cargo-target-seed`): every make target that compiles one of the two clones before its first cargo run, `make deploy` builds a
+missing seed for origin/master in the background, and no tool or seed means a cold build. A compile step a gate gains goes into
+`mk/seed.mk`; a source outside `options()` that a crate includes or a build.rs reads goes there, else a clone passes stale.
+
 `core/ffi` (read its `AGENTS.md` before changing it, its `README.md` to call it) is the one UniFFI surface for the Swift and Expo arms:
 `make ffi-xcframework` builds the Swift package `LabCore` (`core/ffi/swift`), `make ffi-rn` the npm package `react-native-lab-core`
 (`core/ffi/rn`); their output is untracked. `make ffi-swift-test` calls every method from Swift (part of `make check`).

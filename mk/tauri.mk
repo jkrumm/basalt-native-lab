@@ -13,6 +13,7 @@ tauri-web-check: ## The frontend: bun check (basalt-ui lint, build, types), basa
 	cd $(TAURI_WEB) && bun install --frozen-lockfile && bun run check && ./node_modules/.bin/basalt-ui doctor && bun test --isolate src
 
 tauri-test: ## The lab-tauri crate: rustfmt, clippy with warnings as errors, nextest (under a factory slot where there is one)
+	@scripts/target-seed.sh clone tauri
 	cd $(TAURI_APP) && export PATH="$$HOME/.cargo/bin:$$PATH" CARGO_BUILD_JOBS=$(TEST_JOBS); \
 	slot=""; if command -v factory >/dev/null 2>&1; then slot="$(TAURI_SLOT)"; fi; \
 	cargo fmt --check && $$slot cargo clippy --all-targets --locked -- -D warnings && $$slot cargo nextest run -p lab-tauri --locked

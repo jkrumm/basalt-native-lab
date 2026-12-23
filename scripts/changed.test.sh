@@ -20,7 +20,7 @@ chmod +x "$HOME"/.cargo/bin/*
 repo="$tmp/repo"
 mkdir -p "$repo/scripts" "$repo/core" "$repo/harness/sampler" "$repo/arms/swift" "$repo/arms/tauri/web/node_modules/.bin"
 cp -R "$root/Makefile" "$root/mk" "$repo/"
-cp "$root/scripts/changed.sh" "$root/scripts/lab-env.sh" "$repo/scripts/"
+cp "$root/scripts/changed.sh" "$root/scripts/lab-env.sh" "$root/scripts/target-seed.sh" "$repo/scripts/"
 printf '#!/bin/sh\n' >"$repo/arms/tauri/web/node_modules/.bin/basalt-ui"
 chmod +x "$repo/arms/tauri/web/node_modules/.bin/basalt-ui"
 echo pin >"$repo/rust-toolchain.toml"

@@ -8,7 +8,7 @@
 comma := ,
 
 deploy: ## The Mac part (deploy-mac), then the iPhone part (deploy-ios); ARMS=ids may mix both, FORCE=1; the Mac part decides the exit code
-	@scripts/deploy.sh $(subst $(comma), ,$(ARMS))
+	@rc=0; scripts/deploy.sh $(subst $(comma), ,$(ARMS)) || rc=$$?; scripts/target-seed.sh refresh || true; exit $$rc
 
 deploy-mac: ## Build, Developer ID sign and push every Mac arm that differs from the MacBook's installed.json (ARMS=ids, FORCE=1)
 	@scripts/mac-deploy.sh run $(subst $(comma), ,$(ARMS))

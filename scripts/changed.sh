@@ -22,7 +22,7 @@ set -f # the list below holds patterns, never expanded against the tree
 # input or file a test reads goes here. A path ending in / is a directory, a * matches any run of characters. This script
 # counts for every part, the toolchain pin for every Rust one.
 all="rust-toolchain.toml .cargo/ scripts/changed.sh"
-rust="$all scripts/lab-env.sh"
+rust="$all scripts/lab-env.sh scripts/target-seed.sh"
 # What the Swift package of the core is built from (mk/ffi.mk); both Swift apps link it and LabKit.
 ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot scripts/xcode-shim/"
 swift="$ffi arms/swift/Packages/ arms/swift/project.yml tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
@@ -51,6 +51,8 @@ case "$part" in
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh
     reads="scripts/ harness/ios-runner/ spec/scenarios/ mk/harness.mk" ;;
+  seed) # scripts/target-seed.test.sh: the include_ lines of both workspaces
+    reads="$rust scripts/target-seed.test.sh mk/seed.mk core/ arms/tauri/app/" ;;
   gate) # scripts/changed.test.sh
     reads="scripts/changed.sh scripts/changed.test.sh scripts/lab-env.sh Makefile mk/" ;;
   lock) # scripts/apple-slot.test.sh

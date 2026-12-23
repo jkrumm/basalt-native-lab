@@ -1,0 +1,27 @@
+# Warm cargo targets for new worktrees (scripts/target-seed.sh). The two compile targets are what a seed holds: what the
+# gates compile, with their flags and environment. A gate that compiles something new adds it here.
+.PHONY: target-seed target-seed-core target-seed-tauri seed-test
+
+target-seed: ## Build the missing cargo seeds of origin/master now, in the foreground
+	@scripts/target-seed.sh build
+
+# Both run by cargo-target-seed with CARGO_TARGET_DIR set to the seed being made, which starts as a copy of the last one:
+# emptied first, so a seed holds one build.
+target-seed-core: export CARGO_INCREMENTAL := 0
+target-seed-core:
+	rm -rf "$${CARGO_TARGET_DIR:?}"/*
+	. scripts/lab-env.sh; cd core && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked --no-run
+	cd core && . ffi/build-env.sh && for t in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do \
+	  cargo build --locked --release -p lab-ffi --lib --target $$t || exit 1; done && \
+	  cargo build --locked -p lab-ffi --features cli --bin uniffi-bindgen
+
+target-seed-tauri: export CARGO_INCREMENTAL := 0
+target-seed-tauri:
+	rm -rf "$${CARGO_TARGET_DIR:?}"/*
+	. scripts/lab-env.sh; cd arms/tauri/app && cargo clippy --all-targets --locked -- -D warnings && cargo test -p lab-tauri --locked --no-run
+
+check-fast: seed-test
+seed-test: ## An edit older than the seed is still compiled; the include_ inputs lie under --own
+	@bash -n scripts/target-seed.sh
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -x -S warning scripts/target-seed.sh scripts/target-seed.test.sh || exit 1; fi
+	@scripts/changed.sh seed -- scripts/target-seed.test.sh
