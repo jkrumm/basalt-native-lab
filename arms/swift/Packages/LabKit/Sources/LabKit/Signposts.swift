@@ -1,6 +1,6 @@
 import os
 
-/// The two signposts of the port, in Points of Interest so the harness and Instruments see them.
+/// The signposts of the port, in Points of Interest so the harness and Instruments see them.
 public enum Signposts {
     private static let signposter = OSSignposter(subsystem: "com.jkrumm.basaltlab", category: .pointsOfInterest)
 
@@ -9,6 +9,14 @@ public enum Signposts {
         signposter.emitEvent("lab.ready", "\(screen.rawValue, privacy: .public)")
         #if os(iOS)
             Stamps.append("lab.ready")
+        #endif
+    }
+
+    /// `lab.stall`: the stall control forced a stall.
+    public static func stall() {
+        signposter.emitEvent("lab.stall")
+        #if os(iOS)
+            Stamps.append("lab.stall")
         #endif
     }
 

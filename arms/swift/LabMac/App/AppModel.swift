@@ -48,7 +48,7 @@ final class AppModel {
             board = BoardModel(core: library?.core)
             board.react = { [weak self] reaction in self?.react(reaction) }
             if port.control == .stall, let core = library?.core {
-                clock.everyFrame = { _ = core.stallTick() }
+                clock.everyFrame = { if core.stallTick() { Signposts.stall() } }
             }
         #endif
     }

@@ -26,11 +26,31 @@ private func ticks(_ n: Int, _ hash: (Int) -> UInt64?) -> [FrameTick] {
         #expect(abs(s.hitchRatio - 19 * 4 * refresh / (Double(64 * 20 - 5) * refresh / 1000)) < 1e-6)
     }
 
+    @Test func threeRefreshesAreNoHitchWhicheverWayTheyRound() throws {
+        for jitter in [-0.001, 0, 0.001] {
+            let times = [0, refresh, 4 * refresh + jitter, 5 * refresh + jitter]
+            let s = try #require(Frames.scroll(times.enumerated().map { FrameTick(timeMs: $1, hash: UInt64($0)) }, from: 0, to: times[3], refreshMs: refresh))
+            #expect(s.hitches == 0)
+        }
+    }
+
+    @Test func missedCapturesLeaveOneHitchPerStall() throws {
+        // 37 stalls of 5 refreshes among intervals of 1, 2 and 3 refreshes the capture left when it missed frames
+        let spans = (0..<37).flatMap { _ in Array(repeating: 1, count: 44) + Array(repeating: 2, count: 7) + [3, 5] }
+        var at = 0
+        let times = [0.0] + spans.enumerated().map { i, n in
+            at += n
+            return Double(at) * refresh + (i % 2 == 0 ? 0.0004 : -0.0004)
+        }
+        let s = try #require(Frames.scroll(times.enumerated().map { FrameTick(timeMs: $1, hash: UInt64($0)) }, from: 0, to: times.last!, refreshMs: refresh))
+        #expect(s.hitches == 37)
+    }
+
     @Test func anIdenticalFrameAndAnIdleRefreshAreBothDropped() throws {
-        let same = try #require(Frames.scroll(ticks(10) { [0, 1, 2, 2, 2, 5, 6, 7, 8, 9][$0] }, from: 0, to: 9 * refresh, refreshMs: refresh))
-        let idle = try #require(Frames.scroll(ticks(10) { [0, 1, 2, nil, nil, 5, 6, 7, 8, 9][$0] }, from: 0, to: 9 * refresh, refreshMs: refresh))
+        let same = try #require(Frames.scroll(ticks(10) { [0, 1, 2, 2, 2, 2, 6, 7, 8, 9][$0] }, from: 0, to: 9 * refresh, refreshMs: refresh))
+        let idle = try #require(Frames.scroll(ticks(10) { [0, 1, 2, nil, nil, nil, 6, 7, 8, 9][$0] }, from: 0, to: 9 * refresh, refreshMs: refresh))
         #expect(same == idle)
-        #expect(same.hitches == 1 && same.frames == 8)
+        #expect(same.hitches == 1 && same.frames == 7)
     }
 
     @Test func aScreenThatFreezesIsAHitchToTheEnd() throws {

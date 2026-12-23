@@ -37,7 +37,7 @@ final class PhoneModel {
                 failure = String(describing: error)
             }
             if port.control == .stall, let core = library?.core {
-                clock.everyFrame = { if core.stallTick() { Stamps.append("lab.stall") } }
+                clock.everyFrame = { if core.stallTick() { Signposts.stall() } }
             }
         #endif
     }

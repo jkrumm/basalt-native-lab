@@ -82,7 +82,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
         let file = out.appendingPathComponent(request.id + ".json")
         try writeResult(result, request: request, lane: lane, to: file)
         for r in result.readings { say("\(r.kpi) \(String(format: "%.2f", r.value ?? median(r.samples) ?? 0)) \(r.unit) (n=\(r.samples.count))") }
-        if let s = result.scroll { say("frames \(s.frames), hitches \(s.hitches)") }
+        if let s = result.scroll { say("frames \(s.frames), hitches \(s.hitches), stalls \(result.stalls)") }
         result.notes.forEach(say)
         say("ok \(scenario.id) \(arms[0].id): \(file.path)")
 

@@ -80,7 +80,11 @@ pub fn lab_signpost(name: String) -> Result<(), String> {
 /// The stall control: milliseconds the page holds its thread for this frame.
 #[tauri::command]
 pub fn lab_control_stall(lab: State<'_, Lab>) -> u64 {
-    lab.stall_ms()
+    let ms = lab.stall_ms();
+    if ms > 0 {
+        signpost::emit(Signpost::Stall);
+    }
+    ms
 }
 
 /// The input-delay control: milliseconds the page holds the reaction to an input.

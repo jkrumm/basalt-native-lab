@@ -1,4 +1,4 @@
-// lab.ready and lab.presented (PROTOCOL.md section 4): signpost events in subsystem com.jkrumm.basaltlab, category
+// lab.ready, lab.presented and lab.stall (PROTOCOL.md section 4): signpost events in subsystem com.jkrumm.basaltlab, category
 // Points of Interest, so Instruments and `log stream --signpost` list them.
 #include <os/log.h>
 #include <os/signpost.h>
@@ -15,4 +15,8 @@ void lab_signpost_ready(void) {
 
 void lab_signpost_presented(void) {
     os_signpost_event_emit(lab_log, OS_SIGNPOST_ID_EXCLUSIVE, "lab.presented");
+}
+
+void lab_signpost_stall(void) {
+    os_signpost_event_emit(lab_log, OS_SIGNPOST_ID_EXCLUSIVE, "lab.stall");
 }

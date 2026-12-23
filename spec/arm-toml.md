@@ -79,6 +79,11 @@ A scenario that names a target the arm does not place is "not run" for that arm 
 the target in the reason. A name outside this table is refused. How the phone plays each step:
 `harness/ios-runner/AGENTS.md`.
 
+## The stall control
+
+Under `--lab-control stall` an arm posts the signpost `lab.stall` (subsystem `com.jkrumm.basaltlab`) once per stall it forces;
+the iPhone arms also write it to their results file. Both drivers count these as the expected number of hitches.
+
 ## Scenario files
 
 `spec/scenarios/sNN-<name>.json`: `id`, `title` (the journey of SPEC.md), `repeats` and `warmup` (runs in a campaign, PROTOCOL.md

@@ -15,6 +15,8 @@ private final class FakeHost: CampaignHost {
     var gate: (Int) -> String? = { _ in nil }
     var session: String?
     var failing: (RunRequest) -> LabError? = { _ in nil }
+    var stalls = 37
+    var scroll = ScrollStats(intervals: [8], frames: 2280, hitches: 38, hitchRatio: 1)
     private var gates = 0
 
     func blocker(_ arm: Arm) -> String? { blocked.contains(arm.id) ? "\(arm.id).app is not built" : nil }
@@ -32,7 +34,7 @@ private final class FakeHost: CampaignHost {
         var r = RunResult()
         let slow = q.control == .inputDelay ? 50.0 : 0
         r.readings = q.scenario.kpis.map { Reading(kpi: $0, unit: "u", samples: [$0 == "idle-mem" ? 123 : 20 + slow]) }
-        if q.scenario.kpis.contains("scroll-p95") { r.scroll = ScrollStats(intervals: [8], frames: 2280, hitches: 38, hitchRatio: 1) }
+        if q.scenario.kpis.contains("scroll-p95") { (r.scroll, r.stalls) = (scroll, stalls) }
         r.footprintMiB = q.control == .ballast ? 301 : 100
         return r
     }
@@ -86,10 +88,23 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
         try run([arm("a"), arm("b")], rounds: 3)
         #expect(host.verdicts.map(\.arm) == ["a", "a", "a", "b", "b", "b"])
         #expect(host.verdicts.prefix(3).map(\.control) == [.stall, .ballast, .inputDelay])
-        #expect(host.verdicts[0].expected == 38 && host.verdicts[0].observed == 38)   // 2280 frames, one stall in 60
+        #expect(host.verdicts[0].expected == 37 && host.verdicts[0].observed == 38)   // the arm's stalls, the capture's hitches
         #expect(host.verdicts[1].baseline == 100 && host.verdicts[1].observed == 301)
         #expect(host.verdicts[2].baseline == 20 && host.verdicts[2].observed == 70)
         #expect(!host.records.contains { $0.env.contains("control") })   // a control run is no reading
+    }
+
+    @Test func missedCapturesDoNotLowerTheExpectedStalls() throws {
+        // 1922 changed frames of about 2243 drawn: frames / 60 would have expected 32
+        host.scroll = ScrollStats(intervals: [8], frames: 1922, hitches: 37, hitchRatio: 197)
+        try run([arm("a")], rounds: 1)
+        #expect(host.verdicts[0].control == .stall && host.verdicts[0].expected == 37 && host.verdicts[0].observed == 37)
+    }
+
+    @Test func anArmThatPostsNoStallIsNotJudged() throws {
+        host.stalls = 0
+        try run([arm("a")], rounds: 1)
+        #expect(!host.verdicts.contains { $0.control == .stall })
     }
 
     @Test func retainedMemorySubtractsThisRoundsIdle() throws {

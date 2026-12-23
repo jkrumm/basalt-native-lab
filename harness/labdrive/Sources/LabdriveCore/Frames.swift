@@ -16,13 +16,14 @@ public struct ScrollStats: Codable, Equatable, Sendable {
     public let intervals: [Double]
     /// Different frames shown.
     public let frames: Int
-    /// Intervals of 25 ms or more (docs/spikes/session.md): what a 40 ms stall leaves.
+    /// Intervals over `hitchMs`: what a 40 ms stall leaves.
     public let hitches: Int
     /// ms of hitch per second of motion: the time beyond one refresh of every interval over 1.5 refreshes.
     public let hitchRatio: Double
 
-    /// A stall costs at least this long, on a 60 Hz panel as on a 120 Hz one.
-    public static let hitchMs = 25.0
+    /// Between 3 and 4 refreshes at 120 Hz, so capture jitter around a whole number of refreshes never decides a
+    /// hitch. A 40 ms stall leaves at least 33 ms, and one dropped frame at 60 Hz (33 ms) counts.
+    public static let hitchMs = 29.0
 }
 
 public enum Frames {
@@ -38,10 +39,10 @@ public enum Frames {
         }
         guard shown.count > 1, let end = shown.last else { return nil }
         var intervals = zip(shown.dropFirst(), shown).map { $0 - $1 }
-        if to - end >= ScrollStats.hitchMs { intervals.append(to - end) }
+        if to - end > ScrollStats.hitchMs { intervals.append(to - end) }
         let late = intervals.filter { $0 > 1.5 * refreshMs }.reduce(0) { $0 + $1 - refreshMs }
         return ScrollStats(
-            intervals: intervals, frames: shown.count, hitches: intervals.filter { $0 >= ScrollStats.hitchMs }.count,
+            intervals: intervals, frames: shown.count, hitches: intervals.filter { $0 > ScrollStats.hitchMs }.count,
             hitchRatio: late / ((to - from) / 1000))
     }
 

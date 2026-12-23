@@ -1,4 +1,4 @@
-//! The two signposts of the port. The only FFI of the crate: three calls into the C shim of `signpost.c`.
+//! The signposts of the port. The only FFI of the crate: four calls into the C shim of `signpost.c`.
 #![allow(unsafe_code)]
 
 /// A signpost of the port.
@@ -8,6 +8,8 @@ pub enum Signpost {
     Ready,
     /// `lab.presented`: the frame that holds the reaction to the last input.
     Presented,
+    /// `lab.stall`: the stall control forced a stall. The shell's own, the page cannot send it.
+    Stall,
 }
 
 impl Signpost {
@@ -27,6 +29,7 @@ mod ffi {
         pub fn lab_signpost_init();
         pub fn lab_signpost_ready();
         pub fn lab_signpost_presented();
+        pub fn lab_signpost_stall();
     }
 }
 
@@ -42,6 +45,8 @@ pub fn emit(signpost: Signpost) {
             Signpost::Ready => unsafe { ffi::lab_signpost_ready() },
             // SAFETY: as above.
             Signpost::Presented => unsafe { ffi::lab_signpost_presented() },
+            // SAFETY: as above.
+            Signpost::Stall => unsafe { ffi::lab_signpost_stall() },
         }
     }
     #[cfg(not(target_os = "macos"))]

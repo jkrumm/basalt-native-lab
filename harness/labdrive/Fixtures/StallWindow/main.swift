@@ -52,6 +52,7 @@ final class Canvas: NSView {
             stalls += 1
             let start = nowMs()
             while nowMs() - start < stallMs {}
+            os_signpost(.event, log: log, name: "lab.stall")
             print("stall n=\(stalls) mct_ms=\(String(format: "%.3f", start))")
         }
         if moves { needsDisplay = true }

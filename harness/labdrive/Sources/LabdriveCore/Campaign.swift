@@ -25,6 +25,8 @@ public struct Reading: Codable, Equatable, Sendable {
 public struct RunResult: Codable, Equatable, Sendable {
     public var readings: [Reading] = []
     public var scroll: ScrollStats?
+    /// `lab.stall` signposts of the arm inside the scroll window: the stalls the stall control forced.
+    public var stalls = 0
     /// Footprint at the end of the last settle, MiB.
     public var footprintMiB: Double?
     /// Window size in points; every arm opens at 1280 x 800 (spec/arm-toml.md).
@@ -218,8 +220,12 @@ public struct Campaign {
         }
 
         if let s = ready.first(where: { $0.kpis.contains("scroll-p95") }), let (r, env) = try run(s, .stall, "stall"), let scroll = r.scroll {
-            // The core stalls every 60th frame the arm draws: the frames the stream saw say how many stalls were forced.
-            try host.judge(arm: arm.id, control: .stall, env: env, expected: (Double(scroll.frames) / 60).rounded(), baseline: nil, observed: Double(scroll.hitches))
+            // The arm says what it forced: the capture misses frames, so its own count cannot say (spec/arm-toml.md).
+            if r.stalls > 0 {
+                try host.judge(arm: arm.id, control: .stall, env: env, expected: Double(r.stalls), baseline: nil, observed: Double(scroll.hitches))
+            } else {
+                host.log("\(env): not judged, the arm posted no lab.stall")
+            }
         }
         if ready.contains(where: { !Set($0.kpis).isDisjoint(with: ["idle-mem", "mem-10k", "mem-retained"]) }),
            let base = try run(.footprint, nil, "ballast-base")?.0.footprintMiB, let (r, env) = try run(.footprint, .ballast, "ballast"), let loaded = r.footprintMiB {

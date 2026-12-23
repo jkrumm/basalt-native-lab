@@ -41,6 +41,13 @@ final class SignpostStream {
         }
     }
 
+    /// How many `name` of `pid` carry a time between `from` and `to`.
+    func count(_ name: String, pid: pid_t, from: Double, to: Double) -> Int {
+        condition.lock()
+        defer { condition.unlock() }
+        return seen.filter { $0.name == name && $0.pid == pid && (from...to).contains(Clock.ms(ticks: $0.ticks)) }.count
+    }
+
     /// What the stream delivered so far, for the message of a wait that ran out.
     func report(pid: pid_t) -> String {
         condition.lock()

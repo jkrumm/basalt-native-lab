@@ -268,6 +268,7 @@ final class Runner {
         }
         guard !kpis.isEmpty else { return }
         result.scroll = stats
+        if let arm { result.stalls = posts.count("lab.stall", pid: arm.pid, from: start, to: end) }
         for kpi in kpis {
             result.readings.append(kpi == "hitch-ratio"
                 ? Reading(kpi: kpi, unit: "ms/s", samples: [rounded(stats.hitchRatio)])
