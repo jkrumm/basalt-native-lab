@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useUniwind } from 'uniwind';
 
 import '../global.css';
+import { PresentedSignal } from '../port';
 
 export default function Root() {
   const { theme } = useUniwind();
@@ -17,6 +18,7 @@ export default function Root() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }}
         />
       </Stack>
+      <PresentedSignal />
     </ThemeProvider>
   );
 }

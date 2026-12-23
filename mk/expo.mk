@@ -5,7 +5,7 @@ EXPO_HELLO := arms/expo/hello/build.sh
 
 expo-hello-check: ## Expo hello: the build script parses, the SDK pin is exact, TypeScript is clean when installed
 	@bash -n $(EXPO_HELLO)
-	@test "$$(jq -r '.dependencies["react-native"]' arms/expo/hello/package.json | rg -c '^[0-9]+\.[0-9]+\.[0-9]+$$')" = 1
+	@test "$$(jq -r '.dependencies["react-native"]' arms/expo/hello/package.json | grep -Ec '^[0-9]+\.[0-9]+\.[0-9]+$$')" = 1
 	@if [ -d arms/expo/hello/node_modules ] && [ -f arms/expo/hello/modules/hello-core/src/index.tsx ]; then cd arms/expo/hello && ./node_modules/.bin/tsc --noEmit; fi
 
 expo-core: ## hello-core at uniffi 0.31 through ubrn: XCFramework, bindings, turbo module
@@ -36,7 +36,7 @@ expo-check: expo-static expo-app-check ## The Expo arm: script and pin checks, T
 expo-static: expo-hello-check
 	@bash -n $(EXPO_ARM)/build.sh
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning $(EXPO_ARM)/build.sh || exit 1; fi
-	@! jq -r '.dependencies + .devDependencies | to_entries[] | select(.value | startswith("file:") | not) | .value' $(EXPO_APP)/package.json | rg -v '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$$' || { echo "expo-static: a dependency is not pinned exactly" >&2; exit 1; }
+	@! jq -r '.dependencies + .devDependencies | to_entries[] | select(.value | startswith("file:") | not) | .value' $(EXPO_APP)/package.json | grep -Ev '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$$' || { echo "expo-static: a dependency is not pinned exactly" >&2; exit 1; }
 
 expo-app-check:
 	$(EXPO_ARM)/build.sh prepare

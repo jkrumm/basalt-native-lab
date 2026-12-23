@@ -1,4 +1,6 @@
 // The port (docs/PROTOCOL.md section 4): the launch arguments onto the core hooks, and the signposts.
+import { useEffect, useSyncExternalStore } from 'react';
+
 import LabPort from '../modules/lab-port';
 import { openLab, type Lab } from './core';
 import { parseLaunch, type LabScreen, type Launch } from './launch';
@@ -28,11 +30,31 @@ function open(): Opened {
 /** Opened once, at launch. */
 export const port: Opened = open();
 
-/** The reaction to an input: held back by the input-delay control, then signposted on the frame that shows it. */
+let reactions = 0;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+/** The reaction to an input: held back by the input-delay control, then counted for `PresentedSignal`. */
 export function react(reaction?: () => void) {
   port.lab?.inputDelay();
   reaction?.();
-  LabPort.presented();
+  reactions += 1;
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * `lab.presented`, mounted once at the root: the count changes in the same batch as the reaction's own state, so its effect
+ * runs after the commit that holds the reaction, and the module stamps the next frame.
+ */
+export function PresentedSignal() {
+  const count = useSyncExternalStore(subscribe, () => reactions);
+  useEffect(() => {
+    if (count > 0) LabPort.presented();
+  }, [count]);
+  return null;
 }
 
 /** `lab.ready` for the screen on show. A lab that failed to open shows no content, so it signals nothing. */
