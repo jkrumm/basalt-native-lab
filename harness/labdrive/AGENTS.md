@@ -76,6 +76,7 @@ factory errand raise <issue> --need hands --host macbook --cmd 'open vnc://mini'
 
 - A script that records with `xctrace` sources `scripts/xctrace-scratch.sh`: Instruments ignores TMPDIR and leaves 15 GB at the top of the user's temp folder.
 - Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm. `scripts/session-run.sh` takes the slot itself, so a session check waits for them.
+- The installed bundle is one for every worktree, and another lead's `make labdrive` replaces it. To prove a driver change, run `scripts/labdrive-build.sh` and the runs inside one `scripts/apple-slot` call.
 - Plan for 9 GiB free before a pass: the session check's Instruments recording has been seen at a 4.5 GiB step peak plus 4 GiB more in system processes, and the host swapped. Runs without it (`run`, `selftest --no-session-check`) moved host memory by under 3 GiB, no more than it moves by itself.
 - A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.

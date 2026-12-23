@@ -1,5 +1,6 @@
 /// A key with its modifiers, as `cmd+shift+k`. Codes are the ANSI positions; the character travels with the event, so a
-/// host on another keyboard layout still types what the scenario says.
+/// host on another keyboard layout still types what the scenario says. A cmd or ctrl chord is the exception
+/// (`Input.key`): it takes the current layout's key.
 public struct KeyCombo: Equatable, Sendable {
     public enum Modifier: String, CaseIterable, Sendable { case cmd, shift, alt, ctrl }
 

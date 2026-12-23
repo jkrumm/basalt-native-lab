@@ -86,6 +86,11 @@ enum Input {
         return stamp
     }
 
+    /// The key that types `c` unmodified on the current keyboard layout, or nil.
+    private static func layoutCode(_ c: Character) -> CGKeyCode? {
+        (0..<128).first { CGEvent(keyboardEventSource: nil, virtualKey: $0, keyDown: true).flatMap(NSEvent.init(cgEvent:))?.characters == String(c) }
+    }
+
     /// Returns when the key went down.
     static func key(_ key: KeyCombo) throws -> Double {
         var flags: CGEventFlags = []
@@ -97,10 +102,18 @@ enum Input {
             case .ctrl: flags.insert(.maskControl)
             }
         }
+        // A menu does not match its key equivalent on an event with a unicode override, so a command chord carries none:
+        // the system reads the character off the key, which therefore has to be the key of the current layout.
+        let chord = !key.modifiers.isDisjoint(with: [.cmd, .ctrl])
+        var code = key.code
+        if chord, let c = key.character {
+            guard let found = layoutCode(c) else { throw LabError.failed("no unshifted key types \(c) on this keyboard layout") }
+            code = found
+        }
         func event(down: Bool) -> CGEvent? {
-            let e = CGEvent(keyboardEventSource: source, virtualKey: key.code, keyDown: down)
+            let e = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
             e?.flags = flags
-            if let c = key.character {
+            if !chord, let c = key.character {
                 let units = Array(String(c).utf16)
                 e?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
             }
