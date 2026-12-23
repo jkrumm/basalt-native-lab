@@ -57,6 +57,14 @@ struct ReaderTests {
         #expect(sections[0].markdown.contains("[The Rust Book][book]"))
     }
 
+    /// The Reader's roles are looked up by id and trap when the theme renames one: reading each finds that here.
+    @Test func readerRolesExist() {
+        let roles: [Role] = [
+            .inset, .inkFaint, .brand, .good, .warn, .info, .line, .dimBar, .chart1, .chart3, .chart4,
+        ]
+        #expect(Set(roles.map(\.id)).count == roles.count)
+    }
+
     /// A line starting with `#` inside a fence is code, not a heading.
     @Test func aFenceKeepsItsHashLines() {
         let sections = ReaderSections.split(["## A\n\n```rust,ignore\n# fn main() {}\n```\n"])
