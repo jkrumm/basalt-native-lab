@@ -30,6 +30,8 @@ app 'exit 0'
 fails "0 of 8 PNGs"
 app 'touch "$APP_SNAPSHOT/1.png"'
 fails "1 of 8 PNGs"
+app "$all; echo 'TEST RUN not done after 302 s' >&2"
+fails "not done after"
 printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/ps"; chmod +x "$tmp/bin/ps"
 app 'touch "$APP_SNAPSHOT/b.png"'
 if "$here/swift-snap.sh" "$tmp/bin/app" 2>/dev/null; then echo "swift-snap.test: passed with ps failing" >&2; exit 1; fi

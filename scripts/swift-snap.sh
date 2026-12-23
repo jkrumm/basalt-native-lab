@@ -26,10 +26,12 @@ if [[ "$exe" == *.app/Contents/MacOS/* ]]; then
   stress=""
   if [[ -n "${APP_STRESS:-}" ]]; then stress="--env APP_STRESS=$APP_STRESS"; fi
   open -n -W --env APP_SNAPSHOT="$APP_SNAPSHOT" --env LAB_DB="$tmp/lab.db" $stress --stderr "$tmp/err" "${exe%/Contents/MacOS/*}"
-  cat "$tmp/err" >&2 2>/dev/null || true
 else
-  LAB_DB="$tmp/lab.db" "$exe"
+  LAB_DB="$tmp/lab.db" "$exe" 2>"$tmp/err" || { cat "$tmp/err" >&2; exit 1; }
 fi
+cat "$tmp/err" >&2 2>/dev/null || true
+# A stall after the snapshot leaves all 8 PNGs, so the app's own words are the verdict there.
+if grep -q '^TEST RUN not done' "$tmp/err" 2>/dev/null; then exit 1; fi
 # Four screens in light and dark: a run that stopped half way fails too.
 written="$(find "$APP_SNAPSHOT" -maxdepth 1 -name '*.png' -newer "$tmp/start" | wc -l | tr -d ' ')"
 if [[ "$written" != 8 ]]; then

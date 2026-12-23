@@ -7,11 +7,25 @@ import SwiftUI
         /// Set by the first window that starts the runners: a second one must not drive the same model.
         static var started = false
 
+        static var isTestRun: Bool {
+            ProcessInfo.processInfo.environment["APP_SNAPSHOT"] != nil || StressRunner.requestedRounds != nil
+        }
+
+        /// A run that stalls (a main thread that never returns too) must still end. Both runners exit the app, so nothing
+        /// disarms this; a stress round gets a second on top.
+        static func boundRun() {
+            guard isTestRun else { return }
+            let seconds = 300 + (StressRunner.requestedRounds ?? 0)
+            DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(seconds)) { @Sendable in
+                FileHandle.standardError.write(Data("TEST RUN not done after \(seconds) s\n".utf8))
+                exit(1)
+            }
+        }
+
         /// SwiftUI opens no window while the console is locked, so a test run would wait for ever. Such a run opens its
         /// own window on the same shell; a locked screen does not matter to a bitmap AppKit draws itself.
         static func openWindowIfNone(_ model: AppModel) {
-            guard ProcessInfo.processInfo.environment["APP_SNAPSHOT"] != nil || StressRunner.requestedRounds != nil
-            else { return }
+            guard isTestRun else { return }
             Task {
                 try? await Task.sleep(for: .seconds(3))
                 guard !started else { return }
@@ -41,6 +55,7 @@ extension View {
             task {
                 guard !TestTools.started else { return }
                 TestTools.started = true
+                TestTools.boundRun()
                 await SnapshotRunner.runIfRequested(model: model)
                 await StressRunner.runIfRequested(model: model)
             }

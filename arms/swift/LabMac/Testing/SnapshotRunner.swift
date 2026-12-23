@@ -9,12 +9,6 @@
         static func runIfRequested(model: AppModel) async {
             guard let folder = ProcessInfo.processInfo.environment["APP_SNAPSHOT"] else { return }
             let output = URL(fileURLWithPath: folder, isDirectory: true)
-            // A run that stalls (a main thread that never returns too) must still end.
-            let watchdog = DispatchWorkItem { @Sendable in
-                FileHandle.standardError.write(Data("SNAPSHOT not done after 300 s\n".utf8))
-                exit(1)
-            }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: watchdog)
             NSApp.activate()
             try? await Task.sleep(for: .milliseconds(800))
             guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
@@ -35,7 +29,6 @@
             } catch {
                 fail(String(describing: error))
             }
-            watchdog.cancel()
             model.theme.scheme = chosen
             // A stress run asked for beside it follows in the same process.
             if StressRunner.requestedRounds == nil || model.failure != nil {
