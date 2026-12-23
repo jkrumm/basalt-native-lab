@@ -53,9 +53,9 @@ the same lines.
 | SH3 | done | `MenuBarExtra` with the two counts, Open and Quit |
 | SH4 | done | One table (`LabMac/App/Actions.swift`); screen rows add their actions to it |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | `Motion.selection` (`LabMac/Motion/`) on the screen changes, the card selection and the viewer's open and close; SwiftUI exposes no spring getter, so `motionSpringParams` reads the constants |
+| SH7 | done | `matchedGeometryEffect` between the grid cell and the viewer's stage: the frame moves, the photo appears once decoded |
+| SH8 | done | Sidebar and toolbar carry the system glass with glass on; the zoom control and the filmstrip are `floatingSurface` in a `GlassEffectContainer`. A snapshot draws no glass, so `labdrive` checks it |
 | P1 | done | `LazyVGrid` with adaptive columns; thumbnails from the core at cell size |
 | P2 | done | `MagnifyGesture`, scroll (an event monitor, SwiftUI has no scroll-wheel modifier) and double-click; pinch not exercised on a trackpad |
 | P3 | done | Lazy row under the viewer; a drag scrubs |

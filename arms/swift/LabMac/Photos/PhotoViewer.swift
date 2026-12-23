@@ -6,8 +6,11 @@ import SwiftUI
 struct PhotoViewer: View {
     let model: AppModel
     let loader: ThumbnailLoader
+    /// SH7: the namespace the grid cells share with the stage.
+    let viewer: Namespace.ID
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.labTheme) private var theme
     @State private var image: CGImage?
     /// Points per image pixel; nil is fit.
     @State private var zoom: CGFloat?
@@ -34,8 +37,13 @@ struct PhotoViewer: View {
     var body: some View {
         VStack(spacing: 0) {
             stage
-            Divider()
-            Filmstrip(model: model, loader: loader)
+                .overlay(alignment: .bottomTrailing) { zoomControl }
+            // SH8: the filmstrip floats over the canvas in the glass container.
+            GlassEffectContainer {
+                Filmstrip(model: model, loader: loader)
+                    .floatingSurface()
+            }
+            .padding(theme.spacing)
         }
         .task(id: photos.current) {
             guard let id = photos.current else { return }
@@ -61,6 +69,7 @@ struct PhotoViewer: View {
                 }
             }
             .clipped()
+            .matchedGeometryEffect(id: photos.current ?? "", in: viewer)
             .contentShape(.rect)
             .onGeometryChange(for: CGSize.self) {
                 $0.size
@@ -105,6 +114,23 @@ struct PhotoViewer: View {
             .accessibilityElement()
             .accessibilityLabel(photos.currentPhoto?.title ?? "Photo")
             .accessibilityAddTraits(.isImage)
+    }
+
+    /// SH8: the zoom control, a floating glass button beside the filmstrip's surface.
+    private var zoomControl: some View {
+        GlassEffectContainer {
+            Button {
+                model.perform(.actualSize)
+            } label: {
+                Text(zoom == actual ? "Fit" : "1:1")
+                    .monospacedDigit()
+                    .padding(theme.spacing)
+                    .floatingSurface()
+            }
+            .buttonStyle(.plain)
+            .help(LabAction.actualSize.title)
+        }
+        .padding(theme.spacing)
     }
 
     /// Between fit and 1:1, whichever is larger: a small photo's 1:1 is below its fit.

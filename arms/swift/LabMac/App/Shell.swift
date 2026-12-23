@@ -31,6 +31,7 @@ struct Shell: View {
                 }
                 .id(model.screen)
         }
+        .animation(Motion.selection, value: model.screen)
         .searchable(text: $model.searchText, placement: .toolbar)
         .searchFocused($searching)
         // The Reader has a find bar of its own.

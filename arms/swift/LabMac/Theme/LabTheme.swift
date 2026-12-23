@@ -123,13 +123,20 @@ private struct ThemeResolver: ViewModifier {
             contrast: settings.contrast == .system ? systemContrast == .increased : settings.contrast == .on,
             accent: settings.accent, glass: settings.glass, density: settings.density)
         let solid = theme.glass == .solid
-        content
+        let themed =
+            content
             .environment(\.labTheme, theme)
             .environment(\.defaultMinListRowHeight, theme.rowHeight)
             .controlSize(theme.controlSize)
             .tint(theme.color(.brandFill))
-            .toolbarBackground(solid ? theme.color(.canvas) : Color.clear, for: .windowToolbar)
-            .toolbarBackgroundVisibility(solid ? .visible : .automatic, for: .windowToolbar)
+        // SH8: with glass on, the toolbar keeps the system's own background, so nothing of ours is set on it.
+        if solid {
+            themed
+                .toolbarBackground(theme.color(.canvas), for: .windowToolbar)
+                .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+        } else {
+            themed
+        }
     }
 }
 
@@ -149,8 +156,13 @@ struct SidebarMaterial: ViewModifier {
     @Environment(\.labTheme) private var theme
 
     func body(content: Content) -> some View {
-        content
-            .scrollContentBackground(theme.glass == .solid ? .hidden : .automatic)
-            .background(theme.glass == .solid ? theme.color(.canvas) : .clear)
+        // SH8: the sidebar keeps the system's glass unless glass is solid.
+        if theme.glass == .solid {
+            content
+                .scrollContentBackground(.hidden)
+                .background(theme.color(.canvas))
+        } else {
+            content
+        }
     }
 }

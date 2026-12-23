@@ -16,6 +16,8 @@ struct PhotosView: View {
     @State private var signalled = false
     @State private var columns = 1
     @FocusState private var focused: Bool
+    /// SH7: the grid cell and the viewer's stage share one frame, so the photo moves between them.
+    @Namespace private var viewer
 
     private var photos: PhotosModel { model.photos }
 
@@ -29,11 +31,12 @@ struct PhotosView: View {
                 grid(loader)
                     .accessibilityHidden(photos.viewing)
                 if photos.viewing {
-                    PhotoViewer(model: model, loader: loader)
+                    PhotoViewer(model: model, loader: loader, viewer: viewer)
                         .background(.background)
                 }
             }
         }
+        .animation(Motion.selection, value: photos.viewing)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
@@ -78,6 +81,7 @@ struct PhotosView: View {
                         PhotoCell(photo: photo, loader: loader, selected: photos.selection.contains(photo.id)) {
                             cellShown(photo.id)
                         }
+                        .matchedGeometryEffect(id: photo.id, in: viewer, isSource: !photos.viewing)
                         .onTapGesture { tap(photo.id) }
                     }
                 }

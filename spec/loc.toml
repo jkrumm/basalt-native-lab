@@ -5,7 +5,7 @@ exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "*
 
 [rune]
 [swift-mac]
-shell = ["arms/swift/LabMac/App/*.swift"]
+shell = ["arms/swift/LabMac/App/*.swift", "arms/swift/LabMac/Motion/*.swift"]
 theme = ["arms/swift/LabMac/Theme/*.swift"]
 reader = ["arms/swift/LabMac/Reader/*.swift"]
 board = ["arms/swift/LabMac/Board/*.swift"]

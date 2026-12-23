@@ -45,6 +45,7 @@ struct CardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: BasaltTokens.Surface.card), in: shape)
         .overlay { shape.strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2) }
+        .animation(Motion.selection, value: selected)
         .contentShape(shape)
         .gesture(TapGesture(count: 2).onEnded { model.react { board.edit(card.id) } })
         .simultaneousGesture(
