@@ -76,7 +76,9 @@ All times on one clock, `mach_continuous_time`, converted to ms. Every run write
   A KPI of a scenario that touches a not-done item is reported with that mark.
 - **Rounds interleave.** A campaign runs round 1 of every arm, then round 2, never all runs of one arm in a block.
 - **Gates per run.** On AC power, Low Power Mode off, thermal state nominal, other processes under 5 % of one core over
-  the 10 s before the run. A run that fails a gate is retried once, then counted as rejected; the Report lists rejected runs.
+  the 10 s before the run, except kernel_task and the host's named always-on services, which together stay under 150 % of
+  one core and are recorded per run. A run that fails a gate is retried once, then counted as rejected; the Report lists
+  rejected runs.
 - **Repeats.** n = 20 cold and 20 warm launches (the first 2 of each dropped), 10 scroll runs, 10 key-to-screen runs of 50
   samples, 5 idle windows, 5 full passes for memory.
 - **Statistics per run, never pooled frames.** Median, IQR and p95 over runs; a bootstrap 95 % confidence interval over

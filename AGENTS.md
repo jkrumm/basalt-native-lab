@@ -42,7 +42,7 @@ checked on the dev host alone. `tauri.yml` runs `make tauri-web-check` on Linux 
 
 ## Harness
 
-`harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast` when the branch touches it.
+`harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast` when the branch touches it. The run gate's load rule lets kernel_task and the host's named always-on processes (baseline file outside git, cap 150 % of one core) sit outside the 5 % per-process rule: `harness/sampler/AGENTS.md` has the file and the cap.
 
 `spec/a11y.md` is the 20-item accessibility list (`labdrive a11y`, `run.sh a11y`); `make arm-check ARM=id` scores testability, and
 `make kpi-loc|kpi-size|kpi-build` measure LOC, bundle size and build time (`scripts/kpi-*.sh`, `CAMPAIGN=c` records; arm keys in `spec/arm-toml.md`).

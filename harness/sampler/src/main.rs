@@ -230,6 +230,7 @@ fn run(cli: Cli) -> Result<()> {
                     session,
                     load_secs,
                     exclude: exclude_pid,
+                    baseline: gates::load_baseline()?,
                 },
             )? {
                 println!("gate ok {line}");
@@ -257,6 +258,12 @@ fn run(cli: Cli) -> Result<()> {
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
             map.insert("id".into(), serde_json::Value::String(id));
+            let names = gates::load_baseline()?;
+            let host = SystemHost { repo: repo.clone() };
+            let (baseline_cpu, baseline_n) =
+                gates::sample_baseline(&host, gates::LOAD_SECS, &names)?;
+            map.insert("gate_baseline_cpu".into(), serde_json::json!(baseline_cpu));
+            map.insert("gate_baseline_n".into(), serde_json::json!(baseline_n));
             if let Some(dir) = out.parent() {
                 std::fs::create_dir_all(dir)?;
             }
