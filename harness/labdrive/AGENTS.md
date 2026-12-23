@@ -27,8 +27,16 @@ Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target
 both grants (`a11y` needs Accessibility only), no system dialog and no System Settings window. Each stops at the preflight with the reason, exit 3. A plan row or Issue that needs one of them says "needs the mini console".
 Not needed for `validate`, `grants`, `make labdrive-test`, the phone lane or `make kpi-*`. `make session-check` calls the script directly and has no preflight.
 
-A lead with several GUI runs runs `labdrive preflight` first and, if it is blocked, raises **one** Errand that covers all of them. Unlocking and dialogs are the owner's: never change lock or TCC settings.
-The Errand is `--need hands`, its summary names every run, `--host any` without `--cmd`, and its check runs on the mini, not the MacBook: `--check '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight --needed'`.
+A System Settings window is yours to quit, before every run and before any Errand: `killall 'System Settings'`. The driver brings the arm to the front itself and fails when it cannot, so leave nothing in front of it.
+
+A lead with several GUI runs runs `labdrive preflight` first and, if it is still blocked (a locked console, a system dialog, a missing grant), raises **one** Errand that covers all of them. Unlocking and dialogs are the owner's: never change lock or TCC settings.
+The factory has no `mini` host: the command opens the mini's screen from the MacBook, so the host is `macbook`. The summary names every run, and the check runs on the mini:
+
+```sh
+factory errand raise <issue> --need hands --host macbook --cmd 'open vnc://mini' \
+  --summary "Unlock the mini console and click away its dialogs for labdrive: <runs>" --tried "<the preflight's reason>" \
+  --check '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight --needed'
+```
 
 ## How it works
 
