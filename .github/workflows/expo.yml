@@ -1,0 +1,31 @@
+name: expo
+
+# The Expo arm on a hosted Mac: the core's React Native package, TypeScript, tests, expo-doctor and the simulator build.
+# Signing, delivery and device builds stay on the dev host.
+on:
+  push:
+    paths: &paths ["arms/expo/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "mk/expo.mk", "mk/ffi.mk", ".github/workflows/expo.yml"]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  expo:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: core
+      - run: command -v pod >/dev/null || brew install cocoapods
+      - run: make expo-check expo-build

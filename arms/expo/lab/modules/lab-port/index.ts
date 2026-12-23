@@ -1,0 +1,17 @@
+// The native half of the port (docs/PROTOCOL.md section 4): what JavaScript cannot reach.
+import { requireNativeModule } from 'expo';
+
+interface LabPortModule {
+  /** The process's launch arguments, the program name left out. */
+  arguments(): string[];
+  /** Links the dataset and reader corpus into the arm's directory, after a wipe with `reset`, and returns its paths. */
+  prepare(reset: boolean): { database: string; dataset: string; thumbs: string };
+  /** `lab.ready` on the frame that holds the screen's content. */
+  ready(screen: string): void;
+  /** `lab.presented` on the frame that holds the reaction. */
+  presented(): void;
+  /** The stall control: every 60th frame blocks the UI thread for 40 ms and posts `lab.stall`. */
+  stall(): void;
+}
+
+export default requireNativeModule<LabPortModule>('LabPort');

@@ -45,6 +45,8 @@ case "$part" in
     reads="scripts/changed.sh scripts/apple-slot scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
   tauri) # the lab-tauri crate; include_str! of actions.json
     reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
+  expo) # the app imports the core's generated package and the tokens, and bundles the dataset's manifest and reader
+    reads="$ffi tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/build.sh mk/expo.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh

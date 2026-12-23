@@ -1,0 +1,17 @@
+# The Expo arm on the iPhone: what delivery and the iPhone runner read.
+id = "expo-ios"
+platform = "ios"
+stack = "expo"
+bundle_id = "com.jkrumm.basaltlab.expo"
+build = "scripts/apple-slot --build make expo-build"
+app_path = "arms/expo/build/dd/Build/Products/Release-iphoneos/BasaltLab.app"
+photos = "virtualized"
+family = "single"
+pins = { expo = "58.1.4", expo-router = "58.1.1", react-native = "0.88.2", react = "19.3.0", uniwind = "1.14.1", tailwindcss = "4.3.5", uniffi-bindgen-react-native = "0.31.0-8" }
+
+# Fractions of the screen (spec/arm-toml.md), read off the simulator. The screen rows add their own.
+[targets]
+nav.photos = [0.18, 0.932]
+nav.board = [0.394, 0.932]
+nav.reader = [0.605, 0.932]
+nav.theme = [0.815, 0.932]

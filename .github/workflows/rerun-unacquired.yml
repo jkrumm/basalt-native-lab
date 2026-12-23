@@ -2,10 +2,10 @@ name: rerun-unacquired
 
 # A hosted macOS job that never got a runner fails the run without running any code. Re-run such a run once;
 # scripts/rerun-unacquired.sh decides, and leaves every run with a real failure red.
-# Every workflow with a hosted macOS job is listed in workflows. A new macOS workflow (arm-rune, arm-expo) adds its name here.
+# Every workflow with a hosted macOS job is listed in workflows. A new macOS workflow (arm-rune) adds its name here.
 on:
   workflow_run:
-    workflows: [tauri, arm-swift]
+    workflows: [tauri, arm-swift, expo]
     types: [completed]
 
 permissions:

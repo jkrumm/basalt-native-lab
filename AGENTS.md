@@ -44,7 +44,7 @@ a hole in the gate. `make check`, CI and a checkout without origin/master run ev
 `check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
 checked on the dev host alone. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
-(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri` and `arm-swift`; a new hosted-macOS workflow (arm-rune, arm-expo) adds its name to `workflows:`.
+(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri`, `arm-swift` and `expo`; a new hosted-macOS workflow (arm-rune) adds its name to `workflows:`.
 
 ## Harness
 
@@ -64,6 +64,10 @@ Before you edit anything under `arms/tauri/`, Read `arms/tauri/AGENTS.md`. Befor
 ## Swift arm
 
 Before you edit anything under `arms/swift/`, Read `arms/swift/AGENTS.md`.
+
+## Expo arm
+
+Before you edit anything under `arms/expo/`, Read `arms/expo/AGENTS.md`.
 
 ## iPhone runner
 

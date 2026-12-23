@@ -1,0 +1,26 @@
+# Expo arm: agent notes
+
+`lab/` is the measured app (arm `expo-ios`, `arm-ios.toml`): Expo SDK 58, expo-router native tabs, Uniwind, the shared core
+through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.md).
+
+## Checks and builds
+
+- `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test`, the line-shape test of the
+  port's Swift writers, `expo-doctor`. `check-fast` runs only the pins; `check-branch` runs all of it where the branch
+  changes what the app reads.
+- `make expo-build`: simulator Release build. `make arm-device ARM=expo-ios`: the iPhone build.
+- `expo.install.exclude` in `lab/package.json` keeps the row's exact pins when the SDK publishes newer patches; a bump is a
+  decision of its own.
+
+## Rules
+
+- `src/core.ts` is the only file that imports the bridge.
+- A new tab screen uses `screen-stack.tsx` and `screen-page.tsx`'s signposts: `ready` on focus, `react` for every input.
+- A detail opens in the `(sheet)` route group (SH5).
+- Tappable elements carry `testID="<screen>-<element>"`; a native search bar takes none.
+- The port is `src/port.ts` over `modules/lab-port` (Swift). The stall control runs in the module, on the UI thread: the
+  core's `stallTick` called from JavaScript would block no frame.
+- `ios/`, `lab/modules/lab-port/ios/resources/` and `core/ffi/rn`'s output are generated and untracked; `build.sh` rebuilds
+  them, so never edit them.
+- A simulator run has no App Group (unsigned): pass `SIMCTL_CHILD_LAB_DATASET_DIR`.
+- `plugins/console-log.js` is harness code (`--console` runs), excluded from the LOC count.

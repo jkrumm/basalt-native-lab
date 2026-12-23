@@ -1,0 +1,37 @@
+{
+  "name": "basalt-lab-expo",
+  "version": "0.0.1",
+  "private": true,
+  "packageManager": "bun@1.5.0",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "58.1.4",
+    "expo-constants": "58.0.16",
+    "expo-font": "58.0.12",
+    "expo-linking": "58.0.17",
+    "expo-router": "58.1.1",
+    "expo-status-bar": "58.0.6",
+    "expo-symbols": "58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-lab-core": "file:../../../core/ffi/rn",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.31.0",
+    "tailwindcss": "4.3.5",
+    "uniffi-bindgen-react-native": "0.31.0-8",
+    "uniwind": "1.14.1"
+  },
+  "expo": {
+    "install": {
+      "exclude": ["expo", "expo-linking", "expo-router"]
+    }
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "6.0.3"
+  }
+}

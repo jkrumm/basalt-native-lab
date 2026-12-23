@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Basalt Lab",
+    "slug": "basalt-lab-expo",
+    "scheme": "basaltlab-expo",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios"],
+    "ios": {
+      "bundleIdentifier": "com.jkrumm.basaltlab.expo",
+      "supportsTablet": false,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.jkrumm.basaltlab"]
+      }
+    },
+    "plugins": ["expo-router", "./plugins/console-log"]
+  }
+}

@@ -80,7 +80,7 @@ tested() { # <part> <file> <want>
   [[ "$got" == "$3" ]] || fail "$1 on $2: $got, want $3"
   git checkout -q . && git clean -qfd -e node_modules
 }
-for part in delivery runner gate; do tested "$part" arms/swift/a.swift skip; done
+for part in delivery runner gate expo; do tested "$part" arms/swift/a.swift skip; done
 # The Apple suites of the full gate: each app's own files run its suite alone, what both link runs both.
 tested swift-mac arms/swift/LabMac/a.swift run
 tested swift-mac arms/swift/LabMacTests/a.swift run
@@ -92,9 +92,11 @@ for part in swift-mac swift-phone; do
 done
 for part in swift-mac swift-phone ffi labdrive tauri; do
   tested "$part" arms/rune/a.rs skip
-  tested "$part" arms/expo/app/a.tsx skip
+  tested "$part" arms/expo/lab/a.tsx skip
 done
 tested ffi core/ffi/src/lib.rs run
+tested expo arms/expo/lab/src/a.ts run
+tested expo core/ffi/src/lib.rs run
 tested ffi arms/swift/LabMac/a.swift skip
 tested labdrive arms/expo/app/arm-ios.toml run
 tested labdrive spec/scenarios/s01.json run
@@ -104,7 +106,7 @@ tested tauri arms/tauri/web/src.ts skip
 rules="$(make -pnq check 2>/dev/null || true)"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
-  for gate in gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri; do
+  for gate in gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo; do
     [[ "$needs" == *" $gate "* ]] || fail "$target does not reach $gate"
   done
 done

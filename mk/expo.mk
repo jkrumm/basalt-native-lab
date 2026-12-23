@@ -1,9 +1,9 @@
 # Expo spike (nl-spike-expo): the hello app on the iPhone through ubrn. Apple steps run through scripts/apple-slot.
 EXPO_HELLO := arms/expo/hello/build.sh
 
-.PHONY: expo-core expo-prebuild expo-ios expo-ios-run expo-all expo-check
+.PHONY: expo-core expo-prebuild expo-ios expo-ios-run expo-all expo-hello-check
 
-expo-check: ## Expo hello: the build script parses, the SDK pin is exact, TypeScript is clean when installed
+expo-hello-check: ## Expo hello: the build script parses, the SDK pin is exact, TypeScript is clean when installed
 	@bash -n $(EXPO_HELLO)
 	@test "$$(jq -r '.dependencies["react-native"]' arms/expo/hello/package.json | rg -c '^[0-9]+\.[0-9]+\.[0-9]+$$')" = 1
 	@if [ -d arms/expo/hello/node_modules ] && [ -f arms/expo/hello/modules/hello-core/src/index.tsx ]; then cd arms/expo/hello && ./node_modules/.bin/tsc --noEmit; fi
@@ -22,3 +22,37 @@ expo-ios-run: ## Install on the paired iPhone, launch with --console, expect the
 
 expo-all: ## core, prebuild, ios, timed
 	$(SLOT) $(EXPO_HELLO) all
+
+# The arm (nl-expo-shell, arms/expo/lab). expo-static needs nothing installed (check-fast); expo-app-check builds the core's
+# React Native package, so it is a suite of check-branch (gate-expo).
+EXPO_ARM := arms/expo
+EXPO_APP := $(EXPO_ARM)/lab
+EXPO_PORT := $(EXPO_APP)/modules/lab-port
+
+.PHONY: expo-check expo-static expo-app-check gate-expo expo-build expo-device
+
+expo-check: expo-static expo-app-check ## The Expo arm: script and pin checks, TypeScript, tests, expo-doctor
+
+expo-static: expo-hello-check
+	@bash -n $(EXPO_ARM)/build.sh
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning $(EXPO_ARM)/build.sh || exit 1; fi
+	@! jq -r '.dependencies + .devDependencies | to_entries[] | select(.value | startswith("file:") | not) | .value' $(EXPO_APP)/package.json | rg -v '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$$' || { echo "expo-static: a dependency is not pinned exactly" >&2; exit 1; }
+
+expo-app-check:
+	$(EXPO_ARM)/build.sh prepare
+	cd $(EXPO_APP) && ./node_modules/.bin/tsc --noEmit
+	cd $(EXPO_APP) && bun test tests
+	@mkdir -p $(EXPO_ARM)/build
+	swiftc -swift-version 5 -o $(EXPO_ARM)/build/lab-port-test $(EXPO_PORT)/ios/Stamps.swift $(EXPO_PORT)/ios/Footprint.swift $(EXPO_PORT)/Tests/main.swift
+	$(EXPO_ARM)/build/lab-port-test
+	cd $(EXPO_APP) && bunx expo-doctor@1.21.9
+
+gate-expo:
+	@scripts/changed.sh expo -- $(MAKE) --no-print-directory expo-app-check
+check check-branch: gate-expo
+
+expo-build: ## Release build of the Expo app for the simulator (compile only: no Apple lock)
+	scripts/apple-slot --build $(EXPO_ARM)/build.sh sim
+
+expo-device: ## Development-signed iPhone build of the Expo app (delivery's make arm-device)
+	scripts/apple-slot $(EXPO_ARM)/build.sh device

@@ -243,11 +243,11 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
+| SH1 | done | `NativeTabs` from expo-router with SF Symbols |
+| SH2 | done | A native stack per tab with `headerSearchBarOptions` and a scheme toggle (`Uniwind.setTheme`); the screen rows filter by its text |
 | SH3 | n/a | |
 | SH4 | n/a | |
-| SH5 | todo | |
+| SH5 | done | The `(sheet)` route group, a `formSheet` with medium and large detents; screen rows open their details in it |
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
