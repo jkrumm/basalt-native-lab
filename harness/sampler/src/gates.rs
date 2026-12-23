@@ -5,12 +5,14 @@
 //! ancestors and the `top` it runs that used 5 % of a core or more over the window fails the gate and is named. The load comes
 //! from `top -l 2`, whose second sample is the interval's CPU of every process on the host, not only our own.
 //!
-//! kernel_task and the host's named always-on processes (the baseline file, outside git) are not in that rule: together
+//! kernel_task and the host's named always-on processes (the baseline file, outside git; by top's command name or by
+//! full command line) are not in that rule: together
 //! they must stay under `BASELINE_CAP_PCT` of one core over the same window, and the sum is reported.
 
 use crate::error::{Error, Result};
 use crate::parse::{self, PowerSource, TopRow};
 use crate::sys;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -32,6 +34,8 @@ pub trait Host {
     fn pmset(&self, args: &[&str]) -> Result<String>;
     /// Per-process CPU over `secs`, percent of one core, excluding `exclude` pids.
     fn cpu_over(&self, secs: u64, exclude: &[i32]) -> Result<Vec<TopRow>>;
+    /// The full command line per pid; a process that has ended is absent.
+    fn command_lines(&self, pids: &[i32]) -> Result<HashMap<i32, String>>;
     /// Run the session gate; `Err` carries why it failed.
     fn session_check(&self) -> std::result::Result<(), String>;
 }
@@ -44,7 +48,8 @@ pub struct Opts {
     pub load_secs: u64,
     /// Extra pids that do not count as "other" (the driver's own).
     pub exclude: Vec<i32>,
-    /// Command names of the host's always-on processes, from the baseline file; kernel_task is always one.
+    /// The baseline file's lines: command names or command-line parts of the host's always-on processes; kernel_task is
+    /// always one.
     pub baseline: Vec<String>,
 }
 
@@ -82,11 +87,25 @@ pub fn run(
     passed.push("thermal: no warning".to_string());
 
     let rows = host.cpu_over(opts.load_secs, &opts.exclude)?;
-    let (base_cpu, base_n) = baseline_sum(&rows, &opts.baseline);
+    // Read once, and only for the processes the 5 % rule would name.
+    let pids: Vec<i32> = if opts.baseline.iter().any(|e| is_command_line(e)) {
+        rows.iter()
+            .filter(|r| r.cpu >= BUSY_PCT && r.command != KERNEL_TASK)
+            .map(|r| r.pid)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let lines = if pids.is_empty() {
+        HashMap::new()
+    } else {
+        host.command_lines(&pids)?
+    };
+    let (base_cpu, base_n) = baseline_sum(&rows, &opts.baseline, &lines);
     *sampled = Some((base_cpu, base_n));
     let busy: Vec<&TopRow> = rows
         .iter()
-        .filter(|r| r.cpu >= BUSY_PCT && !is_baselined(r, &opts.baseline))
+        .filter(|r| r.cpu >= BUSY_PCT && !is_baselined(r, &opts.baseline, &lines))
         .collect();
     if !busy.is_empty() {
         let names: Vec<String> = busy
@@ -130,19 +149,37 @@ pub fn run(
     Ok(passed)
 }
 
-/// Is this row kernel_task or named in the baseline? top's name may be cut to `TOP_NAME_WIDTH`.
-fn is_baselined(row: &TopRow, names: &[String]) -> bool {
-    row.command == KERNEL_TASK || names.iter().any(|n| name_matches(n, &row.command))
+/// Is this row kernel_task or in the baseline? A command-line entry is looked for in the process's full command line,
+/// a name entry is compared with top's name.
+fn is_baselined(row: &TopRow, entries: &[String], lines: &HashMap<i32, String>) -> bool {
+    row.command == KERNEL_TASK
+        || entries.iter().any(|e| {
+            if is_command_line(e) {
+                lines.get(&row.pid).is_some_and(|l| l.contains(e.as_str()))
+            } else {
+                name_matches(e, &row.command)
+            }
+        })
 }
 
+/// A baseline line with a space or a `/` names a process by (part of) its command line.
+fn is_command_line(entry: &str) -> bool {
+    entry.contains([' ', '/'])
+}
+
+/// top's name may be cut to `TOP_NAME_WIDTH`.
 fn name_matches(entry: &str, command: &str) -> bool {
     entry == command || (command.chars().count() == TOP_NAME_WIDTH && entry.starts_with(command))
 }
 
 /// CPU percent and process count of the baselined rows (kernel_task counts once).
-pub fn baseline_sum(rows: &[TopRow], names: &[String]) -> BaselineLoad {
+pub fn baseline_sum(
+    rows: &[TopRow],
+    entries: &[String],
+    lines: &HashMap<i32, String>,
+) -> BaselineLoad {
     rows.iter()
-        .filter(|r| is_baselined(r, names))
+        .filter(|r| is_baselined(r, entries, lines))
         .fold((0.0, 0), |(cpu, n), r| (cpu + r.cpu, n + 1))
 }
 
@@ -155,7 +192,7 @@ pub fn baseline_path() -> Option<PathBuf> {
     Some(config.join("basalt-native-lab").join("gate-baseline"))
 }
 
-/// One command name per line; blank lines and `#` comments are skipped.
+/// One command name or command-line part per line; blank lines and `#` comments are skipped.
 pub fn parse_baseline(text: &str) -> Vec<String> {
     text.lines()
         .map(str::trim)
@@ -164,7 +201,7 @@ pub fn parse_baseline(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// The names in the baseline file. No file means none: kernel_task is excluded regardless.
+/// The lines of the baseline file. No file means none: kernel_task is excluded regardless.
 pub fn load_baseline() -> Result<Vec<String>> {
     let Some(path) = baseline_path() else {
         return Ok(Vec::new());
@@ -243,6 +280,18 @@ impl Host for SystemHost {
             .collect())
     }
 
+    fn command_lines(&self, pids: &[i32]) -> Result<HashMap<i32, String>> {
+        let list: Vec<String> = pids.iter().map(i32::to_string).collect();
+        // `-ww` keeps the whole line. ps exits 1 when none of the pids is left, so the status says nothing.
+        let out = Command::new("ps")
+            .args(["-ww", "-o", "pid=,command=", "-p", &list.join(",")])
+            .output()
+            .map_err(|e| Error::usage(format!("ps: {e}")))?;
+        Ok(parse::ps_command_lines(&String::from_utf8_lossy(
+            &out.stdout,
+        )))
+    }
+
     fn session_check(&self) -> std::result::Result<(), String> {
         let out = Command::new("make")
             .arg("-C")
@@ -282,6 +331,8 @@ mod tests {
         rows: Vec<TopRow>,
         session: std::result::Result<(), String>,
         session_runs: Cell<u32>,
+        /// `ps -o pid=,command=` output.
+        ps: &'static str,
     }
 
     impl Fake {
@@ -297,6 +348,7 @@ mod tests {
                 }],
                 session: Ok(()),
                 session_runs: Cell::new(0),
+                ps: "",
             }
         }
     }
@@ -312,6 +364,11 @@ mod tests {
         }
         fn cpu_over(&self, _: u64, _: &[i32]) -> Result<Vec<TopRow>> {
             Ok(self.rows.clone())
+        }
+        fn command_lines(&self, pids: &[i32]) -> Result<HashMap<i32, String>> {
+            let mut lines = parse::ps_command_lines(self.ps);
+            lines.retain(|pid, _| pids.contains(pid));
+            Ok(lines)
         }
         fn session_check(&self) -> std::result::Result<(), String> {
             self.session_runs.set(self.session_runs.get() + 1);
@@ -484,15 +541,63 @@ mod tests {
     #[test]
     fn baseline_file_is_one_name_per_line() {
         assert_eq!(
-            parse_baseline("# host\n\n  daemon-a \ndaemon-b\n"),
-            vec!["daemon-a", "daemon-b"]
+            parse_baseline("# host\n\n  daemon-a \ndaemon-b\n  # bun x.ts\nbun x.ts\n"),
+            vec!["daemon-a", "daemon-b", "bun x.ts"]
         );
     }
 
     #[test]
     fn kernel_task_counts_once_even_when_listed() {
         let rows = top("0      kernel_task      70.0\n");
-        assert_eq!(baseline_sum(&rows, &["kernel_task".to_string()]), (70.0, 1));
+        assert_eq!(
+            baseline_sum(&rows, &["kernel_task".to_string()], &HashMap::new()),
+            (70.0, 1)
+        );
+    }
+
+    const SERVICE_LINE: &str = "bun services/always-on/main.ts";
+    const PS: &str = "  4321 /opt/tool/bin/bun services/always-on/main.ts --port 1\n  4322 bun test ./other.test.ts\n";
+
+    #[test]
+    fn command_line_entry_baselines_only_the_matching_process() {
+        let mut f = Fake::quiet();
+        f.ps = PS;
+        f.rows = top("0      kernel_task      70.0\n4321   bun              30.0\n");
+        let lines = run(&f, &with_baseline(&[SERVICE_LINE])).unwrap();
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.starts_with("baseline: 100.0") && l.contains("in 2 process")),
+            "{lines:?}"
+        );
+
+        f.rows = top(
+            "0      kernel_task      70.0\n4321   bun              30.0\n4322   bun              20.0\n",
+        );
+        let e = run(&f, &with_baseline(&[SERVICE_LINE])).unwrap_err();
+        assert!(
+            e.msg.contains("gate load failed")
+                && e.msg.contains("bun (pid 4322) 20.0")
+                && !e.msg.contains("pid 4321")
+                && e.msg.contains("baseline 100.0"),
+            "{}",
+            e.msg
+        );
+    }
+
+    #[test]
+    fn a_name_line_matches_beside_a_command_line_entry() {
+        let mut f = Fake::quiet();
+        f.ps = PS;
+        f.rows = top("4321   bun              30.0\n4400   always-on-a      20.0\n");
+        let lines = run(&f, &with_baseline(&[SERVICE_LINE, "always-on-a"])).unwrap();
+        assert!(
+            lines.iter().any(|l| l.starts_with("baseline: 50.0")),
+            "{lines:?}"
+        );
+        // A name line never looks into command lines.
+        f.rows = top("4322   bun              20.0\n");
+        assert!(run(&f, &with_baseline(&["other.test.ts"])).is_err());
     }
 
     #[test]

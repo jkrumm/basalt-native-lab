@@ -83,6 +83,16 @@ pub struct TopRow {
     pub cpu: f64,
 }
 
+/// `ps -o pid=,command=` output as pid to command line.
+pub fn ps_command_lines(out: &str) -> std::collections::HashMap<i32, String> {
+    out.lines()
+        .filter_map(|line| {
+            let (pid, command) = line.trim().split_once(' ')?;
+            Some((pid.parse().ok()?, command.trim().to_string()))
+        })
+        .collect()
+}
+
 /// The rows of the last sample block of `top -l 2 ...` (the first block is since boot, not an interval).
 pub fn top_last_block(out: &str) -> Vec<TopRow> {
     let mut rows = Vec::new();
