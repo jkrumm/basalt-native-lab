@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Hermetic test of swift-snap.sh: a fake `ps` stands for the process table, a fake app for LabMac.
+set -eu
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/bin" "$tmp/shots"
+export PATH="$tmp/bin:$PATH" APP_SNAPSHOT="$tmp/shots"
+
+table() { printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$1" >"$tmp/bin/ps"; chmod +x "$tmp/bin/ps"; }
+app() { printf '#!/bin/sh\n%s\n' "$1" >"$tmp/bin/app"; chmod +x "$tmp/bin/app"; }
+fails() { # <what stderr must say>
+  if "$here/swift-snap.sh" "$tmp/bin/app" 2>"$tmp/err"; then echo "swift-snap.test: passed, wanted: $1" >&2; exit 1; fi
+  grep -q "$1" "$tmp/err" || { cat "$tmp/err" >&2; exit 1; }
+}
+
+table "  42 /x/Basalt Lab.app/Contents/MacOS/Basalt Lab"
+app 'touch "$APP_SNAPSHOT/a.png"'
+fails "already running"
+[ ! -e "$tmp/shots/a.png" ]
+
+table "  42 /x/Basalt Lab Tauri CEF.app/Contents/MacOS/Basalt Lab Tauri CEF"
+"$here/swift-snap.sh" "$tmp/bin/app"
+[ -e "$tmp/shots/a.png" ]
+
+touch -t 200001010000 "$tmp/shots/a.png"
+app 'exit 0'
+fails "without writing a PNG"
+echo "swift-snap.test: ok"

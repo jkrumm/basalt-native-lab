@@ -76,7 +76,7 @@ two screen rows never write one file; `LabMac/App/` is the shell and `Actions.sw
 `model.react` for the reaction to an input, so the input-delay control and `lab.presented` cover it. `arm.toml` is
 swift-mac's plus a `[swift-ios]` table; `arm-ios.toml` is what delivery reads. Files adapted from OpenBoard say so
 (`NOTICE`). Targets: `make swift-build-mac swift-test swift-lint` and `APP_SNAPSHOT=<dir> make swift-snap` (Debug only,
-with `APP_STRESS=<rounds>`; a snapshot does not draw Liquid Glass, so the sidebar is blank in it: `labdrive` sees it). The Reader
+with `APP_STRESS=<rounds>`; it fails while any LabMac runs; a snapshot does not draw Liquid Glass, so the sidebar is blank in it: `labdrive` sees it). The Reader
 (`LabMac/Reader/`, Textual) is also blank in a snapshot below its toolbar. Its `ScrollViewReader` sees the contents list too,
 so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). On the
 iPhone, `make swift-build-phone swift-test-phone swift-snap-phone` run on the pinned simulator (PNGs in

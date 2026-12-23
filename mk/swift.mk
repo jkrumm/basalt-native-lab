@@ -12,7 +12,7 @@ SWIFT_SHOTS := /tmp/swift-phone-shots
 TEST_JOBS ?= 4
 SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
-.PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-build-phone swift-test-phone swift-snap-phone
+.PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-snap-test swift-build-phone swift-test-phone swift-snap-phone
 
 swift-generate: ffi-xcframework ## Write arms/swift/BasaltLab.xcodeproj from project.yml
 	cd $(SWIFT_DIR) && xcodegen generate --spec project.yml --quiet
@@ -36,7 +36,7 @@ swift-test: swift-generate ## LabKit's tests and LabMacTests
 swift-snap: swift-generate ## Every screen in light and dark as PNGs: APP_SNAPSHOT=<dir> make swift-snap (needs the GUI session)
 	@test -n "$$APP_SNAPSHOT" || { echo "swift-snap: APP_SNAPSHOT=<dir> is required" >&2; exit 2; }
 	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMac -configuration Debug build
-	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && LAB_DB="$$tmp/lab.db" "$(SWIFT_DIR)/build/dd/Build/Products/Debug/Basalt Lab.app/Contents/MacOS/Basalt Lab"
+	$(SWIFT_SLOT) scripts/swift-snap.sh "$(SWIFT_DIR)/build/dd/Build/Products/Debug/Basalt Lab.app/Contents/MacOS/Basalt Lab"
 
 swift-build-phone: swift-generate ## LabPhone and its hello twin for the iOS simulator, unsigned
 	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Release build
@@ -65,5 +65,9 @@ swift-lint: ## swift format (strict) over the arm (not the linked generated toke
 	    { echo "swift-lint: $$k differs between arm.toml [swift-ios] and arm-ios.toml" >&2; exit 1; }; \
 	done
 
-check-fast: swift-lint
+check-fast: swift-lint swift-snap-test
+swift-snap-test: ## Hermetic test of swift-snap's refusals
+	@bash -n scripts/swift-snap.sh
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/swift-snap.sh scripts/swift-snap.test.sh || exit 1; fi
+	@scripts/swift-snap.test.sh
 check: swift-test swift-test-phone
