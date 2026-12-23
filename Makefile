@@ -1,6 +1,6 @@
 # Basalt Native Lab. Targets grow with the rows that add them; see docs/PROTOCOL.md.
 .DEFAULT_GOAL := doctor
-.PHONY: doctor check-fast check
+.PHONY: doctor check-fast check check-branch
 
 -include mk/*.mk
 
@@ -16,5 +16,10 @@ check-fast: toolchain-check gate-hello gate-core gate-harness
 
 # Every part, whatever the branch touches: the target-specific export reaches all prerequisites.
 check: export LAB_ALL := 1
-check: check-fast ## Full gate
+check: check-fast ## Full gate, every part
 	@echo "check: ok"
+
+# The gate of a landing (project.yaml checks.full): the full gate's parts, each only where the branch touches a file it reads
+# and its content has not been green before. One Apple job runs at a time on the host, and a landing holds the merge window.
+check-branch: check-fast ## Full gate of what the branch touches
+	@echo "check-branch: ok"

@@ -76,4 +76,11 @@ swift-snap-test: ## Hermetic test of swift-snap's refusals
 	@bash -n scripts/swift-snap.sh
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/swift-snap.sh scripts/swift-snap.test.sh || exit 1; fi
 	@scripts/swift-snap.test.sh
-check: swift-test swift-test-phone
+.PHONY: gate-swift-mac
+gate-swift-mac:
+	@FFI_KEEP=1 scripts/changed.sh swift-mac -- $(MAKE) --no-print-directory swift-test
+check check-branch: gate-swift-mac
+.PHONY: gate-swift-phone
+gate-swift-phone:
+	@FFI_KEEP=1 scripts/changed.sh swift-phone -- $(MAKE) --no-print-directory swift-test-phone
+check check-branch: gate-swift-phone

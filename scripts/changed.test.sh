@@ -35,6 +35,7 @@ git update-ref refs/remotes/origin/master HEAD
 # ran: the parts that reached their compiler (or the web check), sorted, on one line.
 ran() {
   : >"$CALLS"
+  rm -rf .git/lab-proven # a green stamp of an earlier case would decide this one
   env "$@" make --no-print-directory gate-hello gate-core gate-harness gate-web >"$tmp/out" 2>&1 || fail "make: $(cat "$tmp/out")"
   sed -nE -e 's/^cargo core (clippy|nextest).*/core/p' -e 's/^cargo sampler (clippy|nextest).*/harness/p' \
     -e 's/^cargo .*spikes\/hello-core.*/hello/p' -e 's/^bun run check$/web/p' "$CALLS" | sort -u | xargs
@@ -74,11 +75,60 @@ tested() { # <part> <file> <want>
   local got=skip
   mkdir -p "$(dirname "$2")"
   echo x >>"$2"
+  rm -rf .git/lab-proven
   [[ "$(scripts/changed.sh "$1" -- echo ran)" != ran ]] || got=run
   [[ "$got" == "$3" ]] || fail "$1 on $2: $got, want $3"
   git checkout -q . && git clean -qfd -e node_modules
 }
 for part in delivery runner gate; do tested "$part" arms/swift/a.swift skip; done
+# The Apple suites of the full gate: each app's own files run its suite alone, what both link runs both.
+tested swift-mac arms/swift/LabMac/a.swift run
+tested swift-mac arms/swift/LabMacTests/a.swift run
+tested swift-mac arms/swift/LabPhone/a.swift skip
+tested swift-phone arms/swift/LabPhone/a.swift run
+tested swift-phone arms/swift/LabMac/a.swift skip
+for part in swift-mac swift-phone; do
+  for file in arms/swift/Packages/LabKit/a.swift core/ffi/src/lib.rs tokens/out/swift/a.swift arms/swift/project.yml; do tested "$part" "$file" run; done
+done
+for part in swift-mac swift-phone ffi labdrive tauri; do
+  tested "$part" arms/rune/a.rs skip
+  tested "$part" arms/expo/app/a.tsx skip
+done
+tested ffi core/ffi/src/lib.rs run
+tested ffi arms/swift/LabMac/a.swift skip
+tested labdrive arms/expo/app/arm-ios.toml run
+tested labdrive spec/scenarios/s01.json run
+tested tauri arms/tauri/app/src/lib.rs run
+tested tauri arms/tauri/web/src.ts skip
+# `make check` reaches every suite, `make check-branch` the same ones by the gate.
+rules="$(make -pnq check 2>/dev/null || true)"
+for target in check check-branch; do
+  needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
+  for gate in gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri; do
+    [[ "$needs" == *" $gate "* ]] || fail "$target does not reach $gate"
+  done
+done
+
+# The same content is not run twice once it was green; a red run, an edit and LAB_ALL run it.
+again() { # <want> [VAR=value...]
+  local want=$1 got=skip
+  shift
+  [[ "$(env X= "$@" scripts/changed.sh tauri -- echo ran)" != ran ]] || got=run
+  [[ "$got" == "$want" ]] || fail "again: $got, want $want"
+}
+mkdir -p arms/tauri/app && echo one >arms/tauri/app/a.rs
+if scripts/changed.sh tauri -- false; then fail "a red run is not red"; fi
+if scripts/changed.sh tauri -- false; then fail "a red run left a stamp"; fi
+again run
+again skip
+again run LAB_ALL=1
+echo y >docs-only.md && again skip
+echo two >arms/tauri/app/a.rs && again run && again skip
+echo one >arms/tauri/app/a.rs && again skip
+# a file that changes under the run proves nothing
+scripts/changed.sh tauri -- sh -c 'echo three >arms/tauri/app/a.rs' && again run
+[[ "$(scripts/changed.sh --key tauri)" == "$(scripts/changed.sh --key tauri)" ]] || fail "--key is not stable"
+git checkout -q . && git clean -qfd -e node_modules
 tested delivery arms/swift/arm-ios.toml run
 tested delivery arms/tauri/cef/arm.toml run
 tested delivery scripts/deploy.sh run

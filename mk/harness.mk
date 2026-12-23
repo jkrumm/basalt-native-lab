@@ -51,7 +51,10 @@ ios-lint:
 # The driver compiles in the Apple slot, whose queue can be long: the lead tier checks its scripts and the scenario files' syntax, the full gate runs its tests.
 LABDRIVE = "$(or $(BASALT_LAB_HOME),$(HOME)/BasaltLab)/bin/labdrive"
 check-fast: labdrive-lint
-check: labdrive-test
+.PHONY: gate-labdrive
+gate-labdrive:
+	@scripts/changed.sh labdrive -- $(MAKE) --no-print-directory labdrive-test
+check check-branch: gate-labdrive
 
 labdrive-lint:
 	@for s in scripts/labdrive-build.sh scripts/measure.sh scripts/doctor.d/labdrive.sh scripts/labdrive-stamp.sh scripts/labdrive-stamp.test.sh; do bash -n "$$s" || exit 1; done

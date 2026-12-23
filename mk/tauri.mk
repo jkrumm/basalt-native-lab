@@ -32,4 +32,7 @@ gate-web:
 	@scripts/changed.sh web -- $(MAKE) --no-print-directory tauri-web-check
 
 check-fast: gate-web
-check: tauri-test
+.PHONY: gate-tauri
+gate-tauri:
+	@scripts/changed.sh tauri -- $(MAKE) --no-print-directory tauri-test
+check check-branch: gate-tauri

@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
-# changed.sh <part> -- <command...>: the lead tier's path gate, for compiles and for the slow script tests. Runs the command when the branch or the working tree changes
+# changed.sh <part> -- <command...>: the path gate of the compiles and the slow tests. Runs the command when the branch or the working tree changes
 # a file the part reads, against the merge base with origin/master; else it says so in one line and exits 0. CI set,
 # LAB_ALL set (`make check`), no origin/master or a git error run everything.
+# A green run leaves a stamp named by the content of every file the part reads and the Apple toolchain (`lab-proven/` in the
+# git dir all worktrees share, 7 days). The same content is not run twice: a rebase over work the part does not read, or a
+# second check after an edit elsewhere, skips it. LAB_ALL and CI run it all the same.
+# changed.sh --key <part>: that content's name alone, for a build that wants to know whether its output still stands.
 set -euo pipefail
 
+only_key=""
+if [[ "${1:-}" == --key ]]; then
+  only_key=1
+  shift
+  set -- "${1:?usage: changed.sh --key <part>}" -- key
+fi
 part="${1:?usage: changed.sh <part> -- command...}"
 shift 2
 set -f # the list below holds patterns, never expanded against the tree
@@ -13,6 +23,9 @@ set -f # the list below holds patterns, never expanded against the tree
 # counts for every part, the toolchain pin for every Rust one.
 all="rust-toolchain.toml .cargo/ scripts/changed.sh"
 rust="$all scripts/lab-env.sh"
+# What the Swift package of the core is built from (mk/ffi.mk); both Swift apps link it and LabKit.
+ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot"
+swift="$ffi arms/swift/Packages/ arms/swift/project.yml tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
 case "$part" in
   core) # include_str! of themes.json (core/theme); tests read dataset/
     reads="$rust core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;
@@ -22,6 +35,16 @@ case "$part" in
     reads="$rust spikes/hello-core/ mk/toolchain.mk" ;;
   web) # tests read dataset/reader
     reads="scripts/changed.sh arms/tauri/ tokens/ dataset/reader/ mk/tauri.mk" ;;
+  ffi) # core/ffi/swift, every method from Swift
+    reads="$ffi" ;;
+  swift-mac) # LabKit's tests and LabMacTests (ThemeTests reads tokens/out/themes.json)
+    reads="$swift arms/swift/LabMac/ arms/swift/LabMacTests/ arms/swift/arm.toml" ;;
+  swift-phone)
+    reads="$swift arms/swift/LabPhone/ arms/swift/LabPhoneTests/" ;;
+  labdrive) # its tests load every arm file, the scenarios and two docs
+    reads="scripts/changed.sh scripts/apple-slot scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
+  tauri) # the lab-tauri crate; include_str! of actions.json
+    reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh
@@ -35,7 +58,48 @@ case "$part" in
     exit 2 ;;
 esac
 
-run() { exec "$@"; }
+# The stamp's path for the content of every file the part reads, staged, edited and new ones included; fails on a git error.
+stamp() {
+  local dir listed key
+  dir="$(git rev-parse --path-format=absolute --git-common-dir)/lab-proven" || return 1
+  # A pathspec reads the patterns above as this script does: a directory's prefix, a * across slashes.
+  # shellcheck disable=SC2086 # a list of patterns
+  listed="$(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- $reads)" || return 1
+  key="$({
+    echo "$part ${*}"
+    sw_vers -productVersion 2>/dev/null || true
+    xcodebuild -version 2>/dev/null || true
+    listed="$(sort -u <<<"$listed")"
+    while IFS= read -r file; do
+      if [[ -L "$file" ]]; then echo "$file link $(readlink "$file")"
+      elif [[ -x "$file" ]]; then echo "$file x"
+      elif [[ -f "$file" ]]; then echo "$file"
+      else echo "$file gone"; fi
+    done <<<"$listed"
+    # one git for all of them; where a link points counts by content too
+    while IFS= read -r file; do [[ ! -f "$file" ]] || printf '%s\n' "$file"; done <<<"$listed" | git hash-object --stdin-paths
+  } | git hash-object --stdin)" || return 1
+  echo "$dir/$part.$key"
+}
+
+# Runs the command; green on files that did not change meanwhile leaves the stamp.
+run() {
+  local before after
+  before="$(stamp "$@" 2>/dev/null)" || exec "$@"
+  "$@" || exit $?
+  after="$(stamp "$@" 2>/dev/null)" || exit 0
+  if [[ "$before" == "$after" ]]; then
+    mkdir -p "${after%/*}" && : >"$after" || true
+    find "${after%/*}" -type f -mtime +7 -delete 2>/dev/null || true
+  fi
+  exit 0
+}
+
+if [[ -n "$only_key" ]]; then
+  key="$(stamp "$@")" || exit 1
+  basename "$key"
+  exit 0
+fi
 
 [[ -z "${CI:-}" && -z "${LAB_ALL:-}" ]] || run "$@"
 base="$(git merge-base origin/master HEAD 2>/dev/null)" || run "$@"
@@ -47,7 +111,13 @@ while IFS= read -r file; do
   for path in $reads; do
     [[ "$path" != */ ]] || path="$path*"
     # shellcheck disable=SC2053 # a pattern on purpose
-    if [[ "$file" == $path ]]; then run "$@"; fi
+    if [[ "$file" == $path ]]; then
+      if proven="$(stamp "$@" 2>/dev/null)" && [[ -f "$proven" ]]; then
+        echo "$part: skipped, green on this content before ($(basename "$proven"))"
+        exit 0
+      fi
+      run "$@"
+    fi
   done
 done <<<"$changed"
 

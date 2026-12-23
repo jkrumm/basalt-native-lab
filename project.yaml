@@ -6,7 +6,7 @@ doctor: make doctor
 ship:
   - { via: push }
 ciWorkflow: check.yml # the CI run `factory land` waits for and the merge guard judges: the portable core checks on ubuntu
-checks: { fast: make check-fast, full: make check } # both on the dev host; check.yml runs `make ci-core hello-core-test` on ubuntu and the merge guard demands its green run
+checks: { fast: make check-fast, full: make check-branch } # both on the dev host; `make check` runs every part whatever the branch touches; check.yml runs `make ci-core hello-core-test` on ubuntu and the merge guard demands its green run
 steps:
   measure: { make: measure, needs: [mac, apple] } # a campaign lane drives real windows on the dev host's console
   core: { make: ci-core, needs: [network], remote: true, dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS

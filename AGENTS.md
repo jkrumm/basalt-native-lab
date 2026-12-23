@@ -32,8 +32,14 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 
 `make check-fast` runs the formats, lints and script tests before any cargo build. It compiles core, the sampler,
 hello-core, the Tauri web check and the slow script tests only where the branch or the working tree changes a file they
-read, against origin/master; `scripts/changed.sh` lists those files. `make check`, CI and a checkout without origin/master
-run all of them. A new cargo check gets a `gate-*` target on the Makefile's last `check-fast` line.
+read, against origin/master; `scripts/changed.sh` lists those files. A new cargo check gets a `gate-*` target on the
+Makefile's last `check-fast` line.
+
+`make check-branch` is the gate before a landing (`checks.full`): the fast tier, then the Apple suites (the core's Swift
+package, both Swift apps, the Mac driver, `lab-tauri`) by the same list. A part that was green on the same content of the
+files it reads, in any worktree of the last 7 days, is not run again, so a rebase over other work costs nothing. A new
+suite is a part in `scripts/changed.sh` and a `check check-branch: gate-*` line; a file its tests read and the list omits is
+a hole in the gate. `make check`, CI and a checkout without origin/master run every part.
 
 `check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
 checked on the dev host alone. `tauri.yml` runs `make tauri-web-check` on Linux and
