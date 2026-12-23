@@ -59,11 +59,20 @@ and every op's start and end.
 
 The phone side of the port (docs/PROTOCOL.md section 4) writes `Documents/lab/results.jsonl`, rewritten by every launch;
 `devicectl device copy from --domain-type appDataContainer` reads it (only Library, Documents and tmp are readable).
-One JSON object per line:
+One `{"signpost": name, "t": mach_continuous_time ms}` line each (`LabKit/Port/Stamps.swift` in the Swift arm):
+`exec` (the kernel's process start time: the runner's own stamp before `launch()` would add XCUITest's launch overhead),
+`lab.ready`, `lab.presented` and, under the stall control, `lab.stall` per forced stall. `ops.json` is on the same
+clock, and `measure.sh` derives from the two:
 
-- a run: `{"kpi": "tti", "unit": "ms", "samples": [..], "value": optional}`; the KPI ids are `harness/sampler/src/kpi.rs`'s.
-  `scroll-p95` here is the in-app presented series (instrument B).
-- a control reading: `{"control": "stall", "expected": 40}`, the stalls the core forced in that run.
+| KPI | From |
+|-|-|
+| `cold-start`, `warm-start` | first `lab.ready` - `exec` |
+| `tti` | first `lab.presented` after the first scripted tap or key - first `lab.ready`; it holds the runner's `wait_ready` stillness wait (0.5 s or more), the same for every arm |
+| `key-to-screen` | per typed character: first `lab.presented` before the next - the time the runner called `typeText`, which holds XCUITest's synthesis delay |
+| stall control, expected count | `lab.stall` lines inside the scroll window |
+
+`scroll-p95` (the in-app presented series, instrument B) has no writer yet, so it stays pending; an arm that adds one
+writes `{"kpi": "scroll-p95", "unit": "ms", "samples": [..]}`.
 
 The memory KPIs (`idle-mem`, `mem-10k`, `mem-retained`) are not in this file. Every phone arm writes
 `Documents/lab-footprint.jsonl`: starting over at each launch, one `{"t": <mach_continuous_time ms>, "mib": <phys_footprint>}`

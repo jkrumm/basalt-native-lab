@@ -17,6 +17,7 @@ final class PhoneModel {
     @ObservationIgnored private let footprint = Footprint.sample()
 
     init() {
+        Stamps.start()
         do {
             port = try LabPort(arguments: Array(CommandLine.arguments.dropFirst()))
         } catch {
@@ -36,7 +37,7 @@ final class PhoneModel {
                 failure = String(describing: error)
             }
             if port.control == .stall, let core = library?.core {
-                clock.everyFrame = { _ = core.stallTick() }
+                clock.everyFrame = { if core.stallTick() { Stamps.append("lab.stall") } }
             }
         #endif
     }

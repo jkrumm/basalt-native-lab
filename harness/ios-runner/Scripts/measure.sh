@@ -145,7 +145,8 @@ run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
   return 6
 }
 
-# What the arm's port wrote (Documents/lab/results.jsonl), as one JSON object per line.
+# What the arm's port wrote (Documents/lab/results.jsonl), as one JSON object per line: its timestamps, on the clock of
+# ops.json.
 port_lines() { find "$work/last" -name results.jsonl -path '*lab*' -exec cat {} + 2>/dev/null || true; }
 
 median_of() { jq -s -r '(.[0].value // (.[0].samples | sort | .[(length / 2 | floor)])) // empty'; }
@@ -172,6 +173,45 @@ footprint_line() { # <arm> <kpi>
         else {samples: [$end]} end)' "$work/last/lab-footprint.jsonl"
 }
 
+# The timing KPIs of the run, from the port's stamps and the runner's op times. Nothing when a stamp is missing.
+#   cold-start, warm-start  first lab.ready - exec
+#   tti                     first lab.presented after the first scripted tap or key - first lab.ready
+#   key-to-screen           per typed key: first lab.presented before the next key - the key's time
+# Any other KPI is a run line the port wrote itself.
+port_line() { # <kpi>
+  case "$1" in
+    cold-start | warm-start | tti | key-to-screen) ;;
+    *) port_lines | jq -c --arg k "$1" 'select(.kpi == $k)' | head -n 1; return ;;
+  esac
+  [[ -f "$work/last/ops.json" ]] || return 0
+  port_lines | jq -s -c --arg k "$1" --slurpfile ops "$work/last/ops.json" '
+    def r: . * 10 | round / 10;
+    def at($name): map(select(.signpost == $name) | .t);
+    at("exec")[0] as $exec | at("lab.ready")[0] as $ready | at("lab.presented") as $shown
+    | (if $k == "tti" then
+         ([$ops[0].ops[] | select(.op == "tap" or .op == "key") | .t0_ms][0]) as $input
+         | select($ready != null and $input != null)
+         | [first($shown[] | select(. >= $input)) - $ready]
+       elif $k == "key-to-screen" then
+         [$ops[0].ops[] | select(.keys) | . as $op | range(.keys | length) as $i
+          | $op.keys[$i] as $key | ($op.keys[$i + 1] // $op.t1_ms) as $next
+          | first($shown[] | select(. >= $key and . < $next)) - $key]
+       else
+         select($exec != null and $ready != null) | [$ready - $exec]
+       end) as $samples
+    | select($samples | length > 0)
+    | {kpi: $k, unit: "ms", samples: ($samples | map(r))}'
+}
+
+# The stalls the port stamped inside the window the hitch table counts.
+stalls_forced() {
+  [[ -f "$work/last/ops.json" ]] || return 0
+  port_lines | jq -s --slurpfile ops "$work/last/ops.json" '
+    $ops[0] as $o
+    | ($o.marks["scroll-start"] // $o.ops[0].t0_ms) as $from | ($o.marks["scroll-end"] // $o.ops[-1].t1_ms) as $to
+    | map(select(.signpost == "lab.stall" and .t >= $from and .t <= $to)) | length | select(. > 0)'
+}
+
 # Record what a run reported for these KPIs. <mode> plain records runs, control keeps the readings for the verdict.
 ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
   local arm="$1" kpis="$2" warm="$3" mode="$4" kpi line value flags
@@ -179,7 +219,7 @@ ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
     [[ "$kpi" == hitch-ratio ]] && continue
     case "$kpi" in
       idle-mem | mem-10k | mem-retained) line="$(footprint_line "$arm" "$kpi")" ;;
-      *) line="$(port_lines | jq -c --arg k "$kpi" 'select(.kpi == $k)' | head -n 1)" ;;
+      *) line="$(port_line "$kpi")" ;;
     esac
     if [[ -z "$line" ]]; then echo "measure: $arm reported no $kpi" >&2; continue; fi
     value="$(median_of <<<"$line")"
@@ -261,8 +301,8 @@ if (( ${#arms[@]} > 0 )); then
       observed="$(cat "$work/ctl-$arm-$kpi")"
       case "$kind" in
         stall)
-          expected="$(port_lines | jq -r 'select(.control == "stall") | .expected' | head -n 1)"
-          [[ -n "$expected" ]] || { echo "measure: $arm did not report how many stalls it forced" >&2; continue; }
+          expected="$(stalls_forced)"
+          [[ -n "$expected" ]] || { echo "measure: $arm stamped no forced stall" >&2; continue; }
           sampler control --campaign "$campaign" --lane "$lane" --arm "$arm" --kind stall --expected "$expected" --observed "$observed" \
             --env "$env_id" --results "$results" ;;
         *)

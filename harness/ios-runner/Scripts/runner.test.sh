@@ -151,6 +151,25 @@ expect_eq "$(recorded idle-mem)" "[120.3]" "idle-mem from the footprint"
 expect_eq "$(recorded mem-10k)" "[120.3,180.5] --value 120.3" "mem-10k with its peak"
 expect_eq "$(recorded mem-retained)" "[0]" "mem-retained is footprint minus idle-mem"
 
+# The timing cells come from the port's stamps and the runner's op times.
+cat >"$tree/harness/ios-runner/Scripts/run.sh" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == play ]] || exit 0
+while [[ $# -gt 0 ]]; do [[ "$1" == --out ]] && out="$2"; shift; done
+mkdir -p "$out/lab"
+echo '{"launch_ms":[900,1500],"ops":[{"op":"tap","t0_ms":2000,"t1_ms":2100},{"op":"type","t0_ms":3000,"t1_ms":3400,"keys":[3000,3200]}]}' >"$out/ops.json"
+printf '{"signpost":"%s","t":%s}\n' exec 1000 lab.ready 1400 lab.presented 2050 lab.presented 3030 lab.presented 3240 >"$out/lab/results.jsonl"
+SH
+cp "$tmp/arm.toml" "$tree/arms/fix/arm-ios.toml"
+: >"$tmp/sampled"
+SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
+  "$tree/harness/ios-runner/Scripts/measure.sh" --campaign testlane --arms fix-ios --rounds 1 --results "$tmp/stamp-results" >"$tmp/stamp.log" 2>&1 \
+  || { cat "$tmp/stamp.log" >&2; fail "measure with port stamps must exit 0"; }
+stamped() { grep -- "^record .*--kpi $1 .*--samples" "$tmp/sampled" | sed 's/.*--samples \([^ ]*\).*/\1/' | head -n 1; }
+expect_eq "$(stamped cold-start)" "[400]" "cold-start is lab.ready minus exec"
+expect_eq "$(stamped tti)" "[650]" "tti is the first presented after the tap minus lab.ready"
+expect_eq "$(stamped key-to-screen)" "[30,40]" "key-to-screen per typed key"
+
 # A recording's scratch goes to a folder of the run's own in the user's temp folder, the trace is dropped once its table is
 # exported (kept with --keep-trace), and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
 # the run hands them; TMPDIR is a directory of the test's own.

@@ -29,6 +29,22 @@ struct PortTests {
         #expect(lines.allSatisfy { $0.hasPrefix("{") })
     }
 
+    @Test func stampsStartOverWithTheProcessStart() throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "results.jsonl")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        Stamps.start(to: file)
+        Stamps.append("lab.presented", to: file)
+        Stamps.start(to: file)
+        Stamps.append("lab.ready", to: file)
+        Stamps.flush()
+        let rows = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map {
+            try #require(try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any])
+        }
+        #expect(rows.compactMap { $0["signpost"] as? String } == ["exec", "lab.ready"])
+        let times = rows.compactMap { $0["t"] as? Double }
+        #expect(try #require(times.first) < #require(times.last))
+    }
+
     @Test func imagesComeFromTheGroupAndDataStaysInTheApp() {
         let group = URL(fileURLWithPath: "/group", isDirectory: true)
         let paths = LabPaths.phone(arm: "swift-ios", environment: [:], dataset: datasetURL(container: group))

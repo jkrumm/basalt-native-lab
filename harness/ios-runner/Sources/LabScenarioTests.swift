@@ -227,11 +227,15 @@ final class LabScenarioTests: XCTestCase {
                 app.typeText(op.text ?? "")
                 break
             }
+            var keys: [Double] = []
             for character in op.text ?? "" {
                 let typed = nowMs()
+                keys.append(typed)
                 app.typeText(String(character))
                 Thread.sleep(forTimeInterval: max(Double(interval) - (nowMs() - typed), 0) / 1000)
             }
+            done.append(["op": op.op, "t0_ms": start, "t1_ms": nowMs(), "keys": keys])
+            return
         case "snap":
             let shot = app.screenshot()
             attach(shot.pngRepresentation, type: "public.png", name: "frame-\(op.name ?? "snap").png")
