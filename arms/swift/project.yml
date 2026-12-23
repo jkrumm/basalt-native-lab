@@ -114,6 +114,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LabSha: $(LAB_SHA)
         UILaunchScreen: {}
+        UTExportedTypeDeclarations: *cardTypes
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios
@@ -138,6 +139,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LabSha: $(LAB_SHA)
         UILaunchScreen: {}
+        UTExportedTypeDeclarations: *cardTypes
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios.hello
