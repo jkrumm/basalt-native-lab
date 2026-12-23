@@ -30,7 +30,7 @@ swift-bundle = rm -rf "$(SWIFT_DIR)/build/Release/$(1).app" && mkdir -p $(SWIFT_
 	codesign --force --sign - "$(SWIFT_DIR)/build/Release/$(1).app"
 
 swift-test: swift-generate ## LabKit's tests and LabMacTests
-	$(SWIFT_SLOT) swift test --package-path $(SWIFT_DIR)/Packages/LabKit
+	$(SWIFT_SLOT) swift test --jobs $(TEST_JOBS) --package-path $(SWIFT_DIR)/Packages/LabKit
 	$(SWIFT_SLOT) $(SWIFT_XCB) -jobs $(TEST_JOBS) -scheme LabMac -configuration Debug test
 
 swift-snap: swift-generate ## Every screen in light and dark as PNGs: APP_SNAPSHOT=<dir> make swift-snap (needs the GUI session)
