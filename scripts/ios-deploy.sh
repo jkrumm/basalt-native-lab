@@ -113,13 +113,18 @@ install_arm() { # <id>: install and prove the phone now reports the built versio
 }
 
 run() { # [id...]
-  local ids id ver bundle have failed=0
+  local ids id ver bundle have hold failed=0
   ids="$("$arms" select-ios "$@")"
   [[ -n "$ids" ]] || die "no iPhone arms (arms/*/arm*.toml with platform = \"ios\")"
   in_slot run "$@"
   reach_phone || { cleanup; apps_file=""; }
   for id in $ids; do
     ver="$("$arms" version "$id")"
+    hold="$("$arms" field "$id" hold)"
+    if [[ -n "$hold" && "${FORCE:-}" != 1 ]]; then
+      record "$id" "$ver" skipped "held: $hold"
+      continue
+    fi
     if [[ -z "$apps_file" ]]; then
       record "$id" "$ver" skipped "$unreachable"
       continue
@@ -146,7 +151,7 @@ run() { # [id...]
 }
 
 table() { # [id...]
-  local ids id ver bundle have stale=0 rc=0 verify_wait="${LAB_VERIFY_LOCK_WAIT:-180}"
+  local ids id ver bundle have hold stale=0 rc=0 verify_wait="${LAB_VERIFY_LOCK_WAIT:-180}"
   ids="$("$arms" select-ios "$@")"
   [[ -n "$ids" ]] || return 0
   if [[ -z "${LAB_APPLE_SLOT:-}${LAB_IOS_IN_SLOT:-}" && "${LAB_DEVICE:-}" != none && -z "${LAB_IOS_APPS_JSON:-}" ]]; then
@@ -164,7 +169,10 @@ table() { # [id...]
     ver="$("$arms" version "$id")"
     bundle="$("$arms" bundle "$id")"
     have="$(installed_version "$bundle")"
-    if [[ -z "$have" ]]; then
+    hold="$("$arms" field "$id" hold)"
+    if [[ -n "$hold" && "$have" != "$ver" ]]; then
+      printf '%-12s held: %s (pending)\n' "$id" "$hold"
+    elif [[ -z "$have" ]]; then
       printf '%-12s not installed, expected %s  STALE\n' "$id" "$ver"
       stale=1
     elif [[ "$have" != "$ver" ]]; then

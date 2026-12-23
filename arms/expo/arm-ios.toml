@@ -5,6 +5,8 @@ stack = "expo"
 bundle_id = "com.jkrumm.basaltlab.expo"
 build = "scripts/apple-slot --build make expo-build"
 app_path = "arms/expo/build/dd/Build/Products/Release-iphoneos/BasaltLab.app"
+# Delivery leaves a held arm out and reports it pending (arms/README.md). Remove the line once the tick is done.
+hold = "its App ID lacks the App Group group.com.jkrumm.basaltlab (Issue 10179)"
 photos = "virtualized"
 family = "single"
 pins = { expo = "58.1.4", expo-router = "58.1.1", react-native = "0.88.2", react = "19.3.0", uniwind = "1.14.1", tailwindcss = "4.3.5", uniffi-bindgen-react-native = "0.31.0-8" }

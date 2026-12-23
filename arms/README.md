@@ -22,6 +22,9 @@ each Mac arm. An arm directory holds a Makefile with a `release` target, run as 
 the Apple slot (`make arm-release ARM=<id>`); it builds the app at `app_path`, ad-hoc or unsigned, and `make deploy` stamps
 the version and Developer ID signs it. The version counts the commits of the first path segment (`arms/tauri` for both Tauri arms).
 
+`hold = "<reason>"` in an iPhone arm's file, for a step only the owner can do, makes `make deploy` skip that arm and `make verify`
+report it pending with the reason instead of stale; `FORCE=1` builds it anyway.
+
 An iPhone arm's file (`arm-ios.toml`, `platform = "ios"`) carries the same keys plus `bundle_id`, which delivery matches against the
 apps the phone reports; `app_path` is the development-signed .app. Its directory's Makefile has a `device` target, run as
 `make -C arms/<dir> device ARM=<id> LAB_VERSION=0.1.N LAB_SHA=<sha>` inside the Apple slot (`make arm-device ARM=<id>`): the build

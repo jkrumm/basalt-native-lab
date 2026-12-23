@@ -54,7 +54,8 @@ expect_eq "$(LAB_INSTALLED_JSON="$tmp/installed.json" "$here/lab-verify.sh" vers
 # The iPhone part: ids, the unreachable path (LAB_DEVICE=none) and a reachable phone from a fixture app list. No devicectl runs.
 ios="$("$arms" ios)"
 [[ -n "$ios" ]] || fail "no iPhone arm found in arms/*/arm*.toml"
-iid="$(head -1 <<<"$ios")"
+iid="$(for i in $ios; do [[ -n "$("$arms" field "$i" hold)" ]] || { echo "$i"; break; }; done)"
+[[ -n "$iid" ]] || fail "every iPhone arm is held"
 iver="$("$arms" version "$iid")"
 ibundle="$("$arms" bundle "$iid")"
 "$arms" select-ios "$iid" >/dev/null
@@ -192,6 +193,16 @@ out="$(in_lab lab-verify.sh demo)" || fail "verify of a delivered arm with the M
 commit three
 if in_lab lab-verify.sh demo >"$tmp/out" 2>&1; then fail "an arm in neither place exited 0"; fi
 grep -q STALE "$tmp/out" || fail "an arm in neither place is not marked"
+
+# A held iPhone arm is neither built nor stale: the phone holds nothing, deploy and verify both pass and give the reason.
+mkdir -p "$lab/arms/phone"
+printf 'id = "phone-ios"\nplatform = "ios"\nbundle_id = "x.phone"\nhold = "a portal step"\n' >"$lab/arms/phone/arm-ios.toml"
+printf '{"result":{"apps":[]}}\n' >"$tmp/noapps.json"
+out="$(LAB_IOS_APPS_JSON="$tmp/noapps.json" in_lab ios-deploy.sh run)" || fail "a held arm failed the deploy: $out"
+[[ "$out" == *"skipped, held: a portal step" ]] || fail "deploy does not name the hold: $out"
+out="$(LAB_IOS_APPS_JSON="$tmp/noapps.json" in_lab ios-deploy.sh table)" || fail "a held arm is stale: $out"
+[[ "$out" == *"held: a portal step (pending)"* ]] || fail "the table does not name the hold: $out"
+rm -rf "$lab/arms/phone"
 
 # a wrong signature fails, away or not, and reaches no outbox; so does the installer's rejection
 cp "$lab/scripts/verify-signature.real.sh" "$lab/scripts/verify-signature.sh"
