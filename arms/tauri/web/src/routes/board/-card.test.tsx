@@ -15,7 +15,7 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-test('a card that unmounts with an edited title field saves the draft, so a menu screen change keeps it', async () => {
+test('a card that unmounts with an edited title field saves the draft', async () => {
   mock.module('./-board', () => ({ board: { run: (op: unknown) => ops.push(op) } }))
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
