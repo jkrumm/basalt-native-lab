@@ -17,7 +17,7 @@ tauri-test: ## The lab-tauri crate: rustfmt, clippy with warnings as errors, nex
 	slot=""; if command -v factory >/dev/null 2>&1; then slot="$(TAURI_SLOT)"; fi; \
 	cargo fmt --check && $$slot cargo clippy --all-targets --locked -- -D warnings && $$slot cargo nextest run -p lab-tauri --locked
 
-tauri-build: ## Release .app of one binary: make tauri-build ARM=cef|wry (run as scripts/apple-slot make tauri-build ARM=cef)
+tauri-build: ## Release .app of one binary: make tauri-build ARM=cef|wry (run as scripts/apple-slot --build make tauri-build ARM=cef)
 	@test -n "$(ARM)" || { echo "tauri-build: ARM=cef|wry is required" >&2; exit 2; }
 	scripts/tauri-build.sh $(ARM)
 

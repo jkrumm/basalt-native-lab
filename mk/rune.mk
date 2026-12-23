@@ -13,7 +13,7 @@ rune-parse:
 	@bash -n scripts/rune-ios.sh
 
 rune-hello-mac: ## Release build of the Mac hello (tooling on: --snap, --tree, --script)
-	$(RUNE_SLOT) bash -c '$(RUNE_CARGO) build --locked --release -p hello --features tooling -j $(RUNE_JOBS)'
+	$(RUNE_SLOT) --build bash -c '$(RUNE_CARGO) build --locked --release -p hello --features tooling -j $(RUNE_JOBS)'
 
 rune-hello-ios: ## Build, sign with a development profile, install on the paired iPhone, print the rune.hello count
 	$(RUNE_SLOT) scripts/rune-ios.sh install
@@ -27,4 +27,4 @@ rune-headless: ## The four theme combinations as --tree and --snap files in arms
 	@ls $(RUNE_DIR)/target/headless
 
 rune-test: ## Unit tests of the hello crate
-	$(RUNE_SLOT) bash -c '$(RUNE_CARGO) test --locked -p hello -j $(RUNE_JOBS)'
+	$(RUNE_SLOT) --build bash -c '$(RUNE_CARGO) test --locked -p hello -j $(RUNE_JOBS)'

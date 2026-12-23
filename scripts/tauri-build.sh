@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tauri-build.sh <cef|wry>: build the frontend, then the release .app of one Tauri binary (arms/tauri/<runtime>).
-# Run it inside the Apple slot (`scripts/apple-slot make tauri-build ARM=cef`); the slot is re-entrant. The app is signed ad hoc
+# Run it in a slot (`scripts/apple-slot --build make tauri-build ARM=cef`). The app is signed ad hoc
 # with the entitlements of its tauri.conf.json (CEF needs them: JIT, unsigned executable memory, library validation off);
 # `make deploy` replaces the signature with Developer ID and keeps those entitlements (scripts/mac-sign.sh).
 set -euo pipefail

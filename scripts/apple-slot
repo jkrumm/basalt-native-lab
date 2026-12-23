@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# apple-slot [--sim] <cmd…>: run an Apple build, test or device step inside the dev host's machine budget.
+# apple-slot [--sim | --build] <cmd…>: run an Apple build, test or device step inside the dev host's machine budget.
 #
 #   on the dev host  `lockf` on the host-wide Apple lock (one Apple job at a time across repos), then
 #                    `factory slot run --name basalt-native-lab-apple` (the host's load budget)
 #   elsewhere        (hosted CI, the MacBook; no `factory`): the bare command
 #
 # The lock path is APPLE_LOCK from the environment or from ~/.config/basalt-native-lab/env (outside git; see scripts/lab-env.sh).
+# --build the command only compiles, or runs tests that touch nothing outside this checkout and its temporary folders: no
+#         simulator, no device, no signing identity, no app window. It takes no lock, only an ordinary slot of its own name
+#         (`basalt-native-lab-build`), beside whatever holds the lock. Two such runs never share a build folder: each
+#         worktree has its own.
 # --sim   the command may boot a simulator, which stays up for the next --sim step: every simulator is shut down after
 #         APPLE_SIM_QUIET seconds (default 600) without one, or at the end of the step under memory pressure (level 2 or more).
 #         The late shutdown is a process of its own (own session, no file of this checkout): each --sim step arms one at its
@@ -28,12 +32,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lab-env.sh
 source "$here/lab-env.sh"
 
-sim=0
-if [[ "${1:-}" == "--sim" ]]; then
-  sim=1
-  shift
-fi
-[[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim] <cmd…>" >&2; exit 2; }
+sim=0 build=0
+case "${1:-}" in
+  --sim) sim=1; shift ;;
+  --build) build=1; shift ;;
+esac
+[[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim | --build] <cmd…>" >&2; exit 2; }
 
 sim_off() { xcrun simctl shutdown all >/dev/null 2>&1 || true; }
 
@@ -126,6 +130,9 @@ if ! command -v factory >/dev/null 2>&1; then
   run "$@"
   exit $?
 fi
+
+# LAB_APPLE_SLOT stays unset: what the command itself puts in the Apple slot still takes the lock.
+if (( build )); then exec factory slot run --name basalt-native-lab-build -- "$@"; fi
 
 lock="${APPLE_LOCK:-$(lab_env_get APPLE_LOCK || true)}"
 if [[ -z "$lock" ]]; then

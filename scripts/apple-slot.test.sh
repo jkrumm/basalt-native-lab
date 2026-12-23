@@ -53,6 +53,16 @@ echo 1 >"$queue/0.0000000001.000000.$$"
 APPLE_LOCK_WAIT=5 "$here/apple-slot" true 2>/dev/null || fail "an expired marker blocked"
 tickets 0 || fail "the expired marker is still there"
 
+# A build takes no lock and no ticket: it ends while another run holds the lock, and its exit code is its own. An Apple step
+# started inside it still waits for the lock.
+hold
+rc=0; "$here/apple-slot" --build sh -c 'touch "$1/built"; exit 9' b "$tmp" 2>/dev/null || rc=$?
+[[ $rc == 9 && -e "$tmp/built" ]] || fail "a build beside a held lock: exit $rc"
+tickets 0 || fail "a build left a ticket"
+rc=0; APPLE_LOCK_WAIT=1 "$here/apple-slot" --build "$here/apple-slot" touch "$tmp/nested" 2>/dev/null || rc=$?
+[[ $rc == 75 && ! -e "$tmp/nested" ]] || fail "an Apple step inside a build went past the held lock: exit $rc"
+touch "$tmp/release"; wait
+
 # The step's exit code is the run's.
 rc=0; "$here/apple-slot" sh -c 'exit 7' 2>/dev/null || rc=$?
 [[ $rc == 7 ]] || fail "exit code $rc, want 7"

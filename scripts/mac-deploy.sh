@@ -54,7 +54,7 @@ release() { # <id>
   app="$("$arms" app "$id")"
   ver="$("$arms" version "$id")"
   sha="$("$arms" sha)"
-  "$here/apple-slot" make -C "$root/arms/$dir" release ARM="$id"
+  "$here/apple-slot" --build make -C "$root/arms/$dir" release ARM="$id"
   [[ -d "$app" ]] || die "$id: the release recipe left no app at $app"
   plist_set "$app" CFBundleShortVersionString "$ver"
   plist_set "$app" LabSha "$sha"

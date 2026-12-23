@@ -11,6 +11,8 @@ SWIFT_SHOTS_LOG := $(SWIFT_DIR)/build/swift-snap-phone.log
 # Compile jobs of the test targets. Uncapped, a cold one runs a swift-frontend per core and takes the check past its
 # 2048 MiB budget. Builds stay uncapped: their seconds are a lab figure (PROTOCOL.md section 2).
 TEST_JOBS ?= 4
+# Without it a red run collects diagnostics for up to ten minutes while it holds the Apple lock.
+NO_DIAG := -collect-test-diagnostics never
 SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
 .PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-snap-test swift-build-phone swift-test-phone swift-snap-phone
@@ -19,37 +21,41 @@ swift-generate: ffi-xcframework ## Write arms/swift/BasaltLab.xcodeproj from pro
 	cd $(SWIFT_DIR) && xcodegen generate --spec project.yml --quiet
 
 swift-build-mac: swift-generate ## Release build of the Mac app, ad-hoc signed, at arms/swift/build/Release
-	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMac -configuration Release build
+	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme LabMac -configuration Release build
 	@$(call swift-bundle,Basalt Lab)
 
 swift-build-mac-hello: swift-generate ## The hello twin of the Mac app
-	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMacHello -configuration Release build
+	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme LabMacHello -configuration Release build
 	@$(call swift-bundle,Basalt Lab Hello Swift)
 
 swift-bundle = rm -rf "$(SWIFT_DIR)/build/Release/$(1).app" && mkdir -p $(SWIFT_DIR)/build/Release && \
 	ditto "$(SWIFT_DIR)/build/dd/Build/Products/Release/$(1).app" "$(SWIFT_DIR)/build/Release/$(1).app" && \
 	codesign --force --sign - "$(SWIFT_DIR)/build/Release/$(1).app"
 
+# The two app suites compile beside other Apple work (`--build`) and hold the Apple lock only while they run: LabMacTests is
+# hosted by the app and shares one scratch home, LabPhoneTests needs the host's simulator.
 swift-test: swift-generate ## LabKit's tests and LabMacTests
-	$(SWIFT_SLOT) swift test --jobs $(TEST_JOBS) --package-path $(SWIFT_DIR)/Packages/LabKit
-	$(SWIFT_SLOT) $(SWIFT_XCB) -jobs $(TEST_JOBS) -scheme LabMac -configuration Debug test
+	$(SWIFT_SLOT) --build swift test --jobs $(TEST_JOBS) --package-path $(SWIFT_DIR)/Packages/LabKit
+	$(SWIFT_SLOT) --build $(SWIFT_XCB) -jobs $(TEST_JOBS) -scheme LabMac -configuration Debug build-for-testing
+	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMac -configuration Debug test-without-building $(NO_DIAG)
 
 swift-snap: swift-generate ## Every screen in light and dark as PNGs: APP_SNAPSHOT=<dir> make swift-snap (needs the GUI session)
 	@test -n "$$APP_SNAPSHOT" || { echo "swift-snap: APP_SNAPSHOT=<dir> is required" >&2; exit 2; }
-	$(SWIFT_SLOT) $(SWIFT_XCB) -scheme LabMac -configuration Debug build
+	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme LabMac -configuration Debug build
 	$(SWIFT_SLOT) scripts/swift-snap.sh "$(SWIFT_DIR)/build/dd/Build/Products/Debug/Basalt Lab.app/Contents/MacOS/Basalt Lab"
 
 swift-build-phone: swift-generate ## LabPhone and its hello twin for the iOS simulator, unsigned
-	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Release build
-	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhoneHello -configuration Release build
+	$(SWIFT_SLOT) --build $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Release build
+	$(SWIFT_SLOT) --build $(SWIFT_SIM_XCB) -scheme LabPhoneHello -configuration Release build
 
 # Boots the simulator first: xcodebuild shuts down one it booted itself, and each boot costs the host minutes of load.
 swift-test-phone: swift-generate ## LabPhoneTests on the pinned simulator
+	$(SWIFT_SLOT) --build $(SWIFT_SIM_XCB) -jobs $(TEST_JOBS) -scheme LabPhone -configuration Debug build-for-testing
 	$(SWIFT_SLOT) --sim sh -c 'xcrun simctl bootstatus "$(SWIFT_SIM)" -b >/dev/null && exec "$$@"' sh \
-	  $(SWIFT_SIM_XCB) -jobs $(TEST_JOBS) -scheme LabPhone -configuration Debug test
+	  $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug test-without-building $(NO_DIAG)
 
 swift-snap-phone: swift-generate ## Every iPhone screen in light and dark as PNGs in /tmp/swift-phone-shots (simulator)
-	$(SWIFT_SLOT) --sim $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug build
+	$(SWIFT_SLOT) --build $(SWIFT_SIM_XCB) -scheme LabPhone -configuration Debug build
 	@rm -rf $(SWIFT_SHOTS)
 	$(SWIFT_SLOT) --sim sh -c 'xcrun simctl bootstatus "$(SWIFT_SIM)" -b >/dev/null && \
 	  xcrun simctl install "$(SWIFT_SIM)" "$(SWIFT_DIR)/build/dd/Build/Products/Debug-iphonesimulator/Basalt Lab.app" && \

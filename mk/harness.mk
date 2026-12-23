@@ -64,8 +64,8 @@ labdrive-lint:
 	@for f in spec/scenarios/*.json; do python3 -I -m json.tool "$$f" >/dev/null || { echo "labdrive-lint: $$f" >&2; exit 1; }; done
 	@echo "labdrive-lint: ok"
 
-labdrive-test: ## Mac driver: swift test (Apple slot)
-	scripts/apple-slot swift test --jobs $(TEST_JOBS) --package-path harness/labdrive
+labdrive-test: ## Mac driver: swift test (a slot, no Apple lock)
+	scripts/apple-slot --build swift test --jobs $(TEST_JOBS) --package-path harness/labdrive
 
 labdrive: ## Build, sign and install the Mac driver at BASALT_LAB_HOME/bin (Apple slot)
 	scripts/apple-slot scripts/labdrive-build.sh

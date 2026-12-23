@@ -122,7 +122,9 @@ cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `ma
 - **Apple builds run through `scripts/apple-slot`** (the host-wide lock shared with the other Apple repos, then a factory
   slot). Never run xcodebuild, `cargo tauri build`, Expo prebuild builds or Rune bundles outside it on the dev host.
   Waiting runs take the lock in the order they asked, and the checks of a `factory land` (`FACTORY_LANDING`, `window`
-  before `line`) go before them; `make apple-slot-test` covers it.
+  before `line`) go before them; `make apple-slot-test` covers it. What only compiles, or runs tests that touch nothing
+  outside the worktree, takes `apple-slot --build`: a slot and no lock. The lock is for a simulator, a device, an app window,
+  a signing identity and a measured run. A test run through xcodebuild passes `-collect-test-diagnostics never`.
 - **No dev servers left running**, no simulator left booted by hand: `apple-slot --sim` keeps one up for the next step and
   shuts it down after ten quiet minutes or under memory pressure.
 - **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.

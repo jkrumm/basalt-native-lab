@@ -157,7 +157,7 @@ play() {
   TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_SCENARIO="$json" TEST_RUNNER_LAB_CONTROL="$control" \
     TEST_RUNNER_LAB_ATTACH_WAIT="$wait" \
     xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -resultBundlePath "$out/run.xcresult" \
-    -only-testing:LabRunnerUITests/LabScenarioTests/testScenario >"$out/xcodebuild.log" 2>&1 || rc=$?
+    -collect-test-diagnostics never -only-testing:LabRunnerUITests/LabScenarioTests/testScenario >"$out/xcodebuild.log" 2>&1 || rc=$?
   stop_trace
   if (( rc != 0 )); then
     tail -n 30 "$out/xcodebuild.log" >&2
@@ -206,7 +206,7 @@ a11y() {
   mkdir -p "$out"
   TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_A11Y_TARGETS="$targets" \
     xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -destination-timeout 60 \
-    -resultBundlePath "$out/run.xcresult" -only-testing:LabRunnerUITests/LabA11yTests/testA11y >"$out/xcodebuild.log" 2>&1 || rc=$?
+    -collect-test-diagnostics never -resultBundlePath "$out/run.xcresult" -only-testing:LabRunnerUITests/LabA11yTests/testA11y >"$out/xcodebuild.log" 2>&1 || rc=$?
   if (( rc != 0 )); then
     tail -n 30 "$out/xcodebuild.log" >&2
     die "the a11y walk failed (xcodebuild exit $rc, log $out/xcodebuild.log)"

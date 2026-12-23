@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-xcframework.sh: lab-ffi as an XCFramework and its Swift bindings. Run it inside the Apple slot (make ffi-xcframework).
+# build-xcframework.sh: lab-ffi as an XCFramework and its Swift bindings. Run it through scripts/apple-slot --build (make ffi-xcframework).
 #   cargo static libs for macOS, iOS and the iOS simulator -> the crate's own uniffi-bindgen -> xcodebuild -create-xcframework
 # Writes core/ffi/build/LabCore.xcframework and core/ffi/swift/Sources/LabCore/LabCore.swift, both untracked, and names the
 # content they were built from in core/ffi/build/.content (scripts/changed.sh --key ffi), which `make ffi-xcframework` reads.

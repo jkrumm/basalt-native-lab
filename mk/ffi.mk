@@ -1,4 +1,5 @@
-# The UniFFI surface (nl-core-ffi, core/ffi): one crate, two bridges. Both builds run in the Apple slot, their output is untracked.
+# The UniFFI surface (nl-core-ffi, core/ffi): one crate, two bridges. The Mac and iPhone build signs nothing and boots nothing: a slot, no Apple lock (scripts/apple-slot --build).
+# Output is untracked.
 .PHONY: ffi-xcframework ffi-swift-test ffi-rn ffi-lint
 
 # FFI_KEEP=1 keeps an XCFramework built from the same content: the three gates that need it each run in a make of their own.
@@ -8,10 +9,10 @@ ffi-xcframework: ## core/ffi/build/LabCore.xcframework (Mac, iPhone, simulator) 
 	if [ -n "$$FFI_KEEP" ] && [ -n "$$key" ] && [ -d $$out/LabCore.xcframework ] && [ -f core/ffi/swift/Sources/LabCore/LabCore.swift ] && [ "$$(cat $$out/.content 2>/dev/null)" = "$$key" ]; then \
 	  echo "ffi-xcframework: kept, built from this content"; exit 0; \
 	fi; \
-	scripts/apple-slot core/ffi/build-xcframework.sh
+	scripts/apple-slot --build core/ffi/build-xcframework.sh
 
 ffi-swift-test: ffi-xcframework ## Every method of the surface from Swift
-	scripts/apple-slot swift test --package-path core/ffi/swift
+	scripts/apple-slot --build swift test --package-path core/ffi/swift
 
 ffi-rn: ## The React Native package core/ffi/rn: XCFramework, TypeScript and C++ bindings, turbo module, podspec
 	scripts/apple-slot core/ffi/build-rn.sh
