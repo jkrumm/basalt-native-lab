@@ -9,7 +9,6 @@ struct SectionText: View {
 
     var body: some View {
         StructuredText(markdown: markdown)
-            .textual.structuredTextStyle(.default)
             .textual.headingStyle(LabHeadingStyle())
             .textual.codeBlockStyle(LabCodeBlockStyle())
             .textual.blockQuoteStyle(LabBlockQuoteStyle())
