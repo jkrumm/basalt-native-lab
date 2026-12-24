@@ -13,6 +13,7 @@ struct FindBar: View {
     let close: () -> Void
 
     @FocusState private var focused: Bool
+    @Environment(\.labTheme) private var theme
 
     var body: some View {
         HStack(spacing: BasaltTokens.rhythm1) {
@@ -35,7 +36,8 @@ struct FindBar: View {
         }
         .labelStyle(.iconOnly)
         .padding(BasaltTokens.rhythm1)
-        .background(.bar)
+        // T4, as the screen's other bars.
+        .background(theme.glass == .solid ? AnyShapeStyle(theme.color(.canvas)) : AnyShapeStyle(.bar))
         .task(id: focusRequest) { if focusRequest > 0 { focused = true } }
     }
 }

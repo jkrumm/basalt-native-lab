@@ -8,6 +8,7 @@ struct SeriesChart: View {
     let points: [SeriesPoint]
 
     @State private var selection: Date?
+    @Environment(\.labTheme) private var theme
 
     private static let day = Date.ISO8601FormatStyle().year().month().day()
 
@@ -35,12 +36,12 @@ struct SeriesChart: View {
                 ForEach(days, id: \.date) { point in
                     LineMark(x: .value("Day", point.date), y: .value("Value", point.value))
                 }
-                .foregroundStyle(Color(uiColor: BasaltTokens.Viz.chart1))
+                .foregroundStyle(theme.color(.chart1))
                 if let selected {
                     RuleMark(x: .value("Day", selected.date))
-                        .foregroundStyle(Color(uiColor: BasaltTokens.Viz.line))
+                        .foregroundStyle(theme.color(.line))
                     PointMark(x: .value("Day", selected.date), y: .value("Value", selected.value))
-                        .foregroundStyle(Color(uiColor: BasaltTokens.Viz.chart1))
+                        .foregroundStyle(theme.color(.chart1))
                 }
             }
             .chartYScale(domain: .automatic(includesZero: false))
