@@ -54,8 +54,9 @@ reach_phone() {
   if [[ -n "${LAB_DEVICE:-}" ]]; then export BASALT_LAB_DEVICE_ID="$LAB_DEVICE"; fi
   apps_file="$(mktemp "${TMPDIR:-/tmp}/lab-ios-apps.XXXXXX")"
   local rc=0
-  dev="$("$here/apple-slot" "$0" _reach "$apps_file")" || rc=$?
-  (( rc != 75 )) || die "no Apple lock or slot for devicectl"
+  # Only 69 is "the phone does not answer"; any other code is the slot's own (2 no lock path, 75 no lock or slot) and fails the run.
+  dev="$("$here/apple-slot" "$0" _reach "$apps_file" | tail -n 1)" || rc=$?
+  (( rc == 0 || rc == 69 )) || die "the Apple slot failed with exit $rc"
   return "$rc"
 }
 
@@ -192,8 +193,8 @@ case "$verb" in
   device) release "${1:?usage: ios-deploy.sh device <id>}" || exit 1 ;;
   table) table "$@" ;;
   _reach) # inside the Apple slot: prints the device id and writes its app list to <json file>
-    dev="$(device_id 2>/dev/null)" || exit 1
-    list_apps "$dev" "$1" || exit 1
+    dev="$(device_id 2>/dev/null)" || exit 69
+    list_apps "$dev" "$1" || exit 69
     echo "$dev"
     ;;
   _install) # inside the Apple slot: <device> <app> <json file>

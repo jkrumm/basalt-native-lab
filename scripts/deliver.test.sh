@@ -229,6 +229,10 @@ out="$(env -u LAB_APPLE_SLOT FAKE_VER="$fake_ver" LAB_DEVICE=phone PATH="$tmp/bi
 [[ "$out" == *"$fake_ver installed"* ]] || fail "the iPhone arm was not installed: $out"
 expect_eq "$(cat "$lab/arms/phone/held")" none "the device recipe ran inside the Apple slot"
 expect_eq "$(tr '\n' ' ' <"$tmp/slotted")" "_reach _install " "what took the Apple slot"
+printf '#!/bin/sh\nexit 2\n' >"$lab/scripts/apple-slot"
+if LAB_DEVICE=phone XDG_STATE_HOME="$tmp/labstate" LAB_ENV_FILE=/dev/null "$lab/scripts/ios-deploy.sh" run phone-ios >"$tmp/out" 2>&1; then
+  fail "a broken Apple slot read as an unreachable phone: $(cat "$tmp/out")"
+fi
 rm -rf "$lab/arms/phone" "$tmp/bin/xcrun"
 printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/apple-slot"
 
