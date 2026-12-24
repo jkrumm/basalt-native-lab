@@ -38,13 +38,13 @@ excluded() { # <rev> <path>
 
 # The counted diff of the arm's directory between two commits, as one JSON object.
 count() { # <from> <to>
-  local files=0 added=0 removed=0 a d path old rev stats
+  local files=0 added=0 removed=0 a d path rev stats
   stats="$(mktemp)"
   git -C "$root" diff --numstat -M -z "$1" "$2" -- "$dir" >"$stats"
   while IFS=$'\t' read -r -d '' a d path; do
     rev="$2"
     if [[ -z "$path" ]]; then # a rename: the old and the new path follow
-      IFS= read -r -d '' old
+      IFS= read -r -d '' _ # the old path
       IFS= read -r -d '' path
     fi
     git -C "$root" cat-file -e "$2:$path" 2>/dev/null || rev="$1"
