@@ -248,7 +248,7 @@ the same lines.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | done | The `(sheet)` route group, a `formSheet` with medium and large detents; screen rows open their details in it |
-| SH6 | done | `SPRING` (`src/lab/spring.ts`, response 0.35 s, damping fraction 0.85) as reanimated springs on the grid's selection mark, the viewer's double-tap reset and the pinch-free pan; a pinch clamps without overshoot, so its release has no motion to spring |
+| SH6 | done | `SPRING` (`src/lab/spring.ts`, response 0.35 s, damping fraction 0.85) as reanimated springs on the grid's selection mark and the viewer's double-tap reset; pinch and pan releases have none (a pinch clamps without overshoot, a pan snaps into bounds) |
 | SH7 | done | reanimated `sharedTransitionTag` on the grid cell and the viewer's current page (`src/photos/motion.ts`), with the SH6 spring as the shared transition; the photo's frame moves, the pixels appear once decoded. Built only: not seen in motion on the simulator |
 | SH8 | done | The tab bar and the native headers are system Liquid Glass through `NativeTabs` and the native stack; the theme tab's floating panel is `GlassView` (`GlassPanel`). The system glass was seen on the iOS 26 simulator in T4 |
 | P1 | done | FlashList 2.3.3, columns from the window width (96 pt minimum); thumbnails from the core at cell size through expo-image |

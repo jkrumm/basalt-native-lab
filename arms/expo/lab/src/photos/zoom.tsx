@@ -48,47 +48,54 @@ export function ZoomPhoto({
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const start = useSharedValue({ scale: 1, x: 0, y: 0 });
+  // The scale the viewer is going to: a spring's target, not its scale mid-flight.
+  const goal = useSharedValue(1);
 
-  const settle = useCallback(() => {
-    const larger = scale.value > 1.001;
-    setZoomed(larger);
-    onZoomed(larger);
-  }, [onZoomed, scale]);
+  const settle = useCallback(
+    (next: number) => {
+      const larger = next > 1.001;
+      setZoomed(larger);
+      onZoomed(larger);
+    },
+    [onZoomed],
+  );
 
-  const reacted = useCallback(() => react(settle), [settle]);
+  const reacted = useCallback(() => react(() => settle(goal.value)), [goal, settle]);
 
   // A photo left behind comes back at fit.
   useEffect(() => {
     if (current) return;
+    goal.value = 1;
     scale.value = 1;
     x.value = 0;
     y.value = 0;
     setZoomed(false);
-  }, [current, scale, x, y]);
+  }, [current, goal, scale, x, y]);
 
   const doubleTap = useTapGesture({
     numberOfTaps: 2,
     runOnJS: true,
     onActivate: () =>
       react(() => {
-        // SH6: the reset springs to fit or to 1:1, and the pan back to the centre.
-        const next = Math.abs(scale.value - actual) < 0.001 ? 1 : actual;
+        // SH6: the reset springs to fit or to 1:1, and the pan back to the centre; the goal decides the next step.
+        const next = Math.abs(goal.value - actual) < 0.001 ? 1 : actual;
+        goal.value = next;
         scale.value = withSpring(next, SPRING);
         x.value = withSpring(0, SPRING);
         y.value = withSpring(0, SPRING);
-        setZoomed(next > 1.001);
-        onZoomed(next > 1.001);
+        settle(next);
       }),
   });
 
   const pinch = usePinchGesture({
     onActivate: () => {
       'worklet';
-      start.value = { scale: scale.value, x: x.value, y: y.value };
+      start.value = { scale: goal.value, x: x.value, y: y.value };
     },
     onUpdate: (event) => {
       'worklet';
-      scale.value = Math.min(Math.max(start.value.scale * event.scale, lowest), highest);
+      goal.value = Math.min(Math.max(start.value.scale * event.scale, lowest), highest);
+      scale.value = goal.value;
       x.value = held(x.value, shown.width * scale.value, width);
       y.value = held(y.value, shown.height * scale.value, height);
     },
