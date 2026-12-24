@@ -1,9 +1,22 @@
 {
   "arm": "tauri",
   "base": "5f1c8e725cd97c3cf7b2aac6d678842e296dd82c",
-  "files": 8,
-  "lines": 131,
-  "minutes": 22,
   "started": "2026-12-22T11:48:30Z",
-  "green": "2026-12-22T12:10:46Z"
+  "green": "2026-12-22T12:10:46Z",
+  "head": "be4f1e763646ebf21c51f3b8221209b2fb1b85c8",
+  "minutes": 22.3,
+  "files": 8,
+  "lines_added": 121,
+  "lines_removed": 10,
+  "lines": 131,
+  "spec_correct_at_green": false,
+  "fixes": [
+    {
+      "sha": "d8a96e158ef626a34583bade6c001652ebcc7894",
+      "files": 4,
+      "lines_added": 39,
+      "lines_removed": 104,
+      "lines": 143
+    }
+  ]
 }

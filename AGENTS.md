@@ -57,6 +57,7 @@ checked on the dev host alone. `tauri.yml` runs `make tauri-web-check` on Linux 
 
 `spec/a11y.md` is the 20-item accessibility list (`labdrive a11y`, `run.sh a11y`); `make arm-check ARM=id` scores testability, and
 `make kpi-loc|kpi-size|kpi-build` measure LOC, bundle size and build time (`scripts/kpi-*.sh`, `CAMPAIGN=c` records; arm keys in `spec/arm-toml.md`).
+C1's change-cost record (`results/change/<arm>.json`) is defined in `spec/change.md` and written by `scripts/change-record.sh`.
 
 `harness/labdrive` (Swift; before changing it, Read its `AGENTS.md`) drives any Mac arm from `spec/scenarios/*.json` and times its frames: `make labdrive` installs the signed
 bundle, `make labdrive-test` runs its tests, `make measure LANE=agent|owner ARMS=<ids|all> CAMPAIGN=<tag>` runs a lane. `spec/arm-toml.md` says what an

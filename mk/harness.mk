@@ -116,5 +116,6 @@ kpi-build: ## Clean and incremental build seconds, load under 1 (ARM=id [CAMPAIG
 check-fast: kpi-test
 kpi-test: ## Hermetic tests of arm-check and the kpi scripts
 	@for f in scripts/arm-check.sh scripts/kpi-*.sh scripts/a11y-fixture.sh; do bash -n "$$f" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/arm-check.sh scripts/kpi-*.sh scripts/a11y-fixture.sh || exit 1; fi
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/arm-check.sh scripts/kpi-*.sh scripts/a11y-fixture.sh scripts/change-record.sh scripts/change-record.test.sh || exit 1; fi
 	@scripts/kpi.test.sh
+	@scripts/change-record.test.sh
