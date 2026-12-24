@@ -11,7 +11,9 @@ mkdir -p "$tmp/bin"
 # a name ending -apple has one holder at a time, and a wait that runs out is exit 75.
 cat >"$tmp/bin/factory" <<SH
 #!/usr/bin/env bash
+again=""; if [[ \$3 == --again ]]; then again=1; set -- "\$1" "\$2" "\${@:4}"; fi
 name=\$4; shift 5
+[[ -z "\$again" ]] || echo "\$name" >>"$tmp/again"
 [[ "\${FACTORY_SLOT_ACTIVE:-}" != 1 ]] || exec "\$@"
 echo "\$name" >>"$tmp/names"
 export FACTORY_SLOT_ACTIVE=1
@@ -62,6 +64,8 @@ rc=0; "$here/apple-slot" --build sh -c 'touch "$1/built"; exit 9' b "$tmp" || rc
 [[ $rc == 9 && -e "$tmp/built" ]] || fail "a build beside a held class: exit $rc"
 rc=0; FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" --build "$here/apple-slot" touch "$tmp/nested" || rc=$?
 [[ $rc == 75 && ! -e "$tmp/nested" ]] || fail "an Apple step inside a build went past the held class: exit $rc"
+# Only a build runs again on a green tree: a later step reads its products. An Apple step keeps factory's answer.
+[[ "$(sort -u "$tmp/again")" == basalt-native-lab-build ]] || fail "--again was passed for: $(sort -u "$tmp/again" | tr '\n' ' ')"
 touch "$tmp/release"; wait
 
 # The simulator stays up between --sim steps. xcrun is a fake that records each call; sysctl gives the pressure level.
