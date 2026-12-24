@@ -165,4 +165,6 @@ test('a drop takes the place of the card shown there, or the end', () => {
   expect(lineRow(list, list, 13, 1)).toBe(1);
   expect(lineRow(list, list, 99, 2)).toBe(2);
   expect(lineRow(list, list, 10, 9)).toBe(4);
+  // 12 is hidden: letting 13 go below 10 puts it above its own row.
+  expect(lineRow(list, [list[0]!, list[3]!], 13, 1)).toBe(1);
 });

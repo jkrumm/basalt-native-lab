@@ -51,5 +51,8 @@ export function dropPosition(all: readonly Card[], shown: readonly Card[], dragg
 export function lineRow(all: readonly Card[], shown: readonly Card[], dragged: number, row: number): number {
   const next = all.filter((c) => c.id !== dragged)[dropPosition(all, shown, dragged, row)];
   const at = next ? shown.findIndex((c) => c.id === next.id) : -1;
-  return at < 0 ? shown.length : at;
+  if (at >= 0) return at;
+  // The card after the drop is hidden by the search field: the line follows the last card it shows.
+  const last = shown.filter((c) => c.id !== dragged).at(-1);
+  return last ? shown.findIndex((c) => c.id === last.id) + 1 : 0;
 }
