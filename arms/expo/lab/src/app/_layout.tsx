@@ -9,6 +9,7 @@ export default function Root() {
   const { theme } = useUniwind();
 
   return (
+    // The chart’s touch readout and the viewer’s zoom are gesture-handler gestures.
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={theme.startsWith('dark') ? DarkTheme : DefaultTheme}>
         <Stack screenOptions={{ headerShown: false }}>

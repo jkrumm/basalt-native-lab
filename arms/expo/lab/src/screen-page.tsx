@@ -7,14 +7,26 @@ import type { LabScreen } from './launch';
 import { port, react, ready } from './port';
 import { SCREEN } from './screens';
 
-export function ScreenPage({ screen }: { screen: LabScreen }) {
-  const [text] = useState(() => (port.lab ? SCREEN[screen].summary(port.lab) : `Can’t open the lab: ${port.failure}`));
+/** The port's two signposts for a tab screen; `drawn` holds `lab.ready` back until its content is laid out. */
+export function useScreenSignals(screen: LabScreen, drawn = true) {
+  useFocusEffect(useCallback(() => focused(), []));
   useFocusEffect(
     useCallback(() => {
-      focused();
-      ready(screen);
-    }, [screen]),
+      if (drawn) ready(screen);
+    }, [screen, drawn]),
   );
+}
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (drawn) ready(screen);
+    }, [screen, drawn]),
+  );
+}
+
+export function ScreenPage({ screen }: { screen: LabScreen }) {
+  const [text] = useState(() => (port.lab ? SCREEN[screen].summary(port.lab) : `Can’t open the lab: ${port.failure}`));
+  useScreenSignals(screen);
 
   return (
     <ScrollView

@@ -264,12 +264,12 @@ the same lines.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | react-native-enriched-markdown 1.2.0 (`flavor="github"`), one chapter per row of a FlashList |
+| R2 | done | Its tree-sitter highlighting with the Rust and TypeScript grammars only, in token colors. The corpus has no TypeScript fence: checked with a temporary one on the simulator |
+| R3 | done | victory-native 45.0.0 `CartesianChart` and `Line` with axes; a held finger reads out the day |
+| R4 | done | Native selectable text with the system Copy menu; a selection spans paragraphs and headings up to the next code block or table, not two chapters |
+| R5 | own-drawn | The navigation search field and a bar with count, next and previous; it scrolls near the match (by its place in the chapter), with no highlight: the component takes no ranges |
+| R6 | done | The 30 chapter headings in a form sheet; a row jumps with `scrollToIndex`. Headings inside a chapter are not listed |
 | T1 | todo | |
 | T2 | todo | |
 | T3 | todo | |

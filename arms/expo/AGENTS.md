@@ -5,7 +5,7 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 
 ## Checks and builds
 
-- `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test tests src/photos`, the line-shape test of the
+- `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test tests src`, the line-shape test of the
   port's Swift writers, `expo-doctor`. `check-fast` runs only the pins; `check-branch` runs all of it where the branch
   changes what the app reads.
 - `make expo-build`: simulator Release build. `make arm-device ARM=expo-ios`: the iPhone build.
@@ -18,6 +18,9 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 - A new tab screen uses `screen-stack.tsx` and `screen-page.tsx`'s signposts: `ready` on focus, `react` for every input.
 - A detail opens in the `(sheet)` route group (SH5).
 - Tappable elements carry `testID="<screen>-<element>"`; a native search bar takes none.
+- `react-native-enriched-markdown` fetches its grammars in a postinstall (`trustedDependencies`) and reads
+  `"enriched-markdown"` of `lab/package.json` at `pod install`: math and video off, a language there needs a grammar it ships.
+- `src/reader/*.ts` imports no React Native, so `bun test` covers it.
 - The port is `src/port.ts` over `modules/lab-port` (Swift). The stall control runs in the module, on the UI thread: the
   core's `stallTick` called from JavaScript would block no frame.
 - `ios/`, `lab/modules/lab-port/ios/resources/` and `core/ffi/rn`'s output are generated and untracked; `build.sh` rebuilds

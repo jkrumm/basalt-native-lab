@@ -20,3 +20,7 @@ photos.cell = [0.12, 0.25]
 viewer.image = [0.0, 0.35, 1.0, 0.2]
 viewer.filmstrip.start = [0.1, 0.927]
 viewer.filmstrip.end = [0.9, 0.927]
+reader.body = [0.0, 0.2, 1.0, 0.68]
+# Read off the simulator with the Reader at its end: the first and the last word of the last chapter's last paragraph.
+reader.paragraph.start = [0.06, 0.827]
+reader.paragraph.end = [0.6, 0.882]

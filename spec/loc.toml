@@ -92,9 +92,10 @@ shell = [
   "arms/expo/lab/src/app/index.tsx",
   "arms/expo/lab/src/app/(tabs)/_layout.tsx",
   "arms/expo/lab/src/app/(tabs)/board/*.tsx",
-  "arms/expo/lab/src/app/(tabs)/reader/*.tsx",
+  "arms/expo/lab/src/app/(tabs)/reader/_layout.tsx",
   "arms/expo/lab/src/app/(tabs)/theme/*.tsx",
-  "arms/expo/lab/src/app/(sheet)/*.tsx",
+  "arms/expo/lab/src/app/(sheet)/_layout.tsx",
+  "arms/expo/lab/src/app/(sheet)/detail.tsx",
   "arms/expo/lab/src/global.css",
   "arms/expo/lab/modules/lab-port/index.ts",
   "arms/expo/lab/modules/lab-port/ios/*.swift",
@@ -105,4 +106,10 @@ photos = [
   "arms/expo/lab/src/app/(tabs)/photos/*.tsx",
   "arms/expo/lab/src/app/photo/*.tsx",
   "arms/expo/lab/src/app/(sheet)/info/*.tsx",
+]
+reader = [
+  "arms/expo/lab/src/reader/*.ts",
+  "arms/expo/lab/src/reader/*.tsx",
+  "arms/expo/lab/src/app/(tabs)/reader/index.tsx",
+  "arms/expo/lab/src/app/(sheet)/contents.tsx",
 ]
