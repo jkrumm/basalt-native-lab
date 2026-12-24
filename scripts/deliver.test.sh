@@ -204,6 +204,34 @@ out="$(LAB_IOS_APPS_JSON="$tmp/noapps.json" in_lab ios-deploy.sh table)" || fail
 [[ "$out" == *"held: a portal step (pending)"* ]] || fail "the table does not name the hold: $out"
 rm -rf "$lab/arms/phone"
 
+# The iPhone recipe runs outside the Apple slot, so a compile in it holds no lock; devicectl runs inside it.
+mkdir -p "$lab/arms/phone"
+printf 'id = "phone-ios"\nplatform = "ios"\nbundle_id = "x.phone"\napp_path = "arms/phone/Phone.app"\n' >"$lab/arms/phone/arm-ios.toml"
+cat >"$lab/arms/phone/Makefile" <<'RECIPE'
+device:
+	@echo "$${LAB_APPLE_SLOT:-none}" >held
+	@mkdir -p Phone.app
+	@/usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string x.phone" -c "Add :CFBundleShortVersionString string $$LAB_VERSION" -c "Add :LabSha string $$LAB_SHA" Phone.app/Info.plist >/dev/null
+RECIPE
+printf '#!/bin/sh\necho "$2" >>"%s"\nLAB_APPLE_SLOT=1 exec "$@"\n' "$tmp/slotted" >"$lab/scripts/apple-slot"
+cat >"$tmp/bin/xcrun" <<'FAKE'
+#!/usr/bin/env bash
+[[ "${LAB_APPLE_SLOT:-}" == 1 ]] || { echo "xcrun outside the Apple slot: $*" >&2; exit 1; }
+if [[ "$2 $3" == "device install" ]]; then : >"$FAKE_MAC/phone-installed"; exit 0; fi
+apps='[]'
+if [[ -e "$FAKE_MAC/phone-installed" ]]; then apps="[{\"bundleIdentifier\":\"x.phone\",\"version\":\"$FAKE_VER\"}]"; fi
+printf '{"result":{"apps":%s}}\n' "$apps" >"${@: -1}"
+FAKE
+chmod +x "$tmp/bin/xcrun"
+fake_ver="$("$lab/scripts/arms.sh" version phone-ios)"
+out="$(env -u LAB_APPLE_SLOT FAKE_VER="$fake_ver" LAB_DEVICE=phone PATH="$tmp/bin:$PATH" FAKE_MAC="$tmp/mac" XDG_STATE_HOME="$tmp/labstate" LAB_ENV_FILE=/dev/null "$lab/scripts/ios-deploy.sh" run phone-ios 2>&1)" \
+  || fail "the iPhone deploy failed: $out"
+[[ "$out" == *"$fake_ver installed"* ]] || fail "the iPhone arm was not installed: $out"
+expect_eq "$(cat "$lab/arms/phone/held")" none "the device recipe ran inside the Apple slot"
+expect_eq "$(tr '\n' ' ' <"$tmp/slotted")" "_reach _install " "what took the Apple slot"
+rm -rf "$lab/arms/phone" "$tmp/bin/xcrun"
+printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/apple-slot"
+
 # a wrong signature fails, away or not, and reaches no outbox; so does the installer's rejection
 cp "$lab/scripts/verify-signature.real.sh" "$lab/scripts/verify-signature.sh"
 if in_lab mac-deploy.sh run >"$tmp/out" 2>&1; then fail "an unsigned app deployed"; fi

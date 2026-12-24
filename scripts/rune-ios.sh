@@ -4,8 +4,8 @@
 #   scripts/rune-ios.sh sim|device [package]     build (in a factory slot), then bundle and sign (in apple-slot; only the
 #                                                device signing takes the Apple lock):
 #                                                arms/rune/target/ios-<sim|device>/<name>.app (default package lab-rune)
-# The compile runs before the Apple slot is taken, so a compile does not hold the host-wide lock; delivery's own device
-# build is already inside it. device signs for the paired iPhone's team with the App Group of the photos; the device and the
+# The compile runs before the Apple slot is taken, so a compile does not hold the host-wide lock, delivery's own included
+# (scripts/ios-deploy.sh runs the recipe outside the slot). device signs for the paired iPhone's team with the App Group of the photos; the device and the
 # credentials resolve at run time through scripts/lab-device.sh and none is tracked. LAB_VERSION and LAB_SHA stamp the bundle.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

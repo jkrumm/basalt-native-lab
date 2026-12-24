@@ -29,7 +29,7 @@ arm-release: ## Run one arm's release recipe in the Apple slot and stamp its ver
 	@test -n "$(ARM)" || { echo "arm-release: ARM=<arm id> is required" >&2; exit 2; }
 	@scripts/mac-deploy.sh release $(ARM)
 
-arm-device: ## Run one iPhone arm's device recipe in the Apple slot and stamp its version and LabSha (ARM=id)
+arm-device: ## Run one iPhone arm's device recipe and stamp its version and LabSha (ARM=id)
 	@test -n "$(ARM)" || { echo "arm-device: ARM=<arm id> is required" >&2; exit 2; }
 	@scripts/ios-deploy.sh device $(ARM)
 

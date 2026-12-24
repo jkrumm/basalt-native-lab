@@ -27,7 +27,8 @@ report it pending with the reason instead of stale; `FORCE=1` builds it anyway.
 
 An iPhone arm's file (`arm-ios.toml`, `platform = "ios"`) carries the same keys plus `bundle_id`, which delivery matches against the
 apps the phone reports; `app_path` is the development-signed .app. Its directory's Makefile has a `device` target, run as
-`make -C arms/<dir> device ARM=<id> LAB_VERSION=0.1.N LAB_SHA=<sha>` inside the Apple slot (`make arm-device ARM=<id>`): the build
+`make -C arms/<dir> device ARM=<id> LAB_VERSION=0.1.N LAB_SHA=<sha>` (`make arm-device ARM=<id>`). It runs outside the Apple slot, so the
+recipe takes it itself: a compile under `scripts/apple-slot --build`, signing under `scripts/apple-slot`. The build
 itself stamps `CFBundleShortVersionString` and `LabSha`, because a stamp after signing would break the signature.
 
 Bundle ids: `com.jkrumm.basaltlab.<rune|tauri-cef|tauri-wry|expo>` and, for the one Swift project, `com.jkrumm.basaltlab.swift.<mac|ios>`; the hello twins add `.hello`.

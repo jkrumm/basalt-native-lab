@@ -3,8 +3,10 @@
 #                               iPhone's, build it development signed and install it with devicectl (ARMS limits it; FORCE=1
 #                               reinstalls a current arm). Never launches: launch needs the phone unlocked. An unreachable
 #                               phone is a skip, exit 0; a failed build or install exits 1
-# ios-deploy.sh device <id>     make arm-device ARM=<id>: the arm's device recipe in the Apple slot, the version (0.1.N,
-#                               scripts/arms.sh) and LabSha (short HEAD sha) stamped by the build; never committed
+# ios-deploy.sh device <id>     make arm-device ARM=<id>: the arm's device recipe, the version (0.1.N, scripts/arms.sh) and
+#                               LabSha (short HEAD sha) stamped by the build; never committed
+# The recipe runs outside the Apple slot and takes it for its own steps, so a compile it runs as apple-slot --build holds no
+# Apple lock. Here only the devicectl calls take it.
 # ios-deploy.sh table [id...]   make verify's iPhone table: arm, installed version, expected version; "iphone: unreachable
 #                               (pending)" and exit 0 when the phone is away; "iphone: busy (pending)" and exit 0 when no Apple lock or slot
 #                               comes within LAB_VERIFY_LOCK_WAIT seconds (default 180; each of the lock and the slot); exit 1 when it answers and an arm is stale
@@ -32,12 +34,6 @@ die() { echo "ios-deploy: $*" >&2; exit 1; }
 cleanup() { [[ -z "$apps_file" || -n "${LAB_IOS_APPS_JSON:-}" ]] || rm -f "$apps_file"; }
 trap cleanup EXIT
 
-# devicectl runs in the Apple slot, once for the whole run: the slot is re-entrant, and an unreachable-phone run needs none.
-in_slot() {
-  [[ -n "${LAB_APPLE_SLOT:-}" || -n "${LAB_IOS_IN_SLOT:-}" || "${LAB_DEVICE:-}" == none || -n "${LAB_IOS_APPS_JSON:-}" ]] && return 0
-  LAB_IOS_IN_SLOT=1 exec "$here/apple-slot" "$0" "$@"
-}
-
 plist_get() { "$plist_buddy" -c "Print :$2" "$1/Info.plist" 2>/dev/null || true; }
 
 record() { # <arm> <version> <installed|skipped> <reason>
@@ -56,9 +52,15 @@ reach_phone() {
   fi
   [[ "${LAB_DEVICE:-}" != none ]] || return 1
   if [[ -n "${LAB_DEVICE:-}" ]]; then export BASALT_LAB_DEVICE_ID="$LAB_DEVICE"; fi
-  dev="$(device_id 2>/dev/null)" || return 1
   apps_file="$(mktemp "${TMPDIR:-/tmp}/lab-ios-apps.XXXXXX")"
-  xcrun devicectl device info apps --device "$dev" --timeout 60 --quiet --json-output "$apps_file" >/dev/null 2>&1 || return 1
+  local rc=0
+  dev="$("$here/apple-slot" "$0" _reach "$apps_file")" || rc=$?
+  (( rc != 75 )) || die "no Apple lock or slot for devicectl"
+  return "$rc"
+}
+
+list_apps() { # <device> <json file>
+  xcrun devicectl device info apps --device "$1" --timeout 60 --quiet --json-output "$2" >/dev/null 2>&1
 }
 
 installed_version() { # <bundle id>: the version the phone holds, empty when the app is not installed
@@ -72,7 +74,7 @@ release() { # <id>: returns 1 with a message when the recipe or a stamp check fa
   ver="$("$arms" version "$id")"
   sha="$("$arms" sha)"
   bundle="$("$arms" bundle "$id")"
-  "$here/apple-slot" env LAB_VERSION="$ver" LAB_SHA="$sha" make -C "$root/arms/$dir" device ARM="$id" \
+  env LAB_VERSION="$ver" LAB_SHA="$sha" make -C "$root/arms/$dir" device ARM="$id" \
     || { echo "ios-deploy: $id: the device recipe failed" >&2; return 1; }
   [[ -d "$app" ]] || { echo "ios-deploy: $id: the device recipe left no app at $app" >&2; return 1; }
   [[ "$(plist_get "$app" CFBundleShortVersionString)" == "$ver" ]] || { echo "ios-deploy: $id: the built app is not at $ver (the recipe must stamp LAB_VERSION)" >&2; return 1; }
@@ -105,10 +107,9 @@ install_arm() { # <id>: install and prove the phone now reports the built versio
   app="$("$arms" app "$id")"
   ver="$("$arms" version "$id")"
   bundle="$("$arms" bundle "$id")"
-  xcrun devicectl device install app --device "$dev" "$app" >&2 || return 1
   cleanup
   apps_file="$(mktemp "${TMPDIR:-/tmp}/lab-ios-apps.XXXXXX")"
-  xcrun devicectl device info apps --device "$dev" --timeout 60 --quiet --json-output "$apps_file" >/dev/null 2>&1 || return 1
+  "$here/apple-slot" "$0" _install "$dev" "$app" "$apps_file" || return 1
   [[ "$(installed_version "$bundle")" == "$ver" ]]
 }
 
@@ -116,7 +117,6 @@ run() { # [id...]
   local ids id ver bundle have hold failed=0
   ids="$("$arms" select-ios "$@")"
   [[ -n "$ids" ]] || die "no iPhone arms (arms/*/arm*.toml with platform = \"ios\")"
-  in_slot run "$@"
   reach_phone || { cleanup; apps_file=""; }
   for id in $ids; do
     ver="$("$arms" version "$id")"
@@ -191,5 +191,14 @@ case "$verb" in
   run) run "$@" ;;
   device) release "${1:?usage: ios-deploy.sh device <id>}" || exit 1 ;;
   table) table "$@" ;;
+  _reach) # inside the Apple slot: prints the device id and writes its app list to <json file>
+    dev="$(device_id 2>/dev/null)" || exit 1
+    list_apps "$dev" "$1" || exit 1
+    echo "$dev"
+    ;;
+  _install) # inside the Apple slot: <device> <app> <json file>
+    xcrun devicectl device install app --device "$1" "$2" >&2 || exit 1
+    list_apps "$1" "$3" || exit 1
+    ;;
   *) echo "usage: ios-deploy.sh run|device|table [id...]" >&2; exit 2 ;;
 esac
