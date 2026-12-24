@@ -98,7 +98,7 @@ KPIs it times.
 | `wait_ready` | `timeout_s` (30) | waits for `lab.ready` and the frame that shows it; times `cold-start`, `warm-start` |
 | `goto` | `screen` | clicks `nav.<screen>` |
 | `settle` | `seconds` | waits; times `idle-cpu`, `idle-mem`, `mem-10k`, `mem-retained` |
-| `wheel` | `target`, `seconds`, `velocity`, `floor`, `pulse_s` (2), `until` | scrolls down at a speed that swings between `velocity` and `floor` (points a second). `until: "end"` stops when nothing moves for 1 s, and `seconds` is then the limit; times `scroll-p95`, `hitch-ratio` |
+| `wheel` | `target`, `seconds`, `velocity`, `floor`, `pulse_s` (2), `until` | scrolls down at a speed that swings between `velocity` and `floor` (points a second). `until: "end"` stops when nothing moves for 1 s, and `seconds` is then the limit (the iPhone runner looks and limits differently: harness/ios-runner/AGENTS.md); times `scroll-p95`, `hitch-ratio` |
 | `key` | `key` (`cmd+k`), `count` | presses; times `tti` |
 | `click` | `target` or `targets`, `clicks`, `count` | clicks each target, `count` times round; times `tti` |
 | `drag` | `from`, `to`, `count` | presses, moves, releases |
