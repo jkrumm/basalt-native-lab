@@ -1,0 +1,21 @@
+{
+  "arm": "swift",
+  "base": "29f8b1fb2d59055f11b7cbee6cf7efb0e090be03",
+  "head": "b0fe596f0a3f5fbb76b1683c0431b005859462ed",
+  "started": "2026-12-24T13:20:26Z",
+  "green": "2026-12-24T13:27:00Z",
+  "minutes": 6.6,
+  "files": 10,
+  "lines_added": 304,
+  "lines_removed": 22,
+  "by_platform": {
+    "mac": {
+      "files": 5,
+      "lines": 164
+    },
+    "ios": {
+      "files": 5,
+      "lines": 162
+    }
+  }
+}
