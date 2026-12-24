@@ -10,7 +10,8 @@
 # ios-deploy.sh table [id...]   make verify's iPhone table: arm, installed version, expected version; "iphone: unreachable
 #                               (pending)" and exit 0 when the phone is away; "iphone: busy (pending)" and exit 0 when no Apple lock or slot
 #                               comes within LAB_VERIFY_LOCK_WAIT seconds (default 180; each of the lock and the slot); exit 1 when it answers and an arm is stale
-# Every arm of a run gets one line in $XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl (default ~/.local/state):
+# Every arm of a run gets one line in $XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl (default ~/.local/state; a run the Apple
+# slot fails on writes none):
 #   {at, arm, version, result: installed|skipped, reason}   reasons: device unavailable, current, build failed, install failed, held: <the arm file's reason>
 # The device resolves through scripts/lab-device.sh (a paired iPhone whose tunnel is not unavailable; an idle one counts).
 #   LAB_DEVICE=<id>   use that device; LAB_DEVICE=none force the unreachable path (the test)
