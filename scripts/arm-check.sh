@@ -74,6 +74,10 @@ point() { # <name> <1|0> <why>
 
 for name in tree a11y_json screenshot input; do
   cmd="$(command_of "$name")"
+  if [[ -n "$unmeasured" ]]; then
+    point "$name" 0 "$unmeasured"
+    continue
+  fi
   if [[ -z "$cmd" ]]; then
     point "$name" 0 "not declared"
     continue
@@ -91,6 +95,7 @@ why="ok"
 if [[ "$(python3 -I -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb")).get("platform",""))' "$file")" == ios ]]; then
   why="an iPhone arm has no agent lane"
 fi
+[[ -z "$unmeasured" ]] || why="$unmeasured"
 if [[ "$why" == ok ]]; then
   # Here, not in each run's captured log.
   if [[ -z "${LAB_LABDRIVE:-}" ]]; then
