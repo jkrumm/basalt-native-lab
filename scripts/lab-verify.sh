@@ -11,7 +11,7 @@
 # lab-verify.sh version   the LabSha of the newest build waiting in the outbox, else of the newest install (as last read
 #                         when the MacBook is away): make version; "none" and exit 1 without one. A later commit that
 #                         a whole make deploy went through, with no change for a Mac arm since that LabSha, is printed
-#                         instead: the MacBook's apps hold it already
+#                         instead: the Mac builds, installed or waiting in the outbox, hold it already
 # Test seam: LAB_INSTALLED_JSON=<file> reads that file instead of the MacBook.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

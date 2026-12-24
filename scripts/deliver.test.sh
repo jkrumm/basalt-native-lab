@@ -270,5 +270,7 @@ LAB_DEVICE=none in_lab deploy.sh >/dev/null || fail "deploy of an iPhone-only ch
 expect_eq "$(in_lab lab-verify.sh version)" "$head" "version after the deploy of an iPhone-only change"
 commit five
 expect_eq "$(in_lab lab-verify.sh version)" "$head" "version does not move to an undeployed Mac change"
+git -C "$lab" rev-parse --short HEAD >"$tmp/labstate/basalt-lab/deployed"
+expect_eq "$(in_lab lab-verify.sh version)" "$macsha" "a recorded HEAD with a Mac change since the LabSha"
 
 echo "deliver.test: ok"
