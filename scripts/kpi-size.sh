@@ -43,6 +43,12 @@ if [[ "$platform" == ios ]]; then
   plist() { /usr/libexec/PlistBuddy -c "$1" "$tmp/a.xcarchive/Info.plist" >/dev/null; }
   mkdir -p "$tmp/a.xcarchive/Products/Applications"
   ditto "$app" "$tmp/a.xcarchive/Products/Applications/$name"
+  # Xcode thins only an app that names its platform, which a bundle made outside Xcode (Rune) does not: the copy does.
+  info="$tmp/a.xcarchive/Products/Applications/$name/Info.plist"
+  if ! /usr/libexec/PlistBuddy -c "Print :CFBundleSupportedPlatforms" "$info" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string iPhoneOS" \
+      -c "Add :DTPlatformName string iphoneos" "$info"
+  fi
   plist "Add :ArchiveVersion integer 2"
   plist "Add :Name string ${name%.app}"
   plist "Add :SchemeName string ${name%.app}"
