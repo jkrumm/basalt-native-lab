@@ -112,7 +112,7 @@ struct BoardView: View {
 
     /// The navigation bar's search field filters the titles (SH2).
     private func shown(_ column: Column) -> [Card] {
-        let cards = board.cards[column.id] ?? []
+        let cards = board.ordered(column.id)
         guard !model.searchText.isEmpty else { return cards }
         return cards.filter { $0.title.localizedStandardContains(model.searchText) }
     }

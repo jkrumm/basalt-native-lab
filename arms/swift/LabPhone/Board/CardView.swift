@@ -24,9 +24,11 @@ struct CardView: View {
     let model: PhoneModel
     let card: Card
     @FocusState private var typing: Bool
+    @FocusState private var scoring: Bool
 
     private var board: BoardModel { model.board }
     private var editing: Bool { board.editing == card.id }
+    private var editingTitle: Bool { editing && !board.editingEstimate }
     private var selected: Bool { board.selection == card.id }
 
     var body: some View {
@@ -36,11 +38,15 @@ struct CardView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2, reservesSpace: true)
-            Text(card.label)
-                .font(.caption)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(.quaternary, in: .rect(cornerRadius: BasaltTokens.radiusChip))
+            HStack {
+                Text(card.label)
+                    .font(.caption)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(.quaternary, in: .rect(cornerRadius: BasaltTokens.radiusChip))
+                Spacer()
+                estimate
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,7 +80,7 @@ struct CardView: View {
     }
 
     @ViewBuilder private var title: some View {
-        if editing {
+        if editingTitle {
             TextField("Title", text: draft)
                 .textFieldStyle(.plain)
                 .font(.body.weight(.medium))
@@ -83,12 +89,53 @@ struct CardView: View {
                 .onSubmit { model.react { board.commitEdit() } }
                 .submitLabel(.done)
                 .onChange(of: typing) {
-                    if !typing && board.editing == card.id { model.react { board.commitEdit() } }
+                    if !typing && editingTitle { model.react { board.commitEdit() } }
                 }
         } else {
             Text(card.title)
                 .font(.body.weight(.medium))
                 .lineLimit(1)
+        }
+    }
+
+    /// C1: the badge; a tap turns it into a field.
+    @ViewBuilder private var estimate: some View {
+        if editing && board.editingEstimate {
+            TextField("Estimate", text: estimateDraft)
+                .textFieldStyle(.plain)
+                .font(.caption.monospacedDigit())
+                .multilineTextAlignment(.trailing)
+                .frame(width: 32)
+                .focused($scoring)
+                .onAppear { scoring = true }
+                .onSubmit { model.react { board.commitEdit() } }
+                .keyboardType(.numbersAndPunctuation)
+                .submitLabel(.done)
+                .onChange(of: scoring) {
+                    if !scoring && editing && board.editingEstimate { model.react { board.commitEdit() } }
+                }
+        } else {
+            Button {
+                model.react { board.editEstimate(card.id) }
+            } label: {
+                Text(card.estimate.map { String($0) } ?? "–")
+                    .font(.caption.monospacedDigit())
+                    .frame(minWidth: 16)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(.quaternary, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(card.estimate.map { "Estimate \($0)" } ?? "No estimate")
+        }
+    }
+
+    private var estimateDraft: Binding<String> {
+        Binding {
+            board.estimateDraft
+        } set: { text in
+            model.react { board.estimateDraft = text }
         }
     }
 

@@ -10,12 +10,30 @@ struct ColumnView: View {
 
     private var board: BoardModel { model.board }
 
+    private var sorted: Binding<Bool> {
+        Binding {
+            board.sortedColumns.contains(column.id)
+        } set: { on in
+            model.react {
+                if on { board.sortedColumns.insert(column.id) } else { board.sortedColumns.remove(column.id) }
+            }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(column.title).font(.headline)
                 Spacer()
                 Text(LabLibrary.grouped(cards.count)).font(.subheadline).foregroundStyle(.secondary)
+                Menu {
+                    Toggle("Sort by estimate", isOn: sorted)
+                } label: {
+                    Label("Column Menu", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
             }
             .padding(.horizontal, 12)
             .padding(.top, 10)

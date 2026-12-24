@@ -19,6 +19,11 @@ final class BoardModel {
     var selection: UInt32?
     private(set) var editing: UInt32?
     var draft = ""
+    /// The edit of `editing` is its estimate, not its title (C1).
+    private(set) var editingEstimate = false
+    var estimateDraft = ""
+    /// The columns shown by estimate, highest first (C1).
+    var sortedColumns: Set<UInt32> = []
     var search: CardSearch?
     /// The leading column of the page on show.
     var page: UInt32?
@@ -59,6 +64,18 @@ final class BoardModel {
     }
 
     var allCards: [Card] { columns.flatMap { cards[$0.id] ?? [] } }
+
+    /// A column's cards as shown: the core's order, or by estimate with ties and unestimated cards in that order.
+    func ordered(_ column: UInt32) -> [Card] {
+        let cards = cards[column] ?? []
+        guard sortedColumns.contains(column) else { return cards }
+        return cards.sorted {
+            let (first, second) = (Int($0.estimate ?? 0), Int($1.estimate ?? 0))
+            if $0.estimate != nil, $1.estimate != nil, first != second { return first > second }
+            if ($0.estimate == nil) != ($1.estimate == nil) { return $0.estimate != nil }
+            return $0.position < $1.position
+        }
+    }
 
     /// The columns a page holds: the next one stays in sight, so a card can be dragged to it.
     static let columnsPerPage = 2
@@ -103,7 +120,7 @@ final class BoardModel {
 
     func delete(_ id: UInt32) {
         guard let card = card(id), let list = cards[card.columnId] else { return }
-        if editing == id { editing = nil }
+        if editing == id { cancelEdit() }
         let next = list.first { $0.position == card.position + 1 } ?? list.last { $0.id != id }
         change("Delete Card") { try $0.deleteCard(id: id) }
         if selection == id { selection = next?.id }
@@ -128,10 +145,24 @@ final class BoardModel {
         editing = id
     }
 
-    /// Saves the open title; an empty or unchanged one leaves the card as it is.
+    func editEstimate(_ id: UInt32) {
+        commitEdit()
+        guard let card = card(id) else { return }
+        selection = id
+        estimateDraft = card.estimate.map { String($0) } ?? ""
+        editing = id
+        editingEstimate = true
+    }
+
+    /// Saves the open title; an empty or unchanged one leaves the card as it is. An open estimate is saved instead.
     func commitEdit() {
         guard let id = editing else { return }
         editing = nil
+        if editingEstimate {
+            editingEstimate = false
+            commitEstimate(id)
+            return
+        }
         let title = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let card = card(id), !title.isEmpty, title != card.title else { return }
         change("Rename Card") { try $0.renameCard(id: id, title: title) }
@@ -139,6 +170,15 @@ final class BoardModel {
 
     func cancelEdit() {
         editing = nil
+        editingEstimate = false
+    }
+
+    /// A number is clamped to 0 to 13, an empty field clears the estimate, anything else leaves it.
+    private func commitEstimate(_ id: UInt32) {
+        let text = estimateDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let number = Int(text).map { UInt8(max(0, min($0, 13))) }
+        guard let card = card(id), text.isEmpty || number != nil, number != card.estimate else { return }
+        change("Set Estimate") { try $0.setCardEstimate(id: id, estimate: number) }
     }
 
     func open(_ id: UInt32) {
@@ -173,7 +213,7 @@ final class BoardModel {
     /// The inverse: the core's history holds what the change did, so undo and redo step through it.
     private func replay(_ name: String, undo: Bool) {
         guard let core else { return }
-        editing = nil
+        cancelEdit()
         var stepped = false
         guard attempt({ stepped = try undo ? core.undo() : core.redo() }), stepped else {
             // The entry is spent and cannot be put back from inside an undo: drop the stack, so no menu item names a

@@ -36,6 +36,44 @@ struct BoardTests {
         #expect(reopened.cards[second]?.count == 201)
     }
 
+    @Test func estimateBadgeEditSort() throws {
+        let home = scratch()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let core = try open(home)
+        let board = BoardModel(core: core)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        board.undoManager = undo
+        let column = board.columns[0].id
+        let ids = board.ordered(column).map(\.id)
+        for id in ids { try core.setCardEstimate(id: id, estimate: nil) }
+        board.reload()
+
+        func enter(_ text: String, on id: UInt32) {
+            board.editEstimate(id)
+            board.estimateDraft = text
+            board.commitEdit()
+        }
+        enter("5", on: ids[1])
+        enter("20", on: ids[2])
+        enter("5", on: ids[3])
+        enter("-2", on: ids[4])
+        enter("many", on: ids[1])
+        #expect(board.card(ids[1])?.estimate == 5)
+        #expect(board.card(ids[2])?.estimate == 13)
+        #expect(board.card(ids[4])?.estimate == 0)
+
+        board.sortedColumns = [column]
+        let sorted = [ids[2], ids[1], ids[3], ids[4], ids[0], ids[5]]
+        #expect(board.ordered(column).prefix(6).map(\.id) == sorted)
+        #expect(BoardModel(core: try open(home)).card(ids[2])?.estimate == 13)
+
+        enter("", on: ids[2])
+        #expect(board.card(ids[2])?.estimate == nil)
+        undo.undo()
+        #expect(board.card(ids[2])?.estimate == 13)
+    }
+
     @Test func boardUndoRedo() throws {
         let home = scratch()
         defer { try? FileManager.default.removeItem(at: home) }
