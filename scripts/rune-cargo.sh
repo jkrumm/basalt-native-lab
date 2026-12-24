@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../arms/rune"
 export PATH="$HOME/.cargo/bin:$PATH"
+# nextest reads -j as test threads: cap its compile through cargo's own variable.
+export CARGO_BUILD_JOBS="${RUNE_JOBS:-4}"
 if [[ "${LAB_SCCACHE:-1}" != 0 ]] && command -v sccache >/dev/null 2>&1; then
   export RUSTC_WRAPPER=sccache CARGO_INCREMENTAL=0
 fi
