@@ -246,6 +246,25 @@ fn board_phone_tap_on_the_selected_card_edits_and_cmd_k_searches() {
 }
 
 #[test]
+fn board_a_card_sits_in_a_labelled_column() {
+    let file = File::new("a11y");
+    let mut rt = runtime(&file, false);
+    assert_eq!(
+        element(&mut rt, "column-0").label.as_deref(),
+        Some("Backlog")
+    );
+}
+
+#[test]
+fn board_text_field_chords_reach_the_field_first() {
+    for item in crate::actions::menu_items() {
+        let id = item.item_id().to_owned();
+        let field_chord = id.starts_with("card.") || id == "board.undo" || id == "board.redo";
+        assert_eq!(item.is_keys_first(), field_chord, "{id}");
+    }
+}
+
+#[test]
 fn board_score_matches_word_by_word() {
     assert!(ui::score("rev grid", "Review native grid").is_some());
     assert!(ui::score("xyz", "Review native grid").is_none());

@@ -1,5 +1,5 @@
-//! The Rune arm of the Basalt Lab (docs/SPEC.md): one crate for the Mac and the iPhone. This row is the shell and the
-//! port; the four screens are placeholders until their rows.
+//! The Rune arm of the Basalt Lab (docs/SPEC.md): one crate for the Mac and the iPhone. The shell, the port and the
+//! Board are built; the other three screens are placeholders until their rows.
 
 mod actions;
 mod board;

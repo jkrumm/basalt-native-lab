@@ -672,6 +672,9 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
     let column = &s.board.columns[c];
     col()
         .key(format!("column-{c}"))
+        // The labelled container above its cards (spec/a11y.md A7).
+        .role("group")
+        .label(column.title.clone())
         .h_full()
         .min_h(0.0)
         .px(4.0)

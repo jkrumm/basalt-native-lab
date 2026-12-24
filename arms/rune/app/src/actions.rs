@@ -143,9 +143,16 @@ pub fn menu_items() -> impl Iterator<Item = MenuItem<State>> {
             .shortcut
             .parse()
             .expect("every shortcut of the table parses, a test checks it");
-        MenuItem::new(a.title, a.run)
+        let item = MenuItem::new(a.title, a.run)
             .id(a.id)
             .menu(a.menu)
-            .key_equivalent(shortcut)
+            .key_equivalent(shortcut);
+        // AppKit gives a menu chord to the menu before any view: these are a text field's own undo and line
+        // editing, so a focused field takes them first.
+        if a.id.starts_with("card.") || a.id == "board.undo" || a.id == "board.redo" {
+            item.keys_first()
+        } else {
+            item
+        }
     })
 }
