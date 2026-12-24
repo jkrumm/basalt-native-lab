@@ -21,6 +21,9 @@ function read(): Photo[] {
   return (visible ??= query ? catalogue().filter((photo) => matches(photo, query)) : catalogue());
 }
 
+/** Width over height of each photo whose thumbnail has loaded: the catalogue holds no sizes. */
+export const aspects = new Map<string, number>();
+
 export function search(next: string) {
   if (next === query) return;
   query = next;

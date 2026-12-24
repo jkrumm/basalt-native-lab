@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { SPRING } from '../lab/spring';
 import { react } from '../port';
+import { aspects } from './catalogue';
 import { PHOTO_TRANSITION, PhotoImage, photoTag } from './motion';
 
 /** `offset` held so that a photo larger than the page pans up to its edges and a smaller one stays centred. */
@@ -40,7 +41,10 @@ export function ZoomPhoto({
   const [zoomed, setZoomed] = useState(false);
   // Points per image pixel that show the whole photo, and the photo's size at that fit.
   const fit = pixels ? Math.min(width / pixels.width, height / pixels.height) : 1;
-  const shown = pixels ? { width: pixels.width * fit, height: pixels.height * fit } : { width, height };
+  // SH7: the moving photo heads for this frame before the file has loaded, so the grid's aspect stands in until then;
+  // without it the photo grows to the whole page and shrinks back.
+  const aspect = pixels ? pixels.width / pixels.height : (aspects.get(id) ?? width / height);
+  const shown = { width: Math.min(width, height * aspect), height: Math.min(height, width / aspect) };
   // One image pixel on one display pixel, as a factor over fit. A small photo's 1:1 is below its fit.
   const actual = 1 / PixelRatio.get() / fit;
   const lowest = Math.min(1, actual);

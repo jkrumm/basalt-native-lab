@@ -5,7 +5,7 @@ import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } fr
 import Animated, { SharedTransitionBoundary } from 'react-native-reanimated';
 
 import type { Photo } from '../core';
-import { thumbUri } from './catalogue';
+import { aspects, thumbUri } from './catalogue';
 import { columnsFor, GAP } from './layout';
 import { PhotoImage, photoTag, PHOTO_TRANSITION, SELECT_ENTER, SELECT_EXIT } from './motion';
 
@@ -40,7 +40,10 @@ const Cell = memo(function Cell({
         source={uri}
         recyclingKey={photo.id}
         contentFit="cover"
-        onLoad={() => onLoad(photo.id)}
+        onLoad={({ source }) => {
+          aspects.set(photo.id, source.width / source.height);
+          onLoad(photo.id);
+        }}
         style={{ flex: 1 }}
       />
       {/* SH6: the mark springs in and out with the selection. */}
