@@ -11,8 +11,9 @@ import tomllib
 
 SWIPE_REACH = 0.3  # above and below a point target; a rectangle is swiped over its middle 60 percent
 DRAG_HOLD_MS = 600  # a touch screen picks up a card or starts a selection only after a long press
-# A finger covers the Reader far slower than the Mac's wheel: its end lies past the scenario's limit, which is the Mac's.
-READER_END_S = 1500
+# A finger covers a screen far slower than the Mac's wheel: the Reader's end and the last of the 10,000 photos lie past
+# the scenario's limit, which is the Mac's.
+END_WHEEL_S = 1500
 
 
 def flatten(table, prefix=""):
@@ -55,8 +56,7 @@ def translate(scenario, targets):
                 "floor": step.get("floor", step["velocity"]), "pulse_s": step.get("pulse_s", 2), **ends}
         if "until" in step:
             move["until"] = step["until"]
-            if step["target"] == "reader.body":
-                move["seconds"] = max(step["seconds"], READER_END_S)
+            move["seconds"] = max(step["seconds"], END_WHEEL_S)
         return [{"op": "mark", "name": "scroll-start"}, move, {"op": "mark", "name": "scroll-end"}]
 
     def times(count, ops):
