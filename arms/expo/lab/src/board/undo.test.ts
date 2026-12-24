@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { Card } from '../core';
-import { dropPosition } from './geometry';
+import { dropPosition, lineRow } from './geometry';
 import { createBoard, type BoardCore } from './model';
 
 /** The core's semantics in memory: dense positions, one history entry for each change that changes something. */
@@ -137,6 +137,17 @@ test('a board opened on an earlier history reloads every column on undo', () => 
   expect(shown(board.get().cards)).toEqual(start);
 });
 
+test('redo after an undo of an earlier launch reloads the columns that change touched', () => {
+  const core = fakeCore();
+  core.moveCard(41, 3, 5);
+  const board = createBoard(core);
+  board.rename(1, 'renamed');
+  const end = snapshot(core);
+  while (board.undo());
+  while (board.redo()) expect(shown(board.get().cards)).toEqual(snapshot(core));
+  expect(shown(board.get().cards)).toEqual(end);
+});
+
 test('a drop takes the place of the card shown there, or the end', () => {
   const list = [10, 11, 12, 13].map((id, position) => ({
     id, columnId: 1, position, title: '', body: '', label: 'bug', created: 0,
@@ -149,4 +160,9 @@ test('a drop takes the place of the card shown there, or the end', () => {
   const filtered = [list[1]!, list[3]!];
   expect(dropPosition(list, filtered, 99, 1)).toBe(3);
   expect(dropPosition(list, filtered, 99, 5)).toBe(4);
+  // Down its own column the card lands below the one under the finger, up or from elsewhere above it.
+  expect(lineRow(list, list, 10, 2)).toBe(3);
+  expect(lineRow(list, list, 13, 1)).toBe(1);
+  expect(lineRow(list, list, 99, 2)).toBe(2);
+  expect(lineRow(list, list, 10, 9)).toBe(4);
 });

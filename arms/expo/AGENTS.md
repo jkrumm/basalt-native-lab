@@ -20,7 +20,7 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 - Every Uniwind call of the theme settings is in `src/theme/settings.ts`; a new scheme or contrast control goes through it,
   else the next theme change reverts it.
 - The Board's drag (`src/board/drag.tsx`) works from positions: every card row has one height (`geometry.ts` `ROW`), and the
-  board lays out below an opaque header. A new gesture on a card goes into that pan, or the two fight for the touch.
+  board lays out below an opaque header. A new gesture on a card goes into that hook's composed gesture (the pan, and the double tap beside it), never on the card.
 - Keys and a shake reach JavaScript only through `lab-port` (`Keys.swift`, `onPortEvent`).
 - Tappable elements carry `testID="<screen>-<element>"`; a native search bar takes none.
 - `react-native-enriched-markdown` fetches its grammars in a postinstall (`trustedDependencies`) and reads

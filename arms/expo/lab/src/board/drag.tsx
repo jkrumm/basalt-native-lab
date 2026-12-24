@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import type { Card } from '../core';
 import { react } from '../port';
 import { CardFace, showCardMenu } from './card';
-import { HEADER, PER_PAGE, ROW, columnAt, dropPosition, rowAt, type Point, type Scroll } from './geometry';
+import { HEADER, PER_PAGE, ROW, columnAt, dropPosition, lineRow, rowAt, type Point, type Scroll } from './geometry';
 import type { Board } from './model';
 
 const EDGE_X = 28;
@@ -62,8 +62,7 @@ export function useDrag(board: Board, shown: Record<number, Card[]>, bottom: num
     if (!now) return;
     const { point, grab } = now;
     const { index, column, row } = target(point);
-    const length = (shown[column.id] ?? []).filter((c) => c.id !== now.card.id).length;
-    const at = Math.max(0, Math.min(row, length));
+    const at = lineRow(board.get().cards[column.id] ?? [], shown[column.id] ?? [], now.card.id, row);
     ghost.value = { x: point.x - grab.x, y: point.y - grab.y };
     line.value = { x: index * width - scroll.x, y: Math.max(HEADER, HEADER + at * ROW - (scroll.y[index] ?? 0) - 5) };
   };

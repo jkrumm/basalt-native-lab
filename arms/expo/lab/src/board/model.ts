@@ -24,8 +24,9 @@ export type Board = ReturnType<typeof createBoard>;
 export function createBoard(core: BoardCore) {
   const columns = core.columns();
   let state: BoardState = { columns, cards: Object.fromEntries(columns.map((c) => [c.id, core.cards(c.id)])) };
-  let undone: number[][] = [];
-  let redone: number[][] = [];
+  // An entry is missing for a change from before this launch: a step over it reads every column again.
+  let undone: (number[] | undefined)[] = [];
+  let redone: (number[] | undefined)[] = [];
   const listeners = new Set<() => void>();
 
   const set = (next: Partial<BoardState>) => {
@@ -51,11 +52,10 @@ export function createBoard(core: BoardCore) {
     redone = [];
     reload(touched);
   };
-  const step = (from: number[][], to: number[][], run: () => boolean) => {
+  const step = (from: typeof undone, to: typeof undone, run: () => boolean) => {
     if (!run()) return false;
-    // Nothing remembered: the change is from before this launch, so every column is read again.
     const touched = from.pop();
-    if (touched) to.push(touched);
+    to.push(touched);
     reload(touched);
     set({ editing: undefined });
     return true;

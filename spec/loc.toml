@@ -121,6 +121,6 @@ theme = [
 board = [
   "arms/expo/lab/src/board/*.ts",
   "arms/expo/lab/src/board/*.tsx",
-  "arms/expo/lab/src/app/(tabs)/board/*.tsx",
+  "arms/expo/lab/src/app/(tabs)/board/index.tsx",
   "arms/expo/lab/src/app/(sheet)/search.tsx",
 ]

@@ -43,3 +43,13 @@ export function dropPosition(all: readonly Card[], shown: readonly Card[], dragg
   const last = visible.at(-1);
   return last ? rest.findIndex((c) => c.id === last.id) + 1 : rest.length;
 }
+
+/**
+ * The shown row the drop line is drawn above. The dragged card stays in the list during a drag, so dropping further down
+ * its own column lands below the card under the finger.
+ */
+export function lineRow(all: readonly Card[], shown: readonly Card[], dragged: number, row: number): number {
+  const next = all.filter((c) => c.id !== dragged)[dropPosition(all, shown, dragged, row)];
+  const at = next ? shown.findIndex((c) => c.id === next.id) : -1;
+  return at < 0 ? shown.length : at;
+}
