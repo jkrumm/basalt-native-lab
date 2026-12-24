@@ -46,6 +46,7 @@ struct CardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: BasaltTokens.Surface.card), in: shape)
         .overlay { shape.strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2) }
+        .animation(Motion.selection, value: selected)
         .contentShape(shape)
         .onTapGesture {
             guard !editing else { return }

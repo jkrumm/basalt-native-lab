@@ -28,6 +28,7 @@ struct Filmstrip: View {
                     }
                 }
                 .padding(Self.spacing * 2)
+                .animation(Motion.selection, value: photos.current)
             }
             // The drag scrubs, so the row never scrolls on its own: it only follows the current photo.
             .scrollDisabled(true)

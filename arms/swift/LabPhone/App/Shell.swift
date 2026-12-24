@@ -15,6 +15,7 @@ struct Shell: View {
                 }
             }
         }
+        .animation(Motion.selection, value: model.screen)
         .themed(model.theme)
     }
 

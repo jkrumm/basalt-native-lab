@@ -1,4 +1,5 @@
 import LabCore
+import LabKit
 import SwiftUI
 
 /// P2 to P4 and P6: the photos side by side, one to a page, over the filmstrip.
@@ -30,6 +31,9 @@ struct PhotoViewer: View {
             .scrollIndicators(.hidden)
             .scrollDisabled(zoomed)
             Filmstrip(model: model, photos: photos, loader: loader)
+                .clipShape(.rect(cornerRadius: BasaltTokens.radiusCard))
+                .floatingSurface()
+                .padding(.horizontal, 8)
         }
         .navigationTitle(photos.currentPhoto?.title ?? "Photo")
         .navigationBarTitleDisplayMode(.inline)

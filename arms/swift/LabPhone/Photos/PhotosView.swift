@@ -13,6 +13,8 @@ struct PhotosView: View {
     @State private var photos = PhotosModel()
     @State private var shown: Set<String> = []
     @State private var signalled = false
+    /// SH7: ties a grid cell to the viewer that grows out of it.
+    @Namespace private var zoom
 
     var body: some View {
         ZStack {
@@ -26,6 +28,8 @@ struct PhotosView: View {
         .navigationDestination(isPresented: $photos.viewing) {
             if let loader = photos.loader {
                 PhotoViewer(model: model, photos: photos, loader: loader)
+                    // Follows the pages, so the way back ends on the last photo's thumbnail.
+                    .navigationTransition(.zoom(sourceID: photos.current ?? "", in: zoom))
             }
         }
         .toolbar {
@@ -50,17 +54,24 @@ struct PhotosView: View {
     }
 
     private func grid(_ loader: ThumbnailLoader) -> some View {
-        ScrollView {
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: Self.cellMinimum), spacing: Self.spacing)],
-                spacing: Self.spacing
-            ) {
-                ForEach(photos.visible, id: \.id) { photo in
-                    PhotoCell(photo: photo, loader: loader, selected: photos.selection.contains(photo.id)) {
-                        cellShown(photo.id)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: Self.cellMinimum), spacing: Self.spacing)],
+                    spacing: Self.spacing
+                ) {
+                    ForEach(photos.visible, id: \.id) { photo in
+                        PhotoCell(photo: photo, loader: loader, selected: photos.selection.contains(photo.id)) {
+                            cellShown(photo.id)
+                        }
+                        .matchedTransitionSource(id: photo.id, in: zoom) { $0.clipShape(.rect(cornerRadius: 6)) }
+                        .onTapGesture { model.react { photos.tap(photo.id) } }
                     }
-                    .onTapGesture { model.react { photos.tap(photo.id) } }
                 }
+            }
+            // The grid under the viewer keeps the current cell on screen: the zoom back needs it there.
+            .onChange(of: photos.current) {
+                if photos.viewing, let current = photos.current { proxy.scrollTo(current) }
             }
         }
     }

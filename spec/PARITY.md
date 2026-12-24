@@ -209,9 +209,9 @@ the same lines.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | done | System sheets with medium and large detents (`LabPhone/App/DetailSheet.swift`); screen rows open their details in it |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | `Motion.selection` on the tab, card, grid cell and filmstrip selection and the column chips; pushes and sheets keep the system timing |
+| SH7 | done | `matchedTransitionSource` and the zoom navigation transition; back button, edge swipe and swipe down zoom back into the current photo's cell. Seen in the simulator, not on a phone |
+| SH8 | done | System Liquid Glass on the tab and navigation bars; the filmstrip bar takes the Theme glass modifier |
 | P1 | done | `LazyVGrid` with adaptive columns (minimum 96 pt); thumbnails from the core at cell size |
 | P2 | done | `MagnifyGesture` and double tap between fit and 1:1; the photos are at most 1024 px wide, so 1:1 is often below fit. Pinch not exercised on a phone |
 | P3 | done | Lazy row under the viewer that follows the current photo; a drag scrubs |

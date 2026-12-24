@@ -63,7 +63,7 @@ struct BoardView: View {
         HStack(spacing: 6) {
             ForEach(board.columns, id: \.id) { column in
                 Button {
-                    model.react { withAnimation { board.show(column: column.id) } }
+                    model.react { withAnimation(Motion.selection) { board.show(column: column.id) } }
                 } label: {
                     Text(column.title)
                         .font(.subheadline.weight(.medium))

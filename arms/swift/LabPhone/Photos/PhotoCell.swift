@@ -35,6 +35,7 @@ struct PhotoCell: View {
                         .padding(4)
                 }
             }
+            .animation(Motion.selection, value: selected)
             .contentShape(.rect)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
