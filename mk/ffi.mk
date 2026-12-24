@@ -1,4 +1,4 @@
-# The UniFFI surface (nl-core-ffi, core/ffi): one crate, two bridges. The Mac and iPhone build signs nothing and boots nothing: a slot, no Apple lock (scripts/apple-slot --build).
+# The UniFFI surface (nl-core-ffi, core/ffi): one crate, two bridges. The Mac and iPhone build signs nothing and boots nothing: an ordinary slot, not the Apple one (scripts/apple-slot --build).
 # Output is untracked.
 .PHONY: ffi-xcframework ffi-swift-test ffi-rn ffi-lint
 

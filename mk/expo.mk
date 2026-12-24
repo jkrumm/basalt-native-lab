@@ -51,7 +51,7 @@ gate-expo:
 	@scripts/changed.sh expo -- $(MAKE) --no-print-directory expo-app-check
 check check-branch: gate-expo
 
-expo-build: ## Release build of the Expo app for the simulator (compile only: no Apple lock)
+expo-build: ## Release build of the Expo app for the simulator (compile only: no Apple slot)
 	scripts/apple-slot --build $(EXPO_ARM)/build.sh sim
 
 expo-device: ## Development-signed iPhone build of the Expo app (delivery's make arm-device)

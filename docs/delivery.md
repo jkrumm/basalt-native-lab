@@ -14,7 +14,7 @@ fails on an arm that is neither installed nor pending. `make version` is that La
 `make deploy` without `ARMS` when no Mac arm changed in between, so an iPhone-only commit counts as deployed. `make deploy` then installs each changed iPhone arm
 (`platform = "ios"` in `arms/<dir>/arm-ios.toml`) on the paired iPhone with devicectl, development signed: the Mac part decides the
 exit code, `make arm-device ARM=id` is the iPhone build door (the arm's `make -C arms/<dir> device`, run outside the Apple slot: the
-recipe takes it for signing, so a compile it runs as `apple-slot --build` holds no Apple lock; the version and LabSha
+recipe takes it for signing, so a compile it runs as `apple-slot --build` holds no Apple slot; the version and LabSha
 stamped by the build), and a phone that is away is skipped and recorded in `$XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl`
 (`LAB_DEVICE=none` forces that path); `make verify` ends with the phone's table, "iphone: unreachable (pending)" when it is away.
 The MacBook's alias is `MACBOOK_SSH` (env or

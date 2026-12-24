@@ -32,11 +32,6 @@ command -v xcodegen >/dev/null 2>&1 || fail "xcodegen missing (brew install xcod
 command -v tokei >/dev/null 2>&1 || fail "tokei missing (cargo install --locked tokei)"
 command -v sccache >/dev/null 2>&1 || fail "sccache missing (brew install sccache)"
 command -v jq >/dev/null 2>&1 || fail "jq missing (brew install jq)"
-if [[ -r "$LAB_ENV_FILE" ]]; then
-  lab_env_get APPLE_LOCK >/dev/null || fail "$LAB_ENV_FILE has no APPLE_LOCK=<path> line"
-else
-  fail "$LAB_ENV_FILE missing: it holds APPLE_LOCK=<the host's shared Apple lock path>"
-fi
 # A report, no failure: the phone leaves the house with its owner, and a red doctor holds every Issue of the repo, Mac and web ones too.
 # What needs the phone (deploy, arm-device, the iPhone runner) asks device_id itself and stops there.
 device_id >/dev/null 2>&1 || echo "toolchain: no single reachable paired iPhone, iPhone builds and runs wait for it (xcrun devicectl list devices)"

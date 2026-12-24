@@ -10,7 +10,7 @@ export CARGO_PROFILE_DEV_DEBUG ?= 0
 
 check-fast: apple-slot-test
 
-apple-slot-test: ## The Apple lock order, with stub commands
+apple-slot-test: ## The Apple slot wrapper, with stub commands
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/apple-slot scripts/apple-slot.test.sh scripts/xcode-shim/xcodebuild || exit 1; fi
 	@scripts/changed.sh lock -- scripts/apple-slot.test.sh
 

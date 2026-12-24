@@ -4,7 +4,7 @@
 #   scripts/rune-ios.sh unsigned [package]       the device bundle without signing, and  debug [package]  the debug device
 #                                                binary alone: the two builds of scripts/kpi-build.sh
 #   scripts/rune-ios.sh sim|device [package]     build (in a factory slot), then bundle and sign (in apple-slot; only the
-#                                                device signing takes the Apple lock):
+#                                                device signing takes the Apple slot):
 #                                                arms/rune/target/ios-<sim|device>/<name>.app (default package lab-rune)
 # The compile runs before the Apple slot is taken, so a compile does not hold the host-wide lock, delivery's own included
 # (scripts/ios-deploy.sh runs the recipe outside the slot). device signs for the paired iPhone's team with the App Group of the photos; the device and the

@@ -74,4 +74,4 @@ Before a change to the timing, the gates or the stall control, Read `docs/labdri
 - `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`
   proves a change to the driver without a built arm.
 - `Fixtures/A11yFixture` is built by `make a11y-fixture` (and `make labdrive`): `labdrive a11y --app harness/labdrive/Fixtures/A11yFixture.app` fails exactly A1, A6 and A11.
-- `make labdrive-test` runs through `scripts/apple-slot --build`: a slot, no Apple lock; the installed driver's build and runs take the lock.
+- `make labdrive-test` runs through `scripts/apple-slot --build`: an ordinary slot, not the Apple one; the installed driver's build and runs take the Apple slot.

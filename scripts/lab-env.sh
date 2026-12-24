@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sourced by the lab's scripts. Puts the Rust toolchain on PATH (rustup shims and `cargo install` binaries) and reads the
-# host's env file, which lives outside git: it holds the path of the Apple lock this host shares across repos.
+# host's env file, which lives outside git.
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
 LAB_ENV_FILE="${LAB_ENV_FILE:-$HOME/.config/basalt-native-lab/env}"
 

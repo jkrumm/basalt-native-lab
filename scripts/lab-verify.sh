@@ -5,7 +5,7 @@
 #                         of the MacBook's dataset manifest and whether it is this checkout's. Exit 1 when a
 #                         Mac arm is neither installed nor pending at the version this checkout builds.
 #                         Then the iPhone table (scripts/ios-deploy.sh table): an away phone prints "iphone: unreachable
-#                         (pending)", a busy Apple lock or slot "iphone: busy (pending)"; neither fails. Named ids of one platform leave the other platform's part out
+#                         (pending)", a busy Apple slot "iphone: busy (pending)"; neither fails. Named ids of one platform leave the other platform's part out
 # lab-verify.sh json      the MacBook's installed.json on stdout ({"apps":[]} when nothing is installed yet); exit 69
 #                         when the MacBook does not answer
 # lab-verify.sh version   the LabSha of the newest build waiting in the outbox, else of the newest install (as last read

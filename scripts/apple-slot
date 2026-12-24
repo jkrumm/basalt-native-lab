@@ -1,39 +1,35 @@
 #!/usr/bin/env bash
 # apple-slot [--sim | --build] <cmd…>: run an Apple build, test or device step inside the dev host's machine budget.
 #
-#   on the dev host  `lockf` on the host-wide Apple lock (one Apple job at a time across repos), then
-#                    `factory slot run --name basalt-native-lab-apple` (the host's load budget)
+#   on the dev host  `factory slot run --name basalt-native-lab-apple`: a test slot of the factory's apple class (every step
+#                    named `*-apple`), one holder at a time across repos. That is the only guard; there is no lock file.
+#                    While the factory server is down its host-local slots know no class.
 #   elsewhere        (hosted CI, the MacBook; no `factory`): the bare command
 #
-# The lock path is APPLE_LOCK from the environment or from ~/.config/basalt-native-lab/env (outside git; see scripts/lab-env.sh).
 # --build the command only compiles, or runs tests that touch nothing outside this checkout and its temporary folders: no
-#         simulator, no device, no signing identity, no app window. It takes no lock, only an ordinary slot of its own name
-#         (`basalt-native-lab-build`), beside whatever holds the lock. Two such runs never share a build folder: each
+#         simulator, no device, no signing identity, no app window. It takes an ordinary slot of its own name
+#         (`basalt-native-lab-build`), beside whatever holds the class. Two such runs never share a build folder: each
 #         worktree has its own.
 # --sim   the command may boot a simulator, which stays up for the next --sim step: every simulator is shut down after
 #         APPLE_SIM_QUIET seconds (default 600) without one, or at the end of the step under memory pressure (level 2 or more).
 #         The late shutdown is a process of its own (own session, no file of this checkout): each --sim step arms one at its
-#         start and at its end (so a step killed outright is covered), which replaces the earlier one; it takes the Apple lock
-#         without waiting before it shuts down, tries again while the lock is held, and leaves once it has run.
-#         Without `factory` or `lockf` the shutdown is at the end of the step. KEEP_SIM=1 keeps the simulator up.
+#         start and at its end (so a step killed outright is covered), which replaces the earlier one. It runs the shutdown
+#         as a step of the apple class, so never under another repo's Apple job; it asks again after a wait that ran out, and
+#         leaves once it has run or been replaced. Its state file is under $XDG_STATE_HOME/basalt-lab.
+#         Without `factory` the shutdown is at the end of the step. KEEP_SIM=1 keeps the simulator up.
 # xcodebuild: in every mode the command finds scripts/xcode-shim first on PATH, which adds `-jobs ${APPLE_JOBS:-4}` to a build or
 # test (APPLE_JOBS=0: none) and `-collect-test-diagnostics never` to a test, unless the call names its own.
-# Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare.
-# Order (dev host): every waiting run keeps a ticket `<rank>.<asked at>.<pid>` in `<lock>.queue/`. Only the run with the first
-# live ticket goes on; one that gets the lock while an earlier ticket is there gives it back and waits on, under the same
-# APPLE_LOCK_WAIT. A run `factory land` started (FACTORY_LANDING=window|line) goes first, `window` before `line`; the rest
-# keep the order they asked in. A ticket whose process is gone, or a minute past its deadline, is removed. A step that holds the lock is never interrupted,
-# and a script that only knows `lockf` on the same path ignores the tickets.
-# Exit 75 = no lock or slot within the wait (APPLE_LOCK_WAIT seconds, default 1800 for the lock; FACTORY_SLOT_WAIT_MS for the slot).
-# Exit 2 = no lock path configured. Every run appends to APPLE_WAIT_LOG (default ~/Library/Logs/apple-slot.log, shared across
-# repos): a `queued` line, then a `waited=<n>s` line once it holds the lock; a queued line with no waited line is a run that
-# gave up (75) or died in the queue.
+# Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare. An Apple step inside
+# any other slot (a --build one too) still asks for the class: factory would otherwise run it bare. So never wrap this in a
+# `factory slot run` named `*-apple` of your own: the two would wait for each other.
+# Exit 75 = no slot within the wait (FACTORY_SLOT_WAIT_MS, default 45 min).
 set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lab-env.sh
 source "$here/lab-env.sh"
 
+apple_name=basalt-native-lab-apple
 sim=0 build=0
 case "${1:-}" in
   --sim) sim=1; shift ;;
@@ -46,50 +42,48 @@ esac
 
 sim_off() { xcrun simctl shutdown all >/dev/null 2>&1 || true; }
 
-# What the late shutdown runs: <state file> <its token> <lock> <due, epoch seconds> <poll seconds>. It ends as soon as the
-# state file holds another token.
+# What the late shutdown runs: <state file> <its token> <class step name> <due, epoch seconds> <poll seconds>. It ends as
+# soon as the state file holds another token.
 # shellcheck disable=SC2016
 LATE='
 while [[ "$(cat "$1" 2>/dev/null)" == "$2" ]]; do
-  if (( $(date +%s) >= $4 )) && lockf -t 0 "$3" sh -c \
+  if (( $(date +%s) >= $4 )) && factory slot run --name "$3" -- sh -c \
     "[ \"\$(cat \"\$1\" 2>/dev/null)\" = \"\$2\" ] || exit 0; xcrun simctl shutdown all; rm -f \"\$1\"" late "$1" "$2"; then
     exit 0
   fi
   sleep "$5"
 done'
 
-# arm <lock>: replace any pending late shutdown with one due APPLE_SIM_QUIET from now. The descriptors above stderr are
-# closed because one of them is the Apple lock, which the process would otherwise hold for as long as it lives.
+sim_state="${XDG_STATE_HOME:-$HOME/.local/state}/basalt-lab/sim-off"
+
+# Replace any pending late shutdown with one due APPLE_SIM_QUIET from now. The process leaves this step's slot behind:
+# with FACTORY_SLOT_ACTIVE its shutdown would run bare, with FACTORY_SLOT_OPEN=1 without a slot after a wait.
 arm() {
-  local state="$1.sim-off" token="$$.$RANDOM$RANDOM"
-  echo "$token" >"$state.$$" && mv -f "$state.$$" "$state" || return 1
-  perl -MPOSIX -e 'exit 0 if fork // die; setsid; chdir "/"; POSIX::close($_) for 3..1023; exec @ARGV or die' \
-    bash -c "$LATE" apple-slot-sim-off "$state" "$token" "$1" $(( $(date +%s) + ${APPLE_SIM_QUIET:-600} )) "${APPLE_SIM_POLL:-5}" \
-    </dev/null >/dev/null 2>&1
+  local token="$$.$RANDOM$RANDOM"
+  mkdir -p "${sim_state%/*}" && echo "$token" >"$sim_state.$$" && mv -f "$sim_state.$$" "$sim_state" || return 1
+  env -u FACTORY_SLOT_ACTIVE -u FACTORY_SLOT_OPEN -u FACTORY_SLOT_WAIT_MS \
+    perl -MPOSIX -e 'exit 0 if fork // die; setsid; chdir "/"; POSIX::close($_) for 3..1023; exec @ARGV or die' \
+    bash -c "$LATE" apple-slot-sim-off "$sim_state" "$token" "$apple_name" \
+    $(( $(date +%s) + ${APPLE_SIM_QUIET:-600} )) "${APPLE_SIM_POLL:-5}" </dev/null >/dev/null 2>&1
 }
 
-# The end of a --sim step: <lock>.
+# The end of a --sim step.
 sim_end() {
   local level
   level="$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)"
-  if (( ${level:-1} < 2 )) && arm "$1"; then return 0; fi
-  rm -f "$1.sim-off"
+  if (( ${level:-1} < 2 )) && arm; then return 0; fi
+  rm -f "$sim_state"
   sim_off
 }
 
 run() {
   if (( sim )); then
-    local lock=""
-    if command -v factory >/dev/null 2>&1 && command -v lockf >/dev/null 2>&1; then
-      lock="${APPLE_LOCK:-$(lab_env_get APPLE_LOCK || true)}"
-    fi
     if [[ "${KEEP_SIM:-}" == 1 ]]; then
-      [[ -z "$lock" ]] || rm -f "$lock.sim-off"
+      rm -f "$sim_state"
     else
-      if [[ -n "$lock" ]]; then
-        arm "$lock" || true
-        # shellcheck disable=SC2064 # the lock path as it is now
-        trap "sim_end $(printf '%q' "$lock")" EXIT
+      if command -v factory >/dev/null 2>&1; then
+        arm || true
+        trap sim_end EXIT
       else
         trap sim_off EXIT
       fi
@@ -98,32 +92,6 @@ run() {
   fi
   "$@"
 }
-
-# No live ticket before mine; dead ones are removed on the way. The glob is sorted, so the first live one decides. A ticket
-# holds its run's deadline: one well past it is dead too, though another process has since got its pid.
-first_in_line() {
-  local t until now
-  now=$(date +%s)
-  for t in "$APPLE_QUEUE"/*; do
-    [[ "$t" != "$APPLE_TICKET" ]] || return 0
-    until=""
-    read -r until 2>/dev/null <"$t"
-    if kill -0 "${t##*.}" 2>/dev/null && (( ${until:-now} + 60 >= now )); then return 1; fi
-    rm -f "$t"
-  done
-}
-
-# `apple-slot --held <cmd…>`: what lockf runs once it has the lock.
-if [[ "${1:-}" == "--held" ]]; then
-  shift
-  kill -0 "$APPLE_WAIT_PID" 2>/dev/null || exit 143 # the run that asked was killed while it waited: start nothing
-  first_in_line || { : >"$APPLE_QUEUE/.back.$APPLE_WAIT_PID"; exit 0; }
-  rm -f "$APPLE_TICKET"
-  waited=$(( $(date +%s) - APPLE_WAIT_FROM ))
-  echo "apple-slot: waited ${waited}s for the Apple lock" >&2
-  echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$APPLE_WAIT_PID waited=${waited}s" >>"$APPLE_WAIT_LOG" 2>/dev/null
-  exec "$@"
-fi
 
 if [[ -n "${LAB_APPLE_SLOT:-}" ]]; then
   run "$@"
@@ -136,55 +104,9 @@ if ! command -v factory >/dev/null 2>&1; then
   exit $?
 fi
 
-# LAB_APPLE_SLOT stays unset: what the command itself puts in the Apple slot still takes the lock.
+# LAB_APPLE_SLOT stays unset: what the command itself puts in the Apple slot still takes the class.
 if (( build )); then exec factory slot run --name basalt-native-lab-build -- "$@"; fi
 
-lock="${APPLE_LOCK:-$(lab_env_get APPLE_LOCK || true)}"
-if [[ -z "$lock" ]]; then
-  echo "apple-slot: no Apple lock path: set APPLE_LOCK or put APPLE_LOCK=<path> in $LAB_ENV_FILE" >&2
-  exit 2
-fi
-
 export LAB_APPLE_SLOT=1
-if (( sim )); then
-  inner=("$0" --sim "$@")
-else
-  inner=("$@")
-fi
-
-APPLE_WAIT_FROM=$(date +%s); APPLE_WAIT_PID=$$; APPLE_WAIT_NAME=basalt-native-lab-apple
-APPLE_WAIT_LOG="${APPLE_WAIT_LOG:-$HOME/Library/Logs/apple-slot.log}"
-export APPLE_WAIT_FROM APPLE_WAIT_PID APPLE_WAIT_NAME APPLE_WAIT_LOG
-mkdir -p "$(dirname "$APPLE_WAIT_LOG")" 2>/dev/null
-echo "$(date -u +%FT%TZ) $APPLE_WAIT_NAME pid=$$ queued" >>"$APPLE_WAIT_LOG" 2>/dev/null
-slotted=(factory slot run --name "$APPLE_WAIT_NAME" -- "${inner[@]}")
-command -v lockf >/dev/null 2>&1 || exec "${slotted[@]}"
-
-case "${FACTORY_LANDING:-}" in
-  window) rank=0 ;;
-  "") rank=2 ;;
-  *) rank=1 ;;
-esac
-export APPLE_QUEUE="$lock.queue"
-mkdir -p "$APPLE_QUEUE"
-asked="$(perl -MTime::HiRes=time -e 'printf "%.6f", time')"
-export APPLE_TICKET="$APPLE_QUEUE/$rank.$asked.$$"
-deadline=$(( APPLE_WAIT_FROM + ${APPLE_LOCK_WAIT:-1800} ))
-echo "$deadline" >"$APPLE_TICKET"
-trap 'rm -f "$APPLE_TICKET" "$APPLE_QUEUE/.back.$$"' EXIT
-
-while :; do
-  left=$(( deadline - $(date +%s) ))
-  (( left > 0 )) || left=0
-  if first_in_line; then
-    lockf -t "$left" "$lock" "$0" --held "${slotted[@]}"
-    rc=$?
-    [[ -e "$APPLE_QUEUE/.back.$$" ]] || exit "$rc"
-    rm -f "$APPLE_QUEUE/.back.$$"
-  elif (( left == 0 )); then
-    echo "apple-slot: gave up waiting for the Apple lock: $lock" >&2
-    exit 75
-  else
-    sleep 1
-  fi
-done
+(( sim )) && set -- "$0" --sim "$@"
+exec env -u FACTORY_SLOT_ACTIVE factory slot run --name "$apple_name" -- "$@"

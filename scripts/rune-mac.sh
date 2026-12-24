@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # rune-mac.sh <lab-rune|lab-rune-hello>: the release build of that Mac binary and its ad-hoc signed bundle in
 # arms/rune/target/bundle (the measured build carries no tooling feature). Compile and bundle run in apple-slot --build: the
-# signature is ad hoc, so no identity and no Apple lock.
+# signature is ad hoc, so no identity and no Apple slot.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 pkg="${1:?package}"

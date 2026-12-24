@@ -1,98 +1,68 @@
 #!/usr/bin/env bash
-# Hermetic check of apple-slot's lock order: a temporary lock, a stub `factory` and stub commands; no Apple tool, no slot.
+# Hermetic check of apple-slot: a stub `factory` with the apple class, stub commands; no Apple tool, no real slot.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-command -v lockf >/dev/null 2>&1 || { echo "apple-slot.test: skipped, no lockf"; exit 0; }
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/apple-slot-test.XXXXXX")"
-marker="" # a stand-in for a live landing run
-trap '[[ -z "$marker" ]] || kill "$marker" 2>/dev/null; touch "$tmp/release"; wait; rm -rf "$tmp"' EXIT
+trap 'touch "$tmp/release"; wait; rm -rf "$tmp"' EXIT
 fail() { echo "apple-slot.test: $*" >&2; exit 1; }
 
 mkdir -p "$tmp/bin"
-printf '#!/bin/sh\nshift 5\nexec "$@"\n' >"$tmp/bin/factory" # factory slot run --name <n> -- <cmd…>
+# `factory slot run --name <n> -- <cmd…>` as far as the wrapper depends on it: inside a held slot the command runs bare,
+# a name ending -apple has one holder at a time, and a wait that runs out is exit 75.
+cat >"$tmp/bin/factory" <<SH
+#!/usr/bin/env bash
+name=\$4; shift 5
+[[ "\${FACTORY_SLOT_ACTIVE:-}" != 1 ]] || exec "\$@"
+echo "\$name" >>"$tmp/names"
+export FACTORY_SLOT_ACTIVE=1
+[[ "\$name" == *-apple ]] || exec "\$@"
+limit=\$(( SECONDS + \${FACTORY_SLOT_WAIT_MS:-60000} / 1000 ))
+until mkdir "$tmp/class" 2>/dev/null; do
+  holder="\$(cat "$tmp/class/pid" 2>/dev/null)"
+  if [[ -n "\$holder" ]] && ! kill -0 "\$holder" 2>/dev/null; then rm -rf "$tmp/class"; continue; fi
+  (( SECONDS < limit )) || exit 75
+  sleep 0.1
+done
+echo \$\$ >"$tmp/class/pid"
+"\$@"
+rc=\$?
+rm -rf "$tmp/class"
+exit \$rc
+SH
 chmod +x "$tmp/bin/factory"
-unset LAB_APPLE_SLOT FACTORY_LANDING APPLE_LOCK_WAIT
-export HOME="$tmp" LAB_ENV_FILE="$tmp/env" APPLE_LOCK="$tmp/lock" APPLE_WAIT_LOG="$tmp/wait.log" PATH="$tmp/bin:$PATH"
-queue="$tmp/lock.queue"
+cp "$tmp/bin/factory" "$tmp/factory"
+unset LAB_APPLE_SLOT FACTORY_SLOT_ACTIVE FACTORY_SLOT_OPEN FACTORY_SLOT_WAIT_MS
+export HOME="$tmp" LAB_ENV_FILE="$tmp/env" XDG_STATE_HOME="$tmp/state" PATH="$tmp/bin:$PATH"
 
 until_true() { # <command…>: within ten seconds
   local _
   for _ in $(seq 1 100); do if "$@"; then return 0; fi; sleep 0.1; done
   fail "timed out waiting for: $*"
 }
-tickets() { [[ "$(ls "$queue" 2>/dev/null | wc -l)" -eq "$1" ]]; }
-hold() { # another repo's script: plain lockf on the same path, until $tmp/release
+hold() { # another repo's Apple job, until $tmp/release
   rm -f "$tmp/release" "$tmp/held"
-  lockf -t 0 "$tmp/lock" sh -c 'touch "$1/held"; while [ ! -e "$1/release" ]; do sleep 0.1; done' hold "$tmp" &
+  factory slot run --name other-apple -- sh -c 'touch "$1/held"; while [ ! -e "$1/release" ]; do sleep 0.1; done' hold "$tmp" &
   until_true test -e "$tmp/held"
 }
-ask() { # <name> [FACTORY_LANDING]: a run whose step records its name
-  FACTORY_LANDING="${2:-}" "$here/apple-slot" sh -c 'echo "$1" >>"$2/order"' step "$1" "$tmp" 2>/dev/null &
-}
 
-# Landing runs that ask last go next, window before line; plain runs keep their order behind them.
-hold
-ask plain1; until_true tickets 1
-ask plain2; until_true tickets 2
-ask line line; until_true tickets 3
-ask window window; until_true tickets 4
-touch "$tmp/release"
-wait
-[[ "$(tr '\n' ' ' <"$tmp/order")" == "window line plain1 plain2 " ]] || fail "order: $(tr '\n' ' ' <"$tmp/order")"
-[[ "$(grep -c ' queued$' "$tmp/wait.log")" == 4 && "$(grep -c ' waited=' "$tmp/wait.log")" == 4 ]] || fail "log: $(cat "$tmp/wait.log")"
-tickets 0 || fail "tickets left: $(ls -A "$queue")"
-
-# A marker whose process is gone does not block and is removed.
-sh -c 'exit 0' & dead=$!; wait "$dead"
-: >"$queue/0.0000000001.000000.$dead"
-APPLE_LOCK_WAIT=5 "$here/apple-slot" true 2>/dev/null || fail "a dead marker blocked"
-tickets 0 || fail "the dead marker is still there"
-
-# Nor does a marker long past its deadline, whose pid another process has since got.
-echo 1 >"$queue/0.0000000001.000000.$$"
-APPLE_LOCK_WAIT=5 "$here/apple-slot" true 2>/dev/null || fail "an expired marker blocked"
-tickets 0 || fail "the expired marker is still there"
-
-# A build takes no lock and no ticket: it ends while another run holds the lock, and its exit code is its own. An Apple step
-# started inside it still waits for the lock.
-hold
-rc=0; "$here/apple-slot" --build sh -c 'touch "$1/built"; exit 9' b "$tmp" 2>/dev/null || rc=$?
-[[ $rc == 9 && -e "$tmp/built" ]] || fail "a build beside a held lock: exit $rc"
-tickets 0 || fail "a build left a ticket"
-rc=0; APPLE_LOCK_WAIT=1 "$here/apple-slot" --build "$here/apple-slot" touch "$tmp/nested" 2>/dev/null || rc=$?
-[[ $rc == 75 && ! -e "$tmp/nested" ]] || fail "an Apple step inside a build went past the held lock: exit $rc"
-touch "$tmp/release"; wait
-
-# The step's exit code is the run's.
-rc=0; "$here/apple-slot" sh -c 'exit 7' 2>/dev/null || rc=$?
+# An Apple step asks for the apple class under this repo's name, and its exit code is the run's.
+rc=0; "$here/apple-slot" sh -c 'exit 7' || rc=$?
 [[ $rc == 7 ]] || fail "exit code $rc, want 7"
+[[ "$(cat "$tmp/names")" == basalt-native-lab-apple ]] || fail "slot names: $(cat "$tmp/names")"
 
-# A run that gets the lock behind a live marker gives it back, and still gives up after APPLE_LOCK_WAIT in all.
-hold
-from=$(date +%s)
-APPLE_LOCK_WAIT=4 "$here/apple-slot" touch "$tmp/ran" 2>/dev/null & pid=$!
-until_true tickets 1
-sleep 60 & marker=$!
-: >"$queue/0.0000000001.000000.$marker"
-touch "$tmp/release"
-rc=0; wait "$pid" || rc=$?
-took=$(( $(date +%s) - from ))
-[[ $rc == 75 && ! -e "$tmp/ran" ]] || fail "behind a live marker: exit $rc"
-(( took >= 4 && took <= 8 )) || fail "gave up after ${took}s, want 4"
-lockf -t 0 "$tmp/lock" true || fail "the run that stepped back kept the lock"
-kill "$marker"; wait "$marker" 2>/dev/null || true; marker=""
-rm -f "${queue:?}"/*
+# A step inside a step runs bare: it does not wait for its own class.
+FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" "$here/apple-slot" true || fail "a nested step waited for itself"
 
-# A run killed while it waits starts nothing.
+# While another repo holds the class a step waits and gives up with 75. A build runs beside it, and an Apple step inside
+# that build's slot still waits.
 hold
-"$here/apple-slot" touch "$tmp/ran" 2>/dev/null & pid=$!
-until_true tickets 1
-sleep 0.5 # in lockf by now
-kill "$pid"; wait "$pid" 2>/dev/null || true
-touch "$tmp/release"
-wait
-sleep 0.5
-[[ ! -e "$tmp/ran" ]] || fail "a killed run still ran its step"
+rc=0; FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" touch "$tmp/ran" || rc=$?
+[[ $rc == 75 && ! -e "$tmp/ran" ]] || fail "a step beside a held class: exit $rc"
+rc=0; "$here/apple-slot" --build sh -c 'touch "$1/built"; exit 9' b "$tmp" || rc=$?
+[[ $rc == 9 && -e "$tmp/built" ]] || fail "a build beside a held class: exit $rc"
+rc=0; FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" --build "$here/apple-slot" touch "$tmp/nested" || rc=$?
+[[ $rc == 75 && ! -e "$tmp/nested" ]] || fail "an Apple step inside a build went past the held class: exit $rc"
+touch "$tmp/release"; wait
 
 # The simulator stays up between --sim steps. xcrun is a fake that records each call; sysctl gives the pressure level.
 printf '#!/bin/sh\necho "$*" >>"%s/xcrun"\n' "$tmp" >"$tmp/bin/xcrun"
@@ -108,7 +78,7 @@ step() { "$here/apple-slot" --sim "$@" 2>/dev/null; }
 
 # Two steps in a row give one shutdown, after the quiet time, and the pending one does not hold the lock.
 step true; step true
-lockf -t 0 "$tmp/lock" true || fail "the late shutdown holds the lock"
+[[ ! -e "$tmp/class" ]] || fail "the pending shutdown holds the class"
 sleep 1
 offs_are 0 || fail "shut down before the quiet time"
 until_true offs_are 1
@@ -122,18 +92,32 @@ offs_are 0 || fail "shut down during a step"
 until_true offs_are 1
 until_true late_gone
 
-# While another script holds the lock it waits, without a place in line.
+# While another repo holds the class the due shutdown waits for it.
 rm "$tmp/xcrun"
 step true
 hold
 sleep 4
-offs_are 0 || fail "shut down without the lock"
-tickets 0 || fail "the late shutdown took a ticket"
-not_queued() { ! pgrep -f "lockf .*$tmp/lock sh -c .* late " >/dev/null; }
-until_true not_queued # a lockf that waits for the lock would stand here until it is released
+offs_are 0 || fail "shut down under another repo's job"
 touch "$tmp/release"
 until_true offs_are 1
 until_true late_gone
+
+# A wait for the class that runs out is asked again. The late process drops the caller's FACTORY_SLOT_WAIT_MS, so the
+# wait is shortened in the stub itself.
+rm "$tmp/xcrun"
+export APPLE_SIM_QUIET=1
+sed 's/:-60000/:-1000/' "$tmp/factory" >"$tmp/bin/factory"
+step true
+hold
+: >"$tmp/names"
+asked_twice() { [[ "$(grep -c '^basalt-native-lab-apple$' "$tmp/names")" -ge 2 ]]; }
+until_true asked_twice
+offs_are 0 || fail "shut down under another repo's job"
+touch "$tmp/release"
+until_true offs_are 1
+until_true late_gone
+cp "$tmp/factory" "$tmp/bin/factory"
+export APPLE_SIM_QUIET=3
 
 # Memory pressure shuts down at the end of the step.
 rm "$tmp/xcrun"
@@ -174,8 +158,8 @@ offs_are 1 || fail "without factory: $(offs) shutdowns"
 # Every mode puts scripts/xcode-shim in front of xcodebuild. The stub xcrun finds a stub xcodebuild that records its arguments.
 printf '#!/bin/sh\necho "$*" >"%s/args"\n' "$tmp" >"$tmp/real-xcodebuild"
 printf '#!/bin/sh\n[ "$1" != -f ] || echo "%s/real-xcodebuild"\n' "$tmp" >"$tmp/bin/xcrun"
-printf '#!/bin/sh\nshift 5\nexec "$@"\n' >"$tmp/bin/factory"
-chmod +x "$tmp/real-xcodebuild" "$tmp/bin/xcrun" "$tmp/bin/factory"
+cp "$tmp/factory" "$tmp/bin/factory"
+chmod +x "$tmp/real-xcodebuild" "$tmp/bin/xcrun"
 unset APPLE_JOBS
 gives() { # <arguments xcodebuild should get> <apple-slot arguments…>
   local want="$1"

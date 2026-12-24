@@ -85,7 +85,7 @@ exec "$@"
 SH
 chmod +x "$tmp/bin/factory"
 # A run started outside the Apple slot takes it: a probe steals the front from another lane's GUI run.
-env -u LAB_APPLE_SLOT APPLE_LOCK="$tmp/apple.lock" APPLE_WAIT_LOG="$tmp/apple-wait.log" STUB_SLOT_LOG="$tmp/slot.log" \
+env -u LAB_APPLE_SLOT STUB_SLOT_LOG="$tmp/slot.log" \
   STUB_PID="$tmp/pid0" STUB_STOPPED="$tmp/stopped0" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
   bash "$here/session-run.sh" bare 1 "$tmp/out/run0" >"$tmp/run0.log" 2>&1 || { cat "$tmp/run0.log" >&2; fail "a run outside the slot failed"; }
 grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/slot.log" 2>/dev/null || fail "a run outside the Apple slot did not take it"
@@ -190,24 +190,13 @@ grep -q 'why  hitches: the probe logged no stall' "$tmp/check2.log" || fail "a r
 # The doctor's probe takes the front too: it runs in the Apple slot, and is skipped, not waited for, while that is held.
 doctor() {
   rm -f "$tmp/open-pid"
-  env -u LAB_APPLE_SLOT APPLE_LOCK="$tmp/doctor.lock" APPLE_WAIT_LOG="$tmp/apple-wait.log" STUB_SLOT_LOG="$tmp/doctor-slot.log" \
+  env -u LAB_APPLE_SLOT STUB_SLOT_LOG="$tmp/doctor-slot.log" \
     STUB_OPEN_PID="$tmp/open-pid" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" bash "$here/doctor.d/session.sh" >"$tmp/doctor.log" 2>&1
 }
 doctor || fail "the doctor's probe failed: $(cat "$tmp/doctor.log")"
 [[ -e "$tmp/open-pid" ]] || fail "the doctor ran no probe with the slot free: $(cat "$tmp/doctor.log")"
 grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/doctor-slot.log" 2>/dev/null || fail "the doctor's probe did not take the Apple slot"
 STUB_SLOT_BUSY=1 doctor || fail "a skipped doctor probe failed the doctor: $(cat "$tmp/doctor.log")"
-[[ ! -e "$tmp/open-pid" ]] || fail "the doctor ran its probe without a factory slot"
+[[ ! -e "$tmp/open-pid" ]] || fail "the doctor ran its probe with the Apple slot taken"
 grep -q '^session: probe skipped, the Apple slot is taken' "$tmp/doctor.log" || fail "the doctor would wait for a taken factory slot: $(cat "$tmp/doctor.log")"
-if command -v lockf >/dev/null 2>&1; then
-  lockf "$tmp/doctor.lock" sh -c 'touch "$1"; sleep 20' sh "$tmp/held" &
-  holder=$!
-  for _ in $(seq 1 50); do [[ -e "$tmp/held" ]] && break; sleep 0.1; done
-  [[ -e "$tmp/held" ]] || fail "the lock holder never started"
-  doctor || fail "a skipped doctor probe failed the doctor: $(cat "$tmp/doctor.log")"
-  [[ ! -e "$tmp/open-pid" ]] || fail "the doctor ran its probe while another run held the Apple lock"
-  grep -q '^session: probe skipped' "$tmp/doctor.log" || fail "a skipped probe was not reported: $(cat "$tmp/doctor.log")"
-  kill "$holder" 2>/dev/null
-  wait "$holder" 2>/dev/null || true
-fi
 echo "session-run.test: ok"

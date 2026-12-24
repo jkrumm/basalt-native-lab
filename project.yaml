@@ -13,7 +13,7 @@ steps:
 slots:
   run: 3h # a whole agent lane of `make measure` is about 2.5 h (and a cold Rune build on the loaded host ran 30 to 50 min)
 lanes:
-  apple: 4 # as the other Apple repos: leads code side by side while every Apple build queues on scripts/apple-slot, the host-wide lock
+  apple: 4 # as the other Apple repos: leads code side by side while every Apple build queues on scripts/apple-slot, one at a time across repos
 deploy:
   mode: make # `make deploy` signs each changed Mac arm with Developer ID and pushes it to the MacBook; `make version` is the LabSha of the newest build still waiting for it, else of the newest install there, or the last whole deploy's HEAD when no Mac arm changed since
   paths: ["arms/**", "core/**", "tokens/**"] # what a Mac arm's version is counted from; a change elsewhere ships nothing to the MacBook

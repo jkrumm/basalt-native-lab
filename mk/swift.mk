@@ -12,7 +12,7 @@ SWIFT_SHOTS_LOG := $(SWIFT_DIR)/build/swift-snap-phone.log
 # 2048 MiB budget. Builds take apple-slot's cap
 # (APPLE_JOBS, default 4), which kpi-build turns off: their seconds are a lab figure (PROTOCOL.md section 2).
 TEST_JOBS ?= 4
-# Without it a red run collects diagnostics for up to ten minutes while it holds the Apple lock.
+# Without it a red run collects diagnostics for up to ten minutes while it holds the Apple slot.
 NO_DIAG := -collect-test-diagnostics never
 SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
@@ -42,7 +42,7 @@ swift-bundle = rm -rf "$(SWIFT_DIR)/build/Release/$(1).app" && mkdir -p $(SWIFT_
 	ditto "$(SWIFT_DIR)/build/dd/Build/Products/Release/$(1).app" "$(SWIFT_DIR)/build/Release/$(1).app" && \
 	codesign --force --sign - "$(SWIFT_DIR)/build/Release/$(1).app"
 
-# The two app suites compile beside other Apple work (`--build`) and hold the Apple lock only while they run: LabMacTests is
+# The two app suites compile beside other Apple work (`--build`) and hold the Apple slot only while they run: LabMacTests is
 # hosted by the app and shares one scratch home, LabPhoneTests needs the host's simulator.
 swift-test: swift-generate ## LabKit's tests and LabMacTests
 	$(SWIFT_SLOT) --build swift test --jobs $(TEST_JOBS) --package-path $(SWIFT_DIR)/Packages/LabKit

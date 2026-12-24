@@ -114,7 +114,7 @@ stop_run() {
 }
 
 # Runs a command for at most that long, its output in the log: exit 124 when it had to be killed. A phone lost mid-run
-# leaves xcodebuild logging the error and never exiting, with the Apple lock held.
+# leaves xcodebuild logging the error and never exiting, with the Apple slot held.
 bounded() { # <seconds> <log> <command...>
   local limit="$1" log="$2" end rc=0
   shift 2
