@@ -42,8 +42,12 @@ export function useDrag(board: Board, shown: Record<number, Card[]>, bottom: num
 
   const ghost = useSharedValue<Point>({ x: 0, y: 0 });
   const line = useSharedValue<Point>({ x: 0, y: 0 });
+  const lineOn = useSharedValue(1);
   const ghostStyle = useAnimatedStyle(() => ({ transform: [{ translateX: ghost.value.x }, { translateY: ghost.value.y }] }));
-  const lineStyle = useAnimatedStyle(() => ({ transform: [{ translateX: line.value.x }, { translateY: line.value.y }] }));
+  const lineStyle = useAnimatedStyle(() => ({
+    opacity: lineOn.value,
+    transform: [{ translateX: line.value.x }, { translateY: line.value.y }],
+  }));
 
   /** The column and row under the finger. */
   const target = (point: Point) => {
@@ -63,6 +67,8 @@ export function useDrag(board: Board, shown: Record<number, Card[]>, bottom: num
     const { point, grab } = now;
     const { index, column, row } = target(point);
     const at = lineRow(board.get().cards[column.id] ?? [], shown[column.id] ?? [], now.card.id, row);
+    // A column sorted by estimate places the card by its estimate, so no drop line is drawn there.
+    lineOn.value = board.get().byEstimate.includes(column.id) ? 0 : 1;
     ghost.value = { x: point.x - grab.x, y: point.y - grab.y };
     line.value = { x: index * width - scroll.x, y: Math.max(HEADER, HEADER + at * ROW - (scroll.y[index] ?? 0) - 5) };
   };
