@@ -76,7 +76,7 @@ offs_are() { [[ "$(offs)" -eq "$1" ]]; }
 late_gone() { ! pgrep -f "apple-slot-sim-off $tmp/" >/dev/null; }
 step() { "$here/apple-slot" --sim "$@" 2>/dev/null; }
 
-# Two steps in a row give one shutdown, after the quiet time, and the pending one does not hold the lock.
+# Two steps in a row give one shutdown, after the quiet time, and the pending one does not hold the class.
 step true; step true
 [[ ! -e "$tmp/class" ]] || fail "the pending shutdown holds the class"
 sleep 1
