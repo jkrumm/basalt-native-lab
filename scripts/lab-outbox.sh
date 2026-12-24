@@ -5,6 +5,8 @@
 LAB_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/basalt-lab"
 OUTBOX="$LAB_STATE/outbox"
 SEEN_JSON="$LAB_STATE/installed.json"
+# shellcheck disable=SC2034 # read by deploy.sh and lab-verify.sh
+DEPLOYED_SHA="$LAB_STATE/deployed" # HEAD of the last green deploy of every arm (deploy.sh)
 MACBOOK_AWAY=69   # macbook-file's exit for a MacBook that does not answer
 MACBOOK_DENIED=77 # ssh reached the MacBook and the login failed: a broken key or host key, never pending
 

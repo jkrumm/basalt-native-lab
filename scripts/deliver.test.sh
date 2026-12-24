@@ -92,7 +92,7 @@ grep -q STALE "$tmp/out" || fail "stale phone not marked"
 # installer), and stubs for the build and the signing.
 lab="$tmp/lab"
 mkdir -p "$lab/scripts" "$lab/arms/demo/out/Demo.app/Contents" "$tmp/bin" "$tmp/mac/inbox/rejected"
-cp "$here"/{arms,mac-deploy,lab-verify,lab-env,lab-outbox,verify-signature,apple-credentials,ios-deploy,lab-device}.sh "$lab/scripts/"
+cp "$here"/{arms,deploy,mac-deploy,lab-verify,lab-env,lab-outbox,verify-signature,apple-credentials,ios-deploy,lab-device}.sh "$lab/scripts/"
 mv "$lab/scripts/verify-signature.sh" "$lab/scripts/verify-signature.real.sh"
 printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/verify-signature.sh"
 printf '#!/bin/sh\nexit 0\n' >"$lab/scripts/mac-sign.sh"
@@ -253,5 +253,22 @@ in_mac mac-deploy.sh flush >/dev/null || fail "flush with a differing manifest f
 expect_eq "$(cat "$copy")" new "the MacBook's manifest after a flush"
 out="$(in_mac lab-verify.sh demo 2>&1)" || true
 [[ "$out" == *"dataset manifest sha256=$want  ok"* ]] || fail "verify does not report the manifest sha: $out"
+
+# An iPhone-only change: a whole deploy rebuilds no Mac arm, and make version still names a LabSha that holds it
+rm "$tmp/mac/inbox/rejected/"*.why # commit four's rejection
+in_lab mac-deploy.sh run >/dev/null || fail "deploy before the iPhone-only case failed"
+macsha="$(in_lab lab-verify.sh version)"
+mkdir -p "$lab/arms/phone"
+printf 'id = "phone-ios"\nplatform = "ios"\nbundle_id = "x.phone"\n' >"$lab/arms/phone/arm-ios.toml"
+git -C "$lab" add arms/phone
+git -C "$lab" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm phone
+head="$(git -C "$lab" rev-parse --short HEAD)"
+expect_eq "$(in_lab lab-verify.sh version)" "$macsha" "version before the deploy"
+LAB_DEVICE=none in_lab deploy.sh demo >/dev/null || fail "a deploy of one arm failed"
+expect_eq "$(in_lab lab-verify.sh version)" "$macsha" "version after a deploy of one arm"
+LAB_DEVICE=none in_lab deploy.sh >/dev/null || fail "deploy of an iPhone-only change failed"
+expect_eq "$(in_lab lab-verify.sh version)" "$head" "version after the deploy of an iPhone-only change"
+commit five
+expect_eq "$(in_lab lab-verify.sh version)" "$head" "version does not move to an undeployed Mac change"
 
 echo "deliver.test: ok"

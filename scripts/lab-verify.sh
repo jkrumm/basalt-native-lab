@@ -9,7 +9,9 @@
 # lab-verify.sh json      the MacBook's installed.json on stdout ({"apps":[]} when nothing is installed yet); exit 69
 #                         when the MacBook does not answer
 # lab-verify.sh version   the LabSha of the newest build waiting in the outbox, else of the newest install (as last read
-#                         when the MacBook is away): make version; "none" and exit 1 without one
+#                         when the MacBook is away): make version; "none" and exit 1 without one. A later commit that
+#                         a whole make deploy went through, with no change for a Mac arm since that LabSha, is printed
+#                         instead: the MacBook's apps hold it already
 # Test seam: LAB_INSTALLED_JSON=<file> reads that file instead of the MacBook.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -76,6 +78,24 @@ manifest_line() {
   esac
 }
 
+# deployed_or <labsha>: the sha of the last whole deploy where it descends from <labsha> and no Mac arm's version counts a
+# change in between (an iPhone-only or script commit rebuilds nothing), else <labsha>.
+deployed_or() {
+  local base="$1" head root id dir paths=(core tokens)
+  root="$here/.."
+  head="$(cat "$DEPLOYED_SHA" 2>/dev/null || true)"
+  for id in $("$here/arms.sh" macos); do
+    dir="$("$here/arms.sh" dir "$id")"
+    paths+=("arms/${dir%%/*}")
+  done
+  if [[ -n "$head" ]] && git -C "$root" merge-base --is-ancestor "$base" "$head" 2>/dev/null &&
+    git -C "$root" diff --quiet "$base" "$head" -- "${paths[@]}"; then
+    echo "$head"
+  else
+    echo "$base"
+  fi
+}
+
 verb="${1:-}"
 case "$verb" in
   json) installed_json ;;
@@ -85,8 +105,8 @@ case "$verb" in
       read_apps
       sha="$(jq -r '[.apps[]] | sort_by(.installed_at) | last | .labsha // empty' <<<"$state")"
     fi
-    echo "${sha:-none}"
-    [[ -n "$sha" ]]
+    [[ -n "$sha" ]] || { echo none; exit 1; }
+    deployed_or "$sha"
     ;;
   *)
     ids="$("$here/arms.sh" pick macos "$@")"

@@ -15,7 +15,7 @@ slots:
 lanes:
   apple: 4 # as the other Apple repos: leads code side by side while every Apple build queues on scripts/apple-slot, the host-wide lock
 deploy:
-  mode: make # `make deploy` signs each changed Mac arm with Developer ID and pushes it to the MacBook; `make version` is the LabSha of the newest build still waiting for it, else of the newest install there
+  mode: make # `make deploy` signs each changed Mac arm with Developer ID and pushes it to the MacBook; `make version` is the LabSha of the newest build still waiting for it, else of the newest install there, or the last whole deploy's HEAD when no Mac arm changed since
   paths: ["arms/**", "core/**", "tokens/**"] # what a Mac arm's version is counted from; a change elsewhere ships nothing to the MacBook
   targets:
     - { name: macbook, host: mini, verify: make verify }
