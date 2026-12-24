@@ -375,3 +375,30 @@ fn estimate_badge_edit_sort() {
     press(&mut rt, "menu-sort-estimate", 12.0);
     assert_eq!(shown(&rt), ids);
 }
+
+#[test]
+fn estimate_controls_are_big_enough_to_hit() {
+    let file = File::new("estimate-hit");
+    for (phone, least) in [(false, 24.0), (true, 44.0)] {
+        let mut rt = runtime(&file, phone);
+        let id = rt.state.board.cards[0][0].id;
+        let [_, _, w, h] = element(&mut rt, &format!("estimate-{id}")).target;
+        assert!(w >= least && h >= least, "badge: {w} x {h}");
+        // The menu's trigger wrapper keeps the header's height; the button inside it reaches past it.
+        let [x, y, w, h] = rt
+            .elements()
+            .into_iter()
+            .find(|e| e.label.as_deref() == Some("Backlog column menu"))
+            .expect("menu button")
+            .target;
+        assert!(w >= least && h >= least, "menu button: {w} x {h}");
+        rt.pointer_down(x + w / 2.0, y + 1.0);
+        rt.pointer_up(x + w / 2.0, y + 1.0);
+        rt.frame(1.0);
+        assert_eq!(
+            rt.state.board.column_menu,
+            Some(0),
+            "a press at its top edge"
+        );
+    }
+}

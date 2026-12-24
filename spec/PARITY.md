@@ -42,7 +42,7 @@ the same lines.
 | T4 | done | `system_material(Glass)` on the sidebar, toolbar and the Theme controls band, solid fills otherwise. A material blurs what is behind the window, so the find bar, palette and menus over content stay solid |
 | T5 | done | Control height and padding of the Kit (`size.ctl-h` or `size.row-h`): buttons, fields, segments and Theme rows; list and card rows keep theirs |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale |
-| C1 | todo | |
+| C1 | done | Estimate badge on the card with the title's inline editor; a drawn column menu button with "Sort by estimate" (a view sort: the core's positions stay) |
 
 ## swift-mac
 
@@ -198,7 +198,7 @@ the same lines.
 | T4 | own-drawn | A frosted fill (`backdrop_blur`) or solid on the bars, tabs and the floating Theme controls; no system glass (anomalyco/rune#11971). Not exercised on a phone |
 | T5 | done | As rune-mac; the 44 pt buttons keep their height |
 | T6 | done | As rune-mac; the preview scrolls under the floating controls |
-| C1 | todo | |
+| C1 | done | Estimate badge on the card with the title's inline editor; a drawn column menu button with "Sort by estimate" (a view sort: the core's positions stay) |
 
 ## swift-ios
 

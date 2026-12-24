@@ -24,8 +24,8 @@ const CARD: f32 = 56.0;
 const RESULTS: usize = 20;
 const PALETTE_WIDTH: f32 = 480.0;
 
-/// A column header's height without its padding: the body line it held before the menu button.
-const HEADER: f32 = 20.0;
+/// A column header's height on the Mac; the iPhone's is its menu button's 44 pt (A11).
+const HEADER: f32 = 36.0;
 
 /// A card being dragged.
 #[derive(Debug, Clone, Copy)]
@@ -739,6 +739,8 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
         },
     );
     let column = &s.board.columns[c];
+    // The menu button's height: at least 24 pt on the Mac and 44 on the iPhone (A11).
+    let hit = if s.phone { 44.0 } else { 24.0 };
     col()
         .key(format!("column-{c}"))
         // The labelled container above its cards (spec/a11y.md A7).
@@ -754,7 +756,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
             row()
                 .w_full()
                 .px(8.0)
-                .py(8.0)
+                .py((HEADER - hit).max(0.0) / 2.0)
                 .gap(8.0)
                 .center_y()
                 .child(
@@ -776,7 +778,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                                 .role("button")
                                 .label(format!("{} column menu", column.title))
                                 .w(44.0)
-                                .h(HEADER)
+                                .h(hit)
                                 .center()
                                 .on_press(move |s: &mut State, tx: &mut Tx| {
                                     s.commit_edit(tx);
