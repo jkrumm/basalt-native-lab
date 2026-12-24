@@ -14,7 +14,7 @@ target-seed-core:
 	  cargo build --locked --release -p lab-ffi --lib --target $$t || exit 1; done && \
 	  cargo build --locked -p lab-ffi --features cli --bin uniffi-bindgen
 # Last: the bridge's deployment target rebuilds the C dependencies, and the gates' clippy and tests run without it.
-	. scripts/lab-env.sh; cd core && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked --no-run
+	. scripts/lab-env.sh; cd core && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo clippy -p lab-core --no-default-features --locked -- -D warnings && cargo test --workspace --locked --no-run
 
 target-seed-tauri: export CARGO_INCREMENTAL := 0
 target-seed-tauri:

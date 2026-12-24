@@ -21,7 +21,8 @@ sign_ios() { # <app> <install: 0|1>
   source scripts/lab-env.sh
   # shellcheck source=lab-device.sh
   source scripts/lab-device.sh
-  local app="$1" work stub identity
+  local app="$1" stub identity
+  # `work` is global: the EXIT trap runs after this function returned.
   work="$(mktemp -d "${TMPDIR:-/tmp}/nsh-ios.XXXXXX")"
   trap 'rm -rf "${work:-}"; rm -f "${KEY_FILE:-}"' EXIT
   paid_signing_setup # TEAM_ID, SIGNING_ARGS, KEY_FILE
