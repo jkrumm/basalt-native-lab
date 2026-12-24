@@ -122,6 +122,8 @@ pub struct State {
     built: Cell<Option<Screen>>,
     ready: Pending,
     presented: Pending,
+    /// The viewer was drawn without its photo.
+    awaiting_photo: bool,
     stamps: Option<Stamps>,
     footprint: Option<PathBuf>,
     home: PathBuf,
@@ -150,6 +152,7 @@ impl Default for State {
             built: Cell::new(None),
             ready: Pending::Asked,
             presented: Pending::No,
+            awaiting_photo: false,
             stamps: None,
             footprint: None,
             home: PathBuf::new(),
@@ -261,10 +264,13 @@ fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
         sys::signpost_presented();
         s.mark("lab.presented");
     }
-    if s.ready != Pending::No || s.presented != Pending::No {
+    let awaiting = s.screen == Screen::Photos && s.photos.awaits_photo();
+    let landed = s.awaiting_photo && !awaiting;
+    s.awaiting_photo = awaiting;
+    if awaiting || s.ready != Pending::No || s.presented != Pending::No {
         tx.wake_after(Duration::from_millis(4));
     }
-    false
+    landed
 }
 
 fn write_footprint(file: &std::path::Path) {

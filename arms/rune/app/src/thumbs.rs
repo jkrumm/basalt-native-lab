@@ -22,6 +22,9 @@ const QUEUE: usize = 256;
 /// Images kept, and how many of the oldest go once that is passed.
 const CACHE: usize = 600;
 const EVICT: usize = 100;
+/// An edge from here on is a whole photo, not a thumbnail: a few MiB each, so only the viewer's last ones stay.
+const WHOLE: u32 = 2048;
+const WHOLE_CACHE: usize = 6;
 
 struct Slot {
     pixels: Pixels,
@@ -140,6 +143,20 @@ impl Thumbs {
             .or_insert_with(|| (self.slot(id, edge), now));
         *used = now;
         let slot = slot.clone();
+        if edge >= WHOLE {
+            let whole = |e: u32| e >= WHOLE;
+            while slots.keys().filter(|(_, e)| whole(*e)).count() > WHOLE_CACHE {
+                let oldest = slots
+                    .iter()
+                    .filter(|((_, e), _)| whole(*e))
+                    .min_by_key(|(_, (_, used))| *used)
+                    .map(|(key, _)| key.clone());
+                let Some(key) = oldest else {
+                    break;
+                };
+                slots.remove(&key);
+            }
+        }
         if slots.len() > CACHE {
             let mut stamps: Vec<u64> = slots.values().map(|(_, used)| *used).collect();
             stamps.sort_unstable();

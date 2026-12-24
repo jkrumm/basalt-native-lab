@@ -118,6 +118,17 @@ fn photos_viewer_zooms_scrubs_and_steps() {
     rt.pointer_up(sx, sy);
     rt.frame(6.0);
     assert_eq!(rt.state.photos.current, 6);
+    // A press on the strip takes the thumbnail under the pointer, also after the strip was scrolled by hand.
+    let (sx, sy) = centre(&mut rt, "filmstrip-drag");
+    rt.update(|_, tx| tx.scroll_to_instant("filmstrip", 16.0 * 64.0, 0.0));
+    rt.frame(6.5);
+    click(&mut rt, sx, sy, 6.6);
+    assert_eq!(rt.state.photos.current, 16);
+    rt.update(|s, tx| {
+        s.photos.open(6);
+        lab_rune::photos::follow(s, tx);
+    });
+    rt.frame(6.8);
     let press = |rt: &mut Runtime<State>, key: Key| {
         let ev = KeyEvent {
             key,

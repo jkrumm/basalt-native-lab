@@ -12,7 +12,7 @@ use std::{
 
 use lab_core::{dataset::Manifest, photos::Photo};
 use rune::{
-    Cx, Drag, El, GrowthSpec, Key, KeyEvent, MagnifyEvent, Phase, SurfaceFit, Tx, WheelEvent, col,
+    Cx, Drag, El, GrowthSpec, Key, KeyEvent, MagnifyEvent, Phase, ScrollPos, SurfaceFit, Tx, WheelEvent, col,
     el, row, text,
 };
 use rune_kit_core::Kit;
@@ -119,6 +119,8 @@ pub struct Photos {
     dpr: Cell<f32>,
     /// The first grid row on screen.
     first_row: usize,
+    /// Where the filmstrip is scrolled to: the hand can scroll it away from the current photo.
+    strip_offset: f32,
 }
 
 impl Photos {
@@ -216,6 +218,18 @@ impl Photos {
         }
         self.zoom = Zoom::default();
         true
+    }
+
+    /// Whether the viewer still waits for its photo: no element holds it yet, so no decode redraws by itself.
+    pub fn awaits_photo(&self) -> bool {
+        let Some(thumbs) = &self.thumbs else {
+            return false;
+        };
+        self.viewing
+            && self
+                .items
+                .get(self.current)
+                .is_some_and(|p| !thumbs.settled(&p.id, FULL_EDGE))
     }
 
     pub fn open(&mut self, i: usize) {
@@ -607,7 +621,9 @@ impl State {
                 return;
             }
             Phase::Up if d.cancelled() => return,
-            Phase::Up if d.dx.abs() < SLOP => d.data + ((d.x - d.w / 2.0) / STRIDE).round(),
+            Phase::Up if d.dx.abs() < SLOP => {
+                ((p.strip_offset + d.x - d.w / 2.0) / STRIDE).round()
+            }
             _ => d.data - (d.dx / STRIDE).round(),
         };
         let last = p.items.len().saturating_sub(1);
@@ -658,6 +674,10 @@ fn filmstrip(s: &State, k: &Kit, width: f32) -> El {
                 .w_full()
                 .h(STRIP)
                 .scroll_x()
+                .on_scroll_offset_state(|s: &mut State, at: ScrollPos, tx: &mut Tx| {
+                    s.photos.strip_offset = at.offset[0];
+                    tx.live_only();
+                })
                 .child(spacer())
                 .child(items)
                 .child(spacer()),
