@@ -8,12 +8,12 @@ use rune_kit_core::{
     Kit, Sheet, SheetDesktopPresentation, SheetDetent, Sidebar, SidebarRow, Toolbar,
 };
 
-use crate::{Screen, State, board};
+use crate::{Screen, State, board, photos};
 
 pub const SIDEBAR_WIDTH: f32 = 200.0;
 /// Room for the traffic lights above the first sidebar row, the toolbar's height.
 pub const TOOLBAR_HEIGHT: f32 = 48.0;
-const PHONE_BAR: f32 = 44.0;
+pub const PHONE_BAR: f32 = 44.0;
 const TAB_HEIGHT: f32 = 52.0;
 /// Long enough that the 20 s fling of s04 (up to 6,000 pt/s) never reaches the end: a stall after it moves nothing.
 const PLACEHOLDER_ROWS: usize = 2000;
@@ -33,8 +33,13 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .key(screen.nav_key()),
         );
     }
-    let toolbar = Toolbar::new()
-        .title(s.screen.title())
+    let mut toolbar = Toolbar::new().title(s.screen.title());
+    if s.screen == Screen::Photos && !s.hello {
+        for button in photos::buttons(s, k) {
+            toolbar = toolbar.trailing(button);
+        }
+    }
+    let toolbar = toolbar
         .trailing(search_field(s, k).w(220.0))
         .trailing(scheme_button(s, k))
         .build(k);
@@ -62,24 +67,60 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .h_full()
                 .fill(k.c.page)
                 .child(toolbar)
-                .child(screen_body(s, k)),
+                .child(screen_body(s, k, cx)),
         )
         .children(layer)
 }
 
 pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let [top, _, bottom, _] = cx.safe_area();
+    let on_photos = s.screen == Screen::Photos && !s.hello;
+    // The iPhone's viewer is full screen: its bar, the photo and the strip, over the tabs.
+    if on_photos && s.photos.viewing {
+        let bar = row()
+            .key("viewer-bar")
+            .w_full()
+            .h(PHONE_BAR)
+            .px(16.0)
+            .gap(8.0)
+            .center_y()
+            .children(photos::buttons(s, k));
+        let body = photos::screen(s, k, cx);
+        let mut layer = Vec::new();
+        details_sheet(s, k, cx, &mut layer);
+        return col()
+            .key("window")
+            .w_full()
+            .h_full()
+            .pt(top)
+            .pb(bottom)
+            .fill(k.c.page)
+            .child(bar)
+            .child(body)
+            .children(layer);
+    }
     let bar = col()
         .key("navbar")
         .w_full()
         .pt(top)
         .child(
-            row().h(PHONE_BAR).w_full().center().child(
-                text(s.screen.title())
-                    .key("navbar-title")
-                    .font(k.ty.body_medium)
-                    .color(k.c.text_base),
-            ),
+            row()
+                .h(PHONE_BAR)
+                .w_full()
+                .px(16.0)
+                .gap(8.0)
+                .center()
+                .child(
+                    text(s.screen.title())
+                        .key("navbar-title")
+                        .font(k.ty.body_medium)
+                        .color(k.c.text_base),
+                )
+                .children(if on_photos {
+                    photos::buttons(s, k)
+                } else {
+                    Vec::new()
+                }),
         )
         .child(
             row()
@@ -103,9 +144,9 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .child(screen_body(s, k));
+        .child(screen_body(s, k, cx));
     let on_board = s.screen == Screen::Board && !s.hello;
-    if !s.hello && !on_board {
+    if !s.hello && !on_board && !on_photos {
         body = body.child(details_button(k));
     }
     let mut layer = Vec::new();
@@ -181,7 +222,7 @@ fn search_field(s: &State, k: &Kit) -> El {
         )
 }
 
-fn button(k: &Kit, key: &'static str, label: String) -> El {
+pub fn button(k: &Kit, key: &'static str, label: String) -> El {
     row()
         .key(key)
         .role("button")
@@ -212,6 +253,14 @@ fn details_button(k: &Kit) -> El {
 /// SH5: a sheet with a medium (half height) and a large (full under the safe area) detent. Screen rows put their
 /// details in it.
 fn details_sheet(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
+    let body = if s.screen == Screen::Photos && !s.photos.items.is_empty() {
+        photos::info(s, k)
+    } else {
+        text("Nothing selected yet.")
+            .key("details-body")
+            .font(k.ty.body)
+            .color(k.c.text_muted)
+    };
     Sheet::new("details", &s.sheet)
         .title(format!("{} details", s.screen.title()))
         .desktop_presentation(SheetDesktopPresentation::Sheet)
@@ -220,19 +269,17 @@ fn details_sheet(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
             let _ = s.sheet.set_detent(detent);
             s.react(tx);
         })
-        .child(
-            text("Nothing selected yet.")
-                .key("details-body")
-                .font(k.ty.body)
-                .color(k.c.text_muted),
-        )
+        .child(body)
         .build(k, cx, layer);
 }
 
 /// The screen's placeholder: its name and a scrolling list of empty rows, so a fling moves something. The hello twin
 /// draws nothing in it.
-fn screen_body(s: &State, k: &Kit) -> El {
+fn screen_body(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let screen = s.screen;
+    if screen == Screen::Photos && !s.hello {
+        return photos::screen(s, k, cx);
+    }
     let mut body = col()
         .key(match screen {
             Screen::Photos => "screen-photos",

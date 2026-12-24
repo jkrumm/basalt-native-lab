@@ -1,0 +1,152 @@
+//! The Photos screen on headless trees: virtualization, the column count and the range selection.
+
+use lab_rune::{Screen, State, photos::Photos, view};
+use rune::{ElementInfo, Env, Key, KeyEvent, Runtime};
+
+fn runtime(count: usize, size: (f32, f32)) -> Runtime<State> {
+    let mut state = State::default();
+    state.screen = Screen::Photos;
+    state.photos = Photos::placeholders(count);
+    let mut rt = Runtime::new(state, view, size, Env::new(false, 2.0));
+    rt.frame(0.0);
+    rt
+}
+
+fn cells(rt: &mut Runtime<State>) -> Vec<ElementInfo> {
+    rt.elements()
+        .into_iter()
+        .filter(|e| e.key.as_deref().is_some_and(|k| k.starts_with("photo-")))
+        .collect()
+}
+
+/// The cells of the first row, by the top edge of the first one.
+fn first_row(rt: &mut Runtime<State>) -> usize {
+    let cells = cells(rt);
+    let top = cells[0].target[1];
+    cells
+        .iter()
+        .filter(|e| (e.target[1] - top).abs() < 1.0)
+        .count()
+}
+
+#[test]
+fn photos_grid_virtualized() {
+    let mut rt = runtime(10_000, (1280.0, 800.0));
+    let mounted = cells(&mut rt).len();
+    assert!(mounted > 20, "only {mounted} thumbnails mounted");
+    assert!(mounted < 400, "{mounted} thumbnails mounted");
+}
+
+#[test]
+fn photos_columns_follow_width() {
+    let narrow = first_row(&mut runtime(100, (800.0, 800.0)));
+    let wide = first_row(&mut runtime(100, (1280.0, 800.0)));
+    // (width - sidebar - padding + gap) / (cell + gap), whole cells only.
+    assert_eq!((narrow, wide), (4, 8));
+}
+
+/// A runtime whose first 30 photos are files (1024 x 683) in a temporary dataset.
+fn with_files(name: &str) -> Runtime<State> {
+    let dir = std::env::temp_dir().join(format!("lab-rune-photos-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    let mut photos = Photos::placeholders(30);
+    let items = photos.items.as_ref().clone();
+    for p in &items {
+        std::fs::write(
+            dir.join(format!("{}.jpg", p.id)),
+            include_bytes!("fixtures/photo.jpg"),
+        )
+        .expect("fixture");
+    }
+    photos = Photos::new(items, &dir, true);
+    let mut state = State::default();
+    state.screen = Screen::Photos;
+    state.photos = photos;
+    let mut rt = Runtime::new(state, view, (1280.0, 800.0), Env::new(false, 2.0));
+    rt.frame(0.0);
+    rt
+}
+
+/// A press at frame time `t`, so two presses 0.1 s apart are a double-click.
+fn click(rt: &mut Runtime<State>, x: f32, y: f32, t: f64) {
+    rt.frame(t);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(t + 0.01);
+}
+
+fn centre(rt: &mut Runtime<State>, key: &str) -> (f32, f32) {
+    rt.find(key).unwrap_or_else(|| panic!("no {key}"))
+}
+
+/// The journey of s06 and the arrow keys: open, 1:1 and back, scrub, step.
+#[test]
+fn photos_viewer_zooms_scrubs_and_steps() {
+    let mut rt = with_files("viewer");
+    let (x, y) = centre(&mut rt, "photo-0");
+    click(&mut rt, x, y, 0.1);
+    assert_eq!(rt.state.photos.selected.len(), 1);
+    click(&mut rt, x, y, 0.2);
+    assert!(rt.state.photos.viewing, "a double-click opens the viewer");
+    rt.frame(1.0);
+    let width = |rt: &mut Runtime<State>| {
+        rt.elements()
+            .iter()
+            .find(|e| e.key.as_deref() == Some("viewer-photo"))
+            .expect("photo")
+            .target[2]
+    };
+    let fit = width(&mut rt);
+    let (x, y) = centre(&mut rt, "viewer-image");
+    click(&mut rt, x, y, 2.0);
+    click(&mut rt, x, y, 2.1);
+    rt.frame(3.0);
+    let one = width(&mut rt);
+    assert!(
+        (one - 512.0).abs() < 1.0,
+        "1:1 is 1024 px at scale 2, got {one} (fit {fit})"
+    );
+    click(&mut rt, x, y, 4.0);
+    click(&mut rt, x, y, 4.1);
+    rt.frame(5.0);
+    assert!((width(&mut rt) - fit).abs() < 1.0, "back to fit");
+    // Scrub: a drag from the right end of the strip to its middle moves to later photos.
+    let (sx, sy) = centre(&mut rt, "filmstrip-drag");
+    rt.pointer_down(sx + 400.0, sy);
+    rt.pointer_move(sx + 200.0, sy);
+    rt.pointer_move(sx, sy);
+    rt.pointer_up(sx, sy);
+    rt.frame(6.0);
+    assert_eq!(rt.state.photos.current, 6);
+    let press = |rt: &mut Runtime<State>, key: Key| {
+        let ev = KeyEvent {
+            key,
+            mods: Default::default(),
+        };
+        rt.update(|s, tx| assert!(lab_rune::photos::key(s, &ev, tx)));
+    };
+    press(&mut rt, Key::Left);
+    press(&mut rt, Key::Left);
+    press(&mut rt, Key::Right);
+    rt.frame(7.0);
+    assert_eq!(rt.state.photos.current, 5);
+    press(&mut rt, Key::Escape);
+    assert!(!rt.state.photos.viewing);
+}
+
+#[test]
+fn photos_select_range() {
+    let mut p = Photos::placeholders(50);
+    p.select(3, false, false);
+    p.select(7, true, false);
+    assert_eq!(
+        p.selected.iter().copied().collect::<Vec<_>>(),
+        [3, 4, 5, 6, 7]
+    );
+    p.select(1, true, false);
+    assert_eq!(p.selected.iter().copied().collect::<Vec<_>>(), [1, 2, 3]);
+    p.select(5, false, true);
+    assert_eq!(p.selected.len(), 4);
+    p.select(2, false, true);
+    assert_eq!(p.selected.iter().copied().collect::<Vec<_>>(), [1, 3, 5]);
+}

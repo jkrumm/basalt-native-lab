@@ -17,12 +17,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers |
+| P2 | own-drawn | `on_magnify`, scroll and double-click on an own stage between fit and 1:1; the kit's ImageZoom pans on scroll. Pinch not exercised on a trackpad |
+| P3 | own-drawn | Rune has no filmstrip: `virtual_cols` in a horizontal scroll, the current photo in its middle, a drag scrubs |
+| P4 | done | The app's `on_key` (also Photo › Previous and Next) |
+| P5 | done | Shift ranges, Cmd toggles |
+| P6 | done | A side panel (Info, Cmd-I); links open through `Tx::open_url` |
 | B1 | done | Four columns of `virtual_rows`, each its own scroll viewport |
 | B2 | own-drawn | Rune’s element drag payload and drop targets (the kit’s `sortable` cannot drag between four virtualised lists); Opt-Cmd-arrows |
 | B3 | done | Inline `text_input` on double-click or Return (Edit Card Title is Cmd-Return in the menu); kana to kanji as marked text in a headless test, not tried with a live input method |
@@ -173,12 +173,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | As rune-mac, 96 pt minimum |
+| P2 | own-drawn | As rune-mac: pinch and double-tap. Not exercised on a phone |
+| P3 | own-drawn | As rune-mac. Touch not exercised on a phone |
+| P4 | done | A horizontal drag on the photo steps (`on_drag`; Rune has no paging scroll view). Not exercised on a phone |
+| P5 | done | A Select button turns taps into toggles |
+| P6 | done | Rune's drawn Sheet (SH5) with author, licence and source links |
 | B1 | done | Two columns to a snapped page under a chip row, each a virtual list |
 | B2 | own-drawn | Long press lifts a card (Rune’s drag payload); cards, columns and chips take the drop. Played as headless touch events, not on a phone |
 | B3 | done | A tap on the selected card opens a `text_input`; Japanese input not exercised on a device |

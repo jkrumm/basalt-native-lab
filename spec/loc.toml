@@ -15,6 +15,7 @@ shell = [
   "arms/rune/app/src/lab.c",
   "arms/rune/app/build.rs",
 ]
+photos = ["arms/rune/app/src/photos.rs", "arms/rune/app/src/thumbs.rs"]
 board = ["arms/rune/app/src/board.rs"]
 [swift-mac]
 shell = ["arms/swift/LabMac/App/*.swift", "arms/swift/LabMac/Motion/*.swift"]

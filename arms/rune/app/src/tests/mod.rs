@@ -77,6 +77,7 @@ fn shell_phone_sheet_opens_at_medium_and_large_reaches_the_safe_area() {
             .target[3]
     };
     let mut rt = runtime(true);
+    tap(&mut rt, "nav-reader", 0.5);
     tap(&mut rt, "details", 1.0);
     assert!(rt.state.sheet.is_open());
     rt.frame(3.0);

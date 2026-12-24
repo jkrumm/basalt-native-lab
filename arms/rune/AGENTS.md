@@ -11,10 +11,13 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   between several virtualised lists. A held touch lifts the payload, so the iPhone's context menu opens when a card is let
   go on itself.
 - A headless test replaces no `TextEdit` under a focused field: select all and type, or the IME's commit is lost.
+- `photos.rs` the Photos screen, `thumbs.rs` its decode workers and image cache; headless runs decode in place.
+- `Drag::clicks` restarts between two presses on an element that only drags: pair double-clicks yourself there.
 - The layout follows `State::phone`, not the target, so headless trees and tests cover both (scenes `shell`, `shell-phone`).
 - A signpost goes out in the poll after the frame that shows its cause (`Pending`): Rune has no after-present hook.
 - Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,
   `rune-ios-build [TARGET=device] [PKG=lab-rune-hello]`. For a fast loop on a warm tree:
-  `factory slot run --quick -- cargo nextest run --locked` in `arms/rune`.
+  `factory slot run --quick -- cargo nextest run --locked` in `arms/rune`. A new worktree's `target/debug` cloned
+  (`cp -cR`) from the main checkout's, own sources touched, turns the cold test build into under a minute.
 - A changed layout moves the `[targets]` of `arm.toml` and `arm-ios.toml`: read them off the tree (`Runtime::elements`).
 - `rune-ios` keeps its keys in `arm.toml`'s `[rune-ios]` table and in `arm-ios.toml`; keep both equal.

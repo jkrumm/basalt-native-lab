@@ -4,10 +4,12 @@
 mod actions;
 mod board;
 mod kit;
+pub mod photos;
 mod port;
 mod shell;
 #[cfg(test)]
 mod tests;
+mod thumbs;
 
 use std::{cell::Cell, path::PathBuf, time::Duration};
 
@@ -22,6 +24,7 @@ use rune_kit_core::{
     KitEnv, KitTheme, SheetConfig, SheetDesktopPresentation, SheetDetent, SheetState,
 };
 
+use photos::Photos;
 pub use port::Screen;
 use port::{Args, Control, Counts, Paths, Runner, Stamps, sys};
 
@@ -109,6 +112,7 @@ pub struct State {
     db: Option<Db>,
     /// The window's width as the last view build saw it, for the iPhone's column pages.
     width: Cell<f32>,
+    pub photos: Photos,
     theme: KitTheme,
     control: Option<Control>,
     stall: Stall<ThreadSleeper>,
@@ -137,6 +141,7 @@ impl Default for State {
             board: board::BoardState::default(),
             db: None,
             width: Cell::new(393.0),
+            photos: Photos::default(),
             theme: kit::theme(),
             control: None,
             stall: Stall::new(ThreadSleeper),
@@ -243,7 +248,9 @@ fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
         s.mark("lab.stall");
     }
     s.frame = t;
-    if s.built.get() == Some(s.screen) && s.ready.due(t) {
+    // Photos is ready once its thumbnails are on screen.
+    let shown = s.screen != Screen::Photos || s.hello || s.photos.ready();
+    if s.built.get() == Some(s.screen) && shown && s.ready.due(t) {
         sys::signpost_ready();
         s.mark("lab.ready");
         if let Some(file) = &s.footprint {
@@ -268,6 +275,18 @@ fn write_footprint(file: &std::path::Path) {
     }
 }
 
+/// A headless scene of the Photos screen: the catalogue of the dataset on this host, else placeholders.
+fn scene(s: &mut State, phone: bool) {
+    s.phone = phone;
+    s.screen = Screen::Photos;
+    let p = paths(
+        &port::lab_home(),
+        if phone { "rune-ios" } else { "rune-mac" },
+    );
+    s.photos = Photos::from_manifest(&p.manifest, &p.images)
+        .unwrap_or_else(|| Photos::placeholders(10_000));
+}
+
 fn spec() -> AppSpec<State> {
     AppSpec {
         scenes: &[
@@ -281,8 +300,15 @@ fn spec() -> AppSpec<State> {
                 s.phone = true;
                 board::demo(s);
             }),
+            ("photos", |s| scene(s, false)),
+            ("photos-phone", |s| scene(s, true)),
+            ("viewer", |s| {
+                scene(s, false);
+                s.photos.open(0);
+            }),
         ],
         poll: Some(poll),
+        on_key: Some(photos::key),
         ..AppSpec::new("Basalt Lab (Rune)", (1280.0, 800.0), State::default, view)
     }
 }
@@ -347,8 +373,13 @@ fn launch(variant: Variant, args: Args) -> State {
         s.footprint = Some(file);
     }
     if variant == Variant::Lab {
-        match port::open_lab(&paths(&home, arm), args.reset) {
+        let paths = paths(&home, arm);
+        match port::open_lab(&paths, args.reset) {
             Ok((db, counts)) => {
+                match lab_core::photos::page(&db, 0, counts.photos) {
+                    Ok(items) => s.photos = Photos::new(items, &paths.images, false),
+                    Err(e) => eprintln!("lab: photos: {e}"),
+                }
                 s.db = Some(db);
                 s.counts = counts;
                 s.load_board();

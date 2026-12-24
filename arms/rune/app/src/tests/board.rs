@@ -259,7 +259,11 @@ fn board_a_card_sits_in_a_labelled_column() {
 fn board_text_field_chords_reach_the_field_first() {
     for item in crate::actions::menu_items() {
         let id = item.item_id().to_owned();
-        let field_chord = id.starts_with("card.") || id == "board.undo" || id == "board.redo";
+        let field_chord = id.starts_with("card.")
+            || id == "board.undo"
+            || id == "board.redo"
+            || id == "photos.previous"
+            || id == "photos.next";
         assert_eq!(item.is_keys_first(), field_chord, "{id}");
     }
 }

@@ -43,6 +43,52 @@ pub const ACTIONS: &[Action] = &[
         run: |s, tx| s.navigate(Screen::Theme, tx),
     },
     Action {
+        id: "photos.previous",
+        title: "Previous Photo",
+        menu: "Photo",
+        shortcut: "cmd+left",
+        run: |s, tx| s.step_photo(-1, tx),
+    },
+    Action {
+        id: "photos.next",
+        title: "Next Photo",
+        menu: "Photo",
+        shortcut: "cmd+right",
+        run: |s, tx| s.step_photo(1, tx),
+    },
+    Action {
+        id: "photos.open",
+        title: "Open Photo",
+        menu: "Photo",
+        shortcut: "cmd+o",
+        run: |s, tx| {
+            if s.screen == Screen::Photos {
+                s.open_photo(s.photos.current, tx);
+            }
+        },
+    },
+    Action {
+        id: "photos.back",
+        title: "Back to Grid",
+        menu: "Photo",
+        shortcut: "cmd+[",
+        run: |s, tx| s.close_viewer(tx),
+    },
+    Action {
+        id: "photos.actual-size",
+        title: "Actual Size",
+        menu: "Photo",
+        shortcut: "cmd+0",
+        run: |s, tx| s.actual_size(tx),
+    },
+    Action {
+        id: "photos.info",
+        title: "Photo Info",
+        menu: "Photo",
+        shortcut: "cmd+i",
+        run: |s, tx| s.toggle_info(tx),
+    },
+    Action {
         id: "find",
         title: "Find",
         menu: "Edit",
@@ -149,7 +195,12 @@ pub fn menu_items() -> impl Iterator<Item = MenuItem<State>> {
             .key_equivalent(shortcut);
         // AppKit gives a menu chord to the menu before any view: these are a text field's own undo and line
         // editing, so a focused field takes them first.
-        if a.id.starts_with("card.") || a.id == "board.undo" || a.id == "board.redo" {
+        if a.id.starts_with("card.")
+            || a.id == "photos.previous"
+            || a.id == "photos.next"
+            || a.id == "board.undo"
+            || a.id == "board.redo"
+        {
             item.keys_first()
         } else {
             item
