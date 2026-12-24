@@ -4,7 +4,7 @@ id = "swift-mac"
 platform = "macos"
 stack = "swiftui-appkit"
 bundle_id = "com.jkrumm.basaltlab.swift.mac"
-build = "scripts/apple-slot --build make swift-build-mac"
+build = "FFI_TARGETS=aarch64-apple-darwin scripts/apple-slot --build make swift-build-mac"
 app_path = "arms/swift/build/Release/Basalt Lab.app"
 hello_build = "scripts/apple-slot --build make swift-build-mac-hello"
 photos = "virtualized"
@@ -56,3 +56,10 @@ photos.cell = [0.123, 0.31]
 viewer.image = [0.10, 0.36, 0.80, 0.24]
 viewer.filmstrip.start = [0.10, 0.87]
 viewer.filmstrip.end = [0.90, 0.87]
+
+[kpi_build]
+debug_build = 'FFI_KEEP=1 FFI_TARGETS=aarch64-apple-darwin scripts/apple-slot --build make swift-debug-mac'
+edit_file = "arms/swift/LabMac/Board/ColumnView.swift"
+edit_from = 'Text(column.title).font(.headline)'
+edit_to = 'Text(column.title + " ·").font(.headline)'
+clean_dirs = ["arms/swift/build", "core/target", "core/ffi/build"]

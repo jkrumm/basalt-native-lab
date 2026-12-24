@@ -3,7 +3,7 @@ id = "expo-ios"
 platform = "ios"
 stack = "expo"
 bundle_id = "com.jkrumm.basaltlab.expo"
-build = "scripts/apple-slot --build make expo-build"
+build = "FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/expo/build.sh kpi Release"
 app_path = "arms/expo/build/dd/Build/Products/Release-iphoneos/BasaltLab.app"
 photos = "virtualized"
 family = "single"
@@ -34,3 +34,10 @@ theme.glass.on = [0.449, 0.373]
 theme.glass.solid = [0.779, 0.373]
 board.card = [0.02, 0.244, 0.46, 0.115]
 board.column2 = [0.52, 0.244, 0.46, 0.6]
+
+[kpi_build]
+debug_build = 'FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/expo/build.sh kpi Debug'
+edit_file = "arms/expo/lab/src/board/columns.tsx"
+edit_from = '>{column.title}</Text>'
+edit_to = '>{column.title} ·</Text>'
+clean_dirs = ["arms/expo/build", "arms/expo/lab/ios", "core/target", "core/ffi/rn/cpp", "core/ffi/rn/ios", "core/ffi/rn/src", "core/ffi/rn/LabCoreFramework.xcframework"]

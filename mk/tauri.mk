@@ -20,7 +20,7 @@ tauri-test: ## The lab-tauri crate: rustfmt, clippy with warnings as errors, nex
 
 tauri-build: ## Release .app of one binary: make tauri-build ARM=cef|wry (run as scripts/apple-slot --build make tauri-build ARM=cef)
 	@test -n "$(ARM)" || { echo "tauri-build: ARM=cef|wry is required" >&2; exit 2; }
-	scripts/tauri-build.sh $(ARM)
+	scripts/tauri-build.sh $(ARM) $(PROFILE)
 
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
 toolchain-check: tauri-parse

@@ -6,7 +6,7 @@
 
 ffi-xcframework: ## core/ffi/build/LabCore.xcframework (Mac, iPhone, simulator) and the Swift bindings of the package core/ffi/swift
 	@out=core/ffi/build; key="$$(scripts/changed.sh --key ffi 2>/dev/null)"; \
-	if [ -n "$$FFI_KEEP" ] && [ -n "$$key" ] && [ -d $$out/LabCore.xcframework ] && [ -f core/ffi/swift/Sources/LabCore/LabCore.swift ] && [ "$$(cat $$out/.content 2>/dev/null)" = "$$key" ]; then \
+	if [ -n "$$FFI_KEEP" ] && [ -n "$$key" ] && [ -d $$out/LabCore.xcframework ] && [ -f core/ffi/swift/Sources/LabCore/LabCore.swift ] && [ "$$(cat $$out/.content 2>/dev/null)" = "$$key$${FFI_TARGETS:+ $$FFI_TARGETS}" ]; then \
 	  echo "ffi-xcframework: kept, built from this content"; exit 0; \
 	fi; \
 	scripts/target-seed.sh clone core; \

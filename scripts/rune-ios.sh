@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The iPhone bundle of the Rune arm, with Rune's own bundler (scripts/ios-app, from a clone at the pinned rev).
 #   scripts/rune-ios.sh src                      clone Rune at the pinned rev into arms/rune/.rune-src
+#   scripts/rune-ios.sh unsigned [package]       the device bundle without signing, and  debug [package]  the debug device
+#                                                binary alone: the two builds of scripts/kpi-build.sh
 #   scripts/rune-ios.sh sim|device [package]     build (in a factory slot), then bundle and sign (in apple-slot; only the
 #                                                device signing takes the Apple lock):
 #                                                arms/rune/target/ios-<sim|device>/<name>.app (default package lab-rune)
@@ -43,9 +45,11 @@ bundle() {
   triple=aarch64-apple-ios-sim
   [ "$mode" = device ] && triple=aarch64-apple-ios
   out="$root/$RUNE_DIR/target/ios-$mode"
+  local target="$mode"
+  if [ "$mode" = unsigned ]; then triple=aarch64-apple-ios out="$root/$RUNE_DIR/target/ios-device" target=device; fi
   src
   local -a args=(--manifest-path "$root/$RUNE_DIR/Cargo.toml" -p "$pkg" --bin "$pkg" --name "$name" --bundle-id "$id"
-    --binary "$root/$RUNE_DIR/target/$triple/release/$pkg" --target "$mode" --release
+    --binary "$root/$RUNE_DIR/target/$triple/release/$pkg" --target "$target" --release
     --deployment-target "$IPHONEOS_DEPLOYMENT_TARGET" --version "${LAB_VERSION:-0.1.0}" --out "$out" --no-sign)
   "$SRC/scripts/ios-app" "${args[@]}"
   app="$out/$name.app"
@@ -53,6 +57,10 @@ bundle() {
   rm -rf "$app/reader"
   [ "$pkg" != lab-rune ] || cp -R "$root/dataset/reader" "$app/reader"
   /usr/libexec/PlistBuddy -c "Add :LabSha string ${LAB_SHA:-dev}" "$app/Info.plist"
+  if [ "$mode" = unsigned ]; then
+    echo "rune-ios: $app"
+    return
+  fi
   if [ "$mode" = sim ]; then
     codesign --force --sign - --timestamp=none "$app"
     echo "rune-ios: $app"
@@ -89,14 +97,15 @@ mode="${1:-}"
 pkg="${2:-lab-rune}"
 case "$mode" in
   src) src ;;
-  sim|device)
+  debug) scripts/rune-cargo.sh build -p "$pkg" --target aarch64-apple-ios ;;
+  sim|device|unsigned)
     triple=aarch64-apple-ios-sim
-    [ "$mode" = device ] && triple=aarch64-apple-ios
+    [ "$mode" != sim ] && triple=aarch64-apple-ios
     scripts/rune-cargo.sh build --release -p "$pkg" --target "$triple"
     lock=(--build)
     [ "$mode" = device ] && lock=()
     exec scripts/apple-slot "${lock[@]+"${lock[@]}"}" "$0" _bundle "$mode" "$pkg"
     ;;
   _bundle) bundle "$2" "$3" ;;
-  *) echo "usage: scripts/rune-ios.sh src | sim|device [package]" >&2; exit 2 ;;
+  *) echo "usage: scripts/rune-ios.sh src | sim|device|unsigned|debug [package]" >&2; exit 2 ;;
 esac

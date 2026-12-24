@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# build.sh <prepare|sim|device>: the Expo app. sim compiles only (apple-slot --build); device signs (apple-slot).
+# build.sh <prepare|sim|device|kpi Release|Debug>: the Expo app. sim compiles only (apple-slot --build); device signs (apple-slot).
 #   prepare  the core's React Native package, the locked node_modules and the files the lab-port pod bundles
 #   sim      prepare, expo prebuild, an unsigned Release build for the simulator
 #   device   prepare, expo prebuild, a development-signed Release build for the iPhone, stamped with LAB_VERSION and LAB_SHA
+#   kpi      the two builds of scripts/kpi-build.sh: an unsigned device build; prepare and prebuild only when ios/ is missing
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -29,10 +30,11 @@ prepare() {
 
 prebuild() { (cd "$app" && CI=1 ./node_modules/.bin/expo prebuild --platform ios --clean); }
 
+configuration=Release
 xcb() { # <destination> <signing args...>
   local destination="$1"
   shift
-  xcodebuild -quiet -workspace "$app/ios/BasaltLab.xcworkspace" -scheme BasaltLab -configuration Release \
+  xcodebuild -quiet -workspace "$app/ios/BasaltLab.xcworkspace" -scheme BasaltLab -configuration "$configuration" \
     -derivedDataPath "$out/dd" -destination "$destination" "$@" build
 }
 
@@ -51,8 +53,17 @@ case "${1:-}" in
     # A generic destination: the build needs no unlocked phone.
     xcb "generic/platform=iOS" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID"
     ;;
+  kpi)
+    configuration="${2:?usage: build.sh kpi Release|Debug}"
+    if [[ ! -d "$app/ios/BasaltLab.xcworkspace" ]]; then
+      prepare
+      prebuild
+    fi
+    # A Debug build loads its script from Metro unless forced: the fixed edit is JavaScript and has to be built in.
+    FORCE_BUNDLING=1 xcb "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO
+    ;;
   *)
-    echo "usage: build.sh <prepare|sim|device>" >&2
+    echo "usage: build.sh <prepare|sim|device|kpi Release|Debug>" >&2
     exit 2
     ;;
 esac

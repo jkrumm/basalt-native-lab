@@ -4,6 +4,7 @@ platform = "ios"
 stack = "swiftui"
 bundle_id = "com.jkrumm.basaltlab.swift.ios"
 app_path = "arms/swift/build/dd/Build/Products/Release-iphoneos/Basalt Lab.app"
+build = "FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build make swift-build-ios-unsigned"
 photos = "virtualized"
 family = "single"
 
@@ -32,3 +33,10 @@ theme.glass.on = [0.425, 0.38]
 theme.glass.solid = [0.768, 0.38]
 board.card = [0.025, 0.298, 0.45, 0.118]
 board.column2 = [0.525, 0.298, 0.45, 0.6]
+
+[kpi_build]
+debug_build = 'FFI_KEEP=1 FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build make swift-build-ios-unsigned CONFIG=Debug'
+edit_file = "arms/swift/LabPhone/Board/ColumnView.swift"
+edit_from = 'Text(column.title).font(.headline)'
+edit_to = 'Text(column.title + " ·").font(.headline)'
+clean_dirs = ["arms/swift/build", "core/target", "core/ffi/build"]

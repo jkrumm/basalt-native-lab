@@ -42,7 +42,11 @@ s01 to s12 pass under `labdrive run` on the agent lane.
 
 `[kpi_build]` sits beside the top-level `build` (the release build) and needs all of: `clean_dirs` (paths inside the repo,
 removed before the clean build), `debug_build` (command), `edit_file`, `edit_from`, `edit_to` (the Board column header string).
-The measured build runs at the default priority: `kpi-build` refuses (exit 2) a build whose command, the recipe `make` runs for it, or a script either names under `scripts/` (its own text, not the scripts it calls) clamps the process with `taskpolicy -b` or `taskpolicy -c background|utility|maintenance`.
+A Mac arm's two builds are its own platform's release and debug build; an iPhone arm's are unsigned builds for a generic
+device, so no phone is needed (a Debug Expo build bundles its JavaScript, else the edit is not in it). `kpi-build` turns off
+sccache and the cargo target seed and gives cargo a job per core; `FFI_TARGETS` in a command builds only that platform's
+slice of the core. `make kpi-size` of an iPhone arm exports the built device app with App Thinning for iPhone15,4 (the team's
+key, the Apple lock). The measured build runs at the default priority: `kpi-build` refuses (exit 2) a build whose command, the recipe `make` runs for it, or a script either names under `scripts/` (its own text, not the scripts it calls) clamps the process with `taskpolicy -b` or `taskpolicy -c background|utility|maintenance`.
 
 ## Targets
 

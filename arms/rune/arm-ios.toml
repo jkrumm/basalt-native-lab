@@ -4,6 +4,7 @@ platform = "ios"
 stack = "rune"
 bundle_id = "com.jkrumm.basaltlab.rune.ios"
 app_path = "arms/rune/target/ios-device/Basalt Lab Rune.app"
+build = "scripts/apple-slot --build scripts/rune-ios.sh unsigned"
 photos = "virtualized"
 family = "single"
 
@@ -32,3 +33,10 @@ theme.accent.1 = [0.285, 0.3181]
 theme.accent.2 = [0.3766, 0.3181]
 theme.glass.on = [0.402, 0.3697]
 theme.glass.solid = [0.6972, 0.3697]
+
+[kpi_build]
+debug_build = 'scripts/rune-ios.sh debug'
+edit_file = "arms/rune/app/src/board.rs"
+edit_from = 'text(column.title.clone())'
+edit_to = 'text(format!("{} ·", column.title))'
+clean_dirs = ["arms/rune/target"]

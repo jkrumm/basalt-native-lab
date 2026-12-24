@@ -56,6 +56,22 @@ if command -v ditto >/dev/null 2>&1; then
   "$root/scripts/kpi-size.sh" --app "$tmp/Demo.app" | grep -q '^bundle-size disk=2\.' || fail "size of a 2 MiB app"
 fi
 
+cat >"$tmp/thinning.txt" <<'TXT'
+App Thinning Size Report for All Variants of X
+
+Variant: X-1.ipa
+Supported variant descriptors: [device: iPhone12,1, os-version: 26.0]
+App size: 9 MB compressed, 9 MB uncompressed
+
+Variant: X-2.ipa
+Supported variant descriptors: [device: iPhone15,4, os-version: 26.0]
+App + On Demand Resources size: 9 MB compressed, 9 MB uncompressed
+App size: 1,049 KB compressed, 3.1 MB uncompressed
+TXT
+expect "$(python3 -I "$root/scripts/kpi-thinning.py" "$tmp/thinning.txt")" "2.96 1.00" "the thinned size of iPhone15,4"
+sed -i.bak 's/1,049 KB compressed, 3.1 MB/8,9 MB compressed, 22,9 MB/' "$tmp/thinning.txt"
+expect "$(python3 -I "$root/scripts/kpi-thinning.py" "$tmp/thinning.txt")" "21.84 8.49" "a decimal comma"
+
 printf 'id = "x"\n' >"$tmp/bare.toml"
 rc=0
 "$root/scripts/kpi-build.sh" x --file "$tmp/bare.toml" --campaign t >/dev/null 2>&1 || rc=$?
@@ -87,5 +103,19 @@ expect "$(clamp_case debug 'true' 'taskpolicy -b true')" 2 "a clamp in debug_bui
 grep -q 'kpi-build: x: debug_build is measured' "$prio/debug.out" || fail "the refusal does not name debug_build"
 [[ "$(clamp_case clean 'true')" != 2 ]] || fail "a clean build was refused"
 grep -q 'default priority' "$prio/clean.out" && fail "a clean build was named as clamped"
+
+# Every arm can be built by kpi-build: a build command, a complete [kpi_build], and the edit string where it says.
+for arm in $("$root/scripts/arms.sh" ids); do
+  python3 -I -c '
+import pathlib, sys, tomllib
+d = tomllib.load(open(sys.argv[1], "rb"))
+k = d.get("kpi_build", {})
+missing = [n for n in ("debug_build", "edit_file", "edit_from", "edit_to", "clean_dirs") if not k.get(n)]
+if not d.get("build") or missing:
+    sys.exit(f"no build or [kpi_build] {missing}")
+if k["edit_from"] not in pathlib.Path(sys.argv[2], k["edit_file"]).read_text():
+    sys.exit("edit_from is not in " + k["edit_file"])
+' "$("$root/scripts/arms.sh" file "$arm")" "$root" || fail "the build KPIs of $arm"
+done
 
 echo "kpi-test: ok"

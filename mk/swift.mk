@@ -16,7 +16,7 @@ TEST_JOBS ?= 4
 NO_DIAG := -collect-test-diagnostics never
 SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
-.PHONY: swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-snap-test swift-build-phone swift-test-phone swift-snap-phone
+.PHONY: swift-debug-mac swift-build-ios-unsigned swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-snap-test swift-build-phone swift-test-phone swift-snap-phone
 
 swift-generate: ffi-xcframework ## Write arms/swift/BasaltLab.xcodeproj from project.yml
 	cd $(SWIFT_DIR) && xcodegen generate --spec project.yml --quiet
@@ -28,6 +28,15 @@ swift-build-mac: swift-generate ## Release build of the Mac app, ad-hoc signed, 
 swift-build-mac-hello: swift-generate ## The hello twin of the Mac app
 	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme LabMacHello -configuration Release build
 	@$(call swift-bundle,Basalt Lab Hello Swift)
+
+# The two recipes of scripts/kpi-build.sh: the incremental Mac build, and the iPhone app for a generic device, unsigned.
+swift-debug-mac: swift-generate ## Debug build of the Mac app
+	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme LabMac -configuration Debug build
+
+CONFIG ?= Release
+swift-build-ios-unsigned: swift-generate ## The iPhone app for a device, unsigned (CONFIG=Release|Debug)
+	$(SWIFT_SLOT) --build xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derivedDataPath $(SWIFT_DIR)/build/dd \
+	  -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -scheme LabPhone -configuration $(CONFIG) build
 
 swift-bundle = rm -rf "$(SWIFT_DIR)/build/Release/$(1).app" && mkdir -p $(SWIFT_DIR)/build/Release && \
 	ditto "$(SWIFT_DIR)/build/dd/Build/Products/Release/$(1).app" "$(SWIFT_DIR)/build/Release/$(1).app" && \

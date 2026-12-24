@@ -9,7 +9,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/build-env.sh"
 
 out="$here/build"
-targets=(aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim)
+# FFI_TARGETS (space separated) builds fewer slices: a measured arm build compiles its own platform only (kpi-build).
+read -ra targets <<<"${FFI_TARGETS:-aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim}"
 content() { (cd "$here/../.." && scripts/changed.sh --key ffi 2>/dev/null) || true; }
 key="$(content)"
 rm -f "$out/.content"
@@ -23,7 +24,7 @@ rm -rf "$gen" "$out/LabCore.xcframework"
 mkdir -p "$gen/headers"
 # The generator is this crate's own bin, never the installed uniffi-bindgen: it always matches the uniffi the crate links.
 cargo run --locked --quiet -p lab-ffi --features cli --bin uniffi-bindgen -- \
-  generate --library "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/liblab_ffi.a" --language swift --out-dir "$gen"
+  generate --library "$CARGO_TARGET_DIR/${targets[0]}/release/liblab_ffi.a" --language swift --out-dir "$gen"
 mv "$gen/LabCoreFFI.h" "$gen/headers/"
 mv "$gen/LabCoreFFI.modulemap" "$gen/headers/module.modulemap"
 
@@ -34,5 +35,5 @@ mkdir -p "$here/swift/Sources/LabCore"
 mv "$gen/LabCore.swift" "$here/swift/Sources/LabCore/LabCore.swift"
 rm -rf "$gen"
 # not for a build whose sources changed under it
-if [[ -n "$key" && "$key" == "$(content)" ]]; then echo "$key" >"$out/.content"; fi
+if [[ -n "$key" && "$key" == "$(content)" ]]; then echo "$key${FFI_TARGETS:+ $FFI_TARGETS}" >"$out/.content"; fi
 echo "ffi-xcframework: $out/LabCore.xcframework"

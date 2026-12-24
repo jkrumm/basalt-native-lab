@@ -32,3 +32,10 @@ theme.accent.1 = [0.753, 0.271]
 theme.accent.2 = [0.781, 0.271]
 theme.glass.on = [0.796, 0.704]
 theme.glass.solid = [0.907, 0.704]
+
+[kpi_build]
+debug_build = 'scripts/apple-slot --build make tauri-build ARM=cef PROFILE=debug'
+edit_file = "arms/tauri/web/src/routes/board/-screen.tsx"
+edit_from = 'label: column.title,'
+edit_to = "label: column.title + ' ·',"
+clean_dirs = ["arms/tauri/cef/target", "arms/tauri/web/dist"]

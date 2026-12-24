@@ -34,6 +34,7 @@ options() {
 
 clone() {
   options "$1"
+  [[ "${LAB_SEED:-1}" != 0 ]] || return 0 # kpi-build: a clean build stays cold
   [[ -n "$tool" && -z "${CARGO_TARGET_DIR:-}" && -d "$(seeds_of "$1")" && ! -e "$root/$workspace/target" ]] || return 0
   if ! (cd "$root" && "$tool" "${opts[@]}" clone); then
     # a clone that was not touched through would pass a check on code it never compiled

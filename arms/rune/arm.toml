@@ -47,3 +47,10 @@ photos = "virtualized"
 hot_reload = "none"
 runner = "make"
 runner_args = ["measure", "LANE=phone", "ARMS=rune-ios"]
+
+[kpi_build]
+debug_build = 'scripts/rune-cargo.sh build -p lab-rune'
+edit_file = "arms/rune/app/src/board.rs"
+edit_from = 'text(column.title.clone())'
+edit_to = 'text(format!("{} ·", column.title))'
+clean_dirs = ["arms/rune/target"]
