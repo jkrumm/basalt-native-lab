@@ -43,30 +43,33 @@ dirs="$(conf '"\n".join(k.get("clean_dirs",[]))')"
 [[ -n "$build" && -n "$debug" && -n "$edit_file" && -n "$edit_from" && -n "$edit_to" && -n "$dirs" ]] ||
   skip "the arm file has no build command or no complete [kpi_build]"
 
-# The measured build runs at the default priority (spec/arm-toml.md, [kpi_build]). A clamp, taskpolicy -b or -c
-# background|utility|maintenance, in the build command, in the recipe make runs for it, or in a script either names
-# under scripts/, would make this arm's seconds another priority's: refuse the arm.
+# The measured builds run at the default priority (spec/arm-toml.md, [kpi_build]). A clamp, taskpolicy -b or -c
+# background|utility|maintenance, in the command, in the recipe make runs for it, or in a script either names under
+# scripts/, would make this arm's seconds another priority's: refuse the arm.
 clamp='taskpolicy[[:space:]]+(-b|-c[[:space:]]+(background|utility|maintenance))([[:space:]]|$)'
-made=""
-if [[ "$build" =~ (^|[[:space:]])make[[:space:]](.*)$ ]]; then
-  mk_args=()
-  read -ra mk_args <<<"${BASH_REMATCH[2]}"
-  made="$(make -n --no-print-directory -C "$root" "${mk_args[@]}" 2>/dev/null || true)"
-fi
-clamped_by=""
-if grep -qE "$clamp" <<<"$build"; then
-  clamped_by="the build command"
-elif grep -qE "$clamp" <<<"$made"; then
-  clamped_by="the recipe make runs for it"
-else
-  while IFS= read -r s; do
-    if [[ -f "$root/$s" ]] && grep -qE "$clamp" "$root/$s"; then clamped_by="$s"; break; fi
-  done < <(grep -oE 'scripts/[A-Za-z0-9_./-]+' <<<"$build"$'\n'"$made" || true)
-fi
-if [[ -n "$clamped_by" ]]; then
-  echo "kpi-build: $arm: the measured build runs at the default priority, but $clamped_by clamps it with taskpolicy (spec/arm-toml.md, [kpi_build])" >&2
-  exit 2
-fi
+clamp_in() { # <key> <command>
+  local cmd="$2" made="" by="" s
+  if [[ "$cmd" =~ (^|[[:space:]])make[[:space:]](.*)$ ]]; then
+    local mk_args=()
+    read -ra mk_args <<<"${BASH_REMATCH[2]}"
+    made="$(make -n --no-print-directory -C "$root" "${mk_args[@]}" 2>/dev/null || true)"
+  fi
+  if grep -qE "$clamp" <<<"$cmd"; then
+    by="the command"
+  elif grep -qE "$clamp" <<<"$made"; then
+    by="the recipe make runs for it"
+  else
+    while IFS= read -r s; do
+      if [[ -f "$root/$s" ]] && grep -qE "$clamp" "$root/$s"; then by="$s"; break; fi
+    done < <(grep -oE 'scripts/[A-Za-z0-9_./-]+' <<<"$cmd"$'\n'"$made" || true)
+  fi
+  if [[ -n "$by" ]]; then
+    echo "kpi-build: $arm: $1 is measured at the default priority, but $by clamps it with taskpolicy (spec/arm-toml.md, [kpi_build])" >&2
+    exit 2
+  fi
+}
+clamp_in build "$build"
+clamp_in debug_build "$debug"
 while IFS= read -r d; do
   [[ "$d" != /* && "/$d/" != */../* && "$d" != . ]] || { echo "kpi-build: clean_dirs stays inside the repo: $d" >&2; exit 2; }
 done <<<"$dirs"
