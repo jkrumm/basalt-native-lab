@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# rune-cargo.sh <cargo args...>: cargo in arms/rune at background priority, through scripts/apple-slot --build: a factory
-# slot and no Apple lock, so a compile never holds the host-wide lock other repos wait on.
+# rune-cargo.sh <cargo args...>: cargo in arms/rune through scripts/apple-slot --build: a factory slot and no Apple lock, so
+# a compile never holds the host-wide lock other repos wait on. Normal priority: background priority pins a build to the
+# efficiency cores, 8 to 20 times as long on this host.
 # With sccache installed the build uses it (LAB_SCCACHE=0 turns it off; the clean-build KPI runs with it off).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../arms/rune"
@@ -20,5 +21,4 @@ if [[ " $* " == *" -- "* ]]; then
   done
   cmd=(cargo "${head[@]}" --locked -j "${RUNE_JOBS:-4}" "${tail[@]}")
 fi
-command -v taskpolicy >/dev/null 2>&1 && cmd=(taskpolicy -b "${cmd[@]}")
 exec ../../scripts/apple-slot --build "${cmd[@]}"
