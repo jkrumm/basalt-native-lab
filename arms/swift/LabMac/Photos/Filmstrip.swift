@@ -40,8 +40,13 @@ struct Filmstrip: View {
                     }
                     .onEnded { _ in scrubStart = nil }
             )
-            .onAppear { proxy.scrollTo(photos.current, anchor: .center) }
-            .onChange(of: photos.current) { proxy.scrollTo(photos.current, anchor: .center) }
+            .onAppear { follow(proxy) }
+            .onChange(of: photos.current) { follow(proxy) }
         }
+    }
+
+    private func follow(_ proxy: ScrollViewProxy) {
+        // Unwrapped: an optional id matches no row.
+        if let current = photos.current { proxy.scrollTo(current, anchor: .center) }
     }
 }
