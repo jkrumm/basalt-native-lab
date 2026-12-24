@@ -1,0 +1,23 @@
+# Delivery
+
+Read before a deploy, a `make verify` or `make version`, or a change to `mk/deliver.mk` or the delivery scripts.
+
+Deploy and the outbox job copy a differing `dataset/manifest.json` to the MacBook. `make deploy [ARMS=ids]` builds, Developer ID signs and pushes every Mac arm whose version (0.1.N, N = commits touching the first path segment of the arm directory (`arms/tauri` for both Tauri arms),
+`core`, `tokens`) differs from the MacBook's `installed.json`; `make arm-release ARM=id` is its build door (the arm's
+`make -C arms/<dir> release ARM=id` in the Apple slot, then the version and `LabSha` stamped, never committed).
+`make notarize TAG=campaign-<n>` notarizes, staples and pushes the arms and writes `results/<tag>/notarize.json`;
+A built zip waits in the outbox
+(`$XDG_STATE_HOME/basalt-lab/outbox`, the newest version per arm) until the MacBook takes it: an away MacBook leaves the
+deploy pending with exit 0 (a refused ssh login is not away: deploy, flush and verify fail), and the `com.jkrumm.basalt-native-lab-outbox` job (`make outbox-setup`, every 600 s, from the
+main checkout) pushes it later. Never raise an Errand to wake the MacBook. `make verify` prints what the MacBook holds and
+fails on an arm that is neither installed nor pending. `make version` is that LabSha, or HEAD of the last green
+`make deploy` without `ARMS` when no Mac arm changed in between, so an iPhone-only commit counts as deployed. `make deploy` then installs each changed iPhone arm
+(`platform = "ios"` in `arms/<dir>/arm-ios.toml`) on the paired iPhone with devicectl, development signed: the Mac part decides the
+exit code, `make arm-device ARM=id` is the iPhone build door (the arm's `make -C arms/<dir> device`, run outside the Apple slot: the
+recipe takes it for signing, so a compile it runs as `apple-slot --build` holds no Apple lock; the version and LabSha
+stamped by the build), and a phone that is away is skipped and recorded in `$XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl`
+(`LAB_DEVICE=none` forces that path); `make verify` ends with the phone's table, "iphone: unreachable (pending)" when it is away.
+The MacBook's alias is `MACBOOK_SSH` (env or
+`~/.config/basalt-native-lab/env`). An arm's name in a zip and in `installed.json` is its id with `-` as `_` (the installer
+cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `mac-deploy.sh`, `lab-outbox.sh`, `outbox-setup.sh`, `ios-deploy.sh`, `mac-sign.sh`, `mac-notarize.sh`,
+`lab-verify.sh`, `verify-signature.sh`, `apple-credentials.sh`; targets in `mk/deliver.mk`.
