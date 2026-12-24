@@ -1,0 +1,24 @@
+[package]
+name = "lab-nsh"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+# Without `http`: nsh 0.11.0 requires ureq ~3.5.2, the core's fetch pins =3.6.0.
+lab-core = { path = "../../../../../core/lab-core", default-features = false }
+nsh-core = "=0.11.0"
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+objc2 = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = "0.3"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+objc2-foundation = "0.3"
+
+[build-dependencies]
+cc = "1"

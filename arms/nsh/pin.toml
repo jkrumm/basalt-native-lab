@@ -1,0 +1,5 @@
+# The one Native Shell release this arm builds with. It moves only in a row that names the bump.
+version = "0.11.0"
+commit = "02c8f4fbae450c705340178e1ce34e49a44961c8"
+# sha256 of the release's nsh-macos-arm64.tar.gz; scripts/nsh.sh refuses another.
+sha256_macos_arm64 = "0a226c02f5fed9f2259394f8aabd0ffb5bbdbdf226711ea4be429639ca91761c"

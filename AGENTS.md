@@ -11,7 +11,8 @@ an arm's change never edits them.
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
-a11y.md) · `arms/<rune|swift|tauri|expo>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
+a11y.md) · `arms/<rune|swift|tauri|expo>/` (each with `arm.toml` and a hello twin; `arms/nsh/` is the Native Shell spike's hello,
+no arm: `docs/spikes/nsh.md`, `make nsh-test nsh-mac nsh-device`) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
