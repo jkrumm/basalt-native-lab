@@ -17,7 +17,7 @@ esac
 
 (cd "$root/arms/tauri/web" && bun install --frozen-lockfile && bun run build)
 cd "$root/arms/tauri/$runtime"
-APPLE_SIGNING_IDENTITY=- taskpolicy -b cargo tauri build --bundles app -- --locked
+APPLE_SIGNING_IDENTITY=- taskpolicy -c utility cargo tauri build --bundles app -- --locked
 app="$(ls -d target/release/bundle/macos/*.app | head -1)"
 codesign --verify --strict "$app"
 echo "tauri-build: $runtime $app"
