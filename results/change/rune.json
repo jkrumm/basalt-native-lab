@@ -1,0 +1,22 @@
+{
+  "arm": "rune",
+  "base": "ac6ac1fe2d79d1df6426e22b6de4ca56f5390872",
+  "started": "2026-12-24T18:10:50Z",
+  "green": "2026-12-24T18:21:41Z",
+  "head": "a2fe0dc250e9c37819260ddd183e487a2f4ae78a",
+  "minutes": 10.9,
+  "files": 2,
+  "lines_added": 258,
+  "lines_removed": 31,
+  "lines": 289,
+  "spec_correct_at_green": true,
+  "fixes": [
+    {
+      "sha": "3bd55638381b79d9cdc4547ad20d53de455a2db4",
+      "files": 3,
+      "lines_added": 35,
+      "lines_removed": 6,
+      "lines": 41
+    }
+  ]
+}
