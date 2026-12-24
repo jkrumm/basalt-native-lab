@@ -73,6 +73,8 @@ final class BoardModel {
         let end = column == card.columnId ? target.count - 1 : target.count
         let position = max(0, min(position, end))
         guard column != card.columnId || position != Int(card.position) else { return }
+        // A sorted column shows no order of its own, so a move within it would change only the hidden one.
+        guard column != card.columnId || !sortedColumns.contains(column) else { return }
         change("Move Card") { try $0.moveCard(id: id, toColumn: column, toPosition: UInt32(position)) }
     }
 
@@ -103,9 +105,10 @@ final class BoardModel {
     }
 
     func delete(_ id: UInt32) {
-        guard let card = card(id), let list = cards[card.columnId] else { return }
+        guard let card = card(id) else { return }
         if editing == id { cancelEdit() }
-        let next = list.first { $0.position == card.position + 1 } ?? list.last { $0.id != id }
+        let list = ordered(card.columnId)
+        let next = list.drop { $0.id != id }.dropFirst().first ?? list.last { $0.id != id }
         change("Delete Card") { try $0.deleteCard(id: id) }
         if selection == id { selection = next?.id }
     }

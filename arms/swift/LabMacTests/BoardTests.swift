@@ -67,6 +67,12 @@ struct BoardTests {
         let sorted = [ids[2], ids[1], ids[3], ids[4], ids[0], ids[5]]
         #expect(board.ordered(column).prefix(6).map(\.id) == sorted)
         #expect(BoardModel(core: try open(home)).card(ids[2])?.estimate == 13)
+        // A move within a sorted column changes nothing; a delete selects the next card shown.
+        board.move(ids[2], to: column, at: 3)
+        #expect(board.card(ids[2])?.position == 2)
+        board.delete(ids[2])
+        #expect(board.selection == ids[1])
+        undo.undo()
 
         enter("", on: ids[2])
         #expect(board.card(ids[2])?.estimate == nil)
