@@ -53,7 +53,7 @@ freeze() {
   local arm ids hitches stalls st_h st_s
   ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
   for arm in $ids; do
-    make arm-check ARM="$arm" || die "arm-check of $arm failed"
+    [[ "$arm" == *-hello ]] || make arm-check ARM="$arm" || die "arm-check of $arm failed"
   done
   make labdrive
   make arm-release ARM="$stall_arm"
@@ -115,7 +115,12 @@ run_campaign() {
     step "kpi-build $arm" make kpi-build ARM="$arm" CAMPAIGN="$tag"
     step "kpi-size $arm" make kpi-size ARM="$arm" CAMPAIGN="$tag"
     step "kpi-loc $arm" make kpi-loc ARM="$arm" CAMPAIGN="$tag"
-    step "arm-check $arm" make arm-check ARM="$arm" CAMPAIGN="$tag"
+    [[ "$arm" == *-hello ]] || step "arm-check $arm" make arm-check ARM="$arm" CAMPAIGN="$tag"
+  done
+  # A clean build removes the build folder an arm shares with its twins and its other platform: build the Mac apps again,
+  # as the deploy did, before a lane starts them.
+  for arm in $("$here/arms.sh" macos); do
+    step "rebuild $arm" make arm-release ARM="$arm"
   done
   for id in agent phone; do
     step "measure $id" make measure LANE="$id" ARMS=all CAMPAIGN="$tag" ${CAMPAIGN_ROUNDS:+ROUNDS="$CAMPAIGN_ROUNDS"}

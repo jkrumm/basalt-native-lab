@@ -15,6 +15,7 @@ function open(): Opened {
   let launch: Launch = { reset: false };
   try {
     launch = parseLaunch(LabPort.arguments());
+    if (HELLO) return { launch };
     const lab = openLab(LabPort.prepare(launch.reset));
     // The stall has to block the UI thread, which JavaScript cannot reach: the module runs it (LabPort.stall). The two
     // other controls are the core's.
@@ -26,6 +27,9 @@ function open(): Opened {
     return { launch, failure: String(error) };
   }
 }
+
+/** The floor twin (PROTOCOL.md section 1), set by build.sh: the shell, no core. */
+export const HELLO = process.env.EXPO_PUBLIC_LAB_HELLO === '1';
 
 /** Opened once, at launch. */
 export const port: Opened = open();
@@ -66,5 +70,5 @@ export function onPortEvent(event: 'onShake' | 'onSearchKey', listener: () => vo
 
 /** `lab.ready` for the screen on show. A lab that failed to open shows no content, so it signals nothing. */
 export function ready(screen: LabScreen) {
-  if (port.lab) LabPort.ready(screen);
+  if (port.lab || HELLO) LabPort.ready(screen);
 }

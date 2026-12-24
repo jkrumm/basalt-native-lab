@@ -2,4 +2,4 @@
 # It leaves the built, unsigned .app at app_path of arm.toml; the delivery scripts stamp and Developer ID sign it.
 .PHONY: release
 release:
-	../../../scripts/tauri-build.sh wry
+	$(if $(filter %-hello,$(ARM)),LAB_HELLO=1 )../../../scripts/tauri-build.sh wry

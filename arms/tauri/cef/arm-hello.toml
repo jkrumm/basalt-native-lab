@@ -1,0 +1,19 @@
+# The floor twin of tauri-cef (docs/PROTOCOL.md section 1): the same shell, empty screens. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "tauri-cef-hello"
+hello_of = "tauri-cef"
+platform = "macos"
+bundle_id = "com.jkrumm.basaltlab.tauri-cef.hello"
+build = "LAB_HELLO=1 scripts/apple-slot --build make tauri-build ARM=cef"
+app_path = "arms/tauri/cef/target/release/bundle/macos/Basalt Lab Hello Tauri CEF.app"
+stack = "tauri-cef"
+family = "cef"
+pins = { tauri = "3.0.0-alpha.7", tauri-runtime-cef = "3.0.0-alpha.8", cef = "156.6.1+156.0.30", tauri-build = "3.0.0-alpha.5", cargo-tauri = "3.0.0-alpha.7", api = "3.0.0-alpha.4", react = "19.3.1", basalt-ui = "3.58.0", vite = "8.4.4", bun = "1.5.0", rust = "1.99.1" }
+photos = "virtualized"
+
+[kpi_build]
+debug_build = 'LAB_HELLO=1 scripts/apple-slot --build make tauri-build ARM=cef PROFILE=debug'
+edit_file = "arms/tauri/web/src/lab/hello.tsx"
+edit_from = 'data-lab-hello=""'
+edit_to = 'data-lab-hello="·"'
+clean_dirs = ["arms/tauri/cef/target", "arms/tauri/web/dist"]

@@ -11,11 +11,13 @@ import { useDrag } from '../../../board/drag';
 import { byEstimate, type Board } from '../../../board/model';
 import { board, useBoard } from '../../../board/store';
 import { HeaderButton, UndoButtons, useShakeToUndo } from '../../../board/undo';
-import { onPortEvent, react } from '../../../port';
+import { HelloScreen } from '../../../lab/hello';
+import { HELLO, onPortEvent, react } from '../../../port';
 import { ScreenPage, useScreenSignals } from '../../../screen-page';
 import { SEARCH, SchemeToggle } from '../../../screen-stack';
 
 export default function BoardRoute() {
+  if (HELLO) return <HelloScreen screen="board" />;
   return board ? <BoardScreen board={board} /> : <ScreenPage screen="board" />;
 }
 

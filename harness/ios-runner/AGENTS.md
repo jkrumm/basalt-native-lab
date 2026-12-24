@@ -23,6 +23,7 @@ below are meant to be called from it (`make ios-selftest`, `make measure LANE=ph
 
 The scenarios are the shared steps of `spec/arm-toml.md`. `Scripts/translate.py` turns one into the runner's ops on the
 host, with the `[targets]` of the arm's `arm-ios.toml`; a target the arm does not place leaves the cell pending, named.
+A hello twin (`hello_of`) plays each scenario up to its first step that needs a target.
 
 | step | on the phone |
 |-|-|

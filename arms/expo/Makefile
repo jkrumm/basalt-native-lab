@@ -2,4 +2,4 @@
 # LAB_VERSION and LAB_SHA, which the prebuild stamps (lab/app.config.js). The work is mk/expo.mk's.
 .PHONY: device
 device:
-	$(MAKE) -C ../.. expo-device
+	$(MAKE) -C ../.. expo-device$(if $(filter %-hello,$(ARM)), LAB_HELLO=1)

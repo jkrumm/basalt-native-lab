@@ -31,12 +31,12 @@ swift-build-mac-hello: swift-generate ## The hello twin of the Mac app
 
 # The two recipes of scripts/kpi-build.sh: the incremental Mac build, and the iPhone app for a generic device, unsigned.
 swift-debug-mac: swift-generate ## Debug build of the Mac app
-	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme LabMac -configuration Debug build
+	$(SWIFT_SLOT) --build $(SWIFT_XCB) -scheme $(or $(SCHEME),LabMac) -configuration Debug build
 
 CONFIG ?= Release
 swift-build-ios-unsigned: swift-generate ## The iPhone app for a device, unsigned (CONFIG=Release|Debug)
 	$(SWIFT_SLOT) --build xcodebuild -quiet -project $(SWIFT_DIR)/BasaltLab.xcodeproj -derivedDataPath $(SWIFT_DIR)/build/dd \
-	  -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -scheme LabPhone -configuration $(CONFIG) build
+	  -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -scheme $(or $(SCHEME),LabPhone) -configuration $(CONFIG) build
 
 swift-bundle = rm -rf "$(SWIFT_DIR)/build/Release/$(1).app" && mkdir -p $(SWIFT_DIR)/build/Release && \
 	ditto "$(SWIFT_DIR)/build/dd/Build/Products/Release/$(1).app" "$(SWIFT_DIR)/build/Release/$(1).app" && \

@@ -8,7 +8,8 @@ import { Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
 import type { Lab } from '../../../core';
-import { port, react } from '../../../port';
+import { HelloScreen } from '../../../lab/hello';
+import { HELLO, port, react } from '../../../port';
 import { SeriesChart } from '../../../reader/chart';
 import { Chapter, useMarkdownStyle } from '../../../reader/document';
 import { FindBar } from '../../../reader/find';
@@ -18,6 +19,7 @@ import { cutFences, findMatches, plainText, type Match } from '../../../reader/t
 import { ScreenPage, useScreenSignals } from '../../../screen-page';
 
 export default function Reader() {
+  if (HELLO) return <HelloScreen screen="reader" />;
   // A lab that failed to open says so, as on every screen.
   return port.lab ? <Document lab={port.lab} /> : <ScreenPage screen="reader" />;
 }

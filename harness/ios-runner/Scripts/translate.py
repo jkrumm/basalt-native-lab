@@ -31,6 +31,15 @@ class Unplaced(Exception):
     pass
 
 
+def floor(steps):
+    """What a hello twin plays (labdrive's Scenario.floor): the steps before the first that needs a named place."""
+    named = ("target", "targets", "from", "to")
+    for i, step in enumerate(steps):
+        if step["op"] == "goto" or any(key in step for key in named):
+            return steps[:i]
+    return steps
+
+
 def translate(scenario, targets):
     def box(name):
         if name not in targets:
@@ -118,7 +127,10 @@ def main():
         with open(scenario_path, "rb") as handle:
             scenario = json.load(handle)
         with open(arm_path, "rb") as handle:
-            targets = flatten(tomllib.load(handle).get("targets", {}))
+            arm = tomllib.load(handle)
+        targets = flatten(arm.get("targets", {}))
+        if arm.get("hello_of"):
+            scenario["steps"] = floor(scenario["steps"])
         print(json.dumps(translate(scenario, targets)))
     except Unplaced as missing:
         arm = arm_path.split("/arms/")[-1]

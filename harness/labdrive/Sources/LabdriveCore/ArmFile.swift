@@ -12,6 +12,8 @@ public struct Arm: Equatable, Sendable {
     public let app: String
     /// Nil when the file does not say. There is no default: the wrong family is a wrong memory figure nobody would notice.
     public let family: Family?
+    /// Set in a hello twin's file: the arm it is the floor of.
+    public let helloOf: String?
     public let targets: [String: Region]
     public let testability: [String: String]
 
@@ -25,6 +27,7 @@ public struct Arm: Equatable, Sendable {
         platform = try required("platform")
         guard ["macos", "ios"].contains(platform) else { throw LabError.usage("platform is macos or ios, not \(platform)") }
         bundleID = try required("bundle_id")
+        helloOf = root["hello_of"]?.string
         app = try root["app"] == nil ? required("app_path") : required("app")
         if let f = root["family"] {
             guard let name = f.string, let known = Family(rawValue: name) else { throw LabError.usage("family is single, cef or wry") }

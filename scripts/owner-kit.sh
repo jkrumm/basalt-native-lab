@@ -26,7 +26,7 @@ cp -R "$root/harness/owner/pages" "$kit/"
 cp -R "$root/spec/scenarios" "$kit/root/spec/"
 cp "$root/dataset/manifest.json" "$kit/root/dataset/"
 # the arm files at their own paths, and the Rune pin env.json reads
-(cd "$root" && for f in arms/*/arm*.toml arms/*/*/arm.toml arms/rune/Cargo.toml; do
+(cd "$root" && for f in arms/*/arm*.toml arms/*/*/arm*.toml arms/rune/Cargo.toml; do
   [[ -f "$f" ]] || continue
   mkdir -p "$kit/root/$(dirname "$f")"
   cp "$f" "$kit/root/$f"

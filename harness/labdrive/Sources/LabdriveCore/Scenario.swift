@@ -93,7 +93,15 @@ public struct Scenario: Equatable, Sendable {
     /// Runs in a full campaign (PROTOCOL.md section 3); the first `warmup` of them are dropped.
     public let repeats: Int
     public let warmup: Int
-    public let steps: [Step]
+    public private(set) var steps: [Step]
+
+    /// What a hello twin plays: it places no target and shows nothing to act on, so the steps before the first that needs
+    /// a named place.
+    public var floor: Scenario {
+        var floor = self
+        floor.steps = Array(steps.prefix { step in !step.op.locations.contains { if case .named = $0 { true } else { false } } })
+        return floor
+    }
 
     public var kpis: [String] { steps.flatMap(\.kpis) }
 

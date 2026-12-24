@@ -6,14 +6,19 @@ import { Pressable, Text, View } from 'react-native';
 import { search, useVisiblePhotos } from '../../../photos/catalogue';
 import { PhotoGrid } from '../../../photos/grid';
 import { NO_SELECTION, selectionReducer } from '../../../photos/selection';
-import { port, react, ready } from '../../../port';
+import { HelloScreen } from '../../../lab/hello';
+import { HELLO, port, react, ready } from '../../../port';
 import { focused } from '../../../screen-page';
 import { SEARCH } from '../../../screen-stack';
 
 /** `lab.ready` waits for this many thumbnails on screen. */
 const READY_CELLS = 20;
 
-export default function Photos() {
+export default function PhotosRoute() {
+  return HELLO ? <HelloScreen screen="photos" /> : <Photos />;
+}
+
+function Photos() {
   const photos = useVisiblePhotos();
   const [selection, dispatch] = useReducer(selectionReducer, NO_SELECTION);
   const selecting = useRef(selection.selecting);

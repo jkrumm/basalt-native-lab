@@ -11,6 +11,7 @@ import { AppShell, CommandPalette } from 'basalt-ui/shell'
 import { Moon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, useState } from 'react'
+import { HELLO, HelloScreen } from '../lab/hello'
 import { COMMANDS, useBindHost, useNativeActions } from '../lab/commands'
 import { SPRING } from '../lab/spring'
 import { NAV } from '../lib/nav'
@@ -61,7 +62,7 @@ function AppLayout() {
         { id: 'scheme', kind: 'button', label: 'Toggle color scheme', icon: Moon, onClick: toggleScheme },
       ]}
     >
-      <ScreenSpring />
+      {HELLO ? <HelloScreen /> : <ScreenSpring />}
       <CommandPalette
         commands={COMMANDS}
         open={paletteOpen}

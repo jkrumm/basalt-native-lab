@@ -1,7 +1,9 @@
 # Expo arm: agent notes
 
 `lab/` is the measured app (arm `expo-ios`, `arm-ios.toml`): Expo SDK 58, expo-router native tabs, Uniwind, the shared core
-through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.md).
+through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.md). The
+measured floor twin is `expo-ios-hello` (`arm-ios-hello.toml`): `lab/` built with `LAB_HELLO=1`, every tab
+`src/lab/hello.tsx`, no core.
 
 ## Checks and builds
 

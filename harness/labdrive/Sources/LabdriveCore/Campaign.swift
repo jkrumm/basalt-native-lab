@@ -113,10 +113,13 @@ public struct Campaign {
         let markEnv = "\(lane.rawValue)-campaign"
         try host.writeEnv(id: markEnv)
         var plan: [(arm: Arm, scenarios: [Scenario])] = []
+        func wanted(_ arm: Arm) -> [Scenario] {
+            arm.helloOf == nil ? scenarios : scenarios.map(\.floor).filter { !$0.kpis.isEmpty }
+        }
         for arm in arms {
             let blocker = arm.problem ?? host.blocker(arm)
             var ready: [Scenario] = []
-            for s in scenarios {
+            for s in wanted(arm) {
                 let missing = arm.missingTargets(for: s)
                 let why = blocker ?? (missing.isEmpty ? nil : "arm.toml places no target \(missing.joined(separator: ", "))")
                 if why == nil { ready.append(s) }
@@ -164,7 +167,7 @@ public struct Campaign {
 
         // A cell with no accepted run is "not run" with its reason, never a number (docs/spikes/session.md).
         for arm in arms {
-            for kpi in scenarios.flatMap(\.kpis) {
+            for kpi in wanted(arm).flatMap(\.kpis) {
                 let cell = Cell(arm: arm.id, kpi: kpi)
                 guard !ledger.accepted.contains(cell) else { continue }
                 try host.record(arm: arm.id, kpi: kpi, env: markEnv, .notRun(ledger.reasons[cell] ?? "only dropped warm-up runs"))

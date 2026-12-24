@@ -1,0 +1,19 @@
+# The floor twin of expo-ios (docs/PROTOCOL.md section 1): the same shell, empty screens. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "expo-ios-hello"
+hello_of = "expo-ios"
+platform = "ios"
+bundle_id = "com.jkrumm.basaltlab.expo.hello"
+build = "LAB_HELLO=1 FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/expo/build.sh kpi Release"
+app_path = "arms/expo/build/dd-hello/Build/Products/Release-iphoneos/BasaltLab.app"
+stack = "expo"
+family = "single"
+pins = { expo = "58.1.4", expo-router = "58.1.1", react-native = "0.88.2", react = "19.3.0", uniwind = "1.14.1", tailwindcss = "4.3.5", uniffi-bindgen-react-native = "0.31.0-8" }
+photos = "virtualized"
+
+[kpi_build]
+debug_build = 'LAB_HELLO=1 FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/expo/build.sh kpi Debug'
+edit_file = "arms/expo/lab/src/lab/hello.tsx"
+edit_from = 'testID="hello"'
+edit_to = 'testID="hello·"'
+clean_dirs = ["arms/expo/build", "arms/expo/lab/ios", "core/target", "core/ffi/rn/cpp", "core/ffi/rn/ios", "core/ffi/rn/src", "core/ffi/rn/LabCoreFramework.xcframework"]

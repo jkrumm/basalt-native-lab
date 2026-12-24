@@ -1,0 +1,18 @@
+# The floor twin of swift-ios (docs/PROTOCOL.md section 1): the same shell, empty screens. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "swift-ios-hello"
+hello_of = "swift-ios"
+platform = "ios"
+bundle_id = "com.jkrumm.basaltlab.swift.ios.hello"
+build = "FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build make swift-build-ios-unsigned SCHEME=LabPhoneHello"
+app_path = "arms/swift/build/dd/Build/Products/Release-iphoneos/Basalt Lab Hello.app"
+stack = "swiftui"
+family = "single"
+photos = "virtualized"
+
+[kpi_build]
+debug_build = 'FFI_KEEP=1 FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build make swift-build-ios-unsigned SCHEME=LabPhoneHello CONFIG=Debug'
+edit_file = "arms/swift/LabPhone/App/Shell.swift"
+edit_from = 'Color.clear'
+edit_to = 'Color.clear.opacity(0.99)'
+clean_dirs = ["arms/swift/build", "core/target", "core/ffi/build"]

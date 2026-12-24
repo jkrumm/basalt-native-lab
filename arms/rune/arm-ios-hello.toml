@@ -1,0 +1,18 @@
+# The floor twin of rune-ios (docs/PROTOCOL.md section 1): the same shell, empty screens. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "rune-ios-hello"
+hello_of = "rune-ios"
+platform = "ios"
+bundle_id = "com.jkrumm.basaltlab.rune.hello"
+build = "scripts/apple-slot --build scripts/rune-ios.sh unsigned lab-rune-hello"
+app_path = "arms/rune/target/ios-device/Basalt Lab Hello Rune.app"
+stack = "rune"
+family = "single"
+photos = "virtualized"
+
+[kpi_build]
+debug_build = 'scripts/rune-ios.sh debug lab-rune-hello'
+edit_file = "arms/rune/app/src/shell.rs"
+edit_from = 'text(s.screen.title())'
+edit_to = 'text(format!("{} ·", s.screen.title()))'
+clean_dirs = ["arms/rune/target"]

@@ -38,6 +38,7 @@ fi
 SH
 chmod +x "$tmp/bin/make" "$tmp/bin/sampler" "$tmp/home/bin/labdrive"
 
+printf 'id = "tauri-cef-hello"\nplatform = "macos"\n' >"$repo/arms/tauri/cef/arm-hello.toml"
 git -C "$repo" add -A
 git -C "$repo" commit --quiet -m init
 git -C "$repo" remote add origin "$tmp/origin.git"
@@ -68,5 +69,8 @@ if campaign freeze campaign-1; then fail "a second freeze passed"; fi
 
 if MAKE_FAIL="LANE=agent" campaign run campaign-1; then fail "a failed lane passed"; fi
 grep -q 'LANE=phone' "$tmp/make.log" || fail "a failed step stopped the run"
+grep -q 'kpi-size ARM=tauri-cef-hello' "$tmp/make.log" || fail "the hello twin's size was not recorded"
+if grep -q 'arm-check ARM=tauri-cef-hello' "$tmp/make.log"; then fail "a hello twin's testability was scored"; fi
+grep -q 'arm-release ARM=tauri-cef-hello' "$tmp/make.log" || fail "the Mac apps were not built again after the cost KPIs"
 grep -q 'measure agent' "$tmp/out" || fail "the failed step is not named"
 echo "campaign-test: ok"

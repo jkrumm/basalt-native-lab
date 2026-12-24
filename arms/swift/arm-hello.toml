@@ -1,0 +1,20 @@
+# The floor twin of swift-mac (docs/PROTOCOL.md section 1): the same shell, empty screens. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "swift-mac-hello"
+hello_of = "swift-mac"
+platform = "macos"
+bundle_id = "com.jkrumm.basaltlab.swift.mac.hello"
+build = "FFI_TARGETS=aarch64-apple-darwin scripts/apple-slot --build make swift-build-mac-hello"
+app_path = "arms/swift/build/Release/Basalt Lab Hello Swift.app"
+stack = "swiftui-appkit"
+family = "single"
+pins = { xcode = "27.1", swift = "6.4" }
+photos = "virtualized"
+hot_reload = "none"
+
+[kpi_build]
+debug_build = 'FFI_KEEP=1 FFI_TARGETS=aarch64-apple-darwin scripts/apple-slot --build make swift-debug-mac SCHEME=LabMacHello'
+edit_file = "arms/swift/LabMac/App/Shell.swift"
+edit_from = 'Color.clear'
+edit_to = 'Color.clear.opacity(0.99)'
+clean_dirs = ["arms/swift/build", "core/target", "core/ffi/build"]

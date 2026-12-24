@@ -1,6 +1,8 @@
 # Arms
 
-Each arm directory holds one `arm.toml` per measured arm id. `arms/tauri/` holds two, one level down
+Each arm directory holds one `arm.toml` per measured arm id, and beside it the file of the arm's hello twin
+(`arm-hello.toml`, `arm-ios-hello.toml`, id `<arm>-hello`), which delivery builds and ships like any arm: the directory's
+`release` and `device` recipes read `ARM`. `arms/tauri/` holds two, one level down
 (`arms/tauri/cef/arm.toml`, `arms/tauri/wry/arm.toml`): an arm file sits in `arms/<dir>/` or `arms/<dir>/<sub>/`. The harness
 discovers arms only through these files.
 
@@ -11,7 +13,6 @@ stack = "swiftui-appkit"
 bundle_id = "com.jkrumm.basaltlab.swift.mac"
 build = "scripts/apple-slot --build make swift-build-mac"  # release build
 app_path = "arms/swift/build/Release/Basalt Lab.app"
-hello_build = "scripts/apple-slot --build make swift-build-mac-hello"
 photos = "virtualized"      # PROTOCOL.md section 3, idioms
 family = "single"           # what the harness reads, [targets] and [testability] too: spec/arm-toml.md
 pins = { xcode = "27.1", swift = "6.4" }       # every stack pin the arm uses, exact

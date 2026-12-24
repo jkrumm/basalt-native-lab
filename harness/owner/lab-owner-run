@@ -48,7 +48,7 @@ ln -s "$lab/results" "$root/results"
 # arm_file <id>: the Mac arm file of the run root with that id
 arm_file() {
   local f
-  for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm.toml; do
+  for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm*.toml; do
     [ -f "$f" ] || continue
     if grep -Eq "^id[[:space:]]*=[[:space:]]*\"$1\"" "$f" && grep -Eq '^platform[[:space:]]*=[[:space:]]*"macos"' "$f"; then
       printf '%s\n' "$f"

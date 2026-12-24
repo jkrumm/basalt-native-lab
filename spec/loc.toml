@@ -1,7 +1,7 @@
 # LOC per screen (PROTOCOL.md section 2). Globs relative to the repo root; tokei counts code lines.
 # Each arm's shell row fills its section; a screen row adds its globs. Excluded everywhere: generated code,
 # tokens/out, core/, tests, hello twins.
-exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*.test.ts", "**/*Tests/**", "**/hello/**", "arms/expo/lab/plugins/console-log.js", "**/uniwind-types.d.ts"]
+exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*.test.ts", "**/*Tests/**", "**/hello/**", "**/hello.tsx", "arms/expo/lab/plugins/console-log.js", "**/uniwind-types.d.ts"]
 
 [rune]
 # The screen files are listed by screen, so the shell names its own.

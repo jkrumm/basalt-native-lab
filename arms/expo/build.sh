@@ -14,6 +14,12 @@ source "$root/scripts/lab-device.sh"
 
 app="$here/lab"
 out="$here/build"
+dd="$out/dd"
+# LAB_HELLO=1: the floor twin (arm-ios-hello.toml), the same project with empty screens, in a derived-data folder of its own.
+if [[ "${LAB_HELLO:-}" == 1 ]]; then
+  export LAB_HELLO EXPO_PUBLIC_LAB_HELLO=1
+  dd="$out/dd-hello"
+fi
 if [[ -z "${RUSTC_WRAPPER:-}" && "${LAB_SCCACHE:-1}" == 1 ]] && command -v sccache >/dev/null 2>&1; then export RUSTC_WRAPPER=sccache; fi
 
 prepare() {
@@ -35,7 +41,7 @@ xcb() { # <destination> <signing args...>
   local destination="$1"
   shift
   xcodebuild -quiet -workspace "$app/ios/BasaltLab.xcworkspace" -scheme BasaltLab -configuration "$configuration" \
-    -derivedDataPath "$out/dd" -destination "$destination" "$@" build
+    -derivedDataPath "$dd" -destination "$destination" "$@" build
 }
 
 case "${1:-}" in

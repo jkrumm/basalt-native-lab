@@ -87,6 +87,14 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
         #expect(runs("idle-mem").count == 5 && runs("mem-10k").count == 5 && runs("mem-retained").count == 5)
     }
 
+    @Test func aHelloTwinIsPlayedUpToItsFirstNamedTarget() throws {
+        let hello = try Arm(toml: "family = \"single\"\nid = \"a-hello\"\nhello_of = \"a\"\nplatform = \"macos\"\nbundle_id = \"b\"\napp_path = \"p\"\n")
+        try run([hello], rounds: 3)
+        let kpis = Set(host.records.map(\.kpi))
+        #expect(kpis == ["cold-start", "warm-start", "idle-cpu", "idle-mem"])
+        #expect(host.records.allSatisfy { if case .run = $0.outcome { true } else { false } })
+    }
+
     @Test func eachArmsControlsAreJudgedOnce() throws {
         try run([arm("a"), arm("b")], rounds: 3)
         #expect(host.verdicts.map(\.arm) == ["a", "a", "a", "b", "b", "b"])

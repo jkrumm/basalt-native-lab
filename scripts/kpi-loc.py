@@ -48,7 +48,11 @@ def main():
     root = Path(args.root)
 
     if args.arm:
-        sections = ARMS.get(args.arm, [args.arm])
+        # A hello twin is its arm's shell: the floor of the line count.
+        hello = args.arm.endswith("-hello")
+        sections = ARMS.get(args.arm.removesuffix("-hello"), [args.arm])
+        if hello:
+            spec = {name: {"shell": screens.get("shell", [])} for name, screens in spec.items()}
         if not any(s in spec for s in sections):
             sys.exit(f"kpi-loc: {args.spec} has no section for {args.arm}")
     else:

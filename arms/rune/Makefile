@@ -5,7 +5,7 @@
 # app_path of arm-ios.toml, stamped by the build.
 .PHONY: release device
 release:
-	$(MAKE) -C ../.. rune-build
+	$(MAKE) -C ../.. rune-$(if $(filter %-hello,$(ARM)),hello-)build
 
 device:
-	$(MAKE) -C ../.. rune-ios-build TARGET=device
+	$(MAKE) -C ../.. rune-ios-build TARGET=device$(if $(filter %-hello,$(ARM)), PKG=lab-rune-hello)

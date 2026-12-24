@@ -2,6 +2,8 @@
 import { ScrollView, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
+import { HelloScreen } from '../../../lab/hello';
+import { HELLO } from '../../../port';
 import { useScreenSignals } from '../../../screen-page';
 import { Controls } from '../../../theme/controls';
 import { GlassPanel } from '../../../theme/glass';
@@ -9,7 +11,11 @@ import { Preview } from '../../../theme/preview';
 import type { ThemeName } from '../../../theme/tokens';
 import { useSettings } from '../../../theme/use-settings';
 
-export default function Theme() {
+export default function ThemeRoute() {
+  return HELLO ? <HelloScreen screen="theme" /> : <Theme />;
+}
+
+function Theme() {
   const settings = useSettings();
   const { theme } = useUniwind();
   useScreenSignals('theme');

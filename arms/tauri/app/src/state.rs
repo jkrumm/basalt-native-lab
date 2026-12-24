@@ -120,7 +120,13 @@ impl Lab {
     /// Opens the lab for `engine` under `home`, honouring `--lab-reset`. An empty database is seeded from `LAB_MANIFEST`,
     /// else from the manifest beside the images ([`manifest_path`]); without either file the lab stays empty.
     pub fn open(engine: Engine, port: Port, home: &Path) -> Result<Self, String> {
-        let data = data_dir(home, engine);
+        // The hello twin is the floor: a database of its own that stays empty, never the arm's.
+        let hello = option_env!("LAB_HELLO").is_some();
+        let data = if hello {
+            data_dir(home, engine).join("hello")
+        } else {
+            data_dir(home, engine)
+        };
         let thumbs = data.join("thumbs");
         let db_file = db_path(&data);
         fs::create_dir_all(&data).map_err(|e| format!("{}: {e}", data.display()))?;
@@ -133,7 +139,9 @@ impl Lab {
         let manifest = named
             .clone()
             .unwrap_or_else(|| manifest_path(home, images.as_deref()));
-        if named.is_some() || manifest.is_file() {
+        if hello {
+            // Nothing to seed.
+        } else if named.is_some() || manifest.is_file() {
             lab_core::seed(&mut db, &manifest)
                 .map_err(|e| format!("{}: {e}", manifest.display()))?;
         } else {

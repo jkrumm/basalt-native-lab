@@ -5,7 +5,7 @@
 # app_path of arm-ios.toml: an iOS bundle is stamped by the build, a stamp after signing would break the signature.
 .PHONY: release device
 release:
-	$(MAKE) -C ../.. swift-build-mac
+	$(MAKE) -C ../.. swift-build-mac$(if $(filter %-hello,$(ARM)),-hello)
 
 device:
-	$(MAKE) -C ../.. swift-device
+	$(MAKE) -C ../.. swift-device$(if $(filter %-hello,$(ARM)), SCHEME=LabPhoneHello)

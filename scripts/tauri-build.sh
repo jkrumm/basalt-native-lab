@@ -21,9 +21,25 @@ case "${2:-}" in
   *) echo "usage: tauri-build.sh <cef|wry> [debug]" >&2; exit 2 ;;
 esac
 
+# LAB_HELLO=1: the floor twin, the same shell with empty screens, under its own name and bundle id (arm-hello.toml).
+if [[ "${LAB_HELLO:-}" == 1 ]]; then
+  export LAB_HELLO VITE_LAB_HELLO=1
+  label=CEF
+  [[ "$runtime" == cef ]] || label=Wry
+  flags+=(--config "{\"productName\":\"Basalt Lab Hello Tauri $label\",\"identifier\":\"com.jkrumm.basaltlab.tauri-$runtime.hello\"}")
+else
+  unset LAB_HELLO VITE_LAB_HELLO
+fi
+
 (cd "$root/arms/tauri/web" && bun install --frozen-lockfile && bun run build)
 cd "$root/arms/tauri/$runtime"
 APPLE_SIGNING_IDENTITY=- cargo tauri build ${flags[@]+"${flags[@]}"} --bundles app -- --locked
-app="$(ls -d target/$profile/bundle/macos/*.app | head -1)"
+if [[ "${LAB_HELLO:-}" == 1 ]]; then
+  app="target/$profile/bundle/macos/Basalt Lab Hello Tauri $label.app"
+else
+  label=CEF
+  [[ "$runtime" == cef ]] || label=Wry
+  app="target/$profile/bundle/macos/Basalt Lab Tauri $label.app"
+fi
 codesign --verify --strict "$app"
 echo "tauri-build: $runtime $app"

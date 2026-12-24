@@ -11,6 +11,6 @@ source "$root/scripts/lab-device.sh"
 trap 'rm -f "${KEY_FILE:-}"' EXIT
 paid_signing_setup
 # A generic destination: the build needs no unlocked phone.
-xcodebuild -quiet -project "$here/BasaltLab.xcodeproj" -scheme LabPhone -configuration Release \
+xcodebuild -quiet -project "$here/BasaltLab.xcodeproj" -scheme "${SCHEME:-LabPhone}" -configuration Release \
   -derivedDataPath "$here/build/dd" -destination "generic/platform=iOS" "${SIGNING_ARGS[@]}" \
   DEVELOPMENT_TEAM="$TEAM_ID" MARKETING_VERSION="${LAB_VERSION:-0.0.1}" LAB_SHA="${LAB_SHA:-dev}" build

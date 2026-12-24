@@ -24,7 +24,7 @@ die() { echo "arms: $*" >&2; exit 1; }
 
 arm_files() {
   local f
-  for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm.toml; do
+  for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm*.toml; do
     [[ -f "$f" ]] && printf '%s\n' "$f"
   done
 }
