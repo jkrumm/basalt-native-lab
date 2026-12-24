@@ -1,10 +1,15 @@
 //! The Mac's window, menu bar and menu bar extra (SH3, SH4).
 
-use std::sync::Mutex;
+use std::cell::RefCell;
 
 use rune::{App, Chrome, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec};
 
 use crate::{State, actions, headless, port::Counts, spec};
+
+thread_local! {
+    /// The menu bar extra, owned by the main thread that built it; `sync_tray` keeps its label current.
+    static TRAY: RefCell<Option<Tray>> = const { RefCell::new(None) };
+}
 
 pub fn run(state: State) {
     let counts = state.counts;
@@ -29,24 +34,7 @@ pub fn run(state: State) {
     let spec = TraySpec::new("com.jkrumm.basaltlab.rune.mac", "Basalt Lab", icon())
         .tooltip(tray_label(counts))
         .menu_on_primary_click(true)
-        .menu(vec![
-            TrayItem::Action {
-                id: "counts".into(),
-                label: tray_label(counts),
-                enabled: false,
-            },
-            TrayItem::Separator,
-            TrayItem::Action {
-                id: "open".into(),
-                label: "Open Basalt Lab".into(),
-                enabled: true,
-            },
-            TrayItem::Action {
-                id: "quit".into(),
-                label: "Quit Basalt Lab".into(),
-                enabled: true,
-            },
-        ]);
+        .menu(tray_menu(counts));
     let tray = Tray::new(spec, move |event| {
         if let TrayEvent::Menu(id) = event {
             match id.as_str() {
@@ -57,9 +45,9 @@ pub fn run(state: State) {
         }
     });
     let tray = tray.map_err(|e| eprintln!("lab: tray: {e}")).ok();
-    let tray = Mutex::new(tray);
+    TRAY.with(|slot| *slot.borrow_mut() = tray);
     app.run();
-    drop(tray);
+    drop(TRAY.with(|slot| slot.take()));
 }
 
 /// `10,000 photos, 800 cards`.
@@ -69,6 +57,38 @@ pub(crate) fn tray_label(counts: Counts) -> String {
         grouped(counts.photos),
         grouped(counts.cards)
     )
+}
+
+/// The menu: the counts (a line that does nothing), a separator, Open and Quit.
+fn tray_menu(counts: Counts) -> Vec<TrayItem> {
+    vec![
+        TrayItem::Action {
+            id: "counts".into(),
+            label: tray_label(counts),
+            enabled: false,
+        },
+        TrayItem::Separator,
+        TrayItem::Action {
+            id: "open".into(),
+            label: "Open Basalt Lab".into(),
+            enabled: true,
+        },
+        TrayItem::Action {
+            id: "quit".into(),
+            label: "Quit Basalt Lab".into(),
+            enabled: true,
+        },
+    ]
+}
+
+/// Shows new counts in the menu bar extra: its tooltip and the first line of its menu. A headless run has no tray.
+pub(crate) fn sync_tray(counts: Counts) {
+    TRAY.with(|slot| {
+        if let Some(tray) = slot.borrow().as_ref() {
+            tray.set_tooltip(tray_label(counts));
+            tray.set_menu(tray_menu(counts));
+        }
+    });
 }
 
 fn grouped(n: u64) -> String {

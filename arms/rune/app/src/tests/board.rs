@@ -293,3 +293,18 @@ fn board_score_matches_word_by_word() {
     assert!(ui::score("xyz", "Review native grid").is_none());
     assert!(ui::score("grid", "Trim grid") > ui::score("grid", "Trim the gradient id"));
 }
+
+#[test]
+fn board_change_reloads_the_card_count_the_menu_bar_shows() {
+    let file = File::new("count");
+    let mut state = State {
+        db: Some(file.open()),
+        ..State::default()
+    };
+    state.load_board();
+    let before = state.counts.cards;
+    let id = state.board.cards[0][0].id;
+    board::duplicate_card(state.db.as_mut().expect("db"), id).expect("duplicate");
+    state.load_board();
+    assert_eq!(state.counts.cards, before + 1);
+}

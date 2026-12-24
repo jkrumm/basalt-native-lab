@@ -171,6 +171,15 @@ impl State {
             }
             Err(e) => eprintln!("lab: board: {e}"),
         }
+        // The menu bar extra shows the card count: every Board change reloads it here.
+        match board::count_cards(db) {
+            Ok(cards) => {
+                self.counts.cards = cards;
+                #[cfg(target_os = "macos")]
+                crate::mac::sync_tray(self.counts);
+            }
+            Err(e) => eprintln!("lab: board: {e}"),
+        }
     }
 
     /// One core operation, then the columns again (B7).
