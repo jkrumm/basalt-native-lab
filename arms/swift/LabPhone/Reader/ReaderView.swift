@@ -1,0 +1,141 @@
+import LabCore
+import LabKit
+import SwiftUI
+
+/// SPEC R1 to R6: the chart, then the chapters as one list row per section; the contents open in a sheet.
+/// A `List`, not a `LazyVStack`: far jumps in a lazy stack left the screen blank or short of the row.
+struct ReaderView: View {
+    @Bindable var model: PhoneModel
+
+    @State private var sections: [ReaderSection] = []
+    @State private var points: [SeriesPoint] = []
+    @State private var failure: String?
+
+    @State private var contents: Contents?
+    @State private var finding = false
+    @State private var focusRequest = 0
+    @State private var find: ReaderFind?
+    @State private var matches: [Int] = []
+    @State private var current = 0
+    /// The section the list is asked to show next.
+    @State private var target: Int?
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            List {
+                Group {
+                    SeriesChart(points: points)
+                    ForEach(sections, id: \.anchor) { SectionText(markdown: $0.markdown) }
+                }
+                .listRowSeparator(.hidden)
+                .listRowInsets(
+                    EdgeInsets(
+                        top: BasaltTokens.rhythm1, leading: BasaltTokens.rhythm2, bottom: BasaltTokens.rhythm1,
+                        trailing: BasaltTokens.rhythm2))
+            }
+            .listStyle(.plain)
+            // Rows not yet laid out have estimated heights, so one scroll to a far row lands short; each further one
+            // lands nearer.
+            .task(id: target) {
+                guard let target else { return }
+                for _ in 0..<8 where !Task.isCancelled {
+                    proxy.scrollTo(ReaderSection.anchor(target), anchor: .top)
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                if !Task.isCancelled { self.target = nil }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // The navigation bar's search field and the bar's own field are one query.
+            if finding || !model.searchText.isEmpty {
+                FindBar(
+                    query: $model.searchText, count: matches.count, current: current,
+                    focusRequest: focusRequest, step: step, close: close)
+            }
+        }
+        .toolbar {
+            Button("Find in Document", systemImage: "doc.text.magnifyingglass") {
+                model.react {
+                    finding = true
+                    focusRequest += 1
+                }
+            }
+            Button("Table of Contents", systemImage: "list.bullet") {
+                model.react { contents = Contents(headings: ReaderSections.contents(sections)) }
+            }
+        }
+        .detailSheet(item: $contents) { item in
+            TocView(headings: item.headings) { id in
+                model.react {
+                    contents = nil
+                    jump(to: id)
+                }
+            }
+        }
+        .onChange(of: model.searchText, initial: true) {
+            model.react(search)
+        }
+        .overlay {
+            if let failure {
+                ContentUnavailableView("Can’t Open the Reader", systemImage: "book", description: Text(failure))
+            }
+        }
+        .environment(
+            \.openURL,
+            // The book's links between its own pages lead nowhere here.
+            OpenURLAction { $0.scheme == nil ? .discarded : .systemAction }
+        )
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        guard sections.isEmpty, let core = model.library?.core else { return }
+        do {
+            let chapters = try core.readerChapters().indices.map { try core.readerChapter(index: UInt32($0)).text }
+            sections = ReaderSections.split(chapters)
+            points = try core.readerSeries()
+        } catch {
+            failure = String(describing: error)
+        }
+    }
+
+    private func search() {
+        load()
+        // Parsed on the first query only.
+        if find == nil, !model.searchText.isEmpty { find = ReaderFind(sections) }
+        matches = find?.matches(model.searchText) ?? []
+        current = 0
+        show()
+    }
+
+    private func close() {
+        model.react {
+            finding = false
+            focusRequest = 0
+            model.searchText = ""
+        }
+    }
+
+    private func step(_ by: Int) {
+        guard !matches.isEmpty else { return }
+        model.react {
+            current = (current + by + matches.count) % matches.count
+            show()
+        }
+    }
+
+    private func show() {
+        guard matches.indices.contains(current) else { return }
+        jump(to: matches[current])
+    }
+
+    private func jump(to section: Int) {
+        target = section
+    }
+}
+
+/// The sheet's item.
+private struct Contents: Identifiable {
+    let id = 0
+    let headings: [ReaderSection]
+}

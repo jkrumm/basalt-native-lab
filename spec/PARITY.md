@@ -225,12 +225,12 @@ the same lines.
 | B5 | done | `.contextMenu` with Move to, Duplicate and Delete |
 | B6 | done | `UndoManager`: a toolbar pair and the system shake gesture (the shake not exercised) |
 | B7 | done | Every change is one core board operation |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | Textual 0.5.0 `StructuredText`, one per heading section (cut at level 3 above 2,000 words) as rows of a plain `List` (a `LazyVStack` left far jumps blank or short) |
+| R2 | done | Textual's Prism highlighting in token colors; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence |
+| R3 | done | Swift Charts `LineMark` with axes; `chartXSelection` reads out the day under the finger |
+| R4 | done | `.textual.textSelection(.enabled)`; long press and drag, with the system Copy and Share menu. A selection spans the blocks of one section, not two sections |
+| R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous; the navigation search field is the same query. It scrolls to the section, with no highlight in the text |
+| R6 | done | Level-1 and level-2 headings in a detail sheet; a row jumps with `ScrollViewReader`, repeated until the row stands at the top |
 | T1 | done | Segmented control to `preferredColorScheme`; the toolbar toggle writes the same setting |
 | T2 | done | values follow nl-tok-contrast. The on and off overrides reach views that resolve a role through `LabTheme`; system controls and the Board surfaces follow the OS setting |
 | T3 | done | Six presets as `.tint` and the accent roles; seen live on the tab bar, toolbar and Board chips in the simulator |

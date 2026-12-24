@@ -4,8 +4,7 @@ Read before you edit anything under `arms/swift/`. Moved from the root AGENTS.md
 
 ## Layout and rules
 
-`arms/swift/` is one XcodeGen project (`project.yml`, the generated project is untracked): `LabMac`, `LabPhone` (Reader is a
-placeholder until its row; `LabPhone/Theme/` copies the Mac settings and roles; `LabPhone/Board/` copies the Mac board model and fuzzy match, two columns to a page), their hello twins (the same sources with `HELLO`), `LabMacTests` and `LabPhoneTests`. `Packages/LabKit` holds what both
+`arms/swift/` is one XcodeGen project (`project.yml`, the generated project is untracked): `LabMac`, `LabPhone` (`LabPhone/Theme/` copies the Mac settings and roles; `LabPhone/Board/` copies the Mac board model and fuzzy match, two columns to a page), their hello twins (the same sources with `HELLO`), `LabMacTests` and `LabPhoneTests`. `Packages/LabKit` holds what both
 platforms share (port, signposts, paths, the runner) over the core's `LabCore` package and a link to the generated tokens;
 never run an in-place rewrite over that link. Mac screens are `LabMac/<Screen>/`, iPhone screens `LabPhone/<Screen>/`, so
 two screen rows never write one file; `LabMac/App/` is the shell and `Actions.swift` the one action table (SH4). `LabMac/Motion/` holds the one selection spring, `Motion.selection` (SH6), which every view takes. Call
@@ -16,7 +15,9 @@ swift-mac's plus a `[swift-ios]` table; `arm-ios.toml` is what delivery reads. F
 with `APP_STRESS=<rounds>`; it fails while any LabMac runs, or on a `TEST RUN failed` or `not done` line from the app; under a locked console SwiftUI opens no window, so a test run
 opens its own (`Testing/TestTools.swift`); a snapshot does not draw Liquid Glass, so the sidebar is blank in it: `labdrive` sees it). The Photos
 grid and the Reader (`LabMac/Reader/`, Textual) are also blank in a snapshot below their toolbar. Its `ScrollViewReader` sees the contents list too,
-so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). On the
+so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). A
+`structuredTextStyle` on a `StructuredText` overrides every single style set outside it (`LabPhone/Reader/` sets none). The
+iPhone's Reader is a `List`: in a `LazyVStack` there, far jumps left the screen blank. On the
 iPhone, `make swift-build-phone swift-test-phone swift-snap-phone` run on the pinned simulator (PNGs in
 `/tmp/swift-phone-shots`, never a measured number; the simulator and bundle id are shared by every worktree, so install your own
 build inside the same Apple slot hold as anything that launches it; `swift-snap-phone` fails on a `TEST RUN failed` line from the app); `LabPhone/App/DetailSheet.swift` is how a screen opens a detail (SH5).

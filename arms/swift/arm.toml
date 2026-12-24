@@ -48,12 +48,12 @@ hot_reload = "none"
 runner = "make"
 runner_args = ["measure", "LANE=phone", "ARMS=swift-ios"]
 
-# The photos and viewer targets are read off the simulator, as in arm-ios.toml, which is what the runner reads. The reader
-# ones are placeholders until their screen is built; the board ones are in arm-ios.toml alone.
+# The photos, viewer and reader targets are read off the simulator, as in arm-ios.toml, which is what the runner reads; the board
+# ones are in arm-ios.toml alone.
 [swift-ios.targets]
-reader.body = [0.0, 0.14, 1.0, 0.74]
-reader.paragraph.start = [0.08, 0.8]
-reader.paragraph.end = [0.6, 0.83]
+reader.body = [0.0, 0.2, 1.0, 0.68]
+reader.paragraph.start = [0.08, 0.833]
+reader.paragraph.end = [0.75, 0.884]
 photos.grid = [0.0, 0.26, 1.0, 0.64]
 photos.cell = [0.123, 0.31]
 viewer.image = [0.10, 0.36, 0.80, 0.24]

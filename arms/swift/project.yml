@@ -106,6 +106,7 @@ targets:
         com.apple.security.application-groups: [group.com.jkrumm.basaltlab]
     dependencies:
       - package: LabKit
+      - package: Textual
     info:
       path: build/plists/LabPhone.plist
       properties:
@@ -128,7 +129,8 @@ targets:
     type: application
     platform: iOS
     sources:
-      - LabPhone
+      - path: LabPhone
+        excludes: [Reader/**]
     dependencies:
       - package: LabKit
     info:
