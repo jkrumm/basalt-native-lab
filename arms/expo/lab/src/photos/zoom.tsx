@@ -3,10 +3,12 @@ import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
 import { PixelRatio, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { SPRING } from '../lab/spring';
 import { react } from '../port';
+import { PHOTO_TRANSITION, photoTag } from './motion';
 
 /** `offset` held so that a photo larger than the page pans up to its edges and a smaller one stays centred. */
 function held(offset: number, shown: number, area: number): number {
@@ -16,6 +18,7 @@ function held(offset: number, shown: number, area: number): number {
 }
 
 export function ZoomPhoto({
+  id,
   uri,
   label,
   width,
@@ -23,6 +26,7 @@ export function ZoomPhoto({
   current,
   onZoomed,
 }: {
+  id: string;
   uri: string | undefined;
   label: string;
   width: number;
@@ -67,10 +71,13 @@ export function ZoomPhoto({
     runOnJS: true,
     onActivate: () =>
       react(() => {
-        scale.value = Math.abs(scale.value - actual) < 0.001 ? 1 : actual;
-        x.value = 0;
-        y.value = 0;
-        settle();
+        // SH6: the reset springs to fit or to 1:1, and the pan back to the centre.
+        const next = Math.abs(scale.value - actual) < 0.001 ? 1 : actual;
+        scale.value = withSpring(next, SPRING);
+        x.value = withSpring(0, SPRING);
+        y.value = withSpring(0, SPRING);
+        setZoomed(next > 1.001);
+        onZoomed(next > 1.001);
       }),
   });
 
@@ -123,15 +130,18 @@ export function ZoomPhoto({
         className="items-center justify-center overflow-hidden"
         style={{ width, height }}
       >
-        <Animated.View style={[shown, style]}>
-          <Image
-            source={uri}
-            contentFit="contain"
-            // 1:1 needs the file's own pixels, not a copy scaled to the view.
-            allowDownscaling={false}
-            onLoad={({ source }) => setPixels({ width: source.width, height: source.height })}
-            style={{ flex: 1 }}
-          />
+        {/* SH7: the current page's frame is the shared element; the zoom transform stays inside it. */}
+        <Animated.View sharedTransitionTag={current ? photoTag(id) : undefined} sharedTransitionStyle={PHOTO_TRANSITION} style={shown}>
+          <Animated.View style={[{ flex: 1 }, style]}>
+            <Image
+              source={uri}
+              contentFit="contain"
+              // 1:1 needs the file's own pixels, not a copy scaled to the view.
+              allowDownscaling={false}
+              onLoad={({ source }) => setPixels({ width: source.width, height: source.height })}
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
         </Animated.View>
       </View>
     </GestureDetector>

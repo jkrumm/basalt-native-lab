@@ -87,6 +87,7 @@ export default function Viewer() {
             renderItem={({ item, index: at }) => (
               <ZoomPhoto
                 key={item.id}
+                id={item.id}
                 uri={thumbUri(item.id, ORIGINAL)}
                 label={item.title}
                 width={area.width}

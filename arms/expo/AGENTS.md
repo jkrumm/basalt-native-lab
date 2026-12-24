@@ -17,6 +17,7 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 - `src/core.ts` is the only file that imports the bridge.
 - A new tab screen uses `screen-stack.tsx` and `screen-page.tsx`'s signposts: `ready` on focus, `react` for every input.
 - A detail opens in the `(sheet)` route group (SH5).
+- Every spring is `SPRING` from `src/lab/spring.ts` (SH6); a photo's shared element is `photoTag(id)` in `src/photos/motion.ts` (SH7).
 - Every Uniwind call of the theme settings is in `src/theme/settings.ts`; a new scheme or contrast control goes through it,
   else the next theme change reverts it.
 - The Board's drag (`src/board/drag.tsx`) works from positions: every card row has one height (`geometry.ts` `ROW`), and the

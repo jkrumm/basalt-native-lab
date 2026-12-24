@@ -248,9 +248,9 @@ the same lines.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | done | The `(sheet)` route group, a `formSheet` with medium and large detents; screen rows open their details in it |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | `SPRING` (`src/lab/spring.ts`, response 0.35 s, damping fraction 0.85) as reanimated springs on the grid's selection mark, the viewer's double-tap reset and the pinch-free pan; a pinch clamps without overshoot, so its release has no motion to spring |
+| SH7 | done | reanimated `sharedTransitionTag` on the grid cell and the viewer's current page (`src/photos/motion.ts`), with the SH6 spring as the shared transition; the photo's frame moves, the pixels appear once decoded. Built only: not seen in motion on the simulator |
+| SH8 | done | The tab bar and the native headers are system Liquid Glass through `NativeTabs` and the native stack; the theme tab's floating panel is `GlassView` (`GlassPanel`). The system glass was seen on the iOS 26 simulator in T4 |
 | P1 | done | FlashList 2.3.3, columns from the window width (96 pt minimum); thumbnails from the core at cell size through expo-image |
 | P2 | own-drawn | Pinch, double tap and pan from react-native-gesture-handler and reanimated; the photos are at most 1024 px wide, so 1:1 is often below fit. Pinch not exercised on a phone |
 | P3 | own-drawn | A horizontal FlashList under the viewer: the current photo sits in its middle, a drag scrubs, a tap jumps |

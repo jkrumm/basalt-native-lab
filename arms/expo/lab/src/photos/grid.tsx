@@ -2,11 +2,13 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { memo, useCallback, useMemo } from 'react';
-import { PixelRatio, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { Photo } from '../core';
 import { thumbUri } from './catalogue';
 import { columnsFor, GAP } from './layout';
+import { photoTag, PHOTO_TRANSITION, SELECT_ENTER, SELECT_EXIT } from './motion';
 
 const Cell = memo(function Cell({
   photo,
@@ -32,19 +34,25 @@ const Cell = memo(function Cell({
       onPress={() => onPress(photo.id)}
       style={{ width: size, height: size, marginBottom: GAP }}
     >
-      <Image
-        source={uri}
-        recyclingKey={photo.id}
-        contentFit="cover"
-        onLoad={() => onLoad(photo.id)}
-        style={{ flex: 1 }}
-      />
+      {/* SH7: the viewer's current page shares this tag, so the frame moves from the cell into the viewer and back. */}
+      <Animated.View sharedTransitionTag={photoTag(photo.id)} sharedTransitionStyle={PHOTO_TRANSITION} style={{ flex: 1 }}>
+        <Image
+          source={uri}
+          recyclingKey={photo.id}
+          contentFit="cover"
+          onLoad={() => onLoad(photo.id)}
+          style={{ flex: 1 }}
+        />
+      </Animated.View>
+      {/* SH6: the mark springs in and out with the selection. */}
       {selected ? (
-        <View className="absolute inset-0 items-end justify-end border-4 border-brand-brand p-1">
-          <View className="size-5 items-center justify-center rounded-full bg-brand-brand-fill">
-            <Text className="text-xs font-bold text-brand-on-brand">✓</Text>
+        <Animated.View entering={SELECT_ENTER} exiting={SELECT_EXIT} style={StyleSheet.absoluteFill}>
+          <View className="flex-1 items-end justify-end border-4 border-brand-brand p-1">
+            <View className="size-5 items-center justify-center rounded-full bg-brand-brand-fill">
+              <Text className="text-xs font-bold text-brand-on-brand">✓</Text>
+            </View>
           </View>
-        </View>
+        </Animated.View>
       ) : null}
     </Pressable>
   );
