@@ -68,7 +68,12 @@ fn theme_accent_follows() {
     let violet = rt.state.kit(KitEnv::new(false)).c.bg_accent;
     assert_ne!(violet, blue);
     assert_eq!(element(&mut rt, "swatch-brand.brand-fill").fill, violet);
-    click(&mut rt, "accent-blue", 2.0);
+    // The swatch shows the colour the accent draws with, increased contrast included.
+    click(&mut rt, "contrast-on", 2.0);
+    let strong = rt.state.kit(KitEnv::new(false)).c.bg_accent;
+    assert_eq!(element(&mut rt, "accent-violet").fill, strong);
+    click(&mut rt, "contrast-off", 3.0);
+    click(&mut rt, "accent-blue", 4.0);
     assert_eq!(rt.state.kit(KitEnv::new(false)).c.bg_accent, blue);
 }
 

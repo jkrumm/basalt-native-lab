@@ -177,7 +177,7 @@ pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         // The preview scrolls under the floating panel, so the frosted fill has something to frost.
         let width = cx.window_size().0 - 2.0 * pad;
         let height = 5.0 * kit::controls(k).height + 6.0 * pad;
-        let panel = surface(s, controls(s, k), k.c.layer_01)
+        let panel = surface(s, controls(s, k, &env), k.c.layer_01)
             .absolute(pad, pad)
             .w(width)
             .radius(14.0);
@@ -185,12 +185,12 @@ pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
             .child(panel)
     } else {
         // A band the width of the detail: a material shows what is behind the window, so no fill may surround it.
-        body.child(surface(s, controls(s, k), k.c.layer_01).w_full())
+        body.child(surface(s, controls(s, k, &env), k.c.layer_01).w_full())
             .child(preview(s, k, &env, pad))
     }
 }
 
-fn controls(s: &State, k: &Kit) -> El {
+fn controls(s: &State, k: &Kit, env: &KitEnv) -> El {
     let t = s.settings;
     let pad = kit::controls(k).padding_x;
     let labelled = |name: &'static str, control: El| {
@@ -204,7 +204,10 @@ fn controls(s: &State, k: &Kit) -> El {
     let mut accents = row().gap(pad).center_y();
     for accent in kit::ACCENTS {
         let selected = t.accent == accent;
-        let fill = kit::color(&kit::set(k.dark, false, accent), "brand.brand-fill");
+        let fill = kit::color(
+            &kit::set(env.dark, env.increased_contrast, accent),
+            "brand.brand-fill",
+        );
         let mut swatch = row()
             .key(format!("accent-{accent}"))
             .role("button")
@@ -229,7 +232,7 @@ fn controls(s: &State, k: &Kit) -> El {
             "Scheme",
             segments(
                 k,
-                "scheme",
+                "scheme-setting",
                 &[
                     ("light", Scheme::Light),
                     ("dark", Scheme::Dark),
@@ -296,7 +299,7 @@ fn segments<V: Copy + PartialEq + 'static, const N: usize>(
         .key(name)
         .label(name);
     for (i, (id, _)) in options.iter().enumerate() {
-        control = control.segment_key(i, format!("{name}-{id}"));
+        control = control.segment_key(i, format!("{}-{id}", name.trim_end_matches("-setting")));
     }
     let values = *options;
     control
