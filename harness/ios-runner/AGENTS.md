@@ -91,6 +91,8 @@ stall control counts hitch events of 25 ms or more).
 - `sampler gates` runs on the host. The phone's own power, thermal and Low Power Mode are not read (devicectl does not
   expose them): set them by hand and note it in the campaign. The phone env keeps the host's power, thermal and load
   fields; `hw_model` is the phone's and `display` is null.
+- A lost phone leaves `xcodebuild test-without-building` waiting for ever: `run.sh` kills it `LAB_RUN_MARGIN` s (300) past the
+  scenario's length (the a11y walk: 300 s), and `measure.sh` counts that as a runner failure.
 - xctrace attaches to a device process by name, not pid; `run.sh` resolves the name from the app's install path. The test
   holds `LAB_ATTACH_WAIT` seconds (8) after launch so the recorder attaches before the first op.
 - Traces: a recording's scratch (15-20 GiB) goes to a folder of the run's own and is removed with it; a killed run's folder goes to a later

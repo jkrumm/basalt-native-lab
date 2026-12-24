@@ -219,7 +219,9 @@ SH
 cat >"$bin/xcodebuild" <<'SH'
 #!/usr/bin/env bash
 # Stand-in for the test run; STUB_HANG holds it open, as a run in progress is, and marks that it has started.
-if [[ -n "${STUB_HANG:-}" ]]; then touch "$HANG_STARTED"; sleep 5; fi
+if [[ -n "${STUB_HANG:-}" ]]; then echo $$ >"$HANG_STARTED"; sleep 5; fi
+# STUB_STUCK never exits and ignores TERM, as after a lost phone.
+if [[ -n "${STUB_STUCK:-}" ]]; then trap '' TERM; echo $$ >"$HANG_STARTED"; while :; do sleep 1; done; fi
 exit 0
 SH
 cat >"$bin/xctrace" <<'SH'
@@ -257,6 +259,15 @@ RECORDED="$tmp/run3.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNE
 expect_eq "$(grep -c "kept trace: $tmp/run3/hitches.trace" "$tmp/run3.log")" "1" "--keep-trace prints the path once"
 expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a kept run removes its scratch folder"
 
+# A test run that never exits is killed at the bound (the scenario's 2 s plus the margin) and fails the play.
+rm -f "$HANG_STARTED"
+rc=0
+STUB_STUCK=1 LAB_RUN_MARGIN=1 env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  perl -e 'alarm 60; exec @ARGV' bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --no-container --out "$tmp/run5" >"$tmp/run5.log" 2>&1 || rc=$?
+expect_eq "$rc" 1 "a stuck test run fails the play"
+grep -q 'still running after 3 s, killed' "$tmp/run5.log" || fail "the stuck run is not reported: $(cat "$tmp/run5.log")"
+kill -0 "$(cat "$HANG_STARTED")" 2>/dev/null && fail "the stuck test run is still alive"
+
 # A killed run: TERM once the test run has started; the recording already wrote its scratch.
 rm -f "$HANG_STARTED"
 STUB_HANG=1 RECORDED="$tmp/run2.recorded" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
@@ -266,6 +277,7 @@ for _ in $(seq 1 100); do [[ -e "$HANG_STARTED" ]] && break; sleep 0.1; done
 [[ -e "$HANG_STARTED" ]] || fail "the killed run never reached its test run"
 kill -TERM "$pid"
 wait "$pid" || true
+kill -0 "$(cat "$HANG_STARTED")" 2>/dev/null && fail "a killed run leaves its test run alive"
 expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a killed run removes its folder"
 [[ ! -e "$tmp/run2/hitches.trace" ]] || fail "a killed run keeps its trace"
 echo "runner.test: ok"

@@ -13,6 +13,7 @@
 #   run.sh selftest [--out DIR] [--keep-trace]
 #                                          10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
 # Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending).
+# A test run still going LAB_RUN_MARGIN seconds (300) past its scenario's length (a11y: 300 s) is killed and counts as failed.
 # Environment handed to the bundle is TEST_RUNNER_LAB_*: xcodebuild forwards it without the prefix (the bundle runs on the
 # phone and reads no host path, so the scenario travels as JSON).
 set -euo pipefail
@@ -30,6 +31,9 @@ proj="harness/ios-runner/LabRunner.xcodeproj"
 dd="${IOS_RUNNER_DD:-$root/build/ios-runner/dd}"
 settings_id=com.apple.Preferences
 attach_wait=${LAB_ATTACH_WAIT:-8}
+# What a run may take beyond its scenario's own length: the runner's install and launch, and gestures slower than counted.
+run_margin=${LAB_RUN_MARGIN:-300}
+run_pid=""
 trace_pid=""
 trace_out=""
 keep_trace=0
@@ -95,6 +99,40 @@ scenario_seconds() { # <scenario>
     ([.ops[] | t] | add // 0) / 1000 | ceil' "$1"
 }
 
+# TERM, then KILL for a process still there 10 s later.
+stop_run() {
+  [[ -n "$run_pid" ]] || return 0
+  kill -TERM "$run_pid" 2>/dev/null || true
+  for _ in $(seq 1 100); do
+    kill -0 "$run_pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -KILL "$run_pid" 2>/dev/null || true
+  wait "$run_pid" 2>/dev/null || true
+  run_pid=""
+}
+
+# Runs a command for at most that long, its output in the log: exit 124 when it had to be killed. A phone lost mid-run
+# leaves xcodebuild logging the error and never exiting, with the Apple lock held.
+bounded() { # <seconds> <log> <command...>
+  local limit="$1" log="$2" end rc=0
+  shift 2
+  "$@" >"$log" 2>&1 &
+  run_pid=$!
+  end=$((SECONDS + limit))
+  while kill -0 "$run_pid" 2>/dev/null; do
+    if ((SECONDS >= end)); then
+      stop_run
+      echo "run.sh: still running after $limit s, killed" >>"$log"
+      return 124
+    fi
+    sleep 1
+  done
+  wait "$run_pid" || rc=$?
+  run_pid=""
+  return "$rc"
+}
+
 # SIGINT is how xctrace stops and saves a recording; the wait lets it finish the save.
 stop_trace() {
   if [[ -n "$trace_pid" ]]; then
@@ -130,13 +168,14 @@ play() {
     esac
   done
   [[ -n "$bundle" && -f "$scenario" && -n "$out" ]] || die "play: --bundle, --scenario <file> and --out are required" 2
-  local udid xctestrun json rc=0 status
+  local udid xctestrun json rc=0 status seconds limit
   status="$(scripts/ios-device.sh status || true)"
   [[ "$status" == reachable ]] || die "$status" 4
   udid="$(scripts/ios-device.sh udid)"
   xctestrun="$(ls "$dd"/Build/Products/*.xctestrun 2>/dev/null | head -n 1 || true)"
   [[ -n "$xctestrun" ]] || die "no built runner under $dd: run Scripts/run.sh build first" 2
   json="$(jq -c . "$scenario")"
+  seconds="$(scenario_seconds "$scenario")"
   rm -rf "$out"
   mkdir -p "$out/frames"
 
@@ -151,13 +190,14 @@ play() {
     trace_out="$out"
     xct_new
     # The recording ends at its scenario's length, the attach wait and a minute for the launch: never a run's whole day.
-    record_hitches "$udid" "$bundle" "$out/hitches.trace" "$attach" "$((attach_wait + $(scenario_seconds "$scenario") + 60))" >"$out/xctrace.log" 2>&1 &
+    record_hitches "$udid" "$bundle" "$out/hitches.trace" "$attach" "$((attach_wait + seconds + 60))" >"$out/xctrace.log" 2>&1 &
     trace_pid=$!
   fi
+  limit=$((wait + seconds + run_margin))
   TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_SCENARIO="$json" TEST_RUNNER_LAB_CONTROL="$control" \
     TEST_RUNNER_LAB_ATTACH_WAIT="$wait" \
-    xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -resultBundlePath "$out/run.xcresult" \
-    -collect-test-diagnostics never -only-testing:LabRunnerUITests/LabScenarioTests/testScenario >"$out/xcodebuild.log" 2>&1 || rc=$?
+    bounded "$limit" "$out/xcodebuild.log" xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -resultBundlePath "$out/run.xcresult" \
+    -collect-test-diagnostics never -only-testing:LabRunnerUITests/LabScenarioTests/testScenario || rc=$?
   stop_trace
   if (( rc != 0 )); then
     tail -n 30 "$out/xcodebuild.log" >&2
@@ -205,8 +245,8 @@ a11y() {
   rm -rf "$out"
   mkdir -p "$out"
   TEST_RUNNER_LAB_BUNDLE_ID="$bundle" TEST_RUNNER_LAB_A11Y_TARGETS="$targets" \
-    xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -destination-timeout 60 \
-    -collect-test-diagnostics never -resultBundlePath "$out/run.xcresult" -only-testing:LabRunnerUITests/LabA11yTests/testA11y >"$out/xcodebuild.log" 2>&1 || rc=$?
+    bounded "$((300 + run_margin))" "$out/xcodebuild.log" xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" -destination-timeout 60 \
+    -collect-test-diagnostics never -resultBundlePath "$out/run.xcresult" -only-testing:LabRunnerUITests/LabA11yTests/testA11y || rc=$?
   if (( rc != 0 )); then
     tail -n 30 "$out/xcodebuild.log" >&2
     die "the a11y walk failed (xcodebuild exit $rc, log $out/xcodebuild.log)"
@@ -262,6 +302,7 @@ selftest() {
 }
 
 cleanup() {
+  stop_run
   stop_trace
   [[ -z "$trace_out" ]] || drop_trace "$trace_out"
   rm -f "${KEY_FILE:-}"
