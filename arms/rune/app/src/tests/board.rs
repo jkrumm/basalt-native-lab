@@ -308,3 +308,70 @@ fn board_change_reloads_the_card_count_the_state_holds() {
     state.load_board();
     assert_eq!(state.counts.cards, before + 1);
 }
+
+/// A click, and the frames a menu needs to mount.
+fn press(rt: &mut Runtime<State>, key: &str, t: f64) {
+    click(rt, key, t);
+    rt.frame(t + 0.5);
+}
+
+/// Replaces the badge's number by typing and saves with Return.
+fn estimate(rt: &mut Runtime<State>, id: i64, typed: &str, t: f64) {
+    press(rt, &format!("estimate-{id}"), t);
+    let cmd = Mods {
+        cmd: true,
+        ..Mods::NONE
+    };
+    rt.key(KeyEvent {
+        key: Key::Command('a'),
+        mods: cmd,
+    });
+    rt.frame(t + 0.6);
+    rt.ime(Ime::Commit(typed.into()));
+    rt.frame(t + 0.7);
+    key(rt, Key::Enter, t + 0.8);
+}
+
+fn stored(file: &File, id: i64) -> Option<u8> {
+    board::card_estimate(&file.open(), id).expect("card")
+}
+
+#[test]
+fn estimate_badge_edit_sort() {
+    let file = File::new("estimate");
+    let mut rt = runtime(&file, false);
+
+    let ids: Vec<i64> = rt.state.board.cards[0].iter().map(|c| c.id).collect();
+    let badge = format!("estimate-{}", ids[0]);
+    assert_eq!(
+        element(&mut rt, &badge).label.as_deref(),
+        Some("No estimate")
+    );
+
+    estimate(&mut rt, ids[1], "5", 1.0);
+    estimate(&mut rt, ids[2], "99", 3.0);
+    estimate(&mut rt, ids[3], "5", 5.0);
+    estimate(&mut rt, ids[0], "x", 7.0);
+    assert_eq!(rt.state.board.editing, None);
+    assert_eq!(
+        [ids[0], ids[1], ids[2], ids[3]].map(|id| stored(&file, id)),
+        [None, Some(5), Some(13), Some(5)]
+    );
+    let badge = format!("estimate-{}", ids[2]);
+    assert_eq!(
+        element(&mut rt, &badge).label.as_deref(),
+        Some("Estimate 13")
+    );
+
+    let shown = |rt: &Runtime<State>| -> Vec<i64> {
+        rt.state.board.cards[0].iter().map(|c| c.id).collect()
+    };
+    press(&mut rt, "column-menu-0-trigger", 9.0);
+    press(&mut rt, "menu-sort-estimate", 10.0);
+    // Highest first; the two fives and the unestimated keep the core's order.
+    assert_eq!(shown(&rt)[..5], [ids[2], ids[1], ids[3], ids[0], ids[4]]);
+
+    press(&mut rt, "column-menu-0-trigger", 11.0);
+    press(&mut rt, "menu-sort-estimate", 12.0);
+    assert_eq!(shown(&rt), ids);
+}

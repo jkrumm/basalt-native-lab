@@ -1,15 +1,15 @@
 //! The Board screen (SPEC.md B1-B7): four virtualised columns, drag and drop, inline edit, context menu, the palette
 //! or search sheet, and undo. Every change is one core board operation; the columns are reloaded after it.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, cmp::Reverse, collections::BTreeSet};
 
 use lab_core::{
     Db,
     board::{self, Card, Column},
 };
 use rune::{
-    Cx, El, GrowthSpec, Key, KeyEvent, PointerPress, ScrollSnapAlign, ScrollSnapType, TextEdit, Tx,
-    col, row, text, text_input,
+    Cx, El, GrowthSpec, Key, KeyEvent, PointerPress, ScrollSnapAlign, ScrollSnapType, TextEdit,
+    TextStyle, Tx, col, row, text, text_input,
 };
 use rune_kit_core::{
     Kit, Menu, MenuItem, Sheet, SheetDesktopPresentation, SheetDetent, SheetState,
@@ -23,6 +23,9 @@ const CARD: f32 = 56.0;
 /// Palette rows at most.
 const RESULTS: usize = 20;
 const PALETTE_WIDTH: f32 = 480.0;
+
+/// A column header's height without its padding: the body line it held before the menu button.
+const HEADER: f32 = 20.0;
 
 /// A card being dragged.
 #[derive(Debug, Clone, Copy)]
@@ -43,6 +46,12 @@ pub struct BoardState {
     pub selected: Option<i64>,
     pub editing: Option<i64>,
     pub draft: TextEdit,
+    /// The open editor holds the estimate, not the title (C1).
+    pub editing_estimate: bool,
+    /// The columns shown by estimate, highest first (C1): a view, the core keeps its positions.
+    pub sorted: BTreeSet<usize>,
+    /// The column whose menu is open.
+    pub column_menu: Option<usize>,
     /// The card whose context menu is open, and where.
     pub menu: Option<(i64, PointerPress)>,
     /// The Mac's palette; the iPhone's search is `sheet`.
@@ -62,6 +71,9 @@ impl Default for BoardState {
             selected: None,
             editing: None,
             draft: TextEdit::default(),
+            editing_estimate: false,
+            sorted: BTreeSet::new(),
+            column_menu: None,
             menu: None,
             palette: false,
             sheet: crate::sheet_state(),
@@ -165,7 +177,13 @@ impl State {
             Ok((columns, cards))
         });
         match loaded {
-            Ok((columns, cards)) => {
+            Ok((columns, mut cards)) => {
+                for &c in &self.board.sorted {
+                    // Stable; a card without an estimate comes last.
+                    if let Some(cards) = cards.get_mut(c) {
+                        cards.sort_by_key(|x| Reverse(x.estimate));
+                    }
+                }
                 self.board.columns = columns;
                 self.board.cards = cards;
             }
@@ -221,8 +239,48 @@ impl State {
         self.react(tx);
         self.board.selected = Some(id);
         self.board.editing = Some(id);
+        self.board.editing_estimate = false;
         self.board.draft = TextEdit::new(title);
         tx.focus("card-edit", false);
+    }
+
+    /// The same editor on the badge's number (C1).
+    pub(crate) fn begin_estimate(&mut self, id: i64, tx: &mut Tx) {
+        self.commit_edit(tx);
+        let Some(card) = self.board.card(id) else {
+            return;
+        };
+        let draft = card.estimate.map_or_else(String::new, |e| e.to_string());
+        self.react(tx);
+        self.board.selected = Some(id);
+        self.board.editing = Some(id);
+        self.board.editing_estimate = true;
+        self.board.draft = TextEdit::new(draft);
+        tx.focus("estimate-edit", false);
+    }
+
+    /// Writes a number clamped to 0 to 13, or clears an emptied estimate; anything else changes nothing.
+    fn commit_estimate(&mut self, id: i64, tx: &mut Tx) {
+        let text = self.board.draft.text.trim();
+        let number = text
+            .parse::<i64>()
+            .ok()
+            .map(|n| n.clamp(0, i64::from(board::MAX_ESTIMATE)) as u8);
+        let unchanged = self.board.card(id).is_some_and(|c| c.estimate == number);
+        if unchanged || (number.is_none() && !text.is_empty()) {
+            self.react(tx);
+        } else {
+            self.board_change(tx, |db| board::set_estimate(db, id, number));
+        }
+    }
+
+    fn toggle_sort(&mut self, c: usize, tx: &mut Tx) {
+        self.commit_edit(tx);
+        if !self.board.sorted.remove(&c) {
+            self.board.sorted.insert(c);
+        }
+        self.react(tx);
+        self.load_board();
     }
 
     /// Ends an edit and writes the title if it changed; an empty one is dropped.
@@ -230,6 +288,10 @@ impl State {
         let Some(id) = self.board.editing.take() else {
             return;
         };
+        if self.board.editing_estimate {
+            self.commit_estimate(id, tx);
+            return;
+        }
         let title = self.board.draft.text.trim().to_owned();
         if title.is_empty() || self.board.card(id).is_some_and(|c| c.title == title) {
             self.react(tx);
@@ -249,9 +311,12 @@ impl State {
         let Some(column) = self.board.columns.get(to).map(|c| c.id) else {
             return;
         };
-        let row = match self.board.locate(id) {
+        // `row` counts what is shown, which a sorted column orders differently from the core's positions.
+        let cards = &self.board.cards[to];
+        let row = cards.get(row).map_or(cards.len(), |x| x.position as usize);
+        let row = match self.board.card(id) {
             // The core removes the card first, so a row below it shifts up by one.
-            Some((from, at)) if from == to && at < row => row - 1,
+            Some(x) if x.column_id == column && (x.position as usize) < row => row - 1,
             _ => row,
         };
         self.board.selected = Some(id);
@@ -604,6 +669,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
         fill: k.c.layer_01,
         ink: k.c.text_base,
         muted: k.c.text_muted,
+        page: k.c.page,
         accent: k.c.text_accent,
     };
     let (title_style, label_style) = (k.ty.body, k.ty.small);
@@ -615,24 +681,10 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
             let card = &s.board.cards[c][i];
             let id = card.id;
             let selected = s.board.selected == Some(id);
-            let title = if s.board.editing == Some(id) {
-                text_input(&s.board.draft, title_style)
-                    .key("card-edit")
+            let editing = s.board.editing == Some(id);
+            let title = if editing && !s.board.editing_estimate {
+                editor(s, id, false, title_style, colors.ink)
                     .label("Card title")
-                    .color(colors.ink)
-                    .on_edit(|s: &mut State| &mut s.board.draft)
-                    .on_submit(|s: &mut State, tx: &mut Tx| {
-                        s.commit_edit(tx);
-                        tx.focus("board", false);
-                    })
-                    // A typed character is a reaction: key-to-screen waits for its lab.presented.
-                    .on_input_change(|s: &mut State, tx: &mut Tx| s.react(tx))
-                    .on_escape(|s: &mut State, tx: &mut Tx| s.cancel_edit(tx))
-                    .on_focus_change(move |s: &mut State, focused, tx: &mut Tx| {
-                        if !focused && s.board.editing == Some(id) {
-                            s.commit_edit(tx);
-                        }
-                    })
                     .w_full()
                     .min_w(0.0)
             } else {
@@ -641,19 +693,23 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                     .color(colors.ink)
                     .truncate()
             };
-            let face = col()
+            let face = row()
                 .w_full()
                 .h(CARD)
-                .px(12.0)
-                .justify_center()
+                .pl(12.0)
+                .pr(6.0)
+                .gap(8.0)
+                .center_y()
                 .radius(8.0)
                 .fill(colors.fill)
-                .child(title)
                 .child(
-                    text(card.label.clone())
-                        .font(label_style)
-                        .color(colors.muted),
-                );
+                    col().grow(1.0).min_w(0.0).child(title).child(
+                        text(card.label.clone())
+                            .font(label_style)
+                            .color(colors.muted),
+                    ),
+                )
+                .child(badge(s, card, editing, label_style, colors));
             col()
                 .w_full()
                 .h(ROW)
@@ -700,6 +756,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                 .px(8.0)
                 .py(8.0)
                 .gap(8.0)
+                .center_y()
                 .child(
                     text(column.title.clone())
                         .font(k.ty.body_medium)
@@ -709,6 +766,26 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                     text(cards.len().to_string())
                         .font(k.ty.small)
                         .color(k.c.text_faint),
+                )
+                .child(row().grow(1.0))
+                .child(
+                    column_menu(c, &column.title)
+                        .open(s.board.column_menu == Some(c))
+                        .trigger(
+                            row()
+                                .role("button")
+                                .label(format!("{} column menu", column.title))
+                                .w(44.0)
+                                .h(HEADER)
+                                .center()
+                                .on_press(move |s: &mut State, tx: &mut Tx| {
+                                    s.commit_edit(tx);
+                                    s.board.column_menu = Some(c);
+                                    s.react(tx);
+                                })
+                                .child(text("⋯").font(k.ty.body_medium).color(k.c.text_muted)),
+                        )
+                        .build_trigger(k),
                 ),
         )
         .child(
@@ -722,11 +799,77 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
         )
 }
 
+/// The inline editor of a card's title (B3) or estimate (C1): Return or a lost focus saves, Escape drops.
+fn editor(s: &State, id: i64, estimate: bool, style: TextStyle, ink: rune::Color) -> El {
+    text_input(&s.board.draft, style)
+        .key(if estimate {
+            "estimate-edit"
+        } else {
+            "card-edit"
+        })
+        .color(ink)
+        .on_edit(|s: &mut State| &mut s.board.draft)
+        .on_submit(|s: &mut State, tx: &mut Tx| {
+            s.commit_edit(tx);
+            tx.focus("board", false);
+        })
+        // A typed character is a reaction: key-to-screen waits for its lab.presented.
+        .on_input_change(|s: &mut State, tx: &mut Tx| s.react(tx))
+        .on_escape(|s: &mut State, tx: &mut Tx| s.cancel_edit(tx))
+        .on_focus_change(move |s: &mut State, focused, tx: &mut Tx| {
+            // The other editor of this card may have taken over: its edit is not this one's to end.
+            if !focused && s.board.editing == Some(id) && s.board.editing_estimate == estimate {
+                s.commit_edit(tx);
+            }
+        })
+}
+
+/// The estimate on a card (C1), a dash for none; a press edits it.
+fn badge(s: &State, card: &Card, editing: bool, style: TextStyle, colors: Colors) -> El {
+    let id = card.id;
+    let slot = row().key(format!("estimate-{id}")).w(44.0).h(44.0).center();
+    if editing && s.board.editing_estimate {
+        return slot.child(
+            editor(s, id, true, style, colors.ink)
+                .single_line()
+                .label("Estimate")
+                .w(32.0),
+        );
+    }
+    let number = card.estimate.map(|e| e.to_string());
+    slot.role("button")
+        .label(
+            number
+                .as_ref()
+                .map_or_else(|| "No estimate".to_owned(), |n| format!("Estimate {n}")),
+        )
+        .on_press(move |s: &mut State, tx: &mut Tx| s.begin_estimate(id, tx))
+        .child(
+            row()
+                .w(28.0)
+                .h(22.0)
+                .center()
+                .radius(11.0)
+                .fill(colors.page)
+                .child(
+                    text(number.unwrap_or_else(|| "–".to_owned()))
+                        .font(style)
+                        .color(colors.muted),
+                ),
+        )
+}
+
+/// The trigger of a column's menu; [`overlays`] mounts the menu itself under the same key.
+fn column_menu(c: usize, title: &str) -> Menu {
+    Menu::new(format!("column-menu-{c}")).label(format!("{title} column"))
+}
+
 #[derive(Clone, Copy)]
 struct Colors {
     fill: rune::Color,
     ink: rune::Color,
     muted: rune::Color,
+    page: rune::Color,
     accent: rune::Color,
 }
 
@@ -844,6 +987,23 @@ pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
                     }),
             );
         menu.build_overlay(k, layer);
+    }
+    if let Some(c) = s.board.column_menu
+        && let Some(column) = s.board.columns.get(c)
+    {
+        column_menu(c, &column.title)
+            .open(true)
+            .on_close(|s: &mut State| s.board.column_menu = None)
+            .item(
+                MenuItem::new("Sort by estimate")
+                    .key("menu-sort-estimate")
+                    .checked(s.board.sorted.contains(&c))
+                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
+                        s.board.column_menu = None;
+                        s.toggle_sort(c, tx);
+                    }),
+            )
+            .build_overlay(k, layer);
     }
     if s.board.palette {
         layer.push(
