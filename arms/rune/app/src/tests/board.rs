@@ -295,7 +295,7 @@ fn board_score_matches_word_by_word() {
 }
 
 #[test]
-fn board_change_reloads_the_card_count_the_menu_bar_shows() {
+fn board_change_reloads_the_card_count_the_state_holds() {
     let file = File::new("count");
     let mut state = State {
         db: Some(file.open()),
