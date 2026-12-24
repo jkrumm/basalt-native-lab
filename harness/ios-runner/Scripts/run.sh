@@ -13,7 +13,8 @@
 #   run.sh selftest [--out DIR] [--keep-trace]
 #                                          10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
 # Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending).
-# A test run still going LAB_RUN_MARGIN seconds (300) past its scenario's length (a11y: 300 s) is killed and counts as failed.
+# A test run still going LAB_RUN_MARGIN seconds (300) past its scenario's length (with --hitches plus LAB_ATTACH_WAIT;
+# a11y: past 300 s) is killed and counts as failed.
 # Environment handed to the bundle is TEST_RUNNER_LAB_*: xcodebuild forwards it without the prefix (the bundle runs on the
 # phone and reads no host path, so the scenario travels as JSON).
 set -euo pipefail
