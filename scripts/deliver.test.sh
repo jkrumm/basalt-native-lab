@@ -204,7 +204,7 @@ out="$(LAB_IOS_APPS_JSON="$tmp/noapps.json" in_lab ios-deploy.sh table)" || fail
 [[ "$out" == *"held: a portal step (pending)"* ]] || fail "the table does not name the hold: $out"
 rm -rf "$lab/arms/phone"
 
-# The iPhone recipe runs outside the Apple slot, so a compile in it holds no lock; devicectl runs inside it.
+# The iPhone recipe runs outside the Apple slot, so a compile in it holds no Apple slot; devicectl runs inside it.
 mkdir -p "$lab/arms/phone"
 printf 'id = "phone-ios"\nplatform = "ios"\nbundle_id = "x.phone"\napp_path = "arms/phone/Phone.app"\n' >"$lab/arms/phone/arm-ios.toml"
 cat >"$lab/arms/phone/Makefile" <<'RECIPE'
