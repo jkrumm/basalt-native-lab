@@ -23,13 +23,13 @@ the same lines.
 | P4 | todo | |
 | P5 | todo | |
 | P6 | todo | |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | Four columns of `virtual_rows`, each its own scroll viewport |
+| B2 | own-drawn | Rune’s element drag payload and drop targets (the kit’s `sortable` cannot drag between four virtualised lists); Opt-Cmd-arrows |
+| B3 | done | Inline `text_input` on double-click or Return (Edit Card Title is Cmd-Return in the menu); kana to kanji as marked text in a headless test, not tried with a live input method |
+| B4 | own-drawn | Cmd-K overlay over cards and commands with a subsequence scorer (`board.rs`); the core has no search |
+| B5 | own-drawn | The kit’s `Menu` at the secondary press with Move to, Duplicate and Delete; no NSMenu |
+| B6 | done | Edit > Undo and Redo (Cmd-Z, Shift-Cmd-Z) through the core’s history |
+| B7 | done | Every change is one core board operation |
 | R1 | todo | |
 | R2 | todo | |
 | R3 | todo | |
@@ -179,13 +179,13 @@ the same lines.
 | P4 | todo | |
 | P5 | todo | |
 | P6 | todo | |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | Two columns to a snapped page under a chip row, each a virtual list |
+| B2 | own-drawn | Long press lifts a card (Rune’s drag payload); cards, columns and chips take the drop. Played as headless touch events, not on a phone |
+| B3 | done | A tap on the selected card opens a `text_input`; Japanese input not exercised on a device |
+| B4 | own-drawn | A search sheet (the Search button or Cmd-K) with the same matching |
+| B5 | own-drawn | A card lifted and let go in place opens the kit’s `Menu`; Rune’s `system_context_menu` loses the hold to the drag payload. Not exercised on a phone |
+| B6 | own-drawn | An Undo and Redo button pair under the board, through the core’s history; no shake |
+| B7 | done | Every change is one core board operation |
 | R1 | todo | |
 | R2 | todo | |
 | R3 | todo | |

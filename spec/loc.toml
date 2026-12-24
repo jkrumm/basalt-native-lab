@@ -4,7 +4,18 @@
 exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*.test.ts", "**/*Tests/**", "**/hello/**", "arms/expo/lab/plugins/console-log.js", "**/uniwind-types.d.ts"]
 
 [rune]
-shell = ["arms/rune/app/src/*.rs", "arms/rune/app/src/lab.c", "arms/rune/app/build.rs"]
+shell = [
+  "arms/rune/app/src/actions.rs",
+  "arms/rune/app/src/kit.rs",
+  "arms/rune/app/src/lib.rs",
+  "arms/rune/app/src/mac.rs",
+  "arms/rune/app/src/main.rs",
+  "arms/rune/app/src/port.rs",
+  "arms/rune/app/src/shell.rs",
+  "arms/rune/app/src/lab.c",
+  "arms/rune/app/build.rs",
+]
+board = ["arms/rune/app/src/board.rs"]
 [swift-mac]
 shell = ["arms/swift/LabMac/App/*.swift", "arms/swift/LabMac/Motion/*.swift"]
 theme = ["arms/swift/LabMac/Theme/*.swift"]

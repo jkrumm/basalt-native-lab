@@ -1,0 +1,253 @@
+use std::path::PathBuf;
+
+use lab_core::{Db, board};
+use rune::{ElementInfo, Env, Ime, Key, KeyEvent, Mods, Runtime, TouchPhase};
+
+use crate::{Screen, State, board as ui, view};
+
+/// A seeded board in its own file, so a second `Db` can read what the screen wrote.
+struct File(PathBuf);
+
+impl File {
+    fn new(name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("lab-rune-{name}-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let mut db = Db::open(&path).expect("temp db");
+        board::seed(&mut db).expect("seed");
+        Self(path)
+    }
+
+    fn open(&self) -> Db {
+        Db::open(&self.0).expect("temp db")
+    }
+
+    fn title(&self, id: i64) -> String {
+        board::card(&self.open(), id).expect("card").title
+    }
+}
+
+impl Drop for File {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn runtime(file: &File, phone: bool) -> Runtime<State> {
+    let mut state = State {
+        phone,
+        screen: Screen::Board,
+        db: Some(file.open()),
+        ..State::default()
+    };
+    state.load_board();
+    let size = if phone {
+        (393.0, 852.0)
+    } else {
+        (1280.0, 800.0)
+    };
+    let mut rt = Runtime::new(state, view, size, Env::new(false, 2.0));
+    if phone {
+        rt.set_safe_area([59.0, 0.0, 34.0, 0.0]);
+    }
+    rt.frame(0.0);
+    rt
+}
+
+fn element(rt: &mut Runtime<State>, key: &str) -> ElementInfo {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key))
+        .unwrap_or_else(|| panic!("no {key}"))
+}
+
+fn centre(rt: &mut Runtime<State>, key: &str) -> (f32, f32) {
+    let [x, y, w, h] = element(rt, key).target;
+    (x + w / 2.0, y + h / 2.0)
+}
+
+fn click(rt: &mut Runtime<State>, key: &str, t: f64) {
+    let (x, y) = centre(rt, key);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(t);
+}
+
+fn drag(rt: &mut Runtime<State>, from: &str, to: &str, t: f64) {
+    let (x0, y0) = centre(rt, from);
+    let (x1, y1) = centre(rt, to);
+    rt.pointer_down(x0, y0);
+    for step in 1..=4 {
+        let f = step as f32 / 4.0;
+        rt.pointer_move(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f);
+        rt.frame(t + f64::from(step) * 0.016);
+    }
+    rt.pointer_up(x1, y1);
+    rt.frame(t + 0.1);
+}
+
+fn key(rt: &mut Runtime<State>, key: Key, t: f64) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods::NONE,
+    });
+    rt.frame(t);
+}
+
+#[test]
+fn board_move_persists() {
+    let file = File::new("move");
+    let mut rt = runtime(&file, false);
+    let id = rt.state.board.cards[0][0].id;
+    drag(&mut rt, &format!("card-{id}"), "column-1", 1.0);
+    let moved = board::card(&file.open(), id).expect("card");
+    assert_eq!(moved.column_id, rt.state.board.columns[1].id);
+}
+
+#[test]
+fn board_edit_persists() {
+    let file = File::new("edit");
+    let mut rt = runtime(&file, false);
+    let id = rt.state.board.cards[0][0].id;
+    click(&mut rt, &format!("card-{id}"), 1.0);
+    key(&mut rt, Key::Enter, 1.1);
+    assert_eq!(rt.state.board.editing, Some(id));
+    rt.key(KeyEvent {
+        key: Key::Command('a'),
+        mods: Mods {
+            cmd: true,
+            ..Mods::NONE
+        },
+    });
+    rt.frame(1.2);
+    rt.ime(Ime::Preedit("かん".into(), None, Vec::new()));
+    rt.frame(1.3);
+    assert_eq!(rt.focused_preedit().map(|(text, _)| text), Some("かん"));
+    rt.ime(Ime::Commit("漢".into()));
+    rt.frame(1.4);
+    key(&mut rt, Key::Enter, 1.5);
+    assert_eq!(rt.state.board.editing, None);
+    assert_eq!(file.title(id), "漢");
+}
+
+#[test]
+fn board_undo_redo() {
+    let file = File::new("undo");
+    let mut rt = runtime(&file, true);
+    let start = board::board_digest(&file.open()).expect("digest");
+    let id = rt.state.board.cards[0][0].id;
+    drag(&mut rt, &format!("card-{id}"), "chip-2", 1.0);
+    let moved = board::board_digest(&file.open()).expect("digest");
+    assert_ne!(moved, start);
+    click(&mut rt, "board-undo", 2.0);
+    assert_eq!(board::board_digest(&file.open()).expect("digest"), start);
+    click(&mut rt, "board-redo", 3.0);
+    assert_eq!(board::board_digest(&file.open()).expect("digest"), moved);
+}
+
+#[test]
+fn board_palette_finds_card() {
+    let file = File::new("palette");
+    let mut rt = runtime(&file, false);
+    let card = rt.state.board.cards[2][40].clone();
+    let action = crate::actions::ACTIONS
+        .iter()
+        .find(|a| a.id == "board.palette")
+        .expect("action");
+    rt.update(|s, tx| (action.run)(s, tx));
+    rt.frame(1.0);
+    rt.ime(Ime::Commit(card.title.clone()));
+    rt.frame(1.1);
+    let found = ui::results(&rt.state);
+    assert_eq!(found[0].1, card.title);
+    key(&mut rt, Key::Enter, 1.2);
+    assert!(!rt.state.board.palette);
+    let picked = rt.state.board.selected.expect("a card");
+    assert_eq!(rt.state.board.card(picked).expect("card").title, card.title);
+}
+
+#[test]
+fn board_context_menu_duplicates_and_deletes() {
+    let file = File::new("menu");
+    let mut rt = runtime(&file, false);
+    let id = rt.state.board.cards[0][0].id;
+    for (item, cards, t) in [("menu-duplicate", 801, 1.0), ("menu-delete", 800, 3.0)] {
+        let (x, y) = centre(&mut rt, &format!("card-{id}"));
+        rt.secondary_down(x, y);
+        rt.secondary_up(x, y);
+        rt.frame(t);
+        rt.frame(t + 0.5);
+        click(&mut rt, item, t + 1.0);
+        assert_eq!(
+            board::count_cards(&file.open()).expect("count"),
+            cards,
+            "{item}"
+        );
+    }
+}
+
+fn touch(rt: &mut Runtime<State>, phase: TouchPhase, (x, y): (f32, f32), t: f64) {
+    rt.touch(1, phase, x, y, t);
+    rt.frame(t);
+}
+
+#[test]
+fn board_phone_long_press_drags_to_a_chip() {
+    let file = File::new("touch-drag");
+    let mut rt = runtime(&file, true);
+    let id = rt.state.board.cards[0][0].id;
+    let from = centre(&mut rt, &format!("card-{id}"));
+    let to = centre(&mut rt, "chip-1");
+    touch(&mut rt, TouchPhase::Started, from, 1.0);
+    rt.frame(1.7);
+    touch(&mut rt, TouchPhase::Moved, to, 1.8);
+    touch(&mut rt, TouchPhase::Ended, to, 1.9);
+    let column = rt.state.board.columns[1].id;
+    assert_eq!(
+        board::card(&file.open(), id).expect("card").column_id,
+        column
+    );
+    click(&mut rt, "chip-3", 2.0);
+    for i in 1..30 {
+        rt.frame(2.0 + f64::from(i) * 0.05);
+    }
+    assert_eq!(rt.state.board.page, 1);
+    assert!(element(&mut rt, "column-2").rect[0].abs() < 1.0);
+}
+
+#[test]
+fn board_phone_long_press_in_place_opens_the_menu() {
+    let file = File::new("touch-menu");
+    let mut rt = runtime(&file, true);
+    let id = rt.state.board.cards[0][0].id;
+    let at = centre(&mut rt, &format!("card-{id}"));
+    touch(&mut rt, TouchPhase::Started, at, 1.0);
+    rt.frame(1.7);
+    touch(&mut rt, TouchPhase::Ended, at, 1.8);
+    assert_eq!(rt.state.board.menu.map(|(card, _)| card), Some(id));
+}
+
+#[test]
+fn board_phone_tap_on_the_selected_card_edits_and_cmd_k_searches() {
+    let file = File::new("phone-keys");
+    let mut rt = runtime(&file, true);
+    let id = rt.state.board.cards[0][0].id;
+    click(&mut rt, &format!("card-{id}"), 1.0);
+    click(&mut rt, &format!("card-{id}"), 2.0);
+    assert_eq!(rt.state.board.editing, Some(id));
+    rt.key(KeyEvent {
+        key: Key::Command('k'),
+        mods: Mods {
+            cmd: true,
+            ..Mods::NONE
+        },
+    });
+    rt.frame(3.0);
+    assert!(rt.state.board.sheet.is_open());
+}
+
+#[test]
+fn board_score_matches_word_by_word() {
+    assert!(ui::score("rev grid", "Review native grid").is_some());
+    assert!(ui::score("xyz", "Review native grid").is_none());
+    assert!(ui::score("grid", "Trim grid") > ui::score("grid", "Trim the gradient id"));
+}

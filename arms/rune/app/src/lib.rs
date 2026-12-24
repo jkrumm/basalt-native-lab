@@ -2,6 +2,7 @@
 //! port; the four screens are placeholders until their rows.
 
 mod actions;
+mod board;
 mod kit;
 mod port;
 mod shell;
@@ -10,7 +11,10 @@ mod tests;
 
 use std::{cell::Cell, path::PathBuf, time::Duration};
 
-use lab_core::controls::{self, Ballast, Stall, ThreadSleeper};
+use lab_core::{
+    Db,
+    controls::{self, Ballast, Stall, ThreadSleeper},
+};
 #[cfg(not(target_os = "macos"))]
 use rune::App;
 use rune::{AppSpec, ColorScheme, Cx, El, TextEdit, Tx};
@@ -55,6 +59,17 @@ impl Scheme {
     }
 }
 
+/// SH5's detents: half height and full under the safe area.
+fn sheet_state() -> SheetState {
+    SheetState::with_config(
+        SheetConfig::default()
+            .medium_fraction(0.5)
+            .large_fraction(1.0)
+            .top_margin(0.0)
+            .desktop_presentation(SheetDesktopPresentation::Sheet),
+    )
+}
+
 /// A signpost that waits for the frame that shows its cause: the poll after the one that armed it.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 enum Pending {
@@ -86,8 +101,14 @@ pub struct State {
     pub hello: bool,
     pub scheme: Scheme,
     pub search: TextEdit,
+    /// The toolbar's search field has the keyboard, so the card shortcuts are its own.
+    search_focused: bool,
     pub sheet: SheetState,
     pub counts: Counts,
+    pub board: board::BoardState,
+    db: Option<Db>,
+    /// The window's width as the last view build saw it, for the iPhone's column pages.
+    width: Cell<f32>,
     theme: KitTheme,
     control: Option<Control>,
     stall: Stall<ThreadSleeper>,
@@ -110,14 +131,12 @@ impl Default for State {
             hello: false,
             scheme: Scheme::default(),
             search: TextEdit::default(),
-            sheet: SheetState::with_config(
-                SheetConfig::default()
-                    .medium_fraction(0.5)
-                    .large_fraction(1.0)
-                    .top_margin(0.0)
-                    .desktop_presentation(SheetDesktopPresentation::Sheet),
-            ),
+            search_focused: false,
+            sheet: sheet_state(),
             counts: Counts::default(),
+            board: board::BoardState::default(),
+            db: None,
+            width: Cell::new(393.0),
             theme: kit::theme(),
             control: None,
             stall: Stall::new(ThreadSleeper),
@@ -136,7 +155,8 @@ impl Default for State {
 impl State {
     /// The input-delay control holds every reaction back; `lab.presented` follows with its frame.
     pub(crate) fn react(&mut self, tx: &mut Tx) {
-        if self.control == Some(Control::InputDelay) {
+        // Once per reaction, however many steps of it ask for the frame.
+        if self.control == Some(Control::InputDelay) && self.presented != Pending::Asked {
             controls::input_delay(&ThreadSleeper);
         }
         self.presented = Pending::Asked;
@@ -207,10 +227,11 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     }
     let k = s.theme.kit(&env);
     s.built.set(Some(s.screen));
+    s.width.set(cx.window_size().0);
     if s.phone {
         shell::phone(s, &k, cx)
     } else {
-        shell::mac(s, &k)
+        shell::mac(s, &k, cx)
     }
 }
 
@@ -252,6 +273,14 @@ fn spec() -> AppSpec<State> {
         scenes: &[
             ("shell", |s| s.phone = false),
             ("shell-phone", |s| s.phone = true),
+            ("board", |s| {
+                s.phone = false;
+                board::demo(s);
+            }),
+            ("board-phone", |s| {
+                s.phone = true;
+                board::demo(s);
+            }),
         ],
         poll: Some(poll),
         ..AppSpec::new("Basalt Lab (Rune)", (1280.0, 800.0), State::default, view)
@@ -319,7 +348,11 @@ fn launch(variant: Variant, args: Args) -> State {
     }
     if variant == Variant::Lab {
         match port::open_lab(&paths(&home, arm), args.reset) {
-            Ok((_, counts)) => s.counts = counts,
+            Ok((db, counts)) => {
+                s.db = Some(db);
+                s.counts = counts;
+                s.load_board();
+            }
             Err(e) => eprintln!("lab: {e}"),
         }
     }

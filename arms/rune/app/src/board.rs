@@ -1,0 +1,888 @@
+//! The Board screen (SPEC.md B1-B7): four virtualised columns, drag and drop, inline edit, context menu, the palette
+//! or search sheet, and undo. Every change is one core board operation; the columns are reloaded after it.
+
+use std::borrow::Cow;
+
+use lab_core::{
+    Db,
+    board::{self, Card, Column},
+};
+use rune::{
+    Cx, El, GrowthSpec, Key, KeyEvent, PointerPress, ScrollSnapAlign, ScrollSnapType, TextEdit, Tx,
+    col, row, text, text_input,
+};
+use rune_kit_core::{
+    Kit, Menu, MenuItem, Sheet, SheetDesktopPresentation, SheetDetent, SheetState,
+};
+
+use crate::{Screen, State, actions};
+
+/// A card with its gap, fixed so a column virtualises without measuring.
+pub const ROW: f32 = 64.0;
+const CARD: f32 = 56.0;
+/// Palette rows at most.
+const RESULTS: usize = 20;
+const PALETTE_WIDTH: f32 = 480.0;
+
+/// A card being dragged.
+#[derive(Debug, Clone, Copy)]
+struct CardDrag(i64);
+
+/// What the palette can pick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    Card(i64),
+    /// An action of [`actions::ACTIONS`] by id.
+    Command(&'static str),
+}
+
+pub struct BoardState {
+    pub columns: Vec<Column>,
+    /// The cards of each column, in the order of `columns`.
+    pub cards: Vec<Vec<Card>>,
+    pub selected: Option<i64>,
+    pub editing: Option<i64>,
+    pub draft: TextEdit,
+    /// The card whose context menu is open, and where.
+    pub menu: Option<(i64, PointerPress)>,
+    /// The Mac's palette; the iPhone's search is `sheet`.
+    pub palette: bool,
+    pub sheet: SheetState,
+    pub query: TextEdit,
+    pub highlight: usize,
+    /// The iPhone's page: two columns each.
+    pub page: usize,
+}
+
+impl Default for BoardState {
+    fn default() -> Self {
+        Self {
+            columns: Vec::new(),
+            cards: Vec::new(),
+            selected: None,
+            editing: None,
+            draft: TextEdit::default(),
+            menu: None,
+            palette: false,
+            sheet: crate::sheet_state(),
+            query: TextEdit::default(),
+            highlight: 0,
+            page: 0,
+        }
+    }
+}
+
+impl BoardState {
+    /// The column index and row of a card.
+    pub fn locate(&self, id: i64) -> Option<(usize, usize)> {
+        self.cards
+            .iter()
+            .enumerate()
+            .find_map(|(c, cards)| cards.iter().position(|x| x.id == id).map(|r| (c, r)))
+    }
+
+    pub fn card(&self, id: i64) -> Option<&Card> {
+        self.locate(id).map(|(c, r)| &self.cards[c][r])
+    }
+
+    pub fn searching(&self) -> bool {
+        self.palette || self.sheet.is_open()
+    }
+}
+
+/// How well `query` matches `text`: every word must be a subsequence, ignoring case. Higher is better: matches that
+/// run together and matches at a word's start score more. `None` when a word does not match.
+pub fn score(query: &str, text: &str) -> Option<i32> {
+    let text: Vec<char> = text.to_lowercase().chars().collect();
+    let mut total = 0;
+    for word in query.to_lowercase().split_whitespace() {
+        total += word_score(word, &text)?;
+    }
+    Some(total)
+}
+
+fn word_score(word: &str, text: &[char]) -> Option<i32> {
+    let first = word.chars().next()?;
+    // The best greedy run over every place the word's first letter occurs.
+    (0..text.len())
+        .filter(|&start| text[start] == first)
+        .filter_map(|start| {
+            let mut at = start;
+            let mut points = if start == 0 || !text[start - 1].is_alphanumeric() {
+                8
+            } else {
+                0
+            };
+            for c in word.chars().skip(1) {
+                let next = at + 1 + text[at + 1..].iter().position(|&t| t == c)?;
+                points += if next == at + 1 {
+                    4
+                } else {
+                    -((next - at).min(4) as i32)
+                };
+                at = next;
+            }
+            Some(points)
+        })
+        .max()
+}
+
+/// The palette's rows for the query: commands and cards, best first.
+pub fn results(s: &State) -> Vec<(Pick, String)> {
+    let query = s.board.query.text.as_str();
+    let commands = actions::ACTIONS
+        .iter()
+        .filter(|a| !s.phone && a.id != "board.palette")
+        .map(|a| (Pick::Command(a.id), a.title.to_owned()));
+    let cards = s
+        .board
+        .cards
+        .iter()
+        .flatten()
+        .map(|c| (Pick::Card(c.id), c.title.clone()));
+    let mut found: Vec<(i32, Pick, String)> = commands
+        .chain(cards)
+        .filter_map(|(pick, title)| score(query, &title).map(|n| (n, pick, title)))
+        .collect();
+    // Stable, so equal scores keep the order above.
+    found.sort_by_key(|(n, _, _)| -n);
+    found
+        .into_iter()
+        .take(RESULTS)
+        .map(|(_, pick, title)| (pick, title))
+        .collect()
+}
+
+impl State {
+    /// Reads the columns from the core.
+    pub(crate) fn load_board(&mut self) {
+        let Some(db) = &self.db else { return };
+        let loaded = board::columns(db).and_then(|columns| {
+            let cards = columns
+                .iter()
+                .map(|c| board::cards(db, c.id))
+                .collect::<lab_core::Result<Vec<_>>>()?;
+            Ok((columns, cards))
+        });
+        match loaded {
+            Ok((columns, cards)) => {
+                self.board.columns = columns;
+                self.board.cards = cards;
+            }
+            Err(e) => eprintln!("lab: board: {e}"),
+        }
+    }
+
+    /// One core operation, then the columns again (B7).
+    fn board_change<T>(
+        &mut self,
+        tx: &mut Tx,
+        change: impl FnOnce(&mut Db) -> lab_core::Result<T>,
+    ) -> Option<T> {
+        self.react(tx);
+        let done = change(self.db.as_mut()?)
+            .map_err(|e| eprintln!("lab: board: {e}"))
+            .ok();
+        self.load_board();
+        done
+    }
+
+    pub(crate) fn press_card(&mut self, id: i64, tx: &mut Tx) {
+        if self.board.editing == Some(id) {
+            return;
+        }
+        self.commit_edit(tx);
+        // A tap on the selected card edits it (B3 on the iPhone, which has no double click or Return).
+        if self.phone && self.board.selected == Some(id) {
+            self.begin_edit(id, tx);
+        } else {
+            self.select_card(id, tx);
+        }
+    }
+
+    pub(crate) fn select_card(&mut self, id: i64, tx: &mut Tx) {
+        self.react(tx);
+        self.board.selected = Some(id);
+    }
+
+    pub(crate) fn begin_edit(&mut self, id: i64, tx: &mut Tx) {
+        let Some(title) = self.board.card(id).map(|c| c.title.clone()) else {
+            return;
+        };
+        self.react(tx);
+        self.board.selected = Some(id);
+        self.board.editing = Some(id);
+        self.board.draft = TextEdit::new(title);
+        tx.focus("card-edit", false);
+    }
+
+    /// Ends an edit and writes the title if it changed; an empty one is dropped.
+    pub(crate) fn commit_edit(&mut self, tx: &mut Tx) {
+        let Some(id) = self.board.editing.take() else {
+            return;
+        };
+        let title = self.board.draft.text.trim().to_owned();
+        if title.is_empty() || self.board.card(id).is_some_and(|c| c.title == title) {
+            self.react(tx);
+        } else {
+            self.board_change(tx, |db| board::rename_card(db, id, &title));
+        }
+    }
+
+    fn cancel_edit(&mut self, tx: &mut Tx) {
+        self.react(tx);
+        self.board.editing = None;
+        tx.focus("board", false);
+    }
+
+    /// Moves a card before the card now at `row` of column `to`.
+    pub(crate) fn move_card(&mut self, id: i64, to: usize, row: usize, tx: &mut Tx) {
+        let Some(column) = self.board.columns.get(to).map(|c| c.id) else {
+            return;
+        };
+        let row = match self.board.locate(id) {
+            // The core removes the card first, so a row below it shifts up by one.
+            Some((from, at)) if from == to && at < row => row - 1,
+            _ => row,
+        };
+        self.board.selected = Some(id);
+        self.board_change(tx, |db| board::move_card(db, id, column, row));
+    }
+
+    fn move_to_end(&mut self, id: i64, to: usize, tx: &mut Tx) {
+        let end = self.board.cards.get(to).map_or(0, Vec::len);
+        self.move_card(id, to, end, tx);
+    }
+
+    /// The keyboard alternative to dragging (B2): one row up or down, or one column left or right.
+    pub(crate) fn nudge(&mut self, columns: isize, rows: isize, tx: &mut Tx) {
+        let Some(id) = self.board.selected.filter(|_| self.board_keys()) else {
+            return;
+        };
+        let Some((c, r)) = self.board.locate(id) else {
+            return;
+        };
+        let to = c
+            .saturating_add_signed(columns)
+            .min(self.board.cards.len() - 1);
+        let row = if to != c {
+            r.min(self.board.cards[to].len())
+        } else if rows > 0 {
+            // Before the card two below, which is after the next one.
+            (r + 2).min(self.board.cards[c].len())
+        } else {
+            r.saturating_sub(1)
+        };
+        self.move_card(id, to, row, tx);
+        self.reveal(id, tx);
+    }
+
+    /// The board takes the Mac's card shortcuts: it is on screen and no field has the keyboard.
+    pub(crate) fn board_keys(&self) -> bool {
+        self.screen == Screen::Board
+            && self.board.editing.is_none()
+            && !self.board.searching()
+            && !self.search_focused
+    }
+
+    pub(crate) fn edit_selected(&mut self, tx: &mut Tx) {
+        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
+            self.begin_edit(id, tx);
+        }
+    }
+
+    pub(crate) fn duplicate(&mut self, id: i64, tx: &mut Tx) {
+        if let Some(copy) = self.board_change(tx, |db| board::duplicate_card(db, id)) {
+            self.board.selected = Some(copy);
+        }
+    }
+
+    pub(crate) fn delete(&mut self, id: i64, tx: &mut Tx) {
+        // The selection moves to the card that takes the deleted one's place.
+        let at = self.board.locate(id);
+        self.board_change(tx, |db| board::delete_card(db, id));
+        self.board.selected = at.and_then(|(c, r)| {
+            let cards = &self.board.cards[c];
+            cards.get(r).or_else(|| cards.last()).map(|x| x.id)
+        });
+    }
+
+    pub(crate) fn duplicate_selected(&mut self, tx: &mut Tx) {
+        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
+            self.duplicate(id, tx);
+        }
+    }
+
+    pub(crate) fn delete_selected(&mut self, tx: &mut Tx) {
+        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
+            self.delete(id, tx);
+        }
+    }
+
+    pub(crate) fn undo(&mut self, tx: &mut Tx) {
+        if self.board_keys() {
+            self.board_change(tx, board::undo);
+        }
+    }
+
+    pub(crate) fn redo(&mut self, tx: &mut Tx) {
+        if self.board_keys() {
+            self.board_change(tx, board::redo);
+        }
+    }
+
+    fn open_menu(&mut self, id: i64, at: PointerPress, tx: &mut Tx) {
+        self.commit_edit(tx);
+        self.select_card(id, tx);
+        self.board.menu = Some((id, at));
+    }
+
+    /// Cmd-K: the palette on the Mac, the search sheet on the iPhone (B4).
+    pub(crate) fn open_search(&mut self, tx: &mut Tx) {
+        self.navigate(Screen::Board, tx);
+        self.commit_edit(tx);
+        self.board.menu = None;
+        self.board.query = TextEdit::default();
+        self.board.highlight = 0;
+        if self.phone {
+            let _ = self.board.sheet.open_at(SheetDetent::Large);
+        } else {
+            self.board.palette = true;
+        }
+        tx.focus("palette-field", false);
+    }
+
+    fn close_search(&mut self, tx: &mut Tx) {
+        self.react(tx);
+        self.board.palette = false;
+        let _ = self.board.sheet.close();
+        tx.focus("board", false);
+    }
+
+    pub(crate) fn pick(&mut self, pick: Pick, tx: &mut Tx) {
+        self.close_search(tx);
+        match pick {
+            Pick::Card(id) => {
+                self.board.selected = Some(id);
+                self.reveal(id, tx);
+            }
+            Pick::Command(id) => {
+                if let Some(action) = actions::ACTIONS.iter().find(|a| a.id == id) {
+                    (action.run)(self, tx);
+                }
+            }
+        }
+    }
+
+    fn pick_highlighted(&mut self, tx: &mut Tx) {
+        let found = results(self);
+        if let Some((pick, _)) = found.get(self.board.highlight.min(found.len().saturating_sub(1)))
+        {
+            self.pick(*pick, tx);
+        }
+    }
+
+    /// Scrolls a card into view.
+    fn reveal(&mut self, id: i64, tx: &mut Tx) {
+        let Some((c, r)) = self.board.locate(id) else {
+            return;
+        };
+        if self.phone && self.board.page != c / 2 {
+            self.show_page(c / 2, tx);
+        }
+        tx.scroll_to_instant(
+            column_scroll_key(c),
+            0.0,
+            (r as f32 * ROW - 2.0 * ROW).max(0.0),
+        );
+    }
+
+    fn show_page(&mut self, page: usize, tx: &mut Tx) {
+        self.react(tx);
+        self.board.page = page;
+        // A page is two columns, one window wide.
+        tx.scroll_to_x("board-pager", page as f32 * self.width.get());
+    }
+}
+
+fn column_scroll_key(c: usize) -> String {
+    format!("column-{c}-scroll")
+}
+
+fn palette_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    match ev.key {
+        Key::Down => {
+            s.board.highlight = (s.board.highlight + 1).min(results(s).len().saturating_sub(1))
+        }
+        Key::Up => s.board.highlight = s.board.highlight.saturating_sub(1),
+        Key::Escape => s.close_search(tx),
+        Key::Enter => s.pick_highlighted(tx),
+        _ => return false,
+    }
+    s.react(tx);
+    true
+}
+
+/// Keys of the board while no field has the keyboard.
+fn board_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if ev.mods.cmd || ev.mods.alt || !s.board_keys() {
+        return false;
+    }
+    let step = match ev.key {
+        Key::Enter => {
+            s.edit_selected(tx);
+            return true;
+        }
+        Key::Backspace | Key::Delete => {
+            s.delete_selected(tx);
+            return true;
+        }
+        Key::Up => (0, -1),
+        Key::Down => (0, 1),
+        Key::Left => (-1, 0),
+        Key::Right => (1, 0),
+        _ => return false,
+    };
+    let (c, r) = s
+        .board
+        .selected
+        .and_then(|id| s.board.locate(id))
+        .unwrap_or((0, 0));
+    let c = c
+        .saturating_add_signed(step.0)
+        .min(s.board.cards.len().saturating_sub(1));
+    let Some(cards) = s.board.cards.get(c) else {
+        return false;
+    };
+    let r = r
+        .saturating_add_signed(step.1)
+        .min(cards.len().saturating_sub(1));
+    if let Some(id) = cards.get(r).map(|x| x.id) {
+        s.select_card(id, tx);
+        s.reveal(id, tx);
+    }
+    true
+}
+
+/// The screen: four columns side by side on the Mac; on the iPhone two to a page under a chip row, as the other
+/// iPhone arms show them.
+pub fn body(s: &State, k: &Kit) -> El {
+    let root = col()
+        .key("board")
+        .focusable(true)
+        .on_key(board_key)
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0);
+    let columns = (0..s.board.columns.len()).map(|c| column(s, k, c));
+    if s.phone {
+        let chips = (0..s.board.columns.len()).map(|c| chip(s, k, c));
+        root.child(
+            row()
+                .key("chips")
+                .w_full()
+                .px(16.0)
+                .py(8.0)
+                .gap(8.0)
+                .children(chips),
+        )
+        .child(
+            row()
+                .key("board-pager")
+                .scroll_x()
+                .scroll_snap_type(ScrollSnapType::x_mandatory())
+                .on_scroll_snap(|s: &mut State, key: Option<&str>| {
+                    if let Some(c) = key
+                        .and_then(|k| k.strip_prefix("column-"))
+                        .and_then(|k| k.parse::<usize>().ok())
+                    {
+                        s.board.page = c / 2;
+                    }
+                })
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .children(columns.enumerate().map(|(i, c)| {
+                    let c = c.w(s.width.get() / 2.0);
+                    if i % 2 == 0 {
+                        c.scroll_snap_align(ScrollSnapAlign::Start)
+                    } else {
+                        c
+                    }
+                })),
+        )
+        .child(
+            row()
+                .key("board-toolbar")
+                .w_full()
+                .px(16.0)
+                .py(8.0)
+                .gap(8.0)
+                .child(
+                    tool(k, "board-search", "Search")
+                        .grow(1.0)
+                        .on_press(|s: &mut State, tx: &mut Tx| s.open_search(tx)),
+                )
+                .child(
+                    tool(k, "board-undo", "Undo").on_press(|s: &mut State, tx: &mut Tx| s.undo(tx)),
+                )
+                .child(
+                    tool(k, "board-redo", "Redo").on_press(|s: &mut State, tx: &mut Tx| s.redo(tx)),
+                ),
+        )
+    } else {
+        root.child(
+            row()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .px(8.0)
+                .children(columns.map(|c| c.grow(1.0).flex_basis(0.0).min_w(0.0))),
+        )
+    }
+}
+
+fn tool(k: &Kit, key: &'static str, label: &'static str) -> El {
+    row()
+        .key(key)
+        .role("button")
+        .label(label)
+        .h(44.0)
+        .px(16.0)
+        .center()
+        .radius(8.0)
+        .fill(k.c.layer_01)
+        .child(text(label).font(k.ty.small_medium).color(k.c.text_base))
+}
+
+/// A column's chip: shows its page, and takes a dropped card (one finger cannot scroll a pager and drag).
+fn chip(s: &State, k: &Kit, c: usize) -> El {
+    let selected = s.board.page == c / 2;
+    let title = s.board.columns[c].title.clone();
+    row()
+        .key(format!("chip-{c}"))
+        .role("tab")
+        .label(title.clone())
+        .a11y_selected(selected)
+        .grow(1.0)
+        .h(36.0)
+        .center()
+        .radius(18.0)
+        .fill(if selected {
+            k.c.bg_accent
+        } else {
+            k.c.layer_01
+        })
+        .on_press(move |s: &mut State, tx: &mut Tx| s.show_page(c / 2, tx))
+        .on_payload_drop_as(move |s: &mut State, drag: &CardDrag, _, tx: &mut Tx| {
+            s.move_to_end(drag.0, c, tx)
+        })
+        .child(text(title).font(k.ty.small_medium).color(if selected {
+            k.c.page
+        } else {
+            k.c.text_base
+        }))
+}
+
+fn column(s: &State, k: &Kit, c: usize) -> El {
+    let cards = &s.board.cards[c];
+    let colors = Colors {
+        fill: k.c.layer_01,
+        ink: k.c.text_base,
+        muted: k.c.text_muted,
+        accent: k.c.text_accent,
+    };
+    let (title_style, label_style) = (k.ty.body, k.ty.small);
+    let list = col().w_full().growth(GrowthSpec::default()).virtual_rows(
+        cards.len(),
+        ROW,
+        move |s: &State, i| Cow::Owned(format!("card-{}", s.board.cards[c][i].id)),
+        move |s: &State, i| {
+            let card = &s.board.cards[c][i];
+            let id = card.id;
+            let selected = s.board.selected == Some(id);
+            let title = if s.board.editing == Some(id) {
+                text_input(&s.board.draft, title_style)
+                    .key("card-edit")
+                    .label("Card title")
+                    .color(colors.ink)
+                    .on_edit(|s: &mut State| &mut s.board.draft)
+                    .on_submit(|s: &mut State, tx: &mut Tx| {
+                        s.commit_edit(tx);
+                        tx.focus("board", false);
+                    })
+                    // A typed character is a reaction: key-to-screen waits for its lab.presented.
+                    .on_input_change(|s: &mut State, tx: &mut Tx| s.react(tx))
+                    .on_escape(|s: &mut State, tx: &mut Tx| s.cancel_edit(tx))
+                    .on_focus_change(move |s: &mut State, focused, tx: &mut Tx| {
+                        if !focused && s.board.editing == Some(id) {
+                            s.commit_edit(tx);
+                        }
+                    })
+                    .w_full()
+                    .min_w(0.0)
+            } else {
+                text(card.title.clone())
+                    .font(title_style)
+                    .color(colors.ink)
+                    .truncate()
+            };
+            let face = col()
+                .w_full()
+                .h(CARD)
+                .px(12.0)
+                .justify_center()
+                .radius(8.0)
+                .fill(colors.fill)
+                .child(title)
+                .child(
+                    text(card.label.clone())
+                        .font(label_style)
+                        .color(colors.muted),
+                );
+            col()
+                .w_full()
+                .h(ROW)
+                .pb(ROW - CARD)
+                .px(4.0)
+                .child(if selected {
+                    face.border(2.0, colors.accent)
+                } else {
+                    face
+                })
+                .role("button")
+                .label(card.title.clone())
+                .a11y_selected(selected)
+                .on_press(move |s: &mut State, tx: &mut Tx| s.press_card(id, tx))
+                .on_double_press(move |s: &mut State, tx: &mut Tx| s.begin_edit(id, tx))
+                .on_secondary_press(move |s: &mut State, at, tx: &mut Tx| s.open_menu(id, at, tx))
+                .drag_payload(CardDrag(id))
+                .on_payload_drop_as(move |s: &mut State, drag: &CardDrag, point, tx: &mut Tx| {
+                    if drag.0 == id {
+                        // Lifted and let go in place: a long press on the iPhone, so the context menu (B5).
+                        if s.phone {
+                            s.open_menu(id, point.window(), tx);
+                        }
+                    } else if let Some((to, row)) = s.board.locate(id) {
+                        s.move_card(drag.0, to, row + usize::from(point.y > ROW / 2.0), tx);
+                    }
+                })
+        },
+    );
+    let column = &s.board.columns[c];
+    col()
+        .key(format!("column-{c}"))
+        .h_full()
+        .min_h(0.0)
+        .px(4.0)
+        .on_payload_drop_as(move |s: &mut State, drag: &CardDrag, _, tx: &mut Tx| {
+            s.move_to_end(drag.0, c, tx)
+        })
+        .child(
+            row()
+                .w_full()
+                .px(8.0)
+                .py(8.0)
+                .gap(8.0)
+                .child(
+                    text(column.title.clone())
+                        .font(k.ty.body_medium)
+                        .color(k.c.text_base),
+                )
+                .child(
+                    text(cards.len().to_string())
+                        .font(k.ty.small)
+                        .color(k.c.text_faint),
+                ),
+        )
+        .child(
+            col()
+                .key(column_scroll_key(c))
+                .scroll(Default::default())
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .child(list),
+        )
+}
+
+#[derive(Clone, Copy)]
+struct Colors {
+    fill: rune::Color,
+    ink: rune::Color,
+    muted: rune::Color,
+    accent: rune::Color,
+}
+
+fn search_input(s: &State, k: &Kit) -> El {
+    row()
+        .h(36.0)
+        .w_full()
+        .px(12.0)
+        .radius(8.0)
+        .fill(k.c.layer_01)
+        .center_y()
+        .child(
+            text_input(&s.board.query, k.ty.body)
+                .single_line()
+                .key("palette-field")
+                .label("Search cards and commands")
+                .color(k.c.text_base)
+                .placeholder("Search cards and commands", k.c.text_faint)
+                .on_edit(|s: &mut State| {
+                    s.board.highlight = 0;
+                    &mut s.board.query
+                })
+                .on_submit(|s: &mut State, tx: &mut Tx| s.pick_highlighted(tx))
+                .on_input_change(|s: &mut State, tx: &mut Tx| s.react(tx))
+                .grow(1.0)
+                .min_w(0.0),
+        )
+}
+
+fn result_list(s: &State, k: &Kit) -> El {
+    let rows = results(s)
+        .into_iter()
+        .enumerate()
+        .map(|(i, (pick, title))| {
+            let kind = match pick {
+                Pick::Card(id) => s
+                    .board
+                    .locate(id)
+                    .map_or("", |(c, _)| s.board.columns[c].title.as_str())
+                    .to_owned(),
+                Pick::Command(_) => "Command".to_owned(),
+            };
+            row()
+                .key(format!("result-{i}"))
+                .role("button")
+                .label(title.clone())
+                .a11y_selected(i == s.board.highlight)
+                .w_full()
+                .h(if s.phone { 44.0 } else { 28.0 })
+                .px(12.0)
+                .gap(8.0)
+                .center_y()
+                .radius(6.0)
+                .fill(if i == s.board.highlight && !s.phone {
+                    k.c.layer_01
+                } else {
+                    k.c.layer_02
+                })
+                .on_press(move |s: &mut State, tx: &mut Tx| s.pick(pick, tx))
+                .child(
+                    text(title)
+                        .font(k.ty.body)
+                        .color(k.c.text_base)
+                        .truncate()
+                        .grow(1.0)
+                        .min_w(0.0),
+                )
+                .child(text(kind).font(k.ty.small).color(k.c.text_faint))
+        });
+    col().key("results").w_full().children(rows)
+}
+
+/// The context menu, the palette and the search sheet, above the screen.
+pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
+    if let Some((id, at)) = s.board.menu {
+        let mut menu = Menu::new("card-menu")
+            .label("Card")
+            .open(true)
+            .at(at.x, at.y)
+            .on_close(|s: &mut State| s.board.menu = None);
+        let from = s.board.locate(id).map(|(c, _)| c);
+        for (c, column) in s
+            .board
+            .columns
+            .iter()
+            .enumerate()
+            .filter(|(c, _)| Some(*c) != from)
+        {
+            menu = menu.item(
+                MenuItem::new(format!("Move to {}", column.title))
+                    .key(format!("menu-move-{c}"))
+                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
+                        s.board.menu = None;
+                        s.move_to_end(id, c, tx);
+                    }),
+            );
+        }
+        menu = menu
+            .separator()
+            .item(
+                MenuItem::new("Duplicate")
+                    .key("menu-duplicate")
+                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
+                        s.board.menu = None;
+                        s.duplicate(id, tx);
+                    }),
+            )
+            .item(
+                MenuItem::new("Delete")
+                    .key("menu-delete")
+                    .danger(true)
+                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
+                        s.board.menu = None;
+                        s.delete(id, tx);
+                    }),
+            );
+        menu.build_overlay(k, layer);
+    }
+    if s.board.palette {
+        layer.push(
+            col()
+                .key("palette-scrim")
+                .absolute(0.0, 0.0)
+                .w_full()
+                .h_full()
+                .items_center()
+                .pt(80.0)
+                .modal_tx(true, |s: &mut State, tx: &mut Tx| s.close_search(tx))
+                .child(
+                    col()
+                        .key("palette")
+                        .role("dialog")
+                        .label("Command palette")
+                        .on_key_preview(palette_key)
+                        .w(PALETTE_WIDTH)
+                        .px(8.0)
+                        .py(8.0)
+                        .gap(8.0)
+                        .radius(12.0)
+                        .fill(k.c.layer_02)
+                        .border(1.0, k.c.layer_01)
+                        .child(search_input(s, k))
+                        .child(result_list(s, k)),
+                ),
+        );
+    }
+    if s.phone {
+        Sheet::new("search", &s.board.sheet)
+            .title("Search".to_owned())
+            .desktop_presentation(SheetDesktopPresentation::Sheet)
+            .bind(|s: &mut State| &mut s.board.sheet)
+            .on_detent(|s: &mut State, detent: SheetDetent, tx: &mut Tx| {
+                let _ = s.board.sheet.set_detent(detent);
+                s.react(tx);
+            })
+            .child(
+                col()
+                    .w_full()
+                    .gap(8.0)
+                    .child(search_input(s, k))
+                    .child(result_list(s, k)),
+            )
+            .build(k, cx, layer);
+    }
+}
+
+/// The data of a headless scene: the seeded board in memory.
+pub fn demo(s: &mut State) {
+    match Db::open_in_memory().and_then(|mut db| board::seed(&mut db).map(|()| db)) {
+        Ok(db) => s.db = Some(db),
+        Err(e) => eprintln!("lab: board: {e}"),
+    }
+    s.screen = Screen::Board;
+    s.load_board();
+}

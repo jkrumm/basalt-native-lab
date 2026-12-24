@@ -8,7 +8,7 @@ use rune_kit_core::{
     Kit, Sheet, SheetDesktopPresentation, SheetDetent, Sidebar, SidebarRow, Toolbar,
 };
 
-use crate::{Screen, State};
+use crate::{Screen, State, board};
 
 pub const SIDEBAR_WIDTH: f32 = 200.0;
 /// Room for the traffic lights above the first sidebar row, the toolbar's height.
@@ -19,7 +19,7 @@ const TAB_HEIGHT: f32 = 52.0;
 const PLACEHOLDER_ROWS: usize = 2000;
 const PLACEHOLDER_ROW: f32 = 64.0;
 
-pub fn mac(s: &State, k: &Kit) -> El {
+pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let mut sidebar = Sidebar::new()
         .label("Screens")
         .header_padding(TOOLBAR_HEIGHT, 8.0)
@@ -38,6 +38,10 @@ pub fn mac(s: &State, k: &Kit) -> El {
         .trailing(search_field(s, k).w(220.0))
         .trailing(scheme_button(s, k))
         .build(k);
+    let mut layer = Vec::new();
+    if s.screen == Screen::Board && !s.hello {
+        board::overlays(s, k, cx, &mut layer);
+    }
     row()
         .key("window")
         .w_full()
@@ -60,6 +64,7 @@ pub fn mac(s: &State, k: &Kit) -> El {
                 .child(toolbar)
                 .child(screen_body(s, k)),
         )
+        .children(layer)
 }
 
 pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
@@ -99,13 +104,25 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .grow(1.0)
         .min_h(0.0)
         .child(screen_body(s, k));
-    if !s.hello {
+    let on_board = s.screen == Screen::Board && !s.hello;
+    if !s.hello && !on_board {
         body = body.child(details_button(k));
     }
     let mut layer = Vec::new();
     details_sheet(s, k, cx, &mut layer);
+    if on_board {
+        board::overlays(s, k, cx, &mut layer);
+    }
     col()
         .key("window")
+        // A hardware keyboard: the iPhone has no menu, so Cmd-K is read here (harness/ios-runner plays s10 with it).
+        .on_key_preview(|s: &mut State, ev, tx: &mut Tx| {
+            let search = !s.hello && ev.is_command('k');
+            if search {
+                s.open_search(tx);
+            }
+            search
+        })
         .w_full()
         .h_full()
         .fill(k.c.page)
@@ -158,6 +175,7 @@ fn search_field(s: &State, k: &Kit) -> El {
                 .color(k.c.text_base)
                 .placeholder("Search", k.c.text_faint)
                 .on_edit(|s: &mut State| &mut s.search)
+                .on_focus_change(|s: &mut State, focused, _: &mut Tx| s.search_focused = focused)
                 .grow(1.0)
                 .min_w(0.0),
         )
@@ -227,6 +245,9 @@ fn screen_body(s: &State, k: &Kit) -> El {
         .min_h(0.0);
     if s.hello {
         return body;
+    }
+    if screen == Screen::Board {
+        return body.child(board::body(s, k));
     }
     let (fill, ink) = (k.c.layer_01, k.c.text_faint);
     let style = k.ty.small;

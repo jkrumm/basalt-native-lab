@@ -21,6 +21,8 @@ nav.board = [0.078, 0.1225]
 nav.reader = [0.078, 0.1575]
 nav.theme = [0.078, 0.1925]
 photos.grid = [0.17, 0.08, 0.81, 0.9]
+board.card = [0.1656, 0.1063, 0.2016, 0.07]
+board.column2 = [0.3734, 0.1063, 0.2016, 0.8937]
 
 [rune-ios]
 id = "rune-ios"

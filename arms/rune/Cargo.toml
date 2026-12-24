@@ -14,7 +14,7 @@ publish = false
 
 [workspace.dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e" }
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e", features = ["shell-layout", "extra-widgets"] }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e", features = ["shell-layout", "extra-widgets", "menu"] }
 lab-core = { path = "../../core/lab-core" }
 imageio = { path = "../../core/imageio" }
 theme = { path = "../../core/theme" }

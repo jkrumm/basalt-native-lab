@@ -1,3 +1,5 @@
+mod board;
+
 use rune::{ElementInfo, Env, Runtime};
 
 use crate::{

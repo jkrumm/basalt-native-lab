@@ -7,6 +7,10 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
 - `app/src/lib.rs` state and the per-frame `poll`; `shell.rs` the Mac and iPhone layouts; `mac.rs` window, menu and menu bar
   extra; `actions.rs` the one table of actions (a new action goes there, SH4); `port.rs` + `lab.c` the port
   (PROTOCOL.md section 4); `kit.rs` the basalt tokens on Rune's Kit.
+- `board.rs` the Board. Its cards move by Rune's element drag payload, not the kit's `sortable`: that one cannot drag
+  between several virtualised lists. A held touch lifts the payload, so the iPhone's context menu opens when a card is let
+  go on itself.
+- A headless test replaces no `TextEdit` under a focused field: select all and type, or the IME's commit is lost.
 - The layout follows `State::phone`, not the target, so headless trees and tests cover both (scenes `shell`, `shell-phone`).
 - A signpost goes out in the poll after the frame that shows its cause (`Pending`): Rune has no after-present hook.
 - Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,
