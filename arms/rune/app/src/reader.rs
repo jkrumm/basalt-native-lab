@@ -158,15 +158,20 @@ fn push_block(book: &mut Book, source: &str, definitions: &[(String, &str)]) {
     });
 }
 
-/// mdBook's fence attributes (`rust,ignore`) cut to the language, which the highlighter knows.
+/// mdBook's fence attributes (`rust,ignore`) cut to the language, which the highlighter knows; a quoted block's too.
 fn plain_fence(block: &str) -> Cow<'_, str> {
-    let (first, rest) = block.split_once('\n').unwrap_or((block, ""));
-    match first.split_once(',') {
-        Some((language, _)) if first.starts_with("```") => {
-            Cow::Owned(format!("{language}\n{rest}"))
+    fn language(line: &str) -> &str {
+        match line.split_once(',') {
+            Some((language, _)) if line.trim_start_matches(['>', ' ']).starts_with("```") => {
+                language
+            }
+            _ => line,
         }
-        _ => Cow::Borrowed(block),
     }
+    if block.lines().all(|line| language(line) == line) {
+        return Cow::Borrowed(block);
+    }
+    Cow::Owned(block.lines().map(language).collect::<Vec<_>>().join("\n"))
 }
 
 /// A match of the query: its block and the source ranges it covers there.

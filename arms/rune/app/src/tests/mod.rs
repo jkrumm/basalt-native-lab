@@ -206,3 +206,13 @@ fn reader_says_why_the_corpus_is_missing() {
     let error = book.error.expect("an error the Reader shows");
     assert!(error.contains("/nonexistent"), "{error}");
 }
+
+#[test]
+fn reader_cuts_fence_attributes_in_quoted_blocks_too() {
+    let quoted = crate::reader::BOOK
+        .blocks
+        .iter()
+        .find(|b| b.source.contains("> ```rust"))
+        .expect("a quoted Rust listing");
+    assert!(!quoted.source.contains("rust,"), "{}", quoted.source);
+}
