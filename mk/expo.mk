@@ -41,7 +41,7 @@ expo-static: expo-hello-check
 expo-app-check:
 	$(EXPO_ARM)/build.sh prepare
 	cd $(EXPO_APP) && ./node_modules/.bin/tsc --noEmit
-	cd $(EXPO_APP) && bun test tests
+	cd $(EXPO_APP) && bun test tests src/photos
 	@mkdir -p $(EXPO_ARM)/build
 	swiftc -swift-version 5 -o $(EXPO_ARM)/build/lab-port-test $(EXPO_PORT)/ios/Stamps.swift $(EXPO_PORT)/ios/Footprint.swift $(EXPO_PORT)/Tests/main.swift
 	$(EXPO_ARM)/build/lab-port-test

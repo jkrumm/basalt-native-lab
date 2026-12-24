@@ -5,7 +5,7 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 
 ## Checks and builds
 
-- `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test`, the line-shape test of the
+- `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test tests src/photos`, the line-shape test of the
   port's Swift writers, `expo-doctor`. `check-fast` runs only the pins; `check-branch` runs all of it where the branch
   changes what the app reads.
 - `make expo-build`: simulator Release build. `make arm-device ARM=expo-ios`: the iPhone build.

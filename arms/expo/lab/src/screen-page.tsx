@@ -1,6 +1,6 @@
 // A screen until its row builds it: what the core holds for it, and the port's two signposts.
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import type { LabScreen } from './launch';
@@ -9,14 +9,9 @@ import { SCREEN } from './screens';
 
 export function ScreenPage({ screen }: { screen: LabScreen }) {
   const [text] = useState(() => (port.lab ? SCREEN[screen].summary(port.lab) : `Can’t open the lab: ${port.failure}`));
-  const shown = useRef(false);
-
-  // The first screen of a launch answers no input; every later focus answers a tab tap.
   useFocusEffect(
     useCallback(() => {
-      if (launched) react();
-      launched = true;
-      shown.current = true;
+      focused();
       ready(screen);
     }, [screen]),
   );
@@ -34,3 +29,9 @@ export function ScreenPage({ screen }: { screen: LabScreen }) {
 }
 
 let launched = false;
+
+/** The first screen of a launch answers no input; every later focus answers a tab tap or a closed viewer. */
+export function focused() {
+  if (launched) react();
+  launched = true;
+}

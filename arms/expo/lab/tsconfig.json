@@ -5,5 +5,5 @@
     "noEmit": true
   },
   "include": ["**/*.ts", "**/*.tsx", "expo-env.d.ts"],
-  "exclude": ["node_modules", "ios", "tests"]
+  "exclude": ["node_modules", "ios", "tests", "**/*.test.ts"]
 }

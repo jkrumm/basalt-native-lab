@@ -25,6 +25,8 @@ function SchemeToggle({ screen }: { screen: LabScreen }) {
   );
 }
 
+export const SEARCH = { placement: 'stacked', hideWhenScrolling: false } as const;
+
 export function ScreenStack({ screen }: { screen: LabScreen }) {
   return (
     <Stack>
@@ -32,7 +34,7 @@ export function ScreenStack({ screen }: { screen: LabScreen }) {
         name="index"
         options={{
           title: SCREEN[screen].title,
-          headerSearchBarOptions: { placement: 'stacked', hideWhenScrolling: false },
+          headerSearchBarOptions: SEARCH,
           headerRight: () => <SchemeToggle screen={screen} />,
         }}
       />

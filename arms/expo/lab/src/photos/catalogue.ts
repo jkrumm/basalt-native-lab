@@ -1,0 +1,53 @@
+// The catalogue as the grid and the viewer share it: read once, filtered by the header search.
+import { useSyncExternalStore } from 'react';
+
+import type { Photo } from '../core';
+import { port } from '../port';
+import { matches } from './layout';
+
+/** Above every photo's long edge: the core never upscales, so this is the photo at its own pixels. */
+export const ORIGINAL = 16_384;
+
+let all: Photo[] | undefined;
+let visible: Photo[] | undefined;
+let query = '';
+const listeners = new Set<() => void>();
+
+function catalogue(): Photo[] {
+  return (all ??= port.lab ? port.lab.cataloguePage(0, port.lab.photoCount()) : []);
+}
+
+function read(): Photo[] {
+  return (visible ??= query ? catalogue().filter((photo) => matches(photo, query)) : catalogue());
+}
+
+export function search(next: string) {
+  if (next === query) return;
+  query = next;
+  visible = undefined;
+  listeners.forEach((listener) => listener());
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+export function useVisiblePhotos(): Photo[] {
+  return useSyncExternalStore(subscribe, read);
+}
+
+export function photoById(id: string): Photo | undefined {
+  return catalogue().find((photo) => photo.id === id);
+}
+
+/** The core's thumbnail file as a URI. A photo whose file cannot be read stays blank. */
+export function thumbUri(id: string, px: number): string | undefined {
+  try {
+    const path = port.lab?.thumbPath(id, px);
+    return path === undefined ? undefined : `file://${encodeURI(path)}`;
+  } catch (error) {
+    console.error(`lab: ${id}: ${String(error)}`);
+    return undefined;
+  }
+}

@@ -251,12 +251,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | FlashList 2.3.3, columns from the window width (96 pt minimum); thumbnails from the core at cell size through expo-image |
+| P2 | own-drawn | Pinch, double tap and pan from react-native-gesture-handler and reanimated; the photos are at most 1024 px wide, so 1:1 is often below fit. Pinch not exercised on a phone |
+| P3 | own-drawn | A horizontal FlashList under the viewer: the current photo sits in its middle, a drag scrubs, a tap jumps |
+| P4 | done | A paging horizontal FlashList in a full-screen modal |
+| P5 | done | A Select header button turns taps into toggles; the title counts them |
+| P6 | done | The SH5 sheet with author, licence and source links |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |
