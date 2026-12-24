@@ -6,11 +6,11 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Duration;
 
 /// Parallel downloads of `fetch`.
 const CONCURRENCY: usize = 8;
 /// Retries after the first attempt, with 1 s, 2 s and 4 s back-off.
+#[cfg(feature = "http")]
 const RETRIES: u32 = 3;
 
 /// `dataset/manifest.json`.
@@ -137,9 +137,11 @@ pub trait Source: Sync {
 }
 
 /// HTTP downloads with retries on network errors, 408, 429 and 5xx.
+#[cfg(feature = "http")]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct HttpSource;
 
+#[cfg(feature = "http")]
 impl HttpSource {
     fn attempt(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>, ureq::Error> {
         let mut response = agent.get(url).call()?;
@@ -151,12 +153,15 @@ impl HttpSource {
     }
 }
 
+#[cfg(feature = "http")]
 fn is_final(error: &ureq::Error) -> bool {
     matches!(error, ureq::Error::StatusCode(code) if !matches!(code, 408 | 429 | 500..=599))
 }
 
+#[cfg(feature = "http")]
 impl Source for HttpSource {
     fn get(&self, url: &str) -> Result<Vec<u8>> {
+        use std::time::Duration;
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(60)))
             .user_agent("basalt-native-lab-dataset/1.0")
@@ -181,6 +186,7 @@ impl Source for HttpSource {
     }
 }
 
+#[cfg(feature = "http")]
 fn fetch_error(url: &str, e: &ureq::Error) -> Error {
     Error::Fetch {
         url: url.to_string(),

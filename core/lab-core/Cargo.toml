@@ -7,13 +7,18 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["http"]
+# `HttpSource`, the one user of `ureq`. An arm whose stack pins another `ureq` leaves it out (arms/nsh).
+http = ["dep:ureq"]
+
 [dependencies]
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
-ureq.workspace = true
+ureq = { workspace = true, optional = true }
 
 [dev-dependencies]
 tempfile.workspace = true
