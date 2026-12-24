@@ -17,7 +17,12 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 - `src/core.ts` is the only file that imports the bridge.
 - A new tab screen uses `screen-stack.tsx` and `screen-page.tsx`'s signposts: `ready` on focus, `react` for every input.
 - A detail opens in the `(sheet)` route group (SH5).
-- Every spring is `SPRING` from `src/lab/spring.ts` (SH6); a photo's shared element is `photoTag(id)` in `src/photos/motion.ts` (SH7).
+- Every spring is `SPRING` from `src/lab/spring.ts` (SH6).
+- SH7: a photo's shared element is `PhotoImage` with `photoTag(id)` (`src/photos/motion.ts`), on the image itself: a moving
+  wrapper keeps its child at the source's size. Each screen with one is in a `SharedTransitionBoundary`: the grid's is
+  always active, the viewer's turns active once its page is laid out. Without a boundary nothing moves.
+- `react-native-reanimated` and `react-native-worklets` are ahead of SDK 58 (`expo.install.exclude`): SH7 needs 4.8, the
+  SDK's 4.7.1 has it behind a flag and left the photo invisible.
 - Every Uniwind call of the theme settings is in `src/theme/settings.ts`; a new scheme or contrast control goes through it,
   else the next theme change reverts it.
 - The Board's drag (`src/board/drag.tsx`) works from positions: every card row has one height (`geometry.ts` `ROW`), and the

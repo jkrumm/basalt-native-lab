@@ -249,7 +249,7 @@ the same lines.
 | SH4 | n/a | |
 | SH5 | done | The `(sheet)` route group, a `formSheet` with medium and large detents; screen rows open their details in it |
 | SH6 | done | `SPRING` (`src/lab/spring.ts`, response 0.35 s, damping fraction 0.85) as reanimated springs on the grid's selection mark and the viewer's double-tap reset; pinch and pan releases have none (a pinch clamps without overshoot, a pan snaps into bounds) |
-| SH7 | blocked | reanimated `sharedTransitionTag` on the grid cell and the viewer's current page (`src/photos/motion.ts`), the SH6 spring as the transition. Not seen working on the simulator: a deep-link open slides the viewer up with the photo already at its fit frame, no frame moving from the cell, and the grid tap could not be driven from the dev host (no Simulator window for UI scripting). Upstream issue not filed yet |
+| SH7 | done | reanimated 4.8.1 `sharedTransitionTag` on the image of the grid cell and of the viewer's current page, each screen in a `SharedTransitionBoundary`: the frame moves and resizes from the cell into the viewer and back to the current photo's cell. Seen in the simulator, not on a phone |
 | SH8 | done | The tab bar and the native headers are system Liquid Glass through `NativeTabs` and the native stack; the theme tab's floating panel is `GlassView` (`GlassPanel`). The system glass was seen on the iOS 26 simulator in T4 |
 | P1 | done | FlashList 2.3.3, columns from the window width (96 pt minimum); thumbnails from the core at cell size through expo-image |
 | P2 | own-drawn | Pinch, double tap and pan from react-native-gesture-handler and reanimated; the photos are at most 1024 px wide, so 1:1 is often below fit. Pinch not exercised on a phone |

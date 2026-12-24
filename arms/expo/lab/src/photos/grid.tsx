@@ -1,14 +1,13 @@
 // P1 and P5: the whole catalogue in a FlashList, the column count from the window's width.
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { Image } from 'expo-image';
 import { memo, useCallback, useMemo } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { SharedTransitionBoundary } from 'react-native-reanimated';
 
 import type { Photo } from '../core';
 import { thumbUri } from './catalogue';
 import { columnsFor, GAP } from './layout';
-import { photoTag, PHOTO_TRANSITION, SELECT_ENTER, SELECT_EXIT } from './motion';
+import { PhotoImage, photoTag, PHOTO_TRANSITION, SELECT_ENTER, SELECT_EXIT } from './motion';
 
 const Cell = memo(function Cell({
   photo,
@@ -35,15 +34,15 @@ const Cell = memo(function Cell({
       style={{ width: size, height: size, marginBottom: GAP }}
     >
       {/* SH7: the viewer's current page shares this tag, so the frame moves from the cell into the viewer and back. */}
-      <Animated.View sharedTransitionTag={photoTag(photo.id)} sharedTransitionStyle={PHOTO_TRANSITION} style={{ flex: 1 }}>
-        <Image
-          source={uri}
-          recyclingKey={photo.id}
-          contentFit="cover"
-          onLoad={() => onLoad(photo.id)}
-          style={{ flex: 1 }}
-        />
-      </Animated.View>
+      <PhotoImage
+        sharedTransitionTag={photoTag(photo.id)}
+        sharedTransitionStyle={PHOTO_TRANSITION}
+        source={uri}
+        recyclingKey={photo.id}
+        contentFit="cover"
+        onLoad={() => onLoad(photo.id)}
+        style={{ flex: 1 }}
+      />
       {/* SH6: the mark springs in and out with the selection. */}
       {selected ? (
         <Animated.View entering={SELECT_ENTER} exiting={SELECT_EXIT} style={StyleSheet.absoluteFill}>
@@ -85,15 +84,18 @@ export function PhotoGrid({
   );
 
   return (
-    <FlashList
-      key={columns}
-      testID="photos-grid"
-      data={photos}
-      numColumns={columns}
-      renderItem={renderItem}
-      keyExtractor={(photo) => photo.id}
-      extraData={extra}
-      contentInsetAdjustmentBehavior="automatic"
-    />
+    // SH7: always active. The viewer's boundary lies above it and wins while it is active.
+    <SharedTransitionBoundary isActive>
+      <FlashList
+        key={columns}
+        testID="photos-grid"
+        data={photos}
+        numColumns={columns}
+        renderItem={renderItem}
+        keyExtractor={(photo) => photo.id}
+        extraData={extra}
+        contentInsetAdjustmentBehavior="automatic"
+      />
+    </SharedTransitionBoundary>
   );
 }
