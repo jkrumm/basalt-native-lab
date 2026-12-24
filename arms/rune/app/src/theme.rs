@@ -232,7 +232,7 @@ fn controls(s: &State, k: &Kit, env: &KitEnv) -> El {
             "Scheme",
             segments(
                 k,
-                "scheme-setting",
+                "scheme",
                 &[
                     ("light", Scheme::Light),
                     ("dark", Scheme::Dark),
@@ -295,11 +295,12 @@ fn segments<V: Copy + PartialEq + 'static, const N: usize>(
             .unwrap_or_default()
     });
     let selected = options.iter().position(|(_, v)| *v == current);
+    // The toolbar's scheme button is keyed `scheme`.
     let mut control = SegmentedControl::new(&labels, selected)
-        .key(name)
+        .key(format!("{name}-setting"))
         .label(name);
     for (i, (id, _)) in options.iter().enumerate() {
-        control = control.segment_key(i, format!("{}-{id}", name.trim_end_matches("-setting")));
+        control = control.segment_key(i, format!("{name}-{id}"));
     }
     let values = *options;
     control

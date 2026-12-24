@@ -87,7 +87,10 @@ fn theme_density_scales_metrics() {
         .metrics
         .field
         .expect("the density sets the field metrics");
-    let (button, swatch) = (height(&mut rt, "scheme"), height(&mut rt, "role-ink.ink"));
+    let (button, swatch) = (
+        height(&mut rt, "scheme-setting"),
+        height(&mut rt, "role-ink.ink"),
+    );
     click(&mut rt, "density-compact", 1.0);
     assert_eq!(rt.state.settings.density, Density::Compact);
     let compact = rt
@@ -98,6 +101,6 @@ fn theme_density_scales_metrics() {
         .expect("the density sets the field metrics");
     assert!(compact.height < regular.height);
     assert!(compact.padding_x < regular.padding_x);
-    assert!(height(&mut rt, "scheme") < button);
+    assert!(height(&mut rt, "scheme-setting") < button);
     assert!(height(&mut rt, "role-ink.ink") < swatch);
 }
