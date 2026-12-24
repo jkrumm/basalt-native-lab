@@ -29,7 +29,7 @@ host, with the `[targets]` of the arm's `arm-ios.toml`; a target the arm does no
 | `reset`, `launch` | the `launch` object: `--lab-reset` only after `reset` |
 | `wait_ready` | waits until the screen stands still for 0.5 s (the bundle reads no signpost and none of the app's files) |
 | `goto`, `click` | a tap, or a double tap for `clicks` 2; `watch` and `expect` are not checked |
-| `wheel` | upward swipes over the target, each at the speed of the `pulse_s` swing from `velocity` to `floor` as it starts, for `seconds` or to the end, between `scroll-start` and `scroll-end` |
+| `wheel` | upward swipes over the target, each at the speed of the `pulse_s` swing from `velocity` to `floor` as it starts, for `seconds` or to the end (looked for on every fifth swipe), between `scroll-start` and `scroll-end`. To the end of the Reader the limit is 1500 s, not the scenario's |
 | `key` | the same key on a hardware keyboard: an iPhone arm answers `cmd+k`, `cmd+a` and `return` |
 | `drag` | a 600 ms long press, then the drag |
 | `settle`, `type`, `snap` | `wait`, one character each `interval_ms`, a PNG |

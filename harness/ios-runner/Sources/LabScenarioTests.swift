@@ -134,7 +134,8 @@ final class LabScenarioTests: XCTestCase {
     }
 
     /// Upward swipes for `seconds`, each at the speed the cosine pulse between `velocity` and `floor` has as it starts (the
-    /// Mac driver's `Wheel.speed`); `until: "end"` also stops when a swipe changes nothing.
+    /// Mac driver's `Wheel.speed`); `until: "end"` also stops when a swipe changes nothing. Only every fifth swipe is
+    /// looked at: the second of settling and the two screenshots cost more than the swipe itself.
     private func wheel(_ op: Op) throws {
         let from = try XCTUnwrap(op.from, "wheel without from")
         let to = try XCTUnwrap(op.to, "wheel without to")
@@ -143,17 +144,20 @@ final class LabScenarioTests: XCTestCase {
         let pulse = op.pulse_s ?? 2
         let seconds = try XCTUnwrap(op.seconds, "wheel without seconds")
         let toEnd = op.until == "end"
-        var last = toEnd ? try pixels() : Data()
+        var played = 0
         let start = nowMs()
         while nowMs() - start < seconds * 1000 {
+            played += 1
+            let look = toEnd && played.isMultiple(of: 5)
+            // Both looks come a second after a swipe, or the fading scroll indicator tells them apart at the end.
+            if look { Thread.sleep(forTimeInterval: 1) }
+            let before = look ? try pixels() : Data()
             let phase = 2 * Double.pi * (nowMs() - start) / 1000 / pulse
             drag(from: from, to: to, velocity: (peak + floor) / 2 + (peak - floor) / 2 * cos(phase))
             swipes += 1
-            if toEnd {
+            if look {
                 Thread.sleep(forTimeInterval: 1)
-                let now = try pixels()
-                if now == last { return }
-                last = now
+                if try pixels() == before { return }
             }
         }
     }
