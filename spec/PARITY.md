@@ -230,7 +230,7 @@ the same lines.
 | R3 | done | Swift Charts `LineMark` with axes; `chartXSelection` reads out the day under the finger |
 | R4 | done | `.textual.textSelection(.enabled)`; long press and drag, with the system Copy and Share menu. A selection spans the blocks of one section, not two sections |
 | R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous; the navigation search field is the same query. It scrolls to the section, with no highlight in the text |
-| R6 | done | Level-1 and level-2 headings in a detail sheet; a row jumps with `ScrollViewReader`, repeated until the row stands at the top |
+| R6 | done | Level-1 and level-2 headings in a detail sheet; a row jumps with `ScrollViewReader`, repeated eight times 200 ms apart unless a drag ends it |
 | T1 | done | Segmented control to `preferredColorScheme`; the toolbar toggle writes the same setting |
 | T2 | done | values follow nl-tok-contrast. The on and off overrides reach views that resolve a role through `LabTheme`; system controls and the Board surfaces follow the OS setting |
 | T3 | done | Six presets as `.tint` and the accent roles; seen live on the tab bar, toolbar and Board chips in the simulator. The Reader resolves its colors through `LabTheme` too |
