@@ -10,10 +10,11 @@ target-seed: ## Build the missing cargo seeds of origin/master now, in the foreg
 target-seed-core: export CARGO_INCREMENTAL := 0
 target-seed-core:
 	rm -rf "$${CARGO_TARGET_DIR:?}"/*
-	. scripts/lab-env.sh; cd core && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked --no-run
 	cd core && . ffi/build-env.sh && for t in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do \
 	  cargo build --locked --release -p lab-ffi --lib --target $$t || exit 1; done && \
 	  cargo build --locked -p lab-ffi --features cli --bin uniffi-bindgen
+# Last: the bridge's deployment target rebuilds the C dependencies, and the gates' clippy and tests run without it.
+	. scripts/lab-env.sh; cd core && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked --no-run
 
 target-seed-tauri: export CARGO_INCREMENTAL := 0
 target-seed-tauri:

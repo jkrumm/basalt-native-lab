@@ -67,7 +67,10 @@ build() {
   for ws in core tauri; do
     options "$ws"
     want="$(cd "$tree" && "$tool" "${opts[@]}" key)"
-    if [[ -d "$(seeds_of "$ws")/$want" ]]; then continue; fi
+    if [[ -d "$(seeds_of "$ws")/$want" ]]; then
+      echo "target-seed: $(date '+%F %T') $ws $want is there"
+      continue
+    fi
     echo "target-seed: $(date '+%F %T') building $ws $want"
     (cd "$tree" && CARGO_BUILD_JOBS="$("$tool" jobs)" factory slot run --again --name "basalt-native-lab-seed-$ws" -- \
       taskpolicy -c utility "$tool" "${opts[@]}" build -- make -C "$tree" --no-print-directory "target-seed-$ws") || rc=1
