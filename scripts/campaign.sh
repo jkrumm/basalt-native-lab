@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # campaign.sh freeze|run <campaign-n> (make campaign STEP=freeze|run TAG=campaign-<n>): one official campaign (docs/PROTOCOL.md section 3).
-#   freeze  refuses unless the tree is clean and at origin/master, every arm passes arm-check and the drivers count their own
+#   freeze  refuses unless the tree is clean and at origin/master, every arm but the hello twins passes arm-check and the drivers count their own
 #           stalls within 10 % on a quiet host (labdrive selftest, the s04 stall control, ios-selftest); then writes
 #           results/<tag>/freeze.json, commits it, pushes master and pushes the tag
 #   run     from the tag: notarize, deploy, verify, the cost KPIs per arm, the agent and phone lanes, report-data, pack.

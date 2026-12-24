@@ -33,9 +33,11 @@ class Unplaced(Exception):
 
 def floor(steps):
     """What a hello twin plays (labdrive's Scenario.floor): the steps before the first that needs a named place."""
-    named = ("target", "targets", "from", "to")
     for i, step in enumerate(steps):
-        if step["op"] == "goto" or any(key in step for key in named):
+        places = [step.get("target"), *step.get("targets", []), step.get("from"), step.get("to")]
+        if step["op"] == "type" or step.get("expect"):
+            places.append(step.get("watch"))
+        if step["op"] == "goto" or any(isinstance(place, str) for place in places):
             return steps[:i]
     return steps
 

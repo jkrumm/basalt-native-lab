@@ -11,6 +11,11 @@ trap 'rm -rf "$tmp"' EXIT
 fail() { echo "runner.test: $*" >&2; exit 1; }
 expect_eq() { [[ "$1" == "$2" ]] || fail "$3: got '$1', want '$2'"; }
 
+# A hello twin's cut is labdrive's Scenario.floor: a named place ends it, a watched one too.
+printf 'hello_of = "x"\n' >"$tmp/hello.toml"
+printf '%s' '{"id":"s99","steps":[{"op":"launch","screen":"photos"},{"op":"wait_ready"},{"op":"type","text":"a","watch":"board.card"},{"op":"settle","seconds":1}]}' >"$tmp/floor.json"
+expect_eq "$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/translate.py" "$tmp/floor.json" "$tmp/hello.toml" | jq -c '[.ops[].op]')" '["wait_ready"]' "the floor of a hello twin"
+
 device() { # <file> <udid> <pairing> <tunnel> <reality>
   jq -n --arg udid "$2" --arg pair "$3" --arg tunnel "$4" --arg reality "$5" \
     '{result: {devices: [{identifier: "00000000-0000-0000-0000-000000000001",

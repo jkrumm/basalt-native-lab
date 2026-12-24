@@ -77,7 +77,8 @@ func perform(_ verb: String, _ rest: [String]) throws {
             idle = n
         }
         let sampler = Sampler(root: root), host = LiveHost(campaign: "run", lane: lane, sampler: sampler)
-        let request = RunRequest(scenario: scenario, arm: arms[0], control: control, idleMiB: idle, id: "\(arms[0].id)-\(scenario.id)")
+        // A hello twin plays the floor of the journey, as in a campaign.
+        let request = RunRequest(scenario: arms[0].helloOf == nil ? scenario : scenario.floor, arm: arms[0], control: control, idleMiB: idle, id: "\(arms[0].id)-\(scenario.id)")
         let result = try Runner.run(request, app: host.appURL(arms[0]), out: out, sampler: sampler)
         let file = out.appendingPathComponent(request.id + ".json")
         try writeResult(result, request: request, lane: lane, to: file)
