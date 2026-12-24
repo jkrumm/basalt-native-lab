@@ -50,8 +50,9 @@ freeze() {
   [[ -z "$(git ls-remote --tags origin "$tag")" ]] || die "$tag exists on origin"
   if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then die "$tag exists here"; fi
 
-  local arm hitches stalls st_h st_s
-  for arm in $("$here/arms.sh" ids); do
+  local arm ids hitches stalls st_h st_s
+  ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
+  for arm in $ids; do
     make arm-check ARM="$arm" || die "arm-check of $arm failed"
   done
   make labdrive
@@ -101,7 +102,8 @@ step() { # <name> <command...>
 run_campaign() {
   git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || die "no tag $tag: freeze first"
   git diff --quiet "$tag" -- . ':(exclude)results' || die "the tree differs from $tag outside results/"
-  local main arm id
+  local main arm ids id
+  ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
   main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
   git -C "$main" diff --quiet "$tag" -- . ':(exclude)results' || die "the main checkout differs from $tag: deploy builds from it"
 
@@ -109,7 +111,7 @@ run_campaign() {
   step deploy make -C "$main" deploy
   step verify make verify
   # Cost KPIs first: the builds want a host with load under 1, before any lane has run.
-  for arm in $("$here/arms.sh" ids); do
+  for arm in $ids; do
     step "kpi-build $arm" make kpi-build ARM="$arm" CAMPAIGN="$tag"
     step "kpi-size $arm" make kpi-size ARM="$arm" CAMPAIGN="$tag"
     step "kpi-loc $arm" make kpi-loc ARM="$arm" CAMPAIGN="$tag"
