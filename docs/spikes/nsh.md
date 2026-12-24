@@ -2,7 +2,7 @@
 
 Plan row `nl-spike-nsh`. One pinned release, a hello on the Mac and the iPhone in TSX, `lab-core` behind it, and what nsh can do per SPEC item. Written 2026-12-24 on the dev host (load 16 to 80, console locked). This adds no arm.
 
-**Outcome:** the row "Mac and iPhone hello run, `lab-core` reached on both, AX tree names the button and a row". The iPhone hello ran in the simulator; the device build is signed, and its install waits for the phone to be reachable.
+**Outcome:** the row "Mac and iPhone hello run, `lab-core` reached on both, AX tree names the button and a row". The iPhone hello is installed on the paired iPhone and ran there.
 
 ## Pin
 
@@ -21,7 +21,7 @@ Plan row `nl-spike-nsh`. One pinned release, a hello on the Mac and the iPhone i
 | `nsh check` | no type errors |
 | Mac hello (`make nsh-mac`) | packaged, Developer ID signed, `verify-signature` ok, launched: "Hello from nsh: 10000 photos" |
 | iPhone hello, simulator | ran on the iPhone 17 simulator: 10000 photos, UIKit views, glass visible |
-| iPhone hello, device (`make nsh-device`) | builds and development signs for `com.jkrumm.basaltlab.nsh.hello`; not installed: no paired iPhone was reachable |
+| iPhone hello, device (`make nsh-device`) | development signed, installed as `com.jkrumm.basaltlab.nsh.hello`, launched: 10000 photos, UIKit views, `UIVisualEffectView`, `lab.ready` posted |
 
 ## lab-core bridge
 
@@ -37,7 +37,7 @@ Printed by the hello itself after the first frames (`Lab.viewDump()`): a walk of
 
 Mac view classes: `NSView`, `NshView`, `NshContainer`, `NshGlassBackdrop`, `NSGlassEffectView` with AppKit's content holder and hosting views. These are AppKit views, one per element, not one drawn surface.
 
-iPhone view classes (simulator): `RootView`, `NshView`, `TextView`, `NshScrollView : UIScrollView`, `UIVisualEffectView`.
+iPhone view classes (device and simulator): `RootView`, `NshView`, `TextView`, `NshScrollView : UIScrollView`, `UIVisualEffectView`.
 
 AX labels found on the Mac:
 
@@ -65,7 +65,7 @@ Light and dark follow the system by themselves. nsh reports no increased contras
 | View tree | `--trace` (native view operations), `app.layout()`, `app.accessibility()`; read, not run |
 | Screenshot | `app.screenshot()` needs a real platform window (`nsh test --target macos`); read, not run |
 | Scripted input | `press`, `type`, `scroll` in `nsh test`; ran (`press`) |
-| Signposts | none in nsh. The nshm compiles `core/ffi/c/signpost.c`; both calls run headless and in the simulator |
+| Signposts | none in nsh. The nshm compiles `core/ffi/c/signpost.c`; both calls run headless, in the simulator and on the iPhone |
 | Frame timing (`labdrive`) | not run. With the console locked no display frame arrived on the Mac, so `requestAnimationFrame` never fired and `lab.ready` was not posted there |
 
 ## Build, size, memory
