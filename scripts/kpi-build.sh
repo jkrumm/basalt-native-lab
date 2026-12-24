@@ -60,6 +60,8 @@ clamp_in() { # <key> <command>
     by="the recipe make runs for it"
   else
     while IFS= read -r s; do
+      # A dry run shows the seed clone, a no-op here (LAB_SEED=0); its taskpolicy line is the seed's own background build.
+      [[ "$s" != scripts/target-seed.sh ]] || continue
       if [[ -f "$root/$s" ]] && grep -qE "$clamp" "$root/$s"; then by="$s"; break; fi
     done < <(grep -oE 'scripts/[A-Za-z0-9_./-]+' <<<"$cmd"$'\n'"$made" || true)
   fi
@@ -74,6 +76,9 @@ while IFS= read -r d; do
   [[ "$d" != /* && "/$d/" != */../* && "$d" != . ]] || { echo "kpi-build: clean_dirs stays inside the repo: $d" >&2; exit 2; }
 done <<<"$dirs"
 [[ -f "$root/$edit_file" ]] && grep -qF -- "$edit_from" "$root/$edit_file" || skip "the edit string is not in $edit_file"
+
+# KPI_BUILD_CHECK=1 stops here: the arm can be built (scripts/kpi.test.sh).
+[[ -z "${KPI_BUILD_CHECK:-}" ]] || exit 0
 
 # Its own marker too: apple-slot sets LAB_APPLE_SLOT only where there is a factory.
 [[ -n "${LAB_APPLE_SLOT:-}${KPI_BUILD_IN_SLOT:-}" ]] || KPI_BUILD_IN_SLOT=1 exec "$root/scripts/apple-slot" "$0" "$arm" --file "$file" ${campaign:+--campaign "$campaign"}

@@ -104,18 +104,9 @@ grep -q 'kpi-build: x: debug_build is measured' "$prio/debug.out" || fail "the r
 [[ "$(clamp_case clean 'true')" != 2 ]] || fail "a clean build was refused"
 grep -q 'default priority' "$prio/clean.out" && fail "a clean build was named as clamped"
 
-# Every arm can be built by kpi-build: a build command, a complete [kpi_build], and the edit string where it says.
+# Every arm gets as far as its first build: a complete [kpi_build], the edit string in place, no refused priority.
 for arm in $("$root/scripts/arms.sh" ids); do
-  python3 -I -c '
-import pathlib, sys, tomllib
-d = tomllib.load(open(sys.argv[1], "rb"))
-k = d.get("kpi_build", {})
-missing = [n for n in ("debug_build", "edit_file", "edit_from", "edit_to", "clean_dirs") if not k.get(n)]
-if not d.get("build") or missing:
-    sys.exit(f"no build or [kpi_build] {missing}")
-if k["edit_from"] not in pathlib.Path(sys.argv[2], k["edit_file"]).read_text():
-    sys.exit("edit_from is not in " + k["edit_file"])
-' "$("$root/scripts/arms.sh" file "$arm")" "$root" || fail "the build KPIs of $arm"
+  KPI_BUILD_CHECK=1 "$root/scripts/kpi-build.sh" "$arm" >"$tmp/arm.log" 2>&1 || fail "kpi-build refuses $arm: $(cat "$tmp/arm.log")"
 done
 
 echo "kpi-test: ok"
