@@ -276,4 +276,4 @@ the same lines.
 | T4 | blocked | The floating panel is `GlassView` or the solid raised surface. The native tab bar and headers stay system glass: `backgroundColor` with `blurEffect` "none" on `NativeTabs` and `headerStyle` on the stack left them glass (iOS 26 simulator). No public issue tracker for UIKit |
 | T5 | done | Compact sets `--spacing` to three quarters in all four themes |
 | T6 | done | A swatch per colour role with its live value, and the type scale |
-| C1 | todo | |
+| C1 | done | Estimate badge from the core's field, a sheet to set it from the badge, and a column header long press for "Sort by estimate" (a view sort: the core's positions stay) |

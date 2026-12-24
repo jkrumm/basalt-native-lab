@@ -1,0 +1,14 @@
+{
+  "arm": "expo",
+  "base": "4b8bef437d2cfee236cf7ccd51910c4e67c762f1",
+  "head": "bb3065a29066963ff7eec7fade6889891c579ffc",
+  "started": "2026-12-24T15:17:37Z",
+  "green": "2026-12-24T16:05:33Z",
+  "minutes": 47.9,
+  "files": 5,
+  "lines_added": 116,
+  "lines_removed": 13,
+  "lines": 129,
+  "fixes": [],
+  "spec_correct_at_green": true
+}
