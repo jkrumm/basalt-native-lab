@@ -35,7 +35,32 @@ export function showCardMenu(board: Board, card: Card) {
   );
 }
 
-export function CardFace({ card, selected, children }: { card: Card; selected?: boolean; children?: React.ReactNode }) {
+const ESTIMATES = Array.from({ length: 14 }, (_, value) => value);
+
+/** The estimate as a sheet from its badge: a typed field would fight the title's for focus. */
+export function showEstimateMenu(board: Board, card: Card) {
+  const options = [...ESTIMATES.map(String), 'No estimate', 'Cancel'];
+  react(() =>
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: `Estimate: ${card.title}`, options, cancelButtonIndex: options.length - 1 },
+      (index) => {
+        if (index < options.length - 1) react(() => board.estimate(card.id, ESTIMATES[index]));
+      },
+    ),
+  );
+}
+
+export function CardFace({
+  card,
+  selected,
+  children,
+  onEstimate,
+}: {
+  card: Card;
+  selected?: boolean;
+  children?: React.ReactNode;
+  onEstimate?: () => void;
+}) {
   return (
     <View
       className={`gap-1 rounded-xl border-2 bg-surface-card p-2 ${selected ? 'border-brand-brand' : 'border-transparent'}`}
@@ -49,7 +74,18 @@ export function CardFace({ card, selected, children }: { card: Card; selected?: 
       <Text className="text-sm text-ink-ink-muted" numberOfLines={2}>
         {card.body}
       </Text>
-      <Text className="self-start rounded bg-surface-inset px-1.5 text-xs text-ink-ink-muted">{card.label}</Text>
+      <View className="flex-row items-center gap-1">
+        <Text className="self-start rounded bg-surface-inset px-1.5 text-xs text-ink-ink-muted">{card.label}</Text>
+        <Pressable
+          testID={`board-estimate-${card.id}`}
+          accessibilityRole="button"
+          accessibilityLabel="Estimate"
+          className="rounded bg-surface-inset px-1.5"
+          onPress={onEstimate}
+        >
+          <Text className="text-xs text-ink-ink-muted">{card.estimate ?? '-'}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -90,7 +126,7 @@ export const CardRow = memo(function CardRow({ board, card }: { board: Board; ca
         onAccessibilityAction={() => showCardMenu(board, card)}
         onPress={() => react(() => board.tap(card.id))}
       >
-        <CardFace card={card} selected={selected}>
+        <CardFace card={card} selected={selected} onEstimate={() => showEstimateMenu(board, card)}>
           {editing ? <TitleInput key={card.id} board={board} card={card} /> : undefined}
         </CardFace>
       </Pressable>

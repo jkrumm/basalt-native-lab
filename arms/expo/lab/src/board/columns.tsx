@@ -1,18 +1,30 @@
 // B1: the four columns as a horizontally paged scroller, each a virtualized list.
 import { FlashList } from '@shopify/flash-list';
 import { useEffect } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ActionSheetIOS, Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { Card } from '../core';
+import { react } from '../port';
 import { CardRow } from './card';
 import type { Drag } from './drag';
 import { HEADER, PER_PAGE } from './geometry';
 import type { Board } from './model';
 import { useBoard } from './store';
 
+/** The column menu, on a long press of its header: sort by estimate, and back to the core's order. */
+function showColumnMenu(board: Board, column: number, sorted: boolean) {
+  const options = [sorted ? 'Stop sorting by estimate' : 'Sort by estimate', 'Cancel'];
+  react(() =>
+    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: 1 }, (index) => {
+      if (index === 0) react(() => board.sortByEstimate(column, !sorted));
+    }),
+  );
+}
+
 export function Columns({ board, shown, drag, bottom }: { board: Board; shown: Record<number, Card[]>; drag: Drag; bottom: number }) {
   const columns = useBoard(board, (s) => s.columns);
   const reveal = useBoard(board, (s) => s.reveal);
+  const sorted = useBoard(board, (s) => s.byEstimate);
   const { pager, lists, scroll, width } = drag;
 
   // A card picked in the search sheet: page to its column and scroll to it.
@@ -38,10 +50,17 @@ export function Columns({ board, shown, drag, bottom }: { board: Board; shown: R
     >
       {columns.map((column, index) => (
         <View key={column.id} testID={`board-column-${column.id}`} style={{ width }}>
-          <View className="flex-row items-center justify-between px-3" style={{ height: HEADER }}>
+          <Pressable
+            testID={`board-column-header-${column.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${column.title} column`}
+            className="flex-row items-center justify-between px-3"
+            style={{ height: HEADER }}
+            onLongPress={() => showColumnMenu(board, column.id, sorted.includes(column.id))}
+          >
             <Text className="text-base font-semibold text-ink-ink">{column.title}</Text>
             <Text className="text-sm text-ink-ink-muted">{shown[column.id]?.length ?? 0}</Text>
-          </View>
+          </Pressable>
           {width > 0 && (
             <FlashList
               ref={(list) => void (lists.current[index] = list)}

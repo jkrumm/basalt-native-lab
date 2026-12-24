@@ -8,7 +8,7 @@ import type { SearchBarCommands } from 'react-native-screens';
 
 import { Columns } from '../../../board/columns';
 import { useDrag } from '../../../board/drag';
-import type { Board } from '../../../board/model';
+import { byEstimate, type Board } from '../../../board/model';
 import { board, useBoard } from '../../../board/store';
 import { HeaderButton, UndoButtons, useShakeToUndo } from '../../../board/undo';
 import { onPortEvent, react } from '../../../port';
@@ -23,6 +23,7 @@ const openSearch = () => react(() => router.push('/search'));
 
 function BoardScreen({ board }: { board: Board }) {
   const cards = useBoard(board, (s) => s.cards);
+  const sorted = useBoard(board, (s) => s.byEstimate);
   const [query, setQuery] = useState('');
   const reveal = useBoard(board, (s) => s.reveal);
   const search = useRef<SearchBarCommands>(null);
@@ -31,11 +32,15 @@ function BoardScreen({ board }: { board: Board }) {
   // SH2: the navigation bar's search field filters the titles.
   const shown = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
-    if (!needle) return cards;
+    const filtered = needle
+      ? Object.fromEntries(
+          Object.entries(cards).map(([id, list]) => [id, list.filter((c) => c.title.toLocaleLowerCase().includes(needle))]),
+        )
+      : cards;
     return Object.fromEntries(
-      Object.entries(cards).map(([id, list]) => [id, list.filter((c) => c.title.toLocaleLowerCase().includes(needle))]),
+      Object.entries(filtered).map(([id, list]) => [id, sorted.includes(Number(id)) ? byEstimate(list) : list]),
     );
-  }, [cards, query]);
+  }, [cards, query, sorted]);
   const drag = useDrag(board, shown, bottom);
 
   // A card picked in the search sheet may be one the title filter hides: the filter goes, so the card can be shown.

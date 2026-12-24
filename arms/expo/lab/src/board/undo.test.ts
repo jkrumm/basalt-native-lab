@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Card } from '../core';
 import { dropPosition, lineRow } from './geometry';
-import { createBoard, type BoardCore } from './model';
+import { byEstimate, createBoard, type BoardCore } from './model';
 
 /** The core's semantics in memory: dense positions, one history entry for each change that changes something. */
 function fakeCore() {
@@ -58,6 +58,11 @@ function fakeCore() {
       edit((lists) => {
         const { list, index } = locate(lists, id);
         list.splice(index, 1);
+      }),
+    setCardEstimate: (id, estimate) =>
+      edit((lists) => {
+        const { list, index } = locate(lists, id);
+        list[index]!.estimate = estimate;
       }),
     undo: () => {
       const before = past.pop();
@@ -167,4 +172,20 @@ test('a drop takes the place of the card shown there, or the end', () => {
   expect(lineRow(list, list, 10, 9)).toBe(4);
   // 12 is hidden: letting 13 go below 10 puts it above its own row.
   expect(lineRow(list, [list[0]!, list[3]!], 13, 1)).toBe(1);
+});
+
+test('an estimate is one undoable change, and the sort orders a column by it without moving the core cards', () => {
+  const core = fakeCore();
+  const board = createBoard(core);
+  const [first, second] = board.get().cards[1]!;
+  board.estimate(second!.id, 8);
+  board.estimate(first!.id, 2);
+  board.sortByEstimate(1, true);
+  expect(board.get().byEstimate).toEqual([1]);
+  expect(byEstimate(board.get().cards[1]!).slice(0, 2).map((c) => c.id)).toEqual([first!.id, second!.id]);
+  expect(board.get().cards[1]!.map((c) => c.id)).toEqual(core.cards(1).map((c) => c.id));
+  expect(board.undo()).toBe(true);
+  expect(board.get().cards[1]![0]!.estimate).toBeUndefined();
+  board.sortByEstimate(1, false);
+  expect(board.get().byEstimate).toEqual([]);
 });

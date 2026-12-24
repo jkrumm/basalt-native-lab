@@ -4,7 +4,7 @@ import type { Card, Column, Lab } from '../core';
 
 export type BoardCore = Pick<
   Lab,
-  'columns' | 'cards' | 'moveCard' | 'renameCard' | 'duplicateCard' | 'deleteCard' | 'undo' | 'redo'
+  'columns' | 'cards' | 'moveCard' | 'renameCard' | 'duplicateCard' | 'deleteCard' | 'setCardEstimate' | 'undo' | 'redo'
 >;
 
 /** How many changes the core's history holds (`HISTORY_DEPTH`). */
@@ -17,13 +17,25 @@ export interface BoardState {
   editing?: number;
   /** A card the columns are asked to scroll to; they clear it. */
   reveal?: number;
+  /** Columns shown sorted by estimate: a view, the core's positions stay. */
+  byEstimate: readonly number[];
 }
 
 export type Board = ReturnType<typeof createBoard>;
 
+/** A column by estimate, unestimated last; the sort is stable, so the core's order holds within one value. */
+export function byEstimate(cards: readonly Card[]): Card[] {
+  const rank = (card: Card) => card.estimate ?? 14;
+  return [...cards].sort((a, b) => rank(a) - rank(b));
+}
+
 export function createBoard(core: BoardCore) {
   const columns = core.columns();
-  let state: BoardState = { columns, cards: Object.fromEntries(columns.map((c) => [c.id, core.cards(c.id)])) };
+  let state: BoardState = {
+    columns,
+    cards: Object.fromEntries(columns.map((c) => [c.id, core.cards(c.id)])),
+    byEstimate: [],
+  };
   // An entry is missing for a change from before this launch: a step over it reads every column again.
   let undone: (number[] | undefined)[] = [];
   let redone: (number[] | undefined)[] = [];
@@ -87,6 +99,16 @@ export function createBoard(core: BoardCore) {
     duplicate(id: number) {
       const card = find(id);
       if (card) change([card.columnId], () => core.duplicateCard(id));
+    },
+    /** A change of estimate (0 to 13); `undefined` clears it. */
+    estimate(id: number, value: number | undefined) {
+      const card = find(id);
+      if (!card || card.estimate === value) return;
+      change([card.columnId], () => core.setCardEstimate(id, value));
+    },
+    sortByEstimate(column: number, on: boolean) {
+      const rest = state.byEstimate.filter((id) => id !== column);
+      set({ byEstimate: on ? [...rest, column] : rest });
     },
     remove(id: number) {
       const card = find(id);
