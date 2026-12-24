@@ -12,8 +12,8 @@ use std::{
 
 use lab_core::{dataset::Manifest, photos::Photo};
 use rune::{
-    Cx, Drag, El, GrowthSpec, Key, KeyEvent, MagnifyEvent, Phase, ScrollPos, SurfaceFit, Tx, WheelEvent, col,
-    el, row, text,
+    Cx, Drag, El, GrowthSpec, Key, KeyEvent, MagnifyEvent, Phase, ScrollPos, SurfaceFit, Tx,
+    WheelEvent, col, el, row, text,
 };
 use rune_kit_core::Kit;
 
@@ -236,6 +236,8 @@ impl Photos {
         if i < self.items.len() {
             self.go(i);
             self.viewing = true;
+            // What `follow` asks of the strip; its callback may report no change on a fresh one.
+            self.strip_offset = i as f32 * STRIDE;
             self.zoom = Zoom::default();
         }
     }
@@ -621,9 +623,7 @@ impl State {
                 return;
             }
             Phase::Up if d.cancelled() => return,
-            Phase::Up if d.dx.abs() < SLOP => {
-                ((p.strip_offset + d.x - d.w / 2.0) / STRIDE).round()
-            }
+            Phase::Up if d.dx.abs() < SLOP => ((p.strip_offset + d.x - d.w / 2.0) / STRIDE).round(),
             _ => d.data - (d.dx / STRIDE).round(),
         };
         let last = p.items.len().saturating_sub(1);
