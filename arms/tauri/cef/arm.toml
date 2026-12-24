@@ -39,3 +39,10 @@ edit_file = "arms/tauri/web/src/routes/board/-screen.tsx"
 edit_from = 'label: column.title,'
 edit_to = "label: column.title + ' ·',"
 clean_dirs = ["arms/tauri/cef/target", "arms/tauri/web/dist"]
+
+[testability]
+prepare = "cd arms/tauri/web && bun install --frozen-lockfile && bun run build"
+tree = "bun arms/tauri/testability/headless.ts tree"
+a11y_json = "bun arms/tauri/testability/headless.ts a11y"
+screenshot = "bun arms/tauri/testability/headless.ts screenshot"
+input = "bun arms/tauri/testability/headless.ts input"

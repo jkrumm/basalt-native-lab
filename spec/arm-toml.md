@@ -31,7 +31,10 @@ tree = "make -s swift-tree"
 ## Testability and build
 
 `make arm-check ARM=<id>` runs each `[testability]` command from the repo root with 60 s, one point each, plus one point when
-s01 to s12 pass under `labdrive run` on the agent lane.
+s01 to s12 pass under `labdrive run` on the agent lane (an iPhone arm has none: 0). An arm declares what its own stack can do
+with no display; a harness file of the arm's own is allowed, the app is not changed for it.
+
+`prepare` builds what the commands run; it has no time limit and is no point.
 
 | Command | Must |
 |-|-|

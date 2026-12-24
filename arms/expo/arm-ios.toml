@@ -41,3 +41,7 @@ edit_file = "arms/expo/lab/src/board/columns.tsx"
 edit_from = '>{column.title}</Text>'
 edit_to = '>{column.title} ·</Text>'
 clean_dirs = ["arms/expo/build", "arms/expo/lab/ios", "core/target", "core/ffi/rn/cpp", "core/ffi/rn/ios", "core/ffi/rn/src", "core/ffi/rn/LabCoreFramework.xcframework"]
+
+[testability]
+prepare = "scripts/sim-shot.sh prepare expo-ios"
+screenshot = 'scripts/sim-shot.sh shot expo-ios "$LAB_SHOT"'

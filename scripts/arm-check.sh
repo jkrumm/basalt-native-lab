@@ -5,7 +5,9 @@
 #   screenshot  [testability] command: writes a PNG to $LAB_SHOT without a GUI session
 #   input       [testability] command: scripted input with an idle wait (exit 0)
 #   scenarios   s01 to s12 pass under labdrive on the agent lane
-# A command the arm file does not declare scores 0. Each command has 60 s (ARM_CHECK_TIMEOUT).
+# A command the arm file does not declare scores 0. Each command has 60 s (ARM_CHECK_TIMEOUT). [testability] prepare builds
+# what the commands run, before them and without the limit; when it fails nothing was tried and the cell is not run. An
+# iPhone arm has no agent lane, so its scenarios point is 0.
 # The id may also be a harness fixture's (harness/labdrive/Fixtures/*/arm.toml). Exit 0 whatever the score, 2 usage.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -59,7 +61,11 @@ proves() { # <name>
   esac
 }
 
-score=0 marks=()
+score=0 marks=() unmeasured=""
+prepare="$(command_of prepare)"
+if [[ -n "$prepare" ]] && ! (cd "$root" && bash -c "$prepare") >&2; then
+  unmeasured="the prepare command failed"
+fi
 point() { # <name> <1|0> <why>
   echo "$1 $2 $3"
   marks+=("$2")
@@ -80,10 +86,10 @@ done
 
 labdrive="${LAB_LABDRIVE:-${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive}"
 scenarios=("$root"/spec/scenarios/s*.json)
-why="ok" unmeasured=""
+why="ok"
 ((${#scenarios[@]} == 12)) || why="spec/scenarios holds ${#scenarios[@]} scenarios, not 12"
 if [[ "$(python3 -I -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb")).get("platform",""))' "$file")" == ios ]]; then
-  why="no driver runs the iPhone scenarios for arm-check yet" unmeasured="$why"
+  why="an iPhone arm has no agent lane"
 fi
 if [[ "$why" == ok ]]; then
   # Here, not in each run's captured log.

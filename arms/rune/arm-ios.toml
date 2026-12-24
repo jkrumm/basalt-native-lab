@@ -40,3 +40,10 @@ edit_file = "arms/rune/app/src/board.rs"
 edit_from = 'text(column.title.clone())'
 edit_to = 'text(format!("{} ·", column.title))'
 clean_dirs = ["arms/rune/target"]
+
+[testability]
+prepare = "scripts/rune-cargo.sh build -p lab-rune"
+tree = "arms/rune/target/debug/lab-rune --scene board-phone --tree /dev/stdout"
+a11y_json = "arms/rune/target/debug/lab-rune --scene board-phone --tree /dev/stdout"
+screenshot = 'arms/rune/target/debug/lab-rune --scene board-phone --snap "$LAB_SHOT"'
+input = "arms/rune/target/debug/lab-rune --scene photos-phone --script arms/rune/scripts/open-viewer.json --until-idle 5 --tree /dev/null"

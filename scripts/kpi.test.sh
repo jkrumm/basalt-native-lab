@@ -41,6 +41,11 @@ out="$(ARM_CHECK_TIMEOUT=1 "$tmp/repo/scripts/arm-check.sh" x --campaign scored 
 expect "$(tail -n 1 <<<"$out")" "testability 3 of 5" "tree, screenshot and scenarios"
 grep -q -- '--campaign scored .*--value 3 --samples \[1,0,1,0,1\]' "$tmp/sampler.log" || fail "testability was not recorded"
 
+printf 'id = "x"\n[testability]\nprepare = "false"\n' >"$tmp/repo/harness/labdrive/Fixtures/x/arm.toml"
+"$tmp/repo/scripts/arm-check.sh" x --campaign unbuilt >/dev/null 2>&1
+grep -q -- '--campaign unbuilt .*--status not run' "$tmp/sampler.log" || fail "an arm that could not be prepared was scored"
+cp "$tmp/arm.toml" "$tmp/repo/harness/labdrive/Fixtures/x/arm.toml"
+
 printf '#!/bin/sh\nexit 2\n' >"$tmp/labdrive"
 "$tmp/repo/scripts/arm-check.sh" x --campaign refused >/dev/null 2>&1
 grep -q -- '--campaign refused .*--status not run' "$tmp/sampler.log" || fail "a refused arm file was scored"
