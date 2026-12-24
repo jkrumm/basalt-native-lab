@@ -1,17 +1,22 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useUniwind } from 'uniwind';
+import { useCSSVariable, useUniwind } from 'uniwind';
 
 import '../global.css';
 import { PresentedSignal } from '../port';
+import { watchSystem } from '../theme/settings';
+
+watchSystem();
 
 export default function Root() {
   const { theme } = useUniwind();
+  const accent = useCSSVariable('--color-brand-brand-fill');
+  const base = theme.startsWith('dark') ? DarkTheme : DefaultTheme;
 
   return (
     // The chart’s touch readout and the viewer’s zoom are gesture-handler gestures.
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={theme.startsWith('dark') ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: String(accent) } }}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />

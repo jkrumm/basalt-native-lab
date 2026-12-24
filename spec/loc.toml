@@ -94,7 +94,6 @@ shell = [
   "arms/expo/lab/src/app/(tabs)/_layout.tsx",
   "arms/expo/lab/src/app/(tabs)/board/*.tsx",
   "arms/expo/lab/src/app/(tabs)/reader/_layout.tsx",
-  "arms/expo/lab/src/app/(tabs)/theme/*.tsx",
   "arms/expo/lab/src/app/(sheet)/_layout.tsx",
   "arms/expo/lab/src/app/(sheet)/detail.tsx",
   "arms/expo/lab/src/global.css",
@@ -113,4 +112,9 @@ reader = [
   "arms/expo/lab/src/reader/*.tsx",
   "arms/expo/lab/src/app/(tabs)/reader/index.tsx",
   "arms/expo/lab/src/app/(sheet)/contents.tsx",
+]
+theme = [
+  "arms/expo/lab/src/theme/*.ts",
+  "arms/expo/lab/src/theme/*.tsx",
+  "arms/expo/lab/src/app/(tabs)/theme/*.tsx",
 ]

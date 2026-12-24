@@ -17,6 +17,8 @@ through `react-native-lab-core`. `hello/` is the spike's twin (docs/spikes/expo.
 - `src/core.ts` is the only file that imports the bridge.
 - A new tab screen uses `screen-stack.tsx` and `screen-page.tsx`'s signposts: `ready` on focus, `react` for every input.
 - A detail opens in the `(sheet)` route group (SH5).
+- Every Uniwind call of the theme settings is in `src/theme/settings.ts`; a new scheme or contrast control goes through it,
+  else the next theme change reverts it.
 - Tappable elements carry `testID="<screen>-<element>"`; a native search bar takes none.
 - `react-native-enriched-markdown` fetches its grammars in a postinstall (`trustedDependencies`) and reads
   `"enriched-markdown"` of `lab/package.json` at `pod install`: math and video off, a language there needs a grammar it ships.

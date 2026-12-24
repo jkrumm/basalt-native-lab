@@ -2,11 +2,12 @@
 import { Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable } from 'react-native';
-import { Uniwind, useCSSVariable, useUniwind } from 'uniwind';
+import { useCSSVariable, useUniwind } from 'uniwind';
 
 import type { LabScreen } from './launch';
 import { react } from './port';
 import { SCREEN } from './screens';
+import { setScheme } from './theme/settings';
 
 function SchemeToggle({ screen }: { screen: LabScreen }) {
   const { theme } = useUniwind();
@@ -18,7 +19,7 @@ function SchemeToggle({ screen }: { screen: LabScreen }) {
       accessibilityRole="button"
       accessibilityLabel="Toggle Color Scheme"
       className="size-9 items-center justify-center"
-      onPress={() => react(() => Uniwind.setTheme(theme.startsWith('dark') ? 'light' : 'dark'))}
+      onPress={() => react(() => setScheme(theme.startsWith('dark') ? 'light' : 'dark'))}
     >
       <SymbolView name="circle.lefthalf.filled" tintColor={String(tint)} size={22} />
     </Pressable>

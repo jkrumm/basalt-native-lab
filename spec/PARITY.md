@@ -270,10 +270,10 @@ the same lines.
 | R4 | done | Native selectable text with the system Copy menu; a selection spans paragraphs and headings up to the next code block or table, not two chapters |
 | R5 | own-drawn | The navigation search field and a bar with count, next and previous; it scrolls near the match (by its place in the chapter), with no highlight: the component takes no ranges |
 | R6 | done | The 30 chapter headings in a form sheet; a row jumps with `scrollToIndex`. Headings inside a chapter are not listed |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | Light, Dark, System segments to `Uniwind.setTheme`; the header toggle writes the same setting |
+| T2 | done | values follow nl-tok-contrast. On, Off, System (iOS Increase Contrast) pick the contrast themes; system controls follow the OS setting |
+| T3 | done | Six presets through `Uniwind.updateCSSVariables`; tab bar tint and the navigation theme follow, seen live in the simulator |
+| T4 | blocked | The floating panel is `GlassView` or the solid raised surface. The native tab bar and headers stay system glass: `backgroundColor` with `blurEffect` "none" on `NativeTabs` and `headerStyle` on the stack left them glass (iOS 26 simulator). No public issue tracker for UIKit |
+| T5 | done | Compact sets `--spacing` to three quarters in all four themes |
+| T6 | done | A swatch per colour role with its live value, and the type scale |
 | C1 | todo | |
