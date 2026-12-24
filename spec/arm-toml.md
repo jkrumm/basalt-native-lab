@@ -42,6 +42,7 @@ s01 to s12 pass under `labdrive run` on the agent lane.
 
 `[kpi_build]` sits beside the top-level `build` (the release build) and needs all of: `clean_dirs` (paths inside the repo,
 removed before the clean build), `debug_build` (command), `edit_file`, `edit_from`, `edit_to` (the Board column header string).
+The measured build runs at the default priority: `kpi-build` refuses (exit 2) a build whose command, the recipe `make` runs for it, or a script either names under `scripts/` clamps the process with `taskpolicy -b` or `taskpolicy -c background|utility|maintenance`.
 
 ## Targets
 

@@ -62,4 +62,28 @@ rc=0
 expect "$rc" 3 "an arm without [kpi_build]"
 grep -q -- '--kpi build-clean .*--status not run' "$tmp/sampler.log" || fail "the build cell was not marked"
 
+# The measured build runs at the default priority: a clamp in the build command, in the recipe make runs for it, or in a
+# script it names refuses the arm (exit 2); a clean build is not refused.
+prio="$tmp/prio"
+mkdir -p "$prio/repo/scripts"
+cp "$root"/scripts/{kpi-build.sh,kpi-lib.sh,lab-env.sh} "$prio/repo/scripts/"
+printf 'a\n' >"$prio/repo/f.txt"
+printf '.PHONY: clamped\nclamped:\n\ttaskpolicy -b true\n' >"$prio/repo/Makefile"
+printf '#!/bin/sh\ntaskpolicy -c background true\n' >"$prio/repo/scripts/clamp.sh"
+chmod +x "$prio/repo/scripts/clamp.sh"
+clamp_case() { # <name> <build>: kpi-build's exit status for an arm whose build command is <build>
+  printf 'id = "x"\nbuild = "%s"\n[kpi_build]\ndebug_build = "true"\nedit_file = "f.txt"\nedit_from = "a"\nedit_to = "b"\nclean_dirs = ["out"]\n' "$2" >"$prio/$1.toml"
+  local rc=0
+  LAB_APPLE_SLOT=1 KPI_LOAD_WAIT=0 "$prio/repo/scripts/kpi-build.sh" x --file "$prio/$1.toml" >"$prio/$1.out" 2>&1 || rc=$?
+  echo "$rc"
+}
+expect "$(clamp_case flag 'taskpolicy -b true')" 2 "a taskpolicy -b build"
+grep -q 'kpi-build: x: the measured build runs at the default priority' "$prio/flag.out" || fail "the refusal does not name the arm"
+expect "$(clamp_case utility 'taskpolicy -c utility true')" 2 "a taskpolicy -c utility build"
+expect "$(clamp_case script 'scripts/clamp.sh')" 2 "a clamp in a script the build runs"
+grep -q 'scripts/clamp.sh clamps it' "$prio/script.out" || fail "the refusal does not name the script"
+expect "$(clamp_case recipe 'make clamped')" 2 "a clamp in the recipe make runs"
+[[ "$(clamp_case clean 'true')" != 2 ]] || fail "a clean build was refused"
+grep -q 'default priority' "$prio/clean.out" && fail "a clean build was named as clamped"
+
 echo "kpi-test: ok"
