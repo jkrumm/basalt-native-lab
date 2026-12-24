@@ -13,7 +13,9 @@ pub fn fade(el: El, exit: impl Into<Anim>) -> El {
 
 /// SH7: the grid thumbnail and the viewer image of one photo fly into each other. The viewer is drawn on the same
 /// frame it opens, so the pair leaves and mounts in one commit.
-pub fn shared_photo(el: El, photo: &str) -> El {
-    el.matched(format!("photo:{photo}"))
+/// The column count is part of the id, so a grid that reflows (the info panel, a narrower window) sends no thumbnail
+/// flying.
+pub fn shared_photo(el: El, columns: usize, photo: &str) -> El {
+    el.matched(format!("photo:{columns}:{photo}"))
         .matched_motion(SELECTION_SPRING)
 }

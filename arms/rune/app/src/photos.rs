@@ -398,6 +398,8 @@ pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     } else {
         window_w - SIDEBAR_WIDTH - if panel { INFO_WIDTH } else { 0.0 }
     };
+    // The viewer and the grid name their photos by the same column count, also before the grid is built again.
+    s.photos.cols.set(layout(s.phone, width).0);
     let main = if s.photos.viewing {
         let height = if s.phone {
             let [top, _, bottom, _] = cx.safe_area();
@@ -507,7 +509,7 @@ fn thumbnail(
             .border(3.0, ring);
         cell = cell.child(motion::fade(mark, SELECTION_SPRING));
     }
-    motion::shared_photo(cell, &photo.id)
+    motion::shared_photo(cell, p.columns(), &photo.id)
 }
 
 fn viewer(s: &State, k: &Kit, stage: [f32; 2]) -> El {
@@ -578,7 +580,7 @@ fn stage_el(s: &State, k: &Kit, stage: [f32; 2]) -> El {
         if let Some(pixels) = &pixels {
             shown = shown.pixels_fit(pixels, SurfaceFit::Fill);
         }
-        out = out.child(motion::shared_photo(shown, &photo.id));
+        out = out.child(motion::shared_photo(shown, p.columns(), &photo.id));
     }
     out
 }

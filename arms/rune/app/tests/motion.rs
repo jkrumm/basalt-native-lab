@@ -63,5 +63,18 @@ fn motion_matched_viewer() {
         }
         assert!(!rt.state.photos.viewing);
         assert_flies(&mut rt, "photo-5", shown);
+
+        // A grid that reflows is no shared element: the thumbnail lands at once.
+        rt.set_viewport((size.0 * 0.7, size.1), 2.0);
+        rt.frame(STEP);
+        let first = rt.presented("photo-5").expect("cell").0;
+        for _ in 0..240 {
+            rt.frame(STEP);
+        }
+        assert_eq!(
+            rt.presented("photo-5").expect("cell").0,
+            first,
+            "phone {phone}"
+        );
     }
 }
