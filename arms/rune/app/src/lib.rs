@@ -1,5 +1,5 @@
 //! The Rune arm of the Basalt Lab (docs/SPEC.md): one crate for the Mac and the iPhone. The shell, the port, Photos,
-//! the Board and the Reader are built; Theme is a placeholder until its row.
+//! the Board, the Reader and Theme are built.
 
 mod actions;
 mod board;
@@ -10,6 +10,7 @@ pub mod reader;
 mod shell;
 #[cfg(test)]
 mod tests;
+pub mod theme;
 mod thumbs;
 
 use std::{cell::Cell, path::PathBuf, time::Duration};
@@ -20,7 +21,7 @@ use lab_core::{
 };
 #[cfg(not(target_os = "macos"))]
 use rune::App;
-use rune::{AppSpec, ColorScheme, Cx, El, TextEdit, Tx};
+use rune::{AppSpec, Cx, El, TextEdit, Tx};
 use rune_kit_core::{
     KitEnv, KitTheme, SheetConfig, SheetDesktopPresentation, SheetDetent, SheetState,
 };
@@ -34,33 +35,6 @@ use port::{Args, Control, Counts, Paths, Runner, Stamps, sys};
 pub enum Variant {
     Lab,
     Hello,
-}
-
-/// The scheme the toggle cycles (T1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Scheme {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-impl Scheme {
-    fn next(self) -> Self {
-        match self {
-            Scheme::System => Scheme::Light,
-            Scheme::Light => Scheme::Dark,
-            Scheme::Dark => Scheme::System,
-        }
-    }
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Scheme::System => "Auto",
-            Scheme::Light => "Light",
-            Scheme::Dark => "Dark",
-        }
-    }
 }
 
 /// SH5's detents: half height and full under the safe area.
@@ -103,7 +77,7 @@ pub struct State {
     /// The iPhone layout; a scene picks it for headless trees.
     pub phone: bool,
     pub hello: bool,
-    pub scheme: Scheme,
+    pub settings: theme::Settings,
     pub search: TextEdit,
     /// The toolbar's search field has the keyboard, so the card shortcuts are its own.
     search_focused: bool,
@@ -115,7 +89,7 @@ pub struct State {
     /// The window's width as the last view build saw it, for the iPhone's column pages.
     width: Cell<f32>,
     pub photos: Photos,
-    theme: KitTheme,
+    kit_theme: KitTheme,
     control: Option<Control>,
     stall: Stall<ThreadSleeper>,
     frame: f64,
@@ -137,7 +111,7 @@ impl Default for State {
             screen: Screen::default(),
             phone: cfg!(target_os = "ios"),
             hello: false,
-            scheme: Scheme::default(),
+            settings: theme::Settings::default(),
             search: TextEdit::default(),
             search_focused: false,
             sheet: sheet_state(),
@@ -147,7 +121,7 @@ impl Default for State {
             db: None,
             width: Cell::new(393.0),
             photos: Photos::default(),
-            theme: kit::theme(),
+            kit_theme: kit::theme(kit::ACCENTS[0], theme::Density::default()),
             control: None,
             stall: Stall::new(ThreadSleeper),
             frame: -1.0,
@@ -187,17 +161,6 @@ impl State {
         tx.focus("search", true);
     }
 
-    pub(crate) fn cycle_scheme(&mut self, tx: &mut Tx) {
-        self.react(tx);
-        self.scheme = self.scheme.next();
-        // The Mac's native chrome follows; iOS has no override, so the view resolves the theme from the state too.
-        tx.set_color_scheme(match self.scheme {
-            Scheme::System => ColorScheme::System,
-            Scheme::Light => ColorScheme::Light,
-            Scheme::Dark => ColorScheme::Dark,
-        });
-    }
-
     pub(crate) fn open_sheet(&mut self, tx: &mut Tx) {
         self.react(tx);
         let _ = self.sheet.open_at(SheetDetent::Medium);
@@ -230,13 +193,7 @@ impl State {
 }
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let mut env = KitEnv::of(cx);
-    match s.scheme {
-        Scheme::System => {}
-        Scheme::Light => env.dark = false,
-        Scheme::Dark => env.dark = true,
-    }
-    let k = s.theme.kit(&env);
+    let k = s.kit(KitEnv::of(cx));
     s.built.set(Some(s.screen));
     s.width.set(cx.window_size().0);
     if s.phone {
@@ -296,6 +253,22 @@ fn scene(s: &mut State, phone: bool) {
         .unwrap_or_else(|| Photos::placeholders(10_000));
 }
 
+/// A headless scene of the Theme screen.
+fn themed(s: &mut State, phone: bool, settings: theme::Settings) {
+    s.phone = phone;
+    s.screen = Screen::Theme;
+    s.settings = settings;
+}
+
+fn scheme_scene(s: &mut State, scheme: theme::Scheme, contrast: theme::Contrast) {
+    let settings = theme::Settings {
+        scheme,
+        contrast,
+        ..theme::Settings::default()
+    };
+    themed(s, false, settings);
+}
+
 fn spec() -> AppSpec<State> {
     AppSpec {
         scenes: &[
@@ -322,6 +295,22 @@ fn spec() -> AppSpec<State> {
             ("reader-phone", |s| {
                 s.phone = true;
                 s.screen = Screen::Reader;
+            }),
+            ("theme", |s| themed(s, false, theme::Settings::default())),
+            ("theme-phone", |s| {
+                themed(s, true, theme::Settings::default())
+            }),
+            ("theme-light", |s| {
+                scheme_scene(s, theme::Scheme::Light, theme::Contrast::Off)
+            }),
+            ("theme-dark", |s| {
+                scheme_scene(s, theme::Scheme::Dark, theme::Contrast::Off)
+            }),
+            ("theme-light-contrast", |s| {
+                scheme_scene(s, theme::Scheme::Light, theme::Contrast::On)
+            }),
+            ("theme-dark-contrast", |s| {
+                scheme_scene(s, theme::Scheme::Dark, theme::Contrast::On)
             }),
             ("reader-chart", |s| {
                 s.phone = false;

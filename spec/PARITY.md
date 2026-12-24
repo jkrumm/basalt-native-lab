@@ -36,12 +36,12 @@ the same lines.
 | R4 | done | Rune's selectable text in one selection group, so a drag spans blocks. Cmd-C is Rune's own; the clipboard was not checked |
 | R5 | own-drawn | Own find bar (Rune's text field), count, next and previous (Cmd-G, Shift-Cmd-G); matches highlighted and centred. IME input tried headless only |
 | R6 | done | Headings of level 1 to 3 in a side list; a row jumps with `scroll_key_to` |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | Light, dark or system; the window chrome follows (`set_color_scheme`) |
+| T2 | done | values follow nl-tok-contrast |
+| T3 | done | The default brand and the five shipped presets; the whole Kit is rebuilt from the set |
+| T4 | done | `system_material(Glass)` on the sidebar, toolbar and the Theme controls band, solid fills otherwise. A material blurs what is behind the window, so the find bar, palette and menus over content stay solid |
+| T5 | done | Control height and padding of the Kit (`size.ctl-h` or `size.row-h`): buttons, fields, segments and Theme rows; list and card rows keep theirs |
+| T6 | done | A swatch and name per colour role of the set on show, then the type scale |
 | C1 | todo | |
 
 ## swift-mac
@@ -172,7 +172,7 @@ the same lines.
 | SH5 | own-drawn | Rune's drawn Sheet, medium and large detents; no UISheetPresentationController (anomalyco/rune#11928) |
 | SH6 | todo | |
 | SH7 | todo | |
-| SH8 | todo | |
+| SH8 | todo | No system glass on iOS (anomalyco/rune#11971) |
 | P1 | done | As rune-mac, 96 pt minimum |
 | P2 | own-drawn | As rune-mac: pinch and double-tap. Not exercised on a phone |
 | P3 | own-drawn | As rune-mac. Touch not exercised on a phone |
@@ -192,12 +192,12 @@ the same lines.
 | R4 | done | Rune's selectable text in one selection group, so a selection spans blocks. The edit menu and Copy were not checked on a phone |
 | R5 | own-drawn | Own find bar (Rune's text field), count, next and previous; matches highlighted and centred. IME input tried headless only |
 | R6 | done | Headings of level 1 to 3 in the SH5 sheet; a row jumps with `scroll_key_to` |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | Light, dark or system, resolved by the view; iOS has no override in Rune, so system chrome and the keyboard follow the device |
+| T2 | done | values follow nl-tok-contrast |
+| T3 | done | As rune-mac |
+| T4 | own-drawn | A frosted fill (`backdrop_blur`) or solid on the bars, tabs and the floating Theme controls; no system glass (anomalyco/rune#11971). Not exercised on a phone |
+| T5 | done | As rune-mac; the 44 pt buttons keep their height |
+| T6 | done | As rune-mac; the preview scrolls under the floating controls |
 | C1 | todo | |
 
 ## swift-ios

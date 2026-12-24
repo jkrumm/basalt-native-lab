@@ -3,12 +3,12 @@
 
 use std::borrow::Cow;
 
-use rune::{Cx, El, GrowthSpec, SystemMaterial, Tx, col, el, row, text, text_input};
+use rune::{Cx, El, GrowthSpec, Tx, col, el, row, text, text_input};
 use rune_kit_core::{
     Kit, Sheet, SheetDesktopPresentation, SheetDetent, Sidebar, SidebarRow, Toolbar,
 };
 
-use crate::{Screen, State, board, photos, reader};
+use crate::{Screen, State, board, kit, photos, reader, theme};
 
 pub const SIDEBAR_WIDTH: f32 = 200.0;
 /// Room for the traffic lights above the first sidebar row, the toolbar's height.
@@ -43,6 +43,17 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .trailing(search_field(s, k).w(220.0))
         .trailing(scheme_button(s, k))
         .build(k);
+    let toolbar = theme::surface(s, toolbar, k.c.page);
+    // Only the bars stand over the window's material: the Theme screen fills around its own.
+    let mut content = col()
+        .key("content")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .child(screen_body(s, k, cx));
+    if s.screen != Screen::Theme || s.hello {
+        content = content.fill(k.c.page);
+    }
     let mut layer = Vec::new();
     if s.screen == Screen::Board && !s.hello {
         board::overlays(s, k, cx, &mut layer);
@@ -51,23 +62,23 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .key("window")
         .w_full()
         .h_full()
-        .child(
+        .child(theme::surface(
+            s,
             col()
                 .key("sidebar-pane")
                 .w(SIDEBAR_WIDTH)
                 .h_full()
-                .system_material(SystemMaterial::Sidebar)
                 .child(sidebar.build(k)),
-        )
+            k.c.layer_01,
+        ))
         .child(
             col()
                 .key("detail")
                 .grow(1.0)
                 .min_w(0.0)
                 .h_full()
-                .fill(k.c.page)
                 .child(toolbar)
-                .child(screen_body(s, k, cx)),
+                .child(content),
         )
         .children(layer)
 }
@@ -85,6 +96,7 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
             .gap(8.0)
             .center_y()
             .children(photos::buttons(s, k));
+        let bar = theme::surface(s, bar, k.c.page);
         let body = photos::screen(s, k, cx);
         let mut layer = Vec::new();
         details_sheet(s, k, cx, &mut layer);
@@ -131,14 +143,15 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .child(search_field(s, k).grow(1.0))
                 .child(scheme_button(s, k)),
         );
+    let bar = theme::surface(s, bar, k.c.page);
     let tabs = row()
         .key("tabbar")
         .role("tablist")
         .label("Screens")
         .w_full()
         .pb(bottom)
-        .fill(k.c.layer_01)
         .children(Screen::ALL.map(|screen| tab(s, k, screen)));
+    let tabs = theme::surface(s, tabs, k.c.layer_01);
     let mut body = col()
         .key("detail")
         .w_full()
@@ -146,12 +159,8 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .min_h(0.0)
         .child(screen_body(s, k, cx));
     let on_board = s.screen == Screen::Board && !s.hello;
-    if !s.hello && !on_board && !on_photos {
-        body = body.child(if s.screen == Screen::Reader {
-            reader_buttons(k)
-        } else {
-            details_button(k)
-        });
+    if !s.hello && s.screen == Screen::Reader {
+        body = body.child(reader_buttons(k));
     }
     let mut layer = Vec::new();
     details_sheet(s, k, cx, &mut layer);
@@ -207,9 +216,9 @@ fn tab(s: &State, k: &Kit, screen: Screen) -> El {
 /// The box around a single-line text input.
 pub fn field(k: &Kit, input: El) -> El {
     row()
-        .h(28.0)
+        .h(kit::controls(k).height)
         .min_w(0.0)
-        .px(10.0)
+        .px(kit::controls(k).padding_x)
         .radius(8.0)
         .fill(k.c.layer_01)
         .center_y()
@@ -236,8 +245,8 @@ pub fn button(k: &Kit, key: &'static str, label: String) -> El {
         .role("button")
         .label(label.clone())
         .focusable(true)
-        .h(28.0)
-        .px(10.0)
+        .h(kit::controls(k).height)
+        .px(kit::controls(k).padding_x)
         .center()
         .radius(8.0)
         .fill(k.c.layer_01)
@@ -245,17 +254,9 @@ pub fn button(k: &Kit, key: &'static str, label: String) -> El {
 }
 
 fn scheme_button(s: &State, k: &Kit) -> El {
-    button(k, "scheme", s.scheme.title().to_owned())
-        .label(format!("Scheme: {}", s.scheme.title()))
+    button(k, "scheme", s.settings.scheme.title().to_owned())
+        .label(format!("Scheme: {}", s.settings.scheme.title()))
         .on_press(|s: &mut State, tx: &mut Tx| s.cycle_scheme(tx))
-}
-
-fn details_button(k: &Kit) -> El {
-    row().w_full().px(16.0).py(8.0).child(
-        button(k, "details", "Details".to_owned())
-            .h(44.0)
-            .on_press(|s: &mut State, tx: &mut Tx| s.open_sheet(tx)),
-    )
 }
 
 fn reader_buttons(k: &Kit) -> El {
@@ -316,6 +317,9 @@ fn screen_body(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     }
     if screen == Screen::Reader && !s.hello {
         return reader::view(s, k, cx);
+    }
+    if screen == Screen::Theme && !s.hello {
+        return theme::screen(s, k, cx);
     }
     let mut body = col()
         .key(match screen {

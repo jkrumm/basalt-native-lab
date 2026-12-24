@@ -19,6 +19,7 @@ shell = [
 photos = ["arms/rune/app/src/photos.rs", "arms/rune/app/src/thumbs.rs"]
 board = ["arms/rune/app/src/board.rs"]
 reader = ["arms/rune/app/src/reader.rs"]
+theme = ["arms/rune/app/src/theme.rs"]
 [swift-mac]
 shell = ["arms/swift/LabMac/App/*.swift", "arms/swift/LabMac/Motion/*.swift"]
 theme = ["arms/swift/LabMac/Theme/*.swift"]
