@@ -216,13 +216,10 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 
 /// Every frame: the stall control, then the signposts whose frame has been presented.
 fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
-    if s.control == Some(Control::Stall) {
-        // Frames keep coming so there is something to stall, under the control only.
-        if t > s.frame && s.stall.stall_tick() {
-            sys::signpost_stall();
-            s.mark("lab.stall");
-        }
-        tx.wake_after(Duration::from_millis(4));
+    // Counted on presented frames only, never woken for: a stall in a poll that draws nothing delays no frame.
+    if s.control == Some(Control::Stall) && t > s.frame && s.stall.stall_tick() {
+        sys::signpost_stall();
+        s.mark("lab.stall");
     }
     s.frame = t;
     if s.built.get() == Some(s.screen) && s.ready.due(t) {
