@@ -56,7 +56,7 @@ export default function Viewer() {
       <Stack.Screen
         options={{
           title: photo?.title ?? 'Photo',
-          headerLeft: () => <HeaderButton testID="photos-close" label="Close" symbol="xmark" onPress={() => react(router.back)} />,
+          headerLeft: () => <HeaderButton testID="photos-close" label="Close" symbol="xmark" onPress={() => router.back()} />,
           headerRight: () => (
             <HeaderButton
               testID="photos-info"

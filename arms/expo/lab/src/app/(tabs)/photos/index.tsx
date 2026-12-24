@@ -51,11 +51,10 @@ export default function Photos() {
     [signal],
   );
 
+  // Opening the viewer is answered by its mount and closing it by the grid's focus: one reaction per tap.
   const onPress = useCallback((id: string) => {
-    react(() => {
-      if (selecting.current) dispatch({ type: 'toggle', id });
-      else router.push(`/photo/${id}`);
-    });
+    if (selecting.current) react(() => dispatch({ type: 'toggle', id }));
+    else router.push(`/photo/${id}`);
   }, []);
 
   return (

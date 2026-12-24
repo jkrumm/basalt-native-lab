@@ -58,6 +58,7 @@ export function Filmstrip({ photos, index, onSelect }: { photos: Photo[]; index:
         onMomentumScrollEnd={stop}
         renderItem={({ item, index: at }) => (
           <Pressable
+            testID={`photos-filmstrip-${item.id}`}
             accessibilityRole="imagebutton"
             accessibilityLabel={item.title}
             accessibilityState={{ selected: at === index }}
