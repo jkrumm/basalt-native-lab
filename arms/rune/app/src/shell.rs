@@ -143,17 +143,24 @@ fn tab(s: &State, k: &Kit, screen: Screen) -> El {
 }
 
 fn search_field(s: &State, k: &Kit) -> El {
-    text_input(&s.search, k.ty.body)
-        .key("search")
-        .label("Search")
-        .color(k.c.text_base)
-        .placeholder("Search", k.c.text_faint)
-        .on_edit(|s: &mut State| &mut s.search)
+    row()
         .h(28.0)
         .min_w(0.0)
         .px(10.0)
         .radius(8.0)
         .fill(k.c.layer_01)
+        .center_y()
+        .child(
+            text_input(&s.search, k.ty.body)
+                .single_line()
+                .key("search")
+                .label("Search")
+                .color(k.c.text_base)
+                .placeholder("Search", k.c.text_faint)
+                .on_edit(|s: &mut State| &mut s.search)
+                .grow(1.0)
+                .min_w(0.0),
+        )
 }
 
 fn button(k: &Kit, key: &'static str, label: String) -> El {
