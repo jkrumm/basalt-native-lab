@@ -231,12 +231,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | Segmented control to `preferredColorScheme`; the toolbar toggle writes the same setting |
+| T2 | done | values follow nl-tok-contrast. The on and off overrides reach views that resolve a role through `LabTheme`; system controls and the Board surfaces follow the OS setting |
+| T3 | done | Six presets as `.tint` and the accent roles; seen live on the tab bar, toolbar and Board chips in the simulator |
+| T4 | blocked | Solid makes the navigation bar (`.toolbarBackground`) and the floating settings panel opaque. The tab bar stays Liquid Glass after two placements of `.toolbarBackground`, on the screen and on its `NavigationStack` (iOS 26 simulator); the search field and bar buttons stay glass too. No public issue tracker for SwiftUI |
+| T5 | done | `controlSize`, `defaultMinListRowHeight` and spacing from the density scalar |
+| T6 | done | A swatch per token role and the type scale samples |
 | C1 | todo | |
 
 ## expo-ios

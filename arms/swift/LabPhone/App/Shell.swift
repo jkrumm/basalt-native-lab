@@ -15,7 +15,7 @@ struct Shell: View {
                 }
             }
         }
-        .preferredColorScheme(model.scheme)
+        .themed(model.theme)
     }
 
     private var selection: Binding<LabScreen> {
@@ -37,6 +37,7 @@ private struct ScreenPage: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(screen.title)
+            .barMaterial()
             .searchable(text: $model.searchText, placement: .navigationBarDrawer(displayMode: .always))
             .toolbar {
                 Button("Toggle Color Scheme", systemImage: "circle.lefthalf.filled") {
@@ -69,7 +70,7 @@ private struct ScreenPage: View {
                 case .photos: PhotosView(model: model)
                 case .board: BoardView(model: model)
                 case .reader: ReaderScreen()
-                case .theme: ThemeScreen()
+                case .theme: ThemeView(model: model)
                 }
             }
         #endif

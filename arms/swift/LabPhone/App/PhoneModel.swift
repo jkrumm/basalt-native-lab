@@ -7,8 +7,6 @@ import SwiftUI
 final class PhoneModel {
     var screen: LabScreen
     var searchText = ""
-    /// Nil follows the system until the toolbar toggle picks one.
-    private(set) var scheme: ColorScheme?
     private(set) var library: LabLibrary?
     private(set) var failure: String?
 
@@ -16,6 +14,8 @@ final class PhoneModel {
     private(set) var board = BoardModel(core: nil)
 
     @ObservationIgnored let port: LabPort
+    /// T1 to T5, applied at the root.
+    let theme: ThemeSettings
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let footprint = Footprint.sample()
 
@@ -28,6 +28,7 @@ final class PhoneModel {
             exit(2)
         }
         screen = port.goto ?? .photos
+        theme = ThemeSettings(reset: port.reset)
         // The hello twin is the floor: the shell with nothing behind it.
         #if !HELLO
             do {
@@ -69,6 +70,6 @@ final class PhoneModel {
     }
 
     func toggleScheme(from shown: ColorScheme) {
-        react { scheme = shown == .dark ? .light : .dark }
+        react { theme.scheme = shown == .dark ? .light : .dark }
     }
 }
