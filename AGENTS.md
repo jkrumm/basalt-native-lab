@@ -103,7 +103,7 @@ filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` 
 
 ## Delivery
 
-`make deploy` runs from the main checkout and pushes each changed Mac and iPhone arm; an away MacBook leaves the deploy pending with exit 0, not failed. Before a deploy, `make verify`, `make version`, or a change to `mk/deliver.mk` or the delivery scripts, Read `docs/delivery.md`.
+`make deploy` pushes each changed Mac and iPhone arm; an away MacBook leaves the deploy pending with exit 0, not failed. Before a deploy, `make verify`, `make version`, or a change to `mk/deliver.mk` or the delivery scripts, Read `docs/delivery.md`.
 
 ## Rules
 
