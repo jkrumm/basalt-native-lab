@@ -41,6 +41,7 @@ expect "$(get '[.files, .lines_added, .lines_removed, .lines]')" '[3,3,1,4]' "th
 expect "$(get '[.minutes, .spec_correct_at_green, .head]')" "[6.6,false,\"$head\"]" "minutes, the mark and head"
 expect "$(get '.fixes')" "[{\"sha\":\"$fix\",\"files\":1,\"lines_added\":1,\"lines_removed\":1,\"lines\":2}]" "the fix"
 
+! run "$head" "$head" 2026-01-01T10:00:00Z 2026-01-01T10:06:00Z 2>/dev/null || fail "a record without a counted file was written"
 ! run "$head" "$base" 2026-01-01T10:00:00Z 2026-01-01T10:06:00Z 2>/dev/null || fail "a base after head was taken"
 ! run "$base" "$head" 2026-01-01T10:00:00Z 2026-01-01T10:06:00Z "$base" 2>/dev/null || fail "a fix before head was taken"
 ! run "$base" "$head" 2026-01-01T10:06:00Z 2026-01-01T10:00:00Z 2>/dev/null || fail "a green before the start was taken"

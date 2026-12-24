@@ -65,6 +65,7 @@ for sha in "$@"; do
 done
 
 counted="$(count "$base" "$head")"
+jq -e '.files > 0' <<<"$counted" >/dev/null || die "no counted file of $dir changed between base and head"
 out="${LAB_RESULTS:-$root/results}/change"
 mkdir -p "$out"
 jq -n --arg arm "$arm" --arg base "$base" --arg head "$head" --arg started "$started" --arg green "$green" \
