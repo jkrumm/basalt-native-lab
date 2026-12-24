@@ -1,9 +1,10 @@
 // The Board (B1 to B7); its parts are in src/board.
 import { Stack, router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { SearchBarCommands } from 'react-native-screens';
 
 import { Columns } from '../../../board/columns';
 import { useDrag } from '../../../board/drag';
@@ -23,6 +24,8 @@ const openSearch = () => react(() => router.push('/search'));
 function BoardScreen({ board }: { board: Board }) {
   const cards = useBoard(board, (s) => s.cards);
   const [query, setQuery] = useState('');
+  const reveal = useBoard(board, (s) => s.reveal);
+  const search = useRef<SearchBarCommands>(null);
   const bottom = useSafeAreaInsets().bottom + 8;
 
   // SH2: the navigation bar's search field filters the titles.
@@ -34,6 +37,14 @@ function BoardScreen({ board }: { board: Board }) {
     );
   }, [cards, query]);
   const drag = useDrag(board, shown, bottom);
+
+  // A card picked in the search sheet may be one the title filter hides: the filter goes, so the card can be shown.
+  useEffect(() => {
+    if (reveal === undefined || !query) return;
+    search.current?.clearText();
+    search.current?.cancelSearch();
+    setQuery('');
+  }, [reveal, query]);
 
   useScreenSignals('board');
   useShakeToUndo(board);
@@ -48,6 +59,7 @@ function BoardScreen({ board }: { board: Board }) {
           headerTransparent: false,
           headerSearchBarOptions: {
             ...SEARCH,
+            ref: search,
             onChangeText: (event) => {
               const text = event.nativeEvent.text;
               react(() => setQuery(text));

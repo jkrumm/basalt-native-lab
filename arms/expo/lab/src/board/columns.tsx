@@ -23,8 +23,8 @@ export function Columns({ board, shown, drag, bottom }: { board: Board; shown: R
       if (row < 0) continue;
       pager.current?.scrollTo({ x: Math.floor(index / PER_PAGE) * PER_PAGE * width });
       lists.current[index]?.scrollToIndex({ index: row, viewPosition: 0.3, animated: true });
+      board.reveal(undefined);
     }
-    board.reveal(undefined);
   }, [reveal, width, board, columns, shown, pager, lists]);
 
   return (
