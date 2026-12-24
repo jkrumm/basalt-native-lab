@@ -26,12 +26,11 @@ export default function Contents() {
             testID={`contents-${index}`}
             accessibilityRole="button"
             className="px-4 py-3"
-            onPress={() =>
-              react(() => {
-                router.back();
-                jumpTo(index);
-              })
-            }
+            // The Reader's return to focus is the reaction.
+            onPress={() => {
+              router.back();
+              jumpTo(index);
+            }}
           >
             <Text className="text-base text-ink-ink">{item.title.replaceAll('`', '')}</Text>
           </Pressable>

@@ -85,7 +85,8 @@ function Document({ lab }: { lab: Lab }) {
               accessibilityRole="button"
               accessibilityLabel="Table of Contents"
               className="size-9 items-center justify-center"
-              onPress={() => react(() => router.push('/contents'))}
+              // The sheet's mount is the reaction.
+              onPress={() => router.push('/contents')}
             >
               <SymbolView name="list.bullet" tintColor={tint} size={22} />
             </Pressable>
