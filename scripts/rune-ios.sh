@@ -50,6 +50,8 @@ bundle() {
   "$SRC/scripts/ios-app" "${args[@]}"
   app="$out/$name.app"
   [ -d "$app" ] || { echo "rune-ios: no $app" >&2; exit 1; }
+  rm -rf "$app/reader"
+  [ "$pkg" != lab-rune ] || cp -R "$root/dataset/reader" "$app/reader"
   /usr/libexec/PlistBuddy -c "Add :LabSha string ${LAB_SHA:-dev}" "$app/Info.plist"
   if [ "$mode" = sim ]; then
     codesign --force --sign - --timestamp=none "$app"

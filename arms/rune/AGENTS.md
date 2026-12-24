@@ -13,6 +13,9 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
 - A headless test replaces no `TextEdit` under a focused field: select all and type, or the IME's commit is lost.
 - `photos.rs` the Photos screen, `thumbs.rs` its decode workers and image cache; headless runs decode in place.
 - `Drag::clicks` restarts between two presses on an element that only drags: pair double-clicks yourself there.
+- `reader.rs`: the Reader. A virtual list keys each row's root itself (a handler's target is a child of it), and the kit
+  chart's hover bands take a finger's press, so only the Mac has them. The corpus is read from the bundle's `reader/`
+  (both bundle scripts copy it), else from `dataset/reader`.
 - The layout follows `State::phone`, not the target, so headless trees and tests cover both (scenes `shell`, `shell-phone`).
 - A signpost goes out in the poll after the frame that shows its cause (`Pending`): Rune has no after-present hook.
 - Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,

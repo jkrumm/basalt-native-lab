@@ -30,12 +30,12 @@ the same lines.
 | B5 | own-drawn | The kit’s `Menu` at the secondary press with Move to, Duplicate and Delete; no NSMenu |
 | B6 | done | Edit > Undo and Redo (Cmd-Z, Shift-Cmd-Z) through the core’s history |
 | B7 | done | Every change is one core board operation |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | rune-kit `Markdown` (rune-markdown), one row of a virtual list per top-level block: 50,000 words mount a screenful |
+| R2 | done | rune-highlights through the kit's Markdown; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence: checked with a temporary one in a headless snapshot |
+| R3 | done | rune-kit `LineChart` with axes and a hover readout |
+| R4 | done | Rune's selectable text in one selection group, so a drag spans blocks. Cmd-C is Rune's own; the clipboard was not checked |
+| R5 | own-drawn | Own find bar (Rune's text field), count, next and previous (Cmd-G, Shift-Cmd-G); matches highlighted and centred. IME input tried headless only |
+| R6 | done | Headings of level 1 to 3 in a side list; a row jumps with `scroll_key_to` |
 | T1 | todo | |
 | T2 | todo | |
 | T3 | todo | |
@@ -186,12 +186,12 @@ the same lines.
 | B5 | own-drawn | A card lifted and let go in place opens the kit’s `Menu`; Rune’s `system_context_menu` loses the hold to the drag payload. Not exercised on a phone |
 | B6 | own-drawn | An Undo and Redo button pair under the board, through the core’s history; no shake |
 | B7 | done | Every change is one core board operation |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | rune-kit `Markdown` (rune-markdown), one row of a virtual list per top-level block: 50,000 words mount a screenful |
+| R2 | done | rune-highlights through the kit's Markdown; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence: checked with a temporary one in a headless snapshot |
+| R3 | done | rune-kit `LineChart` with axes; its hover bands are left off and a finger dragged along the plot picks the day. Checked headless, not on a phone |
+| R4 | done | Rune's selectable text in one selection group, so a selection spans blocks. The edit menu and Copy were not checked on a phone |
+| R5 | own-drawn | Own find bar (Rune's text field), count, next and previous; matches highlighted and centred. IME input tried headless only |
+| R6 | done | Headings of level 1 to 3 in the SH5 sheet; a row jumps with `scroll_key_to` |
 | T1 | todo | |
 | T2 | todo | |
 | T3 | todo | |

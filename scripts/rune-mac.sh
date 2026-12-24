@@ -36,5 +36,9 @@ cat >"$app/Contents/Info.plist" <<EOF
 </plist>
 EOF
 plutil -lint "$app/Contents/Info.plist" >/dev/null
+if [[ "$pkg" == lab-rune ]]; then
+  mkdir -p "$app/Contents/Resources"
+  cp -R "$root/dataset/reader" "$app/Contents/Resources/reader"
+fi
 codesign --force --sign - "$app"
 echo "rune-mac: $app"

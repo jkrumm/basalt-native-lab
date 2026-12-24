@@ -27,6 +27,10 @@ photos.cell = [0.213, 0.151]
 viewer.image = [0.1563, 0.06, 0.8437, 0.85]
 viewer.filmstrip.start = [0.2, 0.955]
 viewer.filmstrip.end = [0.97, 0.955]
+# The text beside the contents; the paragraph points hold with the Reader scrolled to its end.
+reader.body = [0.344, 0.06, 0.656, 0.94]
+reader.paragraph.start = [0.394, 0.787]
+reader.paragraph.end = [0.95, 0.9]
 
 [rune-ios]
 id = "rune-ios"

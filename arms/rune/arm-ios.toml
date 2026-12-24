@@ -20,3 +20,7 @@ photos.cell = [0.123, 0.22]
 viewer.image = [0.0, 0.121, 1.0, 0.755]
 viewer.filmstrip.start = [0.08, 0.918]
 viewer.filmstrip.end = [0.92, 0.918]
+# The paragraph points hold with the Reader scrolled to its end.
+reader.body = [0.0, 0.163, 1.0, 0.665]
+reader.paragraph.start = [0.051, 0.499]
+reader.paragraph.end = [0.949, 0.709]

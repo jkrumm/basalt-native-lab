@@ -8,7 +8,7 @@ use rune_kit_core::{
     Kit, Sheet, SheetDesktopPresentation, SheetDetent, Sidebar, SidebarRow, Toolbar,
 };
 
-use crate::{Screen, State, board, photos};
+use crate::{Screen, State, board, photos, reader};
 
 pub const SIDEBAR_WIDTH: f32 = 200.0;
 /// Room for the traffic lights above the first sidebar row, the toolbar's height.
@@ -147,7 +147,11 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .child(screen_body(s, k, cx));
     let on_board = s.screen == Screen::Board && !s.hello;
     if !s.hello && !on_board && !on_photos {
-        body = body.child(details_button(k));
+        body = body.child(if s.screen == Screen::Reader {
+            reader_buttons(k)
+        } else {
+            details_button(k)
+        });
     }
     let mut layer = Vec::new();
     details_sheet(s, k, cx, &mut layer);
@@ -200,7 +204,8 @@ fn tab(s: &State, k: &Kit, screen: Screen) -> El {
         )
 }
 
-fn search_field(s: &State, k: &Kit) -> El {
+/// The box around a single-line text input.
+pub fn field(k: &Kit, input: El) -> El {
     row()
         .h(28.0)
         .min_w(0.0)
@@ -208,18 +213,21 @@ fn search_field(s: &State, k: &Kit) -> El {
         .radius(8.0)
         .fill(k.c.layer_01)
         .center_y()
-        .child(
-            text_input(&s.search, k.ty.body)
-                .single_line()
-                .key("search")
-                .label("Search")
-                .color(k.c.text_base)
-                .placeholder("Search", k.c.text_faint)
-                .on_edit(|s: &mut State| &mut s.search)
-                .on_focus_change(|s: &mut State, focused, _: &mut Tx| s.search_focused = focused)
-                .grow(1.0)
-                .min_w(0.0),
-        )
+        .child(input.grow(1.0).min_w(0.0))
+}
+
+fn search_field(s: &State, k: &Kit) -> El {
+    field(
+        k,
+        text_input(&s.search, k.ty.body)
+            .single_line()
+            .key("search")
+            .label("Search")
+            .color(k.c.text_base)
+            .placeholder("Search", k.c.text_faint)
+            .on_edit(|s: &mut State| &mut s.search)
+            .on_focus_change(|s: &mut State, focused, _: &mut Tx| s.search_focused = focused),
+    )
 }
 
 pub fn button(k: &Kit, key: &'static str, label: String) -> El {
@@ -250,19 +258,45 @@ fn details_button(k: &Kit) -> El {
     )
 }
 
+fn reader_buttons(k: &Kit) -> El {
+    row()
+        .w_full()
+        .px(16.0)
+        .py(8.0)
+        .gap(8.0)
+        .child(
+            button(k, "find-open", "Find".to_owned())
+                .h(44.0)
+                .grow(1.0)
+                .on_press(|s: &mut State, tx: &mut Tx| s.open_find(tx)),
+        )
+        .child(
+            button(k, "contents-open", "Contents".to_owned())
+                .h(44.0)
+                .grow(1.0)
+                .on_press(|s: &mut State, tx: &mut Tx| s.open_sheet(tx)),
+        )
+}
+
 /// SH5: a sheet with a medium (half height) and a large (full under the safe area) detent. Screen rows put their
 /// details in it.
 fn details_sheet(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
-    let body = if s.screen == Screen::Photos && !s.photos.items.is_empty() {
-        photos::info(s, k)
-    } else {
-        text("Nothing selected yet.")
-            .key("details-body")
-            .font(k.ty.body)
-            .color(k.c.text_muted)
+    let (title, body) = match s.screen {
+        Screen::Reader if !s.hello => ("Contents".to_owned(), reader::sheet_contents(k)),
+        screen => (
+            format!("{} details", screen.title()),
+            if screen == Screen::Photos && !s.photos.items.is_empty() {
+                photos::info(s, k)
+            } else {
+                text("Nothing selected yet.")
+                    .key("details-body")
+                    .font(k.ty.body)
+                    .color(k.c.text_muted)
+            },
+        ),
     };
     Sheet::new("details", &s.sheet)
-        .title(format!("{} details", s.screen.title()))
+        .title(title)
         .desktop_presentation(SheetDesktopPresentation::Sheet)
         .bind(|s: &mut State| &mut s.sheet)
         .on_detent(|s: &mut State, detent: SheetDetent, tx: &mut Tx| {
@@ -279,6 +313,9 @@ fn screen_body(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let screen = s.screen;
     if screen == Screen::Photos && !s.hello {
         return photos::screen(s, k, cx);
+    }
+    if screen == Screen::Reader && !s.hello {
+        return reader::view(s, k, cx);
     }
     let mut body = col()
         .key(match screen {

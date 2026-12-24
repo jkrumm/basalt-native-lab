@@ -19,6 +19,7 @@ tooling = ["rune/tooling"]
 [dependencies]
 rune = { workspace = true }
 rune-kit-core = { workspace = true }
+rune-markdown = { workspace = true }
 lab-core = { workspace = true }
 imageio = { workspace = true }
 theme = { workspace = true }

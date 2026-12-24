@@ -4,6 +4,7 @@
 exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*.test.ts", "**/*Tests/**", "**/hello/**", "arms/expo/lab/plugins/console-log.js", "**/uniwind-types.d.ts"]
 
 [rune]
+# The screen files are listed by screen, so the shell names its own.
 shell = [
   "arms/rune/app/src/actions.rs",
   "arms/rune/app/src/kit.rs",
@@ -17,6 +18,7 @@ shell = [
 ]
 photos = ["arms/rune/app/src/photos.rs", "arms/rune/app/src/thumbs.rs"]
 board = ["arms/rune/app/src/board.rs"]
+reader = ["arms/rune/app/src/reader.rs"]
 [swift-mac]
 shell = ["arms/swift/LabMac/App/*.swift", "arms/swift/LabMac/Motion/*.swift"]
 theme = ["arms/swift/LabMac/Theme/*.swift"]

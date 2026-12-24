@@ -310,6 +310,7 @@ dependencies = [
  "objc2-foundation",
  "rune",
  "rune-kit-core",
+ "rune-markdown",
  "serde_json",
  "theme",
 ]
@@ -821,6 +822,7 @@ dependencies = [
  "rune-core",
  "rune-headless",
  "rune-highlights",
+ "rune-markdown",
  "rune-motion",
  "rune-unicode",
 ]
@@ -828,6 +830,11 @@ dependencies = [
 [[package]]
 name = "rune-layout"
 version = "0.0.1"
+source = "git+https://github.com/anomalyco/rune?rev=ff611433f2dd67b660a38bca3655eb675038581e#ff611433f2dd67b660a38bca3655eb675038581e"
+
+[[package]]
+name = "rune-markdown"
+version = "0.1.0"
 source = "git+https://github.com/anomalyco/rune?rev=ff611433f2dd67b660a38bca3655eb675038581e#ff611433f2dd67b660a38bca3655eb675038581e"
 
 [[package]]

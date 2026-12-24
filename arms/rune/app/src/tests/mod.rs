@@ -77,7 +77,7 @@ fn shell_phone_sheet_opens_at_medium_and_large_reaches_the_safe_area() {
             .target[3]
     };
     let mut rt = runtime(true);
-    tap(&mut rt, "nav-reader", 0.5);
+    tap(&mut rt, "nav-theme", 0.5);
     tap(&mut rt, "details", 1.0);
     assert!(rt.state.sheet.is_open());
     rt.frame(3.0);
@@ -197,4 +197,12 @@ fn shell_phone_stamps_write_the_four_line_shapes() {
     drop(restarted);
     assert_eq!(std::fs::read_to_string(&file).expect("read"), "");
     std::fs::remove_dir_all(dir).expect("clean");
+}
+
+#[test]
+fn reader_says_why_the_corpus_is_missing() {
+    let book = crate::reader::Book::read(std::path::Path::new("/nonexistent"));
+    assert!(book.blocks.is_empty());
+    let error = book.error.expect("an error the Reader shows");
+    assert!(error.contains("/nonexistent"), "{error}");
 }

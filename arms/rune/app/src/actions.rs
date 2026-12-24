@@ -93,7 +93,31 @@ pub const ACTIONS: &[Action] = &[
         title: "Find",
         menu: "Edit",
         shortcut: "cmd+f",
-        run: |s, tx| s.focus_search(tx),
+        run: |s, tx| match s.screen {
+            Screen::Reader => s.open_find(tx),
+            _ => s.focus_search(tx),
+        },
+    },
+    Action {
+        id: "find.next",
+        title: "Find Next",
+        menu: "Edit",
+        shortcut: "cmd+g",
+        run: |s, tx| s.step_match(true, tx),
+    },
+    Action {
+        id: "find.previous",
+        title: "Find Previous",
+        menu: "Edit",
+        shortcut: "cmd+shift+g",
+        run: |s, tx| s.step_match(false, tx),
+    },
+    Action {
+        id: "reader.contents",
+        title: "Table of Contents",
+        menu: "View",
+        shortcut: "cmd+shift+t",
+        run: |s, tx| s.toggle_contents(tx),
     },
     Action {
         id: "board.palette",

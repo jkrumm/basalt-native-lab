@@ -1,11 +1,12 @@
-//! The Rune arm of the Basalt Lab (docs/SPEC.md): one crate for the Mac and the iPhone. The shell, the port, Photos
-//! and the Board are built; the other two screens are placeholders until their rows.
+//! The Rune arm of the Basalt Lab (docs/SPEC.md): one crate for the Mac and the iPhone. The shell, the port, Photos,
+//! the Board and the Reader are built; Theme is a placeholder until its row.
 
 mod actions;
 mod board;
 mod kit;
 pub mod photos;
 mod port;
+pub mod reader;
 mod shell;
 #[cfg(test)]
 mod tests;
@@ -107,6 +108,7 @@ pub struct State {
     /// The toolbar's search field has the keyboard, so the card shortcuts are its own.
     search_focused: bool,
     pub sheet: SheetState,
+    pub reader: reader::Reader,
     pub counts: Counts,
     pub board: board::BoardState,
     db: Option<Db>,
@@ -139,6 +141,7 @@ impl Default for State {
             search: TextEdit::default(),
             search_focused: false,
             sheet: sheet_state(),
+            reader: reader::Reader::default(),
             counts: Counts::default(),
             board: board::BoardState::default(),
             db: None,
@@ -311,6 +314,19 @@ fn spec() -> AppSpec<State> {
             ("viewer", |s| {
                 scene(s, false);
                 s.photos.open(0);
+            }),
+            ("reader", |s| {
+                s.phone = false;
+                s.screen = Screen::Reader;
+            }),
+            ("reader-phone", |s| {
+                s.phone = true;
+                s.screen = Screen::Reader;
+            }),
+            ("reader-chart", |s| {
+                s.phone = false;
+                s.screen = Screen::Reader;
+                s.reader.hover = Some(180);
             }),
         ],
         poll: Some(poll),
