@@ -1,5 +1,5 @@
-# The Rune arm: one app for the Mac and the iPhone and its floor twin. Plain compiles run in a factory test slot
-# (scripts/rune-cargo.sh); only the iPhone bundling and signing hold the Apple lock.
+# The Rune arm: one app for the Mac and the iPhone and its floor twin. Compiles and ad hoc bundles run in apple-slot --build
+# (a factory slot, no lock); only the iPhone device signing holds the Apple lock.
 # Cold builds are long (docs/spikes/rune.md): a Mac release about 40 min, an iPhone one about 40 min.
 RUNE_DIR := arms/rune
 RUNE_CARGO := scripts/rune-cargo.sh

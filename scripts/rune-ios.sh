@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The iPhone bundle of the Rune arm, with Rune's own bundler (scripts/ios-app, from a clone at the pinned rev).
 #   scripts/rune-ios.sh src                      clone Rune at the pinned rev into arms/rune/.rune-src
-#   scripts/rune-ios.sh sim|device [package]     build (in a factory slot), then bundle and sign (in the Apple slot):
+#   scripts/rune-ios.sh sim|device [package]     build (in a factory slot), then bundle and sign (in apple-slot; only the
+#                                                device signing takes the Apple lock):
 #                                                arms/rune/target/ios-<sim|device>/<name>.app (default package lab-rune)
 # The compile runs before the Apple slot is taken, so a compile does not hold the host-wide lock; delivery's own device
 # build is already inside it. device signs for the paired iPhone's team with the App Group of the photos; the device and the
@@ -90,7 +91,9 @@ case "$mode" in
     triple=aarch64-apple-ios-sim
     [ "$mode" = device ] && triple=aarch64-apple-ios
     scripts/rune-cargo.sh build --release -p "$pkg" --target "$triple"
-    exec scripts/apple-slot "$0" "_bundle" "$mode" "$pkg"
+    lock=(--build)
+    [ "$mode" = device ] && lock=()
+    exec scripts/apple-slot "${lock[@]+"${lock[@]}"}" "$0" _bundle "$mode" "$pkg"
     ;;
   _bundle) bundle "$2" "$3" ;;
   *) echo "usage: scripts/rune-ios.sh src | sim|device [package]" >&2; exit 2 ;;

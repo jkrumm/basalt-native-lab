@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# rune-cargo.sh <cargo args...>: cargo in arms/rune at background priority, in a factory test slot (not the Apple lock:
-# a compile never holds the host-wide lock other repos wait on). Inside an Apple slot it is already in a slot.
+# rune-cargo.sh <cargo args...>: cargo in arms/rune at background priority, through scripts/apple-slot --build: a factory
+# slot and no Apple lock, so a compile never holds the host-wide lock other repos wait on.
 # With sccache installed the build uses it (LAB_SCCACHE=0 turns it off; the clean-build KPI runs with it off).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../arms/rune"
@@ -19,7 +19,4 @@ if [[ " $* " == *" -- "* ]]; then
   cmd=(cargo "${head[@]}" --locked -j "${RUNE_JOBS:-4}" "${tail[@]}")
 fi
 command -v taskpolicy >/dev/null 2>&1 && cmd=(taskpolicy -b "${cmd[@]}")
-if [[ -z "${LAB_APPLE_SLOT:-}${CI:-}" ]] && command -v factory >/dev/null 2>&1; then
-  exec factory slot run --name "basalt-native-lab-rune" -- "${cmd[@]}"
-fi
-exec "${cmd[@]}"
+exec ../../scripts/apple-slot --build "${cmd[@]}"
