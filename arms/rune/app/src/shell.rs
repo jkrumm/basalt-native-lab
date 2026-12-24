@@ -15,7 +15,8 @@ pub const SIDEBAR_WIDTH: f32 = 200.0;
 pub const TOOLBAR_HEIGHT: f32 = 48.0;
 const PHONE_BAR: f32 = 44.0;
 const TAB_HEIGHT: f32 = 52.0;
-const PLACEHOLDER_ROWS: usize = 400;
+/// Long enough that the 20 s fling of s04 (up to 6,000 pt/s) never reaches the end: a stall after it moves nothing.
+const PLACEHOLDER_ROWS: usize = 2000;
 const PLACEHOLDER_ROW: f32 = 64.0;
 
 pub fn mac(s: &State, k: &Kit) -> El {
