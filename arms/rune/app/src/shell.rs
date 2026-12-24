@@ -3,12 +3,12 @@
 
 use std::borrow::Cow;
 
-use rune::{Cx, El, GrowthSpec, Tx, col, el, row, text, text_input};
+use rune::{Anim, Cx, El, GrowthSpec, Tx, col, el, row, text, text_input};
 use rune_kit_core::{
     Kit, Sheet, SheetDesktopPresentation, SheetDetent, Sidebar, SidebarRow, Toolbar,
 };
 
-use crate::{Screen, State, board, kit, photos, reader, theme};
+use crate::{Screen, State, board, kit, motion, motion::SELECTION_SPRING, photos, reader, theme};
 
 pub const SIDEBAR_WIDTH: f32 = 200.0;
 /// Room for the traffic lights above the first sidebar row, the toolbar's height.
@@ -30,7 +30,8 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .selected(s.screen == screen)
                 .on_select(move |s: &mut State, tx: &mut Tx| s.navigate(screen, tx))
                 .build(k)
-                .key(screen.nav_key()),
+                .key(screen.nav_key())
+                .motion(SELECTION_SPRING),
         );
     }
     let mut toolbar = Toolbar::new().title(s.screen.title());
@@ -190,6 +191,7 @@ fn tab(s: &State, k: &Kit, screen: Screen) -> El {
     let selected = s.screen == screen;
     col()
         .key(screen.nav_key())
+        .motion(SELECTION_SPRING)
         .role("tab")
         .label(screen.title())
         .a11y_selected(selected)
@@ -305,12 +307,18 @@ fn details_sheet(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
             s.react(tx);
         })
         .child(body)
+        .motion(SELECTION_SPRING)
         .build(k, cx, layer);
+}
+
+/// The screen, fading in on a change (SH6). The one left goes at once: two screens' lists are never both mounted.
+fn screen_body(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
+    motion::fade(screen_content(s, k, cx), Anim::INSTANT)
 }
 
 /// The screen's placeholder: its name and a scrolling list of empty rows, so a fling moves something. The hello twin
 /// draws nothing in it.
-fn screen_body(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
+fn screen_content(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let screen = s.screen;
     if screen == Screen::Photos && !s.hello {
         return photos::screen(s, k, cx);

@@ -4,6 +4,7 @@
 mod actions;
 mod board;
 mod kit;
+pub mod motion;
 pub mod photos;
 mod port;
 pub mod reader;

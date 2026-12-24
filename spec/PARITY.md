@@ -14,9 +14,9 @@ the same lines.
 | SH3 | done | NSStatusItem with the counts, Open and Quit (`Tray`) |
 | SH4 | done | Native menu items with key equivalents from one table (`app/src/actions.rs`); screen rows add theirs |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | own-drawn | One `Spring::from_response(0.35, 0.85)` (`app/src/motion.rs`) on the sidebar selection, screen changes (fade in), sheet detent snaps and card and photo selection; Rune’s drawn controls, so no system selection animation |
+| SH7 | done | `El::matched` from the grid cell to the viewer image and back on the same spring, the grid thumbnail standing in until the photo is decoded. Seen headless (`scripts/open-viewer.json`), not yet on screen |
+| SH8 | done | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so floating controls over content stay solid |
 | P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers |
 | P2 | own-drawn | `on_magnify`, scroll and double-click on an own stage between fit and 1:1; the kit's ImageZoom pans on scroll. Pinch not exercised on a trackpad |
 | P3 | own-drawn | Rune has no filmstrip: `virtual_cols` in a horizontal scroll, the current photo in its middle, a drag scrubs |
@@ -170,9 +170,9 @@ the same lines.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | own-drawn | Rune's drawn Sheet, medium and large detents; no UISheetPresentationController (anomalyco/rune#11928) |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | No system glass on iOS (anomalyco/rune#11971) |
+| SH6 | own-drawn | The same spring as on the Mac on the tab selection, screen changes, sheet detent snaps and card and photo selection; not exercised on a phone |
+| SH7 | done | `El::matched` as on the Mac; checked on a headless phone layout, not exercised on a phone |
+| SH8 | own-drawn | Frosted fill (`backdrop_blur`) on the tab bar, top bar, viewer bar and floating Theme controls; no system glass (anomalyco/rune#11971) |
 | P1 | done | As rune-mac, 96 pt minimum |
 | P2 | own-drawn | As rune-mac: pinch and double-tap. Not exercised on a phone |
 | P3 | own-drawn | As rune-mac. Touch not exercised on a phone |

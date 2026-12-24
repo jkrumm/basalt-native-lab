@@ -19,6 +19,7 @@ use rune_kit_core::Kit;
 
 use crate::{
     Screen, State,
+    motion::{self, SELECTION_SPRING},
     shell::{PHONE_BAR, SIDEBAR_WIDTH, TOOLBAR_HEIGHT, button},
     thumbs::Thumbs,
 };
@@ -500,12 +501,13 @@ fn thumbnail(
         cell = cell.pixels_fit(&thumbs.get(&photo.id, edge), SurfaceFit::Fill);
     }
     if selected {
-        cell = cell.child(
-            el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-                .border(3.0, ring),
-        );
+        let mark = el()
+            .key("selected")
+            .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+            .border(3.0, ring);
+        cell = cell.child(motion::fade(mark, SELECTION_SPRING));
     }
-    cell
+    motion::shared_photo(cell, &photo.id)
 }
 
 fn viewer(s: &State, k: &Kit, stage: [f32; 2]) -> El {
@@ -550,18 +552,33 @@ fn stage_el(s: &State, k: &Kit, stage: [f32; 2]) -> El {
             s.react(tx);
             true
         });
-    if let (Some(image), Some(thumbs), Some(photo)) =
-        (p.image_size(), &p.thumbs, p.items.get(p.current))
-    {
+    if let Some(photo) = p.items.get(p.current) {
+        // Until the photo is decoded its grid thumbnail stands in, a square where there is neither.
+        let pixels = p.thumbs.as_ref().and_then(|thumbs| {
+            let edge = if p.image_size().is_some() {
+                FULL_EDGE
+            } else {
+                p.cell_edge.get()
+            };
+            (edge > 0).then(|| thumbs.get(&photo.id, edge))
+        });
+        let image = pixels
+            .as_ref()
+            .map(|pixels| pixels.size())
+            .filter(|&(w, h)| w > 0 && h > 0)
+            .map_or([1.0, 1.0], |(w, h)| [w as f32, h as f32]);
         let size = p.zoom.size(image, stage, p.dpr.get());
         let x = (stage[0] - size[0]) / 2.0 + p.zoom.pan[0];
         let y = (stage[1] - size[1]) / 2.0 + p.zoom.pan[1];
-        out = out.child(
-            el().key("viewer-photo")
-                .pin(Some(x), Some(y), None, None)
-                .size(size[0], size[1])
-                .pixels_fit(&thumbs.get(&photo.id, FULL_EDGE), SurfaceFit::Fill),
-        );
+        let mut shown = el()
+            .key("viewer-photo")
+            .pin(Some(x), Some(y), None, None)
+            .size(size[0], size[1])
+            .fill(k.c.layer_01);
+        if let Some(pixels) = &pixels {
+            shown = shown.pixels_fit(pixels, SurfaceFit::Fill);
+        }
+        out = out.child(motion::shared_photo(shown, &photo.id));
     }
     out
 }

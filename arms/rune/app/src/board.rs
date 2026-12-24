@@ -15,7 +15,7 @@ use rune_kit_core::{
     Kit, Menu, MenuItem, Sheet, SheetDesktopPresentation, SheetDetent, SheetState,
 };
 
-use crate::{Screen, State, actions};
+use crate::{Screen, State, actions, motion::SELECTION_SPRING};
 
 /// A card with its gap, fixed so a column virtualises without measuring.
 pub const ROW: f32 = 64.0;
@@ -581,6 +581,7 @@ fn chip(s: &State, k: &Kit, c: usize) -> El {
         .h(44.0)
         .center()
         .radius(22.0)
+        .motion(SELECTION_SPRING)
         .fill(if selected {
             k.c.bg_accent
         } else {
@@ -658,11 +659,10 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                 .h(ROW)
                 .pb(ROW - CARD)
                 .px(4.0)
-                .child(if selected {
-                    face.border(2.0, colors.accent)
-                } else {
-                    face
-                })
+                .child(
+                    face.border(2.0, colors.accent.alpha(if selected { 1.0 } else { 0.0 }))
+                        .motion(SELECTION_SPRING),
+                )
                 .role("button")
                 .label(card.title.clone())
                 .a11y_selected(selected)
@@ -889,6 +889,7 @@ pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
                     .child(search_input(s, k))
                     .child(result_list(s, k)),
             )
+            .motion(SELECTION_SPRING)
             .build(k, cx, layer);
     }
 }

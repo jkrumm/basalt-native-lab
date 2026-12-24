@@ -11,6 +11,7 @@ shell = [
   "arms/rune/app/src/lib.rs",
   "arms/rune/app/src/mac.rs",
   "arms/rune/app/src/main.rs",
+  "arms/rune/app/src/motion.rs",
   "arms/rune/app/src/port.rs",
   "arms/rune/app/src/shell.rs",
   "arms/rune/app/src/lab.c",

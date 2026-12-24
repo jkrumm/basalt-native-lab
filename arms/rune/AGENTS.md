@@ -11,6 +11,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   between several virtualised lists. A held touch lifts the payload, so the iPhone's context menu opens when a card is let
   go on itself.
 - A headless test replaces no `TextEdit` under a focused field: select all and type, or the IME's commit is lost.
+- `motion.rs` the SH6 spring, the screen fade and the SH7 shared id. In a headless test `Runtime::frame` takes the time
+  since the last frame, not a timestamp: a flight sampled after a long step has already settled.
 - `photos.rs` the Photos screen, `thumbs.rs` its decode workers and image cache; headless runs decode in place.
 - `Drag::clicks` restarts between two presses on an element that only drags: pair double-clicks yourself there.
 - `theme.rs`: the Theme settings and screen. Every bar takes its fill through `theme::surface`; a Mac material shows what is
