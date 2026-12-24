@@ -34,6 +34,10 @@ struct ReaderView: View {
                         trailing: BasaltTokens.rhythm2))
             }
             .listStyle(.plain)
+            // A finger on the list ends a jump, or the next pass would pull it back.
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { target = nil }
+            }
             // Rows not yet laid out have estimated heights, so one scroll to a far row lands short; each further one
             // lands nearer.
             .task(id: target) {
@@ -72,8 +76,9 @@ struct ReaderView: View {
                 }
             }
         }
-        .onChange(of: model.searchText, initial: true) {
-            model.react(search)
+        // `initial` for a query typed on another tab; an empty one at appear is no input to react to.
+        .onChange(of: model.searchText, initial: true) { old, query in
+            if old != query || !query.isEmpty { model.react(search) }
         }
         .overlay {
             if let failure {
