@@ -57,6 +57,13 @@ export function PresentedSignal() {
   return null;
 }
 
+/** A shake, or Cmd-K on a hardware keyboard: React Native has neither. Returns the way to stop listening. */
+export function onPortEvent(event: 'onShake' | 'onSearchKey', listener: () => void): () => void {
+  LabPort.listenKeys();
+  const subscription = LabPort.addListener(event, listener);
+  return () => subscription.remove();
+}
+
 /** `lab.ready` for the screen on show. A lab that failed to open shows no content, so it signals nothing. */
 export function ready(screen: LabScreen) {
   if (port.lab) LabPort.ready(screen);

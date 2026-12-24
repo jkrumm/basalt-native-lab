@@ -5,6 +5,16 @@ public class LabPortModule: Module {
     public func definition() -> ModuleDefinition {
         Name("LabPort")
 
+        Events("onShake", "onSearchKey")
+
+        OnCreate {
+            Keys.send = { [weak self] event in self?.sendEvent(event) }
+        }
+
+        Function("listenKeys") {
+            DispatchQueue.main.async { Keys.listen() }
+        }
+
         Function("arguments") { Array(CommandLine.arguments.dropFirst()) }
 
         Function("prepare") { (reset: Bool) -> [String: String] in

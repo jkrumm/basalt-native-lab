@@ -257,13 +257,13 @@ the same lines.
 | P4 | done | A paging horizontal FlashList in a full-screen modal |
 | P5 | done | A Select header button turns taps into toggles; the title counts them |
 | P6 | done | The SH5 sheet with author, licence and source links |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | A paged `ScrollView` with two columns a page; each column is a FlashList |
+| B2 | own-drawn | One gesture-handler pan over the board, armed by a long press, with edge scrolling. react-native-sortables 1.10.1 lays out every item of its own container (no FlashList) and drops only into zones across containers |
+| B3 | done | An uncontrolled `TextInput` (`defaultValue`), committed on end of editing; kana to kanji checked with the Japanese keyboard on the simulator |
+| B4 | done | A search sheet with fuzzysort, word by word; Cmd-K through `lab-port` |
+| B5 | own-drawn | `ActionSheetIOS` on a card lifted and let go in place. The `ContextMenu` of @expo/ui 58.2.0 did not open over a card in a FlashList cell in two attempts |
+| B6 | done | Header buttons and shake-to-undo over the core’s history |
+| B7 | done | Every change is one core call |
 | R1 | done | react-native-enriched-markdown 1.2.0 (`flavor="github"`), one chapter per row of a FlashList |
 | R2 | done | Its tree-sitter highlighting with the Rust and TypeScript grammars only, in token colors. The corpus has no TypeScript fence: checked with a temporary one on the simulator |
 | R3 | done | victory-native 45.0.0 `CartesianChart` and `Line` with axes; a held finger reads out the day |

@@ -9,7 +9,7 @@ import { react } from './port';
 import { SCREEN } from './screens';
 import { setScheme } from './theme/settings';
 
-function SchemeToggle({ screen }: { screen: LabScreen }) {
+export function SchemeToggle({ screen }: { screen: LabScreen }) {
   const { theme } = useUniwind();
   const tint = useCSSVariable('--color-ink-ink');
 

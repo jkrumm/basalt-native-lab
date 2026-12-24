@@ -1,0 +1,117 @@
+// The board over the core: every change is one core operation (B7); undo and redo step through the core's own history (B6).
+// The stacks here only remember which columns each step touched, so a step reloads those alone. Pure: tested without the app.
+import type { Card, Column, Lab } from '../core';
+
+export type BoardCore = Pick<
+  Lab,
+  'columns' | 'cards' | 'moveCard' | 'renameCard' | 'duplicateCard' | 'deleteCard' | 'undo' | 'redo'
+>;
+
+/** How many changes the core's history holds (`HISTORY_DEPTH`). */
+export const HISTORY_DEPTH = 100;
+
+export interface BoardState {
+  columns: Column[];
+  cards: Record<number, Card[]>;
+  selected?: number;
+  editing?: number;
+  /** A card the columns are asked to scroll to; they clear it. */
+  reveal?: number;
+}
+
+export type Board = ReturnType<typeof createBoard>;
+
+export function createBoard(core: BoardCore) {
+  const columns = core.columns();
+  let state: BoardState = { columns, cards: Object.fromEntries(columns.map((c) => [c.id, core.cards(c.id)])) };
+  let undone: number[][] = [];
+  let redone: number[][] = [];
+  const listeners = new Set<() => void>();
+
+  const set = (next: Partial<BoardState>) => {
+    state = { ...state, ...next };
+    listeners.forEach((listener) => listener());
+  };
+  const reload = (ids: readonly number[] = state.columns.map((c) => c.id)) => {
+    const cards = { ...state.cards };
+    for (const id of ids) cards[id] = core.cards(id);
+    set({ cards });
+  };
+  const find = (id: number) => {
+    for (const column of state.columns) {
+      const card = state.cards[column.id]?.find((c) => c.id === id);
+      if (card) return card;
+    }
+    return undefined;
+  };
+  /** One core change that adds one history entry: callers rule out the changes the core would not record. */
+  const change = (touched: number[], run: () => void) => {
+    run();
+    undone = [...undone, touched].slice(-HISTORY_DEPTH);
+    redone = [];
+    reload(touched);
+  };
+  const step = (from: number[][], to: number[][], run: () => boolean) => {
+    if (!run()) return false;
+    // Nothing remembered: the change is from before this launch, so every column is read again.
+    const touched = from.pop();
+    if (touched) to.push(touched);
+    reload(touched);
+    set({ editing: undefined });
+    return true;
+  };
+
+  return {
+    get: () => state,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    card: find,
+    /** `position` counts the target column without the moved card. */
+    move(id: number, toColumn: number, position: number) {
+      const card = find(id);
+      const target = state.cards[toColumn];
+      if (!card || !target) return;
+      const length = target.length - (card.columnId === toColumn ? 1 : 0);
+      const at = Math.max(0, Math.min(position, length));
+      if (card.columnId === toColumn && card.position === at) return;
+      change([...new Set([card.columnId, toColumn])], () => core.moveCard(id, toColumn, at));
+    },
+    rename(id: number, text: string) {
+      const card = find(id);
+      const title = text.trim();
+      if (!card || !title || title === card.title) return;
+      change([card.columnId], () => core.renameCard(id, title));
+    },
+    duplicate(id: number) {
+      const card = find(id);
+      if (card) change([card.columnId], () => core.duplicateCard(id));
+    },
+    remove(id: number) {
+      const card = find(id);
+      if (!card) return;
+      if (state.selected === id || state.editing === id) set({ selected: undefined, editing: undefined });
+      change([card.columnId], () => core.deleteCard(id));
+    },
+    undo: () => step(undone, redone, () => core.undo()),
+    redo: () => step(redone, undone, () => core.redo()),
+    /** A tap selects; a tap on the selected card edits its title (B3). */
+    tap(id: number) {
+      if (state.editing === id) return;
+      set(state.selected === id ? { editing: id } : { selected: id, editing: undefined });
+    },
+    /** A double tap edits at once. */
+    edit(id: number) {
+      set({ selected: id, editing: id });
+    },
+    /** Ends the edit of `id` with the field's text. */
+    commit(id: number, text: string) {
+      this.rename(id, text);
+      if (state.editing === id) set({ editing: undefined });
+    },
+    reveal(id: number | undefined) {
+      set(id === undefined ? { reveal: undefined } : { reveal: id, selected: id, editing: undefined });
+    },
+  };
+}
