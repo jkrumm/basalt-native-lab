@@ -16,13 +16,6 @@ export function useScreenSignals(screen: LabScreen, drawn = true) {
     }, [screen, drawn]),
   );
 }
-  );
-  useFocusEffect(
-    useCallback(() => {
-      if (drawn) ready(screen);
-    }, [screen, drawn]),
-  );
-}
 
 export function ScreenPage({ screen }: { screen: LabScreen }) {
   const [text] = useState(() => (port.lab ? SCREEN[screen].summary(port.lab) : `Can’t open the lab: ${port.failure}`));
