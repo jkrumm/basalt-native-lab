@@ -151,7 +151,9 @@
         "ToolbarSeparator": "div",
         "Tooltip": "div",
         "Tree": "div",
-        "VirtualList": "div"
+        "VirtualList": "div",
+        "DateTimePicker": "div",
+        "Photo": "div"
       }
     }
   }

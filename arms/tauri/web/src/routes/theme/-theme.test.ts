@@ -25,7 +25,8 @@ beforeEach(() => {
   attrs.clear()
   const store = new Map<string, string>()
   Object.assign(globalThis, {
-    document: { documentElement: root, cookie: '' },
+    // `setScheme` also repaints the `theme-color` metas; this page has none.
+    document: { documentElement: root, cookie: '', querySelectorAll: () => [] },
     window: { matchMedia: () => ({ matches: false }) },
     localStorage: {
       getItem: (key: string) => store.get(key) ?? null,

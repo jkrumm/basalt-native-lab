@@ -1,5 +1,5 @@
 /* @generated basalt-ui — do not edit; regenerate with the command on the next line */
-/* basalt-ui 3.51.0 — `basalt-ui tokens:css --accents violet,rose,orange,green,teal` */
+/* basalt-ui 3.57.0 — `basalt-ui tokens:css --accents violet,rose,orange,green,teal` */
 :root[data-accent='violet']:not([data-theme]),
 :root[data-accent='violet'][data-theme='light'] {
   --basalt-brand: #7646c0;
