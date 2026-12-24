@@ -265,6 +265,10 @@ impl State {
         let to = c
             .saturating_add_signed(columns)
             .min(self.board.cards.len() - 1);
+        // Left of the first column and right of the last there is nowhere to go.
+        if columns != 0 && to == c {
+            return;
+        }
         let row = if to != c {
             r.min(self.board.cards[to].len())
         } else if rows > 0 {
@@ -565,9 +569,9 @@ fn chip(s: &State, k: &Kit, c: usize) -> El {
         .label(title.clone())
         .a11y_selected(selected)
         .grow(1.0)
-        .h(36.0)
+        .h(44.0)
         .center()
-        .radius(18.0)
+        .radius(22.0)
         .fill(if selected {
             k.c.bg_accent
         } else {

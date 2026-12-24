@@ -265,6 +265,25 @@ fn board_text_field_chords_reach_the_field_first() {
 }
 
 #[test]
+fn board_nudge_past_an_edge_column_changes_nothing() {
+    let file = File::new("nudge");
+    let mut rt = runtime(&file, false);
+    let start = board::board_digest(&file.open()).expect("digest");
+    for (column, step) in [(0, -1), (3, 1)] {
+        let id = rt.state.board.cards[column][5].id;
+        rt.update(|s, tx| {
+            s.select_card(id, tx);
+            s.nudge(step, 0, tx);
+        });
+        assert_eq!(
+            board::board_digest(&file.open()).expect("digest"),
+            start,
+            "column {column}"
+        );
+    }
+}
+
+#[test]
 fn board_score_matches_word_by_word() {
     assert!(ui::score("rev grid", "Review native grid").is_some());
     assert!(ui::score("xyz", "Review native grid").is_none());
