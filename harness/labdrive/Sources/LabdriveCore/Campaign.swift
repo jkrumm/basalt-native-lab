@@ -152,7 +152,11 @@ public struct Campaign {
         var judged: [String: Set<Control>] = [:]
         var readings = 0
         var rejected = 0
-        var inARow = 0
+        /// Rejected runs in a row, per `row`.
+        var inARow: [String: Int] = [:]
+        /// Arms a resumable lane has cut out of this pass, and how many it plays.
+        var stuck: Set<String> = []
+        var playing = 0
     }
 
     /// The session check, made before the first run that needs it. Green holds for the series, red for its round.
@@ -196,6 +200,7 @@ public struct Campaign {
             plan.append((arm, ready))
         }
 
+        ledger.playing = plan.filter { !$0.ready.isEmpty }.count
         do {
             try play(plan, &ledger)
         } catch let stop as Stop {
@@ -242,6 +247,7 @@ public struct Campaign {
             for (arm, ready) in plan where !ready.isEmpty {
                 var idle: Double?
                 for s in ready where round <= s.repeats {
+                    if ledger.stuck.contains(arm.id) { break }
                     let id = "\(lane.rawValue)-\(arm.id)-\(s.id)-r\(String(format: "%02d", round))"
                     try measure(arm, s, id: id, warmup: round <= s.warmup, idle: &idle, ledger: &ledger, session: &session)
                 }
@@ -255,6 +261,8 @@ public struct Campaign {
             guard most > 0 || plan.contains(where: { !unjudged($0.arm, $0.ready, ledger).isEmpty }) else { return }
             host.log("extra round \(extra) of \(Self.extraRounds): playing what is short")
             session.newRound()
+            for id in ledger.stuck { ledger.inARow[id] = 0 }
+            ledger.stuck = []
             // Still one run of every arm at a time, as in a round.
             for turn in 0..<most {
                 for ((arm, ready), short) in zip(plan, missing) {
@@ -266,6 +274,7 @@ public struct Campaign {
                     }
                     var idle: Double?
                     for s in play {
+                        if ledger.stuck.contains(arm.id) { break }
                         let id = "\(lane.rawValue)-\(arm.id)-\(s.id)-x\(extra)-\(String(format: "%02d", turn + 1))"
                         try measure(arm, s, id: id, warmup: false, idle: &idle, ledger: &ledger, session: &session)
                     }
@@ -284,7 +293,7 @@ public struct Campaign {
         }
         if let r = try host.kept(id) {
             r.readings.forEach(accept)
-            ledger.inARow = 0
+            ledger.inARow[row(arm)] = 0
             return
         }
         let result: Result<RunResult, LabError>
@@ -308,12 +317,27 @@ public struct Campaign {
                 try host.record(arm: arm.id, kpi: kpi, env: id, .rejected(why.reason))
                 ledger.reasons[Cell(arm: arm.id, kpi: kpi)] = why.reason
             }
-            try stopIfStuck(ledger, why)
+            try stopIfStuck(arm, &ledger, why)
         }
     }
 
-    private func stopIfStuck(_ ledger: Ledger, _ why: LabError) throws {
-        if ledger.inARow >= Self.rejectLimit { throw Stop(why: why.reason) }
+    /// What rejected runs in a row are counted over: the lane, or in a resumable one each arm, so that the arms playing
+    /// between a dead arm's runs do not hide it.
+    private func row(_ arm: Arm) -> String { host.resumable ? arm.id : "" }
+
+    /// Too many rejected runs in a row stop a watched lane: a quiet window is costly. A resumable lane runs unattended, so it
+    /// cuts out the arm that lost them, until the next extra round, and stops only when no arm is left.
+    private func stopIfStuck(_ arm: Arm, _ ledger: inout Ledger, _ why: LabError) throws {
+        let lost = ledger.inARow[row(arm), default: 0]
+        guard lost >= Self.rejectLimit else { return }
+        if host.resumable {
+            ledger.stuck.insert(arm.id)
+            if ledger.stuck.count < ledger.playing {
+                host.log("\(arm.id): cut out after \(lost) rejected runs in a row: \(why.reason)")
+                return
+            }
+        }
+        throw Stop(why: why.reason)
     }
 
     /// One run behind its gates, tried twice. A usage error is the harness's own and ends the campaign. A run that was
@@ -341,7 +365,7 @@ public struct Campaign {
                         host.log("\(request.id): kept with failed gates (snapshot): \(failed.joined(separator: "; "))")
                     }
                     host.log("\(request.id): ok" + result.readings.map { " \($0.kpi)=\(Self.short($0))" }.joined())
-                    ledger.inARow = 0
+                    ledger.inARow[row(request.arm)] = 0
                     return .success(result)
                 } catch let e as LabError {
                     if case .usage = e { throw e }
@@ -350,7 +374,7 @@ public struct Campaign {
             }
             host.log("\(request.id): try \(turn) of 2: \(why)")
         }
-        ledger.inARow += 1
+        ledger.inARow[row(request.arm), default: 0] += 1
         return .failure(why)
     }
 
@@ -380,13 +404,14 @@ public struct Campaign {
         func run(_ s: Scenario, _ control: Control?, _ name: String) throws -> (RunResult, String)? {
             let id = "\(lane.rawValue)-\(arm.id)-control-\(name)"
             if let r = try host.kept(id) { return (r, id) }
+            if ledger.stuck.contains(arm.id) { return nil }
             switch try attempt(RunRequest(scenario: s, arm: arm, control: control, idleMiB: nil, id: id), ledger: &ledger, session: &session) {
             case .success(let r):
                 try host.keep(id, r)
                 return (r, id)
             case .failure(let why):
                 host.log("\(id): not judged")
-                try stopIfStuck(ledger, why)
+                try stopIfStuck(arm, &ledger, why)
                 return nil
             }
         }

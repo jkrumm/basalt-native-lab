@@ -118,6 +118,20 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
         #expect(!host.records.contains { if case .notRun = $0.outcome { true } else { false } })
     }
 
+    @Test func aResumableLaneCutsADeadArmAndPlaysTheOthers() throws {
+        host.resumable = true
+        var lost: Set<String> = []
+        host.failing = { q in
+            guard q.arm.id == "a" else { return nil }
+            lost.insert(q.id)
+            return .failed("no lab.ready")
+        }
+        let report = try Campaign(arms: [arm("a"), arm("b")], scenarios: scenarios, lane: .owner, rounds: 3, host: host).execute()
+        #expect(report.stopped == nil && !report.short.isEmpty && report.short.allSatisfy { $0.hasPrefix("a") })
+        #expect(host.ran.contains { $0.hasSuffix("r03") && $0.contains("-b-") })
+        #expect(lost.count == (1 + Campaign.extraRounds) * Campaign.rejectLimit, "\(lost.count)")   // cut out, not tried for every run
+    }
+
     @Test func roundOneOfEveryArmThenRoundTwo() throws {
         try run([arm("a"), arm("b")], rounds: 2)
         let measured = host.ran.filter { !$0.contains("control") }
