@@ -1,0 +1,25 @@
+{
+  "id": "frames",
+  "title": "the blind rating's frames of one scheme (measure.sh puts light or dark for SCHEME)",
+  "steps": [
+    { "op": "reset" },
+    { "op": "launch", "screen": "theme" },
+    { "op": "wait_ready", "timeout_s": 60 },
+    { "op": "click", "target": "theme.scheme.SCHEME" },
+    { "op": "settle", "seconds": 1 },
+    { "op": "wait_ready" },
+    { "op": "snap", "name": "theme-SCHEME" },
+    { "op": "goto", "screen": "photos" },
+    { "op": "settle", "seconds": 2 },
+    { "op": "wait_ready" },
+    { "op": "snap", "name": "photos-SCHEME" },
+    { "op": "goto", "screen": "board" },
+    { "op": "settle", "seconds": 2 },
+    { "op": "wait_ready" },
+    { "op": "snap", "name": "board-SCHEME" },
+    { "op": "goto", "screen": "reader" },
+    { "op": "settle", "seconds": 2 },
+    { "op": "wait_ready" },
+    { "op": "snap", "name": "reader-SCHEME" }
+  ]
+}

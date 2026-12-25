@@ -16,7 +16,8 @@ fails on an arm that is neither installed nor pending. `make version` is that La
 exit code, `make arm-device ARM=id` is the iPhone build door (the arm's `make -C arms/<dir> device`, run outside the Apple slot: the
 recipe takes it for signing, so a compile it runs as `apple-slot --build` holds no Apple slot; the version and LabSha
 stamped by the build), and a phone that is away is skipped and recorded in `$XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl`
-(`LAB_DEVICE=none` forces that path); `make verify` ends with the phone's table, "iphone: unreachable (pending)" when it is away.
+(`LAB_DEVICE=none` forces that path). An installed line holds the build's `labsha`, which the phone lane compares with the
+campaign's; an arm the phone holds at the current version without such a line is installed again; `make verify` ends with the phone's table, "iphone: unreachable (pending)" when it is away.
 The MacBook's alias is `MACBOOK_SSH` (env or
 `~/.config/basalt-native-lab/env`). An arm's name in a zip and in `installed.json` is its id with `-` as `_` (the installer
 cuts a zip name at the first dash). Scripts: `scripts/arms.sh`, `deploy.sh`, `mac-deploy.sh`, `lab-outbox.sh`, `outbox-setup.sh`, `ios-deploy.sh`, `mac-sign.sh`, `mac-notarize.sh`,

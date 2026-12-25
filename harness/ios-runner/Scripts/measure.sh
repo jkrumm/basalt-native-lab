@@ -4,7 +4,9 @@
 #   measure.sh --campaign C --arms <ids|all|none> [--rounds N] [--results DIR]
 # A phone that is away (or that goes away mid-run) is "pending" with the reason on every cell, never a failed row: exit 0.
 # A cell whose scenario file is missing from spec/scenarios, whose arm does not place a target the scenario needs, or whose
-# arm reports no value, stays pending too.
+# arm reports no value, stays pending too. An arm the phone does not hold at the campaign's content is pending before round 1.
+# A hello twin has only the cells of the steps it plays. After the rounds and controls each full arm gets one pass for the
+# rating's frames (../frames.json).
 # Exit: 0 done or pending, 1 a harness fault, 2 usage.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -64,12 +66,31 @@ case "$arms_arg" in
     ;;
 esac
 
-kpis_of_cells() { local c; for c in "${cells[@]}"; do cut -d'|' -f2 <<<"$c"; done | tr ',' '\n'; }
-
 scenario_file() { # <sNN>: the one spec/scenarios/sNN-*.json, or nothing
   local f
   for f in spec/scenarios/"$1"-*.json; do [[ -f "$f" ]] && { printf '%s\n' "$f"; return; }; done
   return 0
+}
+
+twin() { [[ -n "$(scripts/arms.sh field "$1" hello_of)" ]]; }
+
+# The KPIs of one cell the arm can have, as a csv: all of them, or for a hello twin those of the steps it plays.
+cell_kpis() { # <arm> <sNN> <kpis csv>
+  local file played k out=""
+  file="$(scenario_file "$2")"
+  if ! twin "$1" || [[ -z "$file" ]]; then echo "$3"; return; fi
+  played=" $(python3 -I "$here/translate.py" --kpis "$file" "$(scripts/arms.sh file "$1")") "
+  for k in ${3//,/ }; do [[ "$played" != *" $k "* ]] || out="${out:+$out,}$k"; done
+  echo "$out"
+}
+
+kpis_of_arm() { # <arm>
+  local c scn kpis rest list
+  for c in "${cells[@]}"; do
+    IFS='|' read -r scn kpis rest <<<"$c"
+    list="$(cell_kpis "$1" "$scn" "$kpis")"
+    [[ -z "$list" ]] || tr ',' '\n' <<<"$list"
+  done
 }
 
 env_id="phone-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -79,15 +100,21 @@ mark() { # <arm> <kpi> <status> <reason>
 }
 mark_cells() { # <arm> <status> <reason> [<kpis csv>]: every phone KPI of the arm, or just those
   local k
-  for k in $(if [[ -n "${4:-}" ]]; then tr ',' ' ' <<<"$4"; else kpis_of_cells; fi); do mark "$1" "$k" "$2" "$3"; done
+  for k in $(if [[ -n "${4:-}" ]]; then tr ',' ' ' <<<"$4"; else kpis_of_arm "$1"; fi); do mark "$1" "$k" "$2" "$3"; done
 }
+# Every arm plays s03, but nothing on the phone's side of the runner reads an app's CPU time.
+idle_cpu_reason="no documented devicectl or xctrace export gives an app's CPU time on an iPhone"
 lane_file() { # <status> <reason>
   mkdir -p "$results/$campaign/$lane"
   jq -n --arg status "$1" --arg reason "$2" --arg campaign "$campaign" --arg env "$env_id" \
     --argjson arms "$(printf '%s\n' ${arms[@]+"${arms[@]}"} | jq -R . | jq -cs 'map(select(. != ""))')" \
-    '{lane: "phone", campaign: $campaign, status: $status, reason: $reason, arms: $arms, env: $env}' \
+    --argjson frames "$(printf '%s\n' ${frames_missing[@]+"${frames_missing[@]}"} | jq -R . | jq -cs 'map(select(. != ""))')" \
+    '{lane: "phone", campaign: $campaign, status: $status, reason: $reason, arms: $arms, env: $env, frames_missing: $frames}' \
     >"$results/$campaign/$lane/lane.json"
 }
+
+frames_missing=()
+for arm in ${arms[@]+"${arms[@]}"}; do mark "$arm" idle-cpu "not run" "$idle_cpu_reason"; done
 
 status="$(scripts/ios-device.sh status || true)"
 if [[ "$status" == reachable ]]; then
@@ -114,11 +141,43 @@ gates_ok() { # a failed gate is retried once after a pause
   return 1
 }
 
+# Why the phone's install of an arm is not the campaign's, or nothing. devicectl names an app's version only, so the LabSha
+# is the one scripts/ios-deploy.sh recorded when it installed that version.
+stale() { # <arm> <apps json>
+  local bundle have want sha dir rc=0 log="${XDG_STATE_HOME:-$HOME/.local/state}/basalt-lab/deploy-ios.jsonl"
+  bundle="$(scripts/arms.sh bundle "$1")"
+  if ! have="$(jq -r --arg b "$bundle" '[.result.apps[] | select(.bundleIdentifier == $b)] | first | .version // ""' "$2")"; then
+    echo "the phone's app list could not be read"
+    return
+  fi
+  want="$(scripts/arms.sh version "$1")"
+  if [[ -z "$have" ]]; then echo "not installed on the phone (make deploy)"; return; fi
+  if [[ "$have" != "$want" ]]; then echo "the phone holds $have, the campaign is at $want (make deploy)"; return; fi
+  sha=""
+  if [[ -f "$log" ]] && ! sha="$(jq -rs --arg a "$1" --arg v "$have" '[.[] | select(.arm == $a and .version == $v and .result == "installed")] | last | .labsha // ""' "$log")"; then
+    echo "$log could not be read"
+    return
+  fi
+  if [[ -z "$sha" ]]; then echo "no LabSha recorded for the installed $have (make deploy)"; return; fi
+  dir="$(scripts/arms.sh dir "$1")"
+  git diff --quiet "$sha" HEAD -- "arms/${dir%%/*}" core tokens || rc=$?
+  case "$rc" in
+    0) ;;
+    1) echo "the installed LabSha $sha differs from the campaign's $(scripts/arms.sh sha) in arms/${dir%%/*}, core or tokens (FORCE=1 make deploy)" ;;
+    *) echo "git could not compare the installed LabSha $sha with HEAD (exit $rc)" ;;
+  esac
+}
+
 # One run of one scenario on one arm. Leaves the run directory in $work/last. Returns 0 ran, 3 pending (reason in $work/why),
 # 4 phone away, 5 rejected by a gate, 6 the runner failed twice.
-run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
+run_scenario() { # <arm> <scenario id, or frames-light|frames-dark> <scroll 0|1> <control or empty> <tag>
   local arm="$1" scn="$2" scroll="$3" control="$4" file armfile played bundle out rc args
-  file="$(scenario_file "$scn")"
+  if [[ "$scn" == frames-* ]]; then
+    file="$work/$scn-steps.json"
+    sed "s/SCHEME/${scn#frames-}/g" "$here/../frames.json" >"$file"
+  else
+    file="$(scenario_file "$scn")"
+  fi
   if [[ -z "$file" ]]; then echo "scenario $scn is not in spec/scenarios yet (nl-harness-labdrive)" >"$work/why"; return 3; fi
   armfile="$(scripts/arms.sh file "$arm")"
   played="$work/$scn.json"
@@ -130,7 +189,8 @@ run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
     return 6
   fi
   bundle="$(scripts/arms.sh field "$arm" bundle_id)"
-  if ! gates_ok; then echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"; return 5; fi
+  # The frames are pictures, not a measurement: no gates.
+  if [[ "$scn" != frames-* ]] && ! gates_ok; then echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"; return 5; fi
   out="$work/last"
   args=(--bundle "$bundle" --scenario "$played" --out "$out")
   [[ -z "$control" ]] || args+=(--control "$control")
@@ -140,6 +200,7 @@ run_scenario() { # <arm> <scenario id> <scroll 0|1> <control or empty> <tag>
     "$here/run.sh" play "${args[@]}" 2>"$work/play.err" || rc=$?
     [[ "$rc" == 0 ]] && return 0
     [[ "$rc" == 4 ]] && { echo "$(tail -n 1 "$work/play.err")" >"$work/why"; return 4; }
+    if [[ "$rc" == 5 ]]; then echo "$arm $scn $5: $(tail -n 1 "$work/play.err")" >"$work/why"; return 6; fi
   done
   echo "the runner failed twice for $arm $scn $5: $(tail -n 1 "$work/play.err")" >"$work/why"
   return 6
@@ -268,15 +329,34 @@ settle() { # <rc> <arm> <kpis csv>
   esac
 }
 
+# The arms the phone holds as the campaign has them; the others are pending before anything is measured.
+run_arms=()
 if (( ${#arms[@]} > 0 )); then
+  apps="${LAB_IOS_APPS_JSON:-}"
+  if [[ -z "$apps" ]]; then
+    apps="$work/apps.json"
+    xcrun devicectl device info apps --device "$(scripts/ios-device.sh id)" --timeout 60 --quiet --json-output "$apps" >/dev/null 2>&1 \
+      || gone "devicectl could not list the phone's apps"
+  fi
+  for arm in "${arms[@]}"; do
+    why="${away:-$(stale "$arm" "$apps")}"
+    if [[ -z "$why" ]]; then run_arms+=("$arm"); continue; fi
+    echo "measure: $arm pending: $why" >&2
+    mark_cells "$arm" pending "$why"
+  done
+fi
+
+if (( ${#run_arms[@]} > 0 )); then
   "$here/run.sh" build
   for ((round = 1; round <= rounds; round++)); do
-    for arm in "${arms[@]}"; do
+    for arm in "${run_arms[@]}"; do
       rm -f "$work/base-$arm-idle-mem" # mem-retained subtracts this round's idle-mem only
       for c in "${cells[@]}"; do
         [[ -z "$away" ]] || break 3
         IFS='|' read -r scn kpis repeats scroll <<<"$c"
         (( round <= repeats )) || continue
+        kpis="$(cell_kpis "$arm" "$scn" "$kpis")"
+        [[ -n "$kpis" ]] || continue
         rc=0
         run_scenario "$arm" "$scn" "$scroll" "" "round $round" || rc=$?
         if (( rc != 0 )); then settle "$rc" "$arm" "$kpis"; continue; fi
@@ -288,10 +368,11 @@ if (( ${#arms[@]} > 0 )); then
     done
   done
 
-  for arm in "${arms[@]}"; do
+  for arm in "${run_arms[@]}"; do
     for c in "${controls[@]}"; do
       [[ -z "$away" ]] || break 2
       IFS='|' read -r kind scn kpi <<<"$c"
+      [[ -n "$(cell_kpis "$arm" "$scn" "$kpi")" ]] || continue
       scroll=0
       [[ "$kind" == stall ]] && scroll=1
       rc=0
@@ -313,12 +394,41 @@ if (( ${#arms[@]} > 0 )); then
       esac
     done
   done
+
+  # The rating's frames, named as the Mac's: frames/phone/<arm>/<screen>-<scheme>.png. A hello twin has no screens. One
+  # launch per scheme: the Theme targets are read off the screen as --lab-goto opens it, not as a tab does.
+  for arm in "${run_arms[@]}"; do
+    if twin "$arm"; then continue; fi
+    dir="$results/$campaign/frames/$lane/$arm"
+    for scheme in light dark; do
+      [[ -z "$away" ]] || break 2
+      rc=0
+      run_scenario "$arm" "frames-$scheme" 0 "" "frames" || rc=$?
+      if (( rc != 0 )); then
+        why="$(cat "$work/why" 2>/dev/null || true)"
+        (( rc != 4 )) || gone "$why"
+        frames_missing+=("$arm $scheme: $why")
+        echo "measure: no $scheme frames of $arm: $why" >&2
+        continue
+      fi
+      mkdir -p "$dir"
+      for screen in theme photos board reader; do
+        f="$work/last/frames/$screen-$scheme.png"
+        if [[ -f "$f" ]]; then cp "$f" "$dir/"; else frames_missing+=("$arm $scheme: $screen not taken"); fi
+      done
+    done
+    # A scheme tap that missed leaves the same picture twice: the Board's content does not change on its own.
+    if cmp -s "$dir/board-light.png" "$dir/board-dark.png"; then
+      frames_missing+=("$arm: light and dark are the same picture, the scheme was not set")
+      echo "measure: $arm: light and dark frames are the same, the scheme was not set" >&2
+    fi
+  done
 fi
 
 # A cell no run touched (the phone went away first, or no run reported its KPI) has no file and would be missing from the
 # summary: mark it pending with the reason.
-for arm in ${arms[@]+"${arms[@]}"}; do
-  for k in $(kpis_of_cells); do
+for arm in ${run_arms[@]+"${run_arms[@]}"}; do
+  for k in $(kpis_of_arm "$arm"); do
     [[ -f "$results/$campaign/$lane/$arm/$k.jsonl" ]] || mark "$arm" "$k" pending "${away:-no run reported $k}"
   done
 done

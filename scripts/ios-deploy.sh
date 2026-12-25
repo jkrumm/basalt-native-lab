@@ -12,7 +12,8 @@
 #                               comes within LAB_VERIFY_LOCK_WAIT seconds (default 180); exit 1 when it answers and an arm is stale
 # Every arm of a run gets one line in $XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl (default ~/.local/state; a run the Apple
 # slot fails on writes none):
-#   {at, arm, version, result: installed|skipped, reason}   reasons: device unavailable, current, build failed, install failed, held: <the arm file's reason>
+#   {at, arm, version, result: installed|skipped, reason}, labsha on an installed line (the phone lane compares it)
+# A current version with no installed line to name its LabSha is built and installed again.   reasons: device unavailable, current, build failed, install failed, held: <the arm file's reason>
 # The device resolves through scripts/lab-device.sh (a paired iPhone whose tunnel is not unavailable; an idle one counts).
 #   LAB_DEVICE=<id>   use that device; LAB_DEVICE=none force the unreachable path (the test)
 #   LAB_IOS_APPS_JSON=<file>  test seam: read the phone's app list from that file instead of devicectl
@@ -37,10 +38,10 @@ trap cleanup EXIT
 
 plist_get() { "$plist_buddy" -c "Print :$2" "$1/Info.plist" 2>/dev/null || true; }
 
-record() { # <arm> <version> <installed|skipped> <reason>
+record() { # <arm> <version> <installed|skipped> <reason> [<labsha>]
   mkdir -p "$(dirname "$log_file")"
-  jq -nc --arg at "$(date -u +%FT%TZ)" --arg arm "$1" --arg version "$2" --arg result "$3" --arg reason "$4" \
-    '{at: $at, arm: $arm, version: $version, result: $result, reason: $reason}' >>"$log_file"
+  jq -nc --arg at "$(date -u +%FT%TZ)" --arg arm "$1" --arg version "$2" --arg result "$3" --arg reason "$4" --arg labsha "${5:-}" \
+    '{at: $at, arm: $arm, version: $version, result: $result, reason: $reason} + (if $labsha == "" then {} else {labsha: $labsha} end)' >>"$log_file"
   echo "deploy-ios: $1 $2 $3${4:+, $4}"
 }
 
@@ -104,6 +105,10 @@ build() { # <id>
   release "$id" || return 1
 }
 
+recorded() { # <id> <version>: an installed line names the LabSha of that version
+  [[ -f "$log_file" ]] && jq -es --arg a "$1" --arg v "$2" 'any(.[]; .arm == $a and .version == $v and .result == "installed" and (.labsha // "") != "")' "$log_file" >/dev/null
+}
+
 install_arm() { # <id>: install and prove the phone now reports the built version
   local id="$1" app ver bundle
   app="$("$arms" app "$id")"
@@ -133,7 +138,7 @@ run() { # [id...]
     fi
     bundle="$("$arms" bundle "$id")"
     have="$(installed_version "$bundle")"
-    if [[ "$have" == "$ver" && "${FORCE:-}" != 1 ]]; then
+    if [[ "$have" == "$ver" && "${FORCE:-}" != 1 ]] && recorded "$id" "$ver"; then
       record "$id" "$ver" skipped current
       continue
     fi
@@ -143,7 +148,7 @@ run() { # [id...]
       continue
     fi
     if install_arm "$id"; then
-      record "$id" "$ver" installed ""
+      record "$id" "$ver" installed "" "$(plist_get "$("$arms" app "$id")" LabSha)"
     else
       record "$id" "$ver" skipped "install failed"
       failed=1

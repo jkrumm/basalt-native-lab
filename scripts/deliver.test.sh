@@ -82,6 +82,8 @@ apps() { # <version>: the phone's app list holds the iPhone arm at that version
 apps "$iver"
 out="$(LAB_IOS_APPS_JSON="$tmp/apps.json" "$here/lab-verify.sh" "$iid")" || fail "current phone reported stale: $out"
 [[ "$out" == *"version=$iver"* && "$out" == *ok ]] || fail "iPhone table lacks the version: $out"
+# Current needs the installed line that names the LabSha of that version (the phone lane compares it)
+printf '{"arm":"%s","version":"%s","result":"installed","labsha":"abc1234"}\n' "$iid" "$iver" >>"$state/basalt-lab/deploy-ios.jsonl"
 LAB_IOS_APPS_JSON="$tmp/apps.json" XDG_STATE_HOME="$state" "$here/ios-deploy.sh" run "$iid" >/dev/null || fail "a current phone failed the iPhone deploy"
 expect_eq "$(tail -n 1 "$state/basalt-lab/deploy-ios.jsonl" | jq -r '[.result, .reason] | join("|")')" "skipped|current" "current line"
 apps 0.0.1

@@ -124,6 +124,7 @@ expect_eq "$(jq -c '[.ops[] | select(.op == "key") | [.key, .modifiers]]' "$tmp/
 tree="$tmp/tree"
 mkdir -p "$tree/harness/ios-runner/Scripts" "$tree/scripts" "$tree/spec" "$tree/arms/fix"
 cp "$here/measure.sh" "$here/translate.py" "$tree/harness/ios-runner/Scripts/"
+cp "$here/../frames.json" "$tree/harness/ios-runner/"
 cp scripts/arms.sh scripts/lab-env.sh scripts/ios-device.sh scripts/lab-device.sh "$tree/scripts/"
 cp -R spec/scenarios "$tree/spec/"
 grep -v '^photos.cell' "$tmp/arm.toml" >"$tree/arms/fix/arm-ios.toml"
@@ -133,6 +134,19 @@ cat >"$tmp/sampler" <<'SH'
 printf '%s\n' "$*" >>"$SAMPLED"
 SH
 chmod +x "$tree/harness/ios-runner/Scripts/run.sh" "$tmp/sampler"
+# The lane compares what the phone holds with the tree: a repository, the phone's app list and the deploy's record.
+mkdir -p "$tree/core" "$tree/tokens" "$tmp/state/basalt-lab"
+echo one >"$tree/core/a"
+tgit() { git -C "$tree" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+tgit init --quiet
+tgit add -A
+tgit commit --quiet -m one
+installed() { # <version> <labsha>: the phone holds the fixture at that version, installed from that commit
+  printf '{"result":{"apps":[{"bundleIdentifier":"com.example.demo","version":"%s"}]}}\n' "$1" >"$tmp/phone-apps.json"
+  printf '{"arm":"fix-ios","version":"%s","result":"installed","labsha":"%s"}\n' "$1" "$2" >"$tmp/state/basalt-lab/deploy-ios.jsonl"
+}
+installed 0.1.1 "$(tgit rev-parse --short HEAD)"
+export LAB_IOS_APPS_JSON="$tmp/phone-apps.json" XDG_STATE_HOME="$tmp/state"
 SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
   "$tree/harness/ios-runner/Scripts/measure.sh" --campaign testlane --arms fix-ios --rounds 1 --results "$tmp/tree-results" >"$tmp/tree.log" 2>&1 \
   || { cat "$tmp/tree.log" >&2; fail "measure with an unplaced target must exit 0"; }
@@ -177,6 +191,83 @@ stamped() { grep -- "^record .*--kpi $1 .*--samples" "$tmp/sampled" | sed 's/.*-
 expect_eq "$(stamped cold-start)" "[400]" "cold-start is lab.ready minus exec"
 expect_eq "$(stamped tti)" "[650]" "tti is the first presented after the tap minus lab.ready"
 expect_eq "$(stamped key-to-screen)" "[30,40]" "key-to-screen per typed key"
+
+# The frames pass: the arm's own Theme targets set the scheme, then each screen is snapped under the Mac frame's name.
+for scheme in light dark; do
+  sed "s/SCHEME/$scheme/g" harness/ios-runner/frames.json >"$tmp/frames-$scheme.json"
+  python3 -I "$here/translate.py" "$tmp/frames-$scheme.json" "$tmp/arm.toml" >"$tmp/t-$scheme.json" || fail "frames.json did not translate"
+  expect_eq "$(jq -c '[.launch.goto, ([.ops[] | select(.op == "snap") | .name])]' "$tmp/t-$scheme.json")" \
+    "[\"theme\",[\"theme-$scheme\",\"photos-$scheme\",\"board-$scheme\",\"reader-$scheme\"]]" "the $scheme snap names, from a launch on Theme"
+done
+expect_eq "$(jq -s -c '[.[].ops[] | select(.op == "tap" and .y == 0.2) | .x]' "$tmp/t-light.json" "$tmp/t-dark.json")" "[0.2,0.4]" "the scheme by the theme targets"
+
+# A stand-in runner that snaps what the scenario names and leaves a footprint for every other play.
+cat >"$tree/harness/ios-runner/Scripts/run.sh" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == play ]] || exit 0
+while [[ $# -gt 0 ]]; do case "$1" in --out) out="$2" ;; --scenario) scenario="$2" ;; esac; shift; done
+rm -rf "$out"; mkdir -p "$out/frames"
+jq -r '.ops[] | select(.op == "snap") | .name' "$scenario" | while read -r n; do
+  if [[ -n "${SAME_SCHEME:-}" ]]; then echo x >"$out/frames/$n.png"; else echo "$n" >"$out/frames/$n.png"; fi
+done
+jq -r '.id' "$scenario" >>"$PLAYED"
+if [[ -n "${SHORT_PASS:-}" && "$(jq -r .id "$scenario")" == s05 ]]; then
+  echo "run.sh: wheel: the end was not reached within 1500 s" >&2; exit 5
+fi
+echo '{"launch_ms":[1000,1500],"ops":[{"t0_ms":1500,"t1_ms":9000}]}' >"$out/ops.json"
+echo '{"t":8500,"mib":120}' >"$out/lab-footprint.jsonl"
+SH
+lane() { # <name> [<arm>]: one round, the log in $tmp/<name>.log, the sampler's calls in $tmp/sampled
+  : >"$tmp/sampled"; : >"$tmp/played"
+  PLAYED="$tmp/played" SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
+    "$tree/harness/ios-runner/Scripts/measure.sh" --campaign testlane --arms "${2:-fix-ios}" --rounds 1 --results "$tmp/$1-results" >"$tmp/$1.log" 2>&1 \
+    || { cat "$tmp/$1.log" >&2; fail "measure ($1) must exit 0"; }
+}
+lane frames
+expect_eq "$(cd "$tmp/frames-results/testlane/frames/phone/fix-ios" && echo *.png)" \
+  "board-dark.png board-light.png photos-dark.png photos-light.png reader-dark.png reader-light.png theme-dark.png theme-light.png" "the frames, named as the Mac's"
+grep -q -- '--kpi idle-cpu .*--status not run --reason no documented' "$tmp/sampled" || fail "idle-cpu is not marked not run"
+
+expect_eq "$(jq -c .frames_missing "$tmp/frames-results/testlane/phone/lane.json")" "[]" "no frame missing"
+SAME_SCHEME=1 lane same
+grep -q 'the scheme was not set' "$tmp/same.log" || fail "a scheme that did not change is not reported"
+
+# A pass to the end that hits its limit is not run, and is not tried again.
+SHORT_PASS=1 lane short
+grep -q -- '--kpi mem-10k .*--status not run --reason .*the end was not reached within 1500 s' "$tmp/sampled" || fail "a short pass is not marked: $(grep -- mem-10k "$tmp/sampled")"
+expect_eq "$(grep -c '^s05$' "$tmp/played")" 2 "a short pass: one round and one ballast control, no retry"
+
+# A hello twin has the cells of the steps it plays and no others, and no frames.
+printf 'id = "fix-ios-hello"\nhello_of = "fix-ios"\nplatform = "ios"\nbundle_id = "com.example.demo"\n' >"$tree/arms/fix/arm-ios-hello.toml"
+tgit add -A
+tgit commit --quiet -m twin
+installed 0.1.2 "$(tgit rev-parse --short HEAD)"
+sed -i.bak 's/"fix-ios"/"fix-ios-hello"/' "$tmp/state/basalt-lab/deploy-ios.jsonl"
+lane twin fix-ios-hello
+expect_eq "$(sed -n 's/^record .*--kpi \([^ ]*\) .*/\1/p' "$tmp/sampled" | sort -u | tr '\n' ' ')" "cold-start idle-cpu idle-mem warm-start " "a twin's KPI list"
+grep -q '^control ' "$tmp/sampled" && fail "a twin ran a control"
+expect_eq "$(sort -u "$tmp/played" | tr '\n' ' ')" "s01 s02 s03 " "a twin plays only what gives it a cell"
+
+# An install that is not the campaign's is pending with the reason before anything is played.
+rm "$tree/arms/fix/arm-ios-hello.toml"
+tgit add -A
+tgit commit --quiet -m no-twin
+old="$(tgit rev-parse --short HEAD)"
+installed 0.1.1 "$old"
+lane version
+grep -q -- '--kpi cold-start .*--status pending --reason the phone holds 0.1.1, the campaign is at 0.1.3' "$tmp/sampled" || fail "a stale version is not pending: $(head -n 3 "$tmp/sampled")"
+expect_eq "$(wc -l <"$tmp/played" | tr -d ' ')" 0 "a stale arm is not played"
+installed 0.1.3 "$old"
+echo two >"$tree/core/a"
+tgit commit --quiet -am two
+installed 0.1.4 "$old"
+lane sha
+grep -q -- "--kpi cold-start .*--status pending --reason the installed LabSha $old differs" "$tmp/sampled" || fail "a stale LabSha is not pending: $(head -n 3 "$tmp/sampled")"
+: >"$tmp/state/basalt-lab/deploy-ios.jsonl"
+lane norecord
+grep -q -- '--status pending --reason no LabSha recorded for the installed 0.1.4' "$tmp/sampled" || fail "an unrecorded install is not pending"
+expect_eq "$(wc -l <"$tmp/played" | tr -d ' ')" 0 "an unrecorded arm is not played"
+unset LAB_IOS_APPS_JSON XDG_STATE_HOME
 
 # A recording's scratch goes to a folder of the run's own in the user's temp folder, the trace is dropped once its table is
 # exported (kept with --keep-trace), and a killed run drops both. Stand-ins for xcrun, xcodebuild and xctrace record what
@@ -247,6 +338,19 @@ grep -q -- "--time-limit 70s" "$tmp/run1.recorded" || fail "the recording has no
 [[ -f "$tmp/run1/hitches.json" ]] || fail "a harness run left no hitches.json"
 [[ ! -e "$tmp/run1/hitches.trace" ]] || fail "a finished run keeps its trace"
 expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a finished run removes its folder"
+
+# The runner's own words for a pass that ran out of time are exit 5.
+cat >"$tmp/short-xcodebuild" <<'SH'
+#!/usr/bin/env bash
+echo "error: -[LabScenarioTests testScenario] : failed - wheel: the end was not reached within 1500 s"
+exit 65
+SH
+mkdir -p "$tmp/bin-short" && cp "$bin/xcrun" "$tmp/bin-short/" && mv "$tmp/short-xcodebuild" "$tmp/bin-short/xcodebuild" && chmod +x "$tmp/bin-short/"*
+rc=0
+env "PATH=$tmp/bin-short:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --no-container --out "$tmp/run6" >"$tmp/run6.log" 2>&1 || rc=$?
+expect_eq "$rc" 5 "a failed limit"
+grep -q 'run.sh: wheel: the end was not reached within 1500 s' "$tmp/run6.log" || fail "the limit is not named: $(cat "$tmp/run6.log")"
 
 # A play from the container copies the footprint beside the Documents/lab copy, source and destination both named.
 printf '{"t":1,"mib":100}\n' >"$FIXTURES/footprint.jsonl"

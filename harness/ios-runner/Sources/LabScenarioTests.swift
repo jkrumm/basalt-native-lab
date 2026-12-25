@@ -134,8 +134,8 @@ final class LabScenarioTests: XCTestCase {
     }
 
     /// Upward swipes for `seconds`, each at the speed the cosine pulse between `velocity` and `floor` has as it starts (the
-    /// Mac driver's `Wheel.speed`); `until: "end"` also stops when a swipe changes nothing. Only every fifth swipe is
-    /// looked at: the second of settling and the two screenshots cost more than the swipe itself.
+    /// Mac driver's `Wheel.speed`); `until: "end"` stops when a swipe changes nothing, and fails the test when
+    /// `seconds` run out first: a short pass is not a full one. Only every fifth swipe is looked at: the second of settling and the two screenshots cost more than the swipe itself.
     private func wheel(_ op: Op) throws {
         let from = try XCTUnwrap(op.from, "wheel without from")
         let to = try XCTUnwrap(op.to, "wheel without to")
@@ -146,9 +146,13 @@ final class LabScenarioTests: XCTestCase {
         let toEnd = op.until == "end"
         var played = 0
         let start = nowMs()
-        while nowMs() - start < seconds * 1000 {
+        // Past the limit, a pass to the end gets one last looked-at swipe: it may have arrived since the last look.
+        var last = false
+        while !last {
+            last = nowMs() - start >= seconds * 1000
+            if last && !toEnd { break }
             played += 1
-            let look = toEnd && played.isMultiple(of: 5)
+            let look = toEnd && (last || played.isMultiple(of: 5))
             // Both looks come a second after a swipe, or the fading scroll indicator tells them apart at the end.
             if look { Thread.sleep(forTimeInterval: 1) }
             let before = look ? try pixels() : Data()
@@ -160,6 +164,8 @@ final class LabScenarioTests: XCTestCase {
                 if try pixels() == before { return }
             }
         }
+        // Scripts/run.sh looks for these words in the log.
+        if toEnd { XCTFail("wheel: the end was not reached within \(Int(seconds)) s") }
     }
 
     private func press(_ op: Op) throws {

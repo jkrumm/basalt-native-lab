@@ -12,7 +12,8 @@
 #                                          the automatic items of spec/a11y.md; DIR/a11y.json. Without --arm the app is walked as it opens
 #   run.sh selftest [--out DIR] [--keep-trace]
 #                                          10 swipes against the system Settings app, then the hitch table (exit 0 or 1)
-# Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending).
+# Exit: 0 ok, 1 the run failed, 2 usage, 4 no reachable phone (the caller marks cells pending), 5 a pass to the end hit
+# its time limit (the caller does not retry it).
 # A test run still going LAB_RUN_MARGIN seconds (300) past its scenario's length (with --hitches plus LAB_ATTACH_WAIT;
 # a11y: past 300 s) is killed and counts as failed.
 # Environment handed to the bundle is TEST_RUNNER_LAB_*: xcodebuild forwards it without the prefix (the bundle runs on the
@@ -202,6 +203,8 @@ play() {
   stop_trace
   if (( rc != 0 )); then
     tail -n 30 "$out/xcodebuild.log" >&2
+    local short
+    if short="$(grep -m 1 -o 'wheel: the end was not reached within [0-9]* s' "$out/xcodebuild.log")"; then die "$short" 5; fi
     die "the scenario run failed (xcodebuild exit $rc, log $out/xcodebuild.log)"
   fi
 

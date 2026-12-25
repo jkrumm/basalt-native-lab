@@ -42,6 +42,15 @@ def floor(steps):
     return steps
 
 
+def measured(steps):
+    """The KPIs the steps time (spec/arm-toml.md), in step order."""
+    found = []
+    for step in steps:
+        kpi = step.get("kpi", [])
+        found += [kpi] if isinstance(kpi, str) else kpi
+    return found
+
+
 def translate(scenario, targets):
     def box(name):
         if name not in targets:
@@ -120,6 +129,15 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--targets":
         with open(sys.argv[2], "rb") as handle:
             print(json.dumps(flatten(tomllib.load(handle).get("targets", {}))))
+        return 0
+    # --kpis <scenario.json> <arm.toml>: the KPIs of the steps this arm plays, a hello twin's cut applied.
+    if len(sys.argv) == 4 and sys.argv[1] == "--kpis":
+        with open(sys.argv[2], "rb") as handle:
+            steps = json.load(handle)["steps"]
+        with open(sys.argv[3], "rb") as handle:
+            if tomllib.load(handle).get("hello_of"):
+                steps = floor(steps)
+        print(" ".join(measured(steps)))
         return 0
     if len(sys.argv) != 3:
         print("usage: translate.py <scenario.json> <arm.toml>", file=sys.stderr)
