@@ -7,8 +7,8 @@
 #                                                device signing takes the Apple slot):
 #                                                arms/rune/target/ios-<sim|device>/<name>.app (default package lab-rune)
 # The compile runs before the Apple slot is taken, so a compile does not hold the Apple slot, delivery's own included
-# (scripts/ios-deploy.sh runs the recipe outside the slot). device signs for the paired iPhone's team with the App Group of the photos; the device and the
-# credentials resolve at run time through scripts/lab-device.sh and none is tracked. LAB_VERSION and LAB_SHA stamp the bundle.
+# (scripts/ios-deploy.sh runs the recipe outside the slot). device signs for the paired iPhone's team, the app with the App
+# Group of the photos (its twin has none); the device and the credentials resolve at run time through scripts/lab-device.sh and none is tracked. LAB_VERSION and LAB_SHA stamp the bundle.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
@@ -67,7 +67,7 @@ bundle() {
     return
   fi
 
-  # A profile for the bundle id with the App Group: a throwaway stub build registers the App ID and fetches it.
+  # A profile for the bundle id, the app's with the App Group: a throwaway stub build registers the App ID and fetches it.
   local dev dd stub profile identity
   work="$(mktemp -d "${TMPDIR:-/tmp}/rune-ios.XXXXXX")"
   trap 'rm -rf "${work:-}"; rm -f "${KEY_FILE:-}"' EXIT
@@ -76,6 +76,8 @@ bundle() {
   mkdir -p "$work/stub"
   cp "$RUNE_DIR/ios/Stub.swift" "$work/stub/"
   sed "s/__BUNDLE_ID__/$id/" "$RUNE_DIR/ios/project.yml" >"$work/stub/project.yml"
+  # The floor twin opens no data, so it asks for no App Group, which its App ID does not have.
+  if [ "$pkg" = lab-rune-hello ]; then sed -i '' '/^    entitlements:/,/application-groups/d' "$work/stub/project.yml"; fi
   (cd "$work/stub" && xcodegen generate --quiet)
   dd="$work/dd"
   xcodebuild -project "$work/stub/profilestub.xcodeproj" -scheme profilestub -configuration Debug -derivedDataPath "$dd" \

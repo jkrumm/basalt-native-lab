@@ -4,7 +4,13 @@ module.exports = ({ config }) => ({
   version: process.env.LAB_VERSION ?? config.version,
   ios: {
     ...config.ios,
-    ...(process.env.LAB_HELLO === '1' && { bundleIdentifier: `${config.ios.bundleIdentifier}.hello` }),
+    // The floor twin opens no data, so it asks for no App Group, which its App ID does not have.
+    ...(process.env.LAB_HELLO === '1' && {
+      bundleIdentifier: `${config.ios.bundleIdentifier}.hello`,
+      entitlements: Object.fromEntries(
+        Object.entries(config.ios.entitlements ?? {}).filter(([key]) => key !== 'com.apple.security.application-groups'),
+      ),
+    }),
     infoPlist: { ...config.ios?.infoPlist, LabSha: process.env.LAB_SHA ?? 'dev' },
   },
 });
