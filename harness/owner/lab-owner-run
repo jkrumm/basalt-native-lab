@@ -82,12 +82,15 @@ if command -v caffeinate >/dev/null 2>&1; then caffeinate -dims -w $$ & fi
 "$LAB_SAMPLER" gates --repo "$root" || die "the machine is not ready (the gate above): plug in, Low Power Mode off, quit other apps"
 
 echo "lab-owner-run: campaign $campaign, arms $ids. Hands off until it says done."
-"$labdrive" campaign --root "$root" --lane owner --arms "$ids" --campaign "$campaign" ${LAB_ROUNDS:+--rounds "$LAB_ROUNDS"} \
-  || die "the campaign failed; remove $lab/results/$campaign before a new start"
+rc=0
+"$labdrive" campaign --root "$root" --lane owner --arms "$ids" --campaign "$campaign" ${LAB_ROUNDS:+--rounds "$LAB_ROUNDS"} || rc=$?
+# 4: the lane ran to its end and is short of cells; what it has is worth keeping.
+case "$rc" in 0 | 4) ;; *) die "the campaign failed; remove $lab/results/$campaign before a new start" ;; esac
 
 mkdir -p "$out/a11y" "$out/frames" "$out/env"
 failures="$root/failures"
 : >"$failures"
+[ "$rc" -eq 0 ] || echo "cells short (the run's output names them)" >>"$failures"
 for id in ${ids//,/ }; do
   if "$labdrive" a11y --root "$root" --arm "$id" --lane owner --campaign "$campaign" --out "$root/a11y/$id"; then
     cp "$root/a11y/$id/a11y.json" "$out/a11y/$id.json"

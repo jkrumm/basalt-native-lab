@@ -16,5 +16,10 @@ Read before a change to the timing, the gates or the stall control of `harness/l
 - **Time to interactive** holds the driver's own reaction, the same for every arm: the wake-up after `lab.ready` and the pointer's move.
 - **Session check:** once a series (one `campaign`), before the first run that needs it, and once more if it fails. A green verdict holds for the series, a red one for its round. The other gates run before every run.
 - **A cell with no accepted run** is "not run" with the last reason. A run that fails twice, by a gate or on its own, is recorded as rejected.
+- **Extra rounds:** after the last round a lane plays the runs its cells are short of, still one of every arm at a time, and the controls without a verdict,
+  at most twice. A cell or control still missing then ends the lane with exit 4.
+- **Ten rejected runs in a row** stop the lane (exit 1, naming the last reason). A red session check tries no run and counts none.
+- **A snapshot** (a tag that is not `campaign-<n>`) keeps a run whose gate failed and writes the gate on its lines (`gate_failed`). The console preflight
+  still applies. A `campaign-<n>` tag rejects such a run.
 - **The ballast control** is its own short journey (Photos, 10 s), with and without the ballast.
 

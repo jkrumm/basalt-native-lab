@@ -240,6 +240,8 @@ fn report_data_writes_the_summary_of_a_clean_campaign() {
     assert_eq!(o.status.code(), Some(0), "{}", text(&o));
     let s = read_json(&d.path().join("fixture-clean/summary.json"));
     assert_eq!(s["core_sha"], "c0ffee0");
+    // Not a campaign-<n> tag: the summary says so.
+    assert_eq!(s["snapshot"], true);
 
     let cell = |arm: &str, kpi: &str| {
         s["cells"]

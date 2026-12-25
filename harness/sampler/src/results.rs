@@ -62,6 +62,16 @@ pub struct RunLine {
     /// A dropped warm-up run (the first 2 launches); kept for the record, skipped by the statistics.
     #[serde(default, skip_serializing_if = "is_false")]
     pub warmup: bool,
+    /// The gates a snapshot's run failed and was kept in spite of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_failed: Option<String>,
+}
+
+/// True for an official campaign tag, `campaign-<n>` (PROTOCOL.md section 3). Anything else is a snapshot.
+pub fn official(campaign: &str) -> bool {
+    campaign
+        .strip_prefix("campaign-")
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// A control line: the verdict and the env it ran in.
@@ -169,6 +179,8 @@ pub struct Record<'a> {
     pub rejected: bool,
     /// A dropped warm-up run.
     pub warmup: bool,
+    /// Failed gates of a run that is kept: a snapshot's only.
+    pub gate_failed: Option<&'a str>,
 }
 
 /// Check the env exists in the campaign.
@@ -223,6 +235,12 @@ pub fn record(r: &Record) -> Result<PathBuf> {
             kpi::STATUSES.join(", ")
         )));
     }
+    if r.gate_failed.is_some() && official(r.campaign) {
+        return Err(Error::usage(format!(
+            "{} is an official campaign: a run that failed a gate is rejected",
+            r.campaign
+        )));
+    }
     require_env(r.results, r.campaign, r.env)?;
     let is_mark = r.rejected || r.status.is_some_and(|s| s != "ok");
     if is_mark && r.reason.is_none() {
@@ -266,6 +284,7 @@ pub fn record(r: &Record) -> Result<PathBuf> {
         reason: r.reason.map(str::to_string),
         rejected: r.rejected,
         warmup: r.warmup,
+        gate_failed: r.gate_failed.map(str::to_string),
     };
     // A mark is no run: it must not inherit the sum of the run its env file last gated.
     if !is_mark || r.rejected {
@@ -384,6 +403,7 @@ mod tests {
             reason: None,
             rejected: false,
             warmup: false,
+            gate_failed: None,
         }
     }
 
@@ -434,6 +454,25 @@ mod tests {
         r.reason = Some("session gate");
         r.unit = None;
         assert!(record(&r).is_ok());
+    }
+
+    #[test]
+    fn only_a_snapshot_keeps_a_run_with_failed_gates() {
+        let d = tempfile::tempdir().unwrap();
+        for campaign in ["campaign-1", "rehearsal"] {
+            let p = env_path(d.path(), campaign, "e1");
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, "{}").unwrap();
+        }
+        let mut r = rec(d.path(), "loc", vec![1.0]);
+        r.gate_failed = Some("load");
+        r.campaign = "campaign-1";
+        assert!(record(&r).is_err());
+        r.campaign = "rehearsal";
+        let line: RunLine =
+            serde_json::from_str(fs::read_to_string(record(&r).unwrap()).unwrap().trim()).unwrap();
+        assert_eq!(line.gate_failed.as_deref(), Some("load"));
+        assert!(official("campaign-12") && !official("campaign-") && !official("campaign-1b"));
     }
 
     #[test]

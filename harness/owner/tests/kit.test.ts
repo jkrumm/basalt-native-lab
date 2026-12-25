@@ -103,12 +103,13 @@ for w in "$@"; do [ "$prev" = --out ] && out="$w"; prev="$w"; done
 case "$1" in
   a11y) mkdir -p "$out"; echo "[]" >"$out/a11y.json" ;;
   snap) case "$*" in *"--screen theme"*) exit 1 ;; esac; mkdir -p "$(dirname "$out")"; : >"$out" ;;
+  campaign) exit "\${STUB_CAMPAIGN:-0}" ;;
 esac
 `);
   put(join(kit, "root/arms/x/arm.toml"), 'id = "x-mac"\nplatform = "macos"\napp_path = "build/X.app"\n[targets]\n');
   mkdirSync(join(apps, "X.app"), { recursive: true });
   put(join(apps, "installed.json"), JSON.stringify({ apps: [{ arm: "x_mac", name: "X.app", labsha: "abc1234" }] }));
-  const run = () => $`/bin/bash ${join(kit, "lab-owner-run")} c1`.env({ ...process.env, BASALT_LAB_HOME: lab, LAB_APPS: apps }).nothrow().quiet();
+  const run = (env: Record<string, string> = {}) => $`/bin/bash ${join(kit, "lab-owner-run")} c1`.env({ ...process.env, BASALT_LAB_HOME: lab, LAB_APPS: apps, ...env }).nothrow().quiet();
   return { kit, lab, apps, calls, run };
 }
 
@@ -129,6 +130,16 @@ test("lab-owner-run measures, walks and snaps the installed arms, then writes do
   expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).toStartWith("globalThis.LAB_CAMPAIGN = {");
   expect(existsSync(join(lab, "run.lock"))).toBe(false);
   expect((await run()).exitCode).toBe(1); // a second run of the tag is refused
+});
+
+test("lab-owner-run keeps a lane that is short of cells and stops on a failed one", async () => {
+  const short = kit();
+  expect((await short.run({ STUB_CAMPAIGN: "4" })).exitCode).toBe(0);
+  const done = JSON.parse(readFileSync(join(short.lab, "results/c1/owner/done.json"), "utf8"));
+  expect(done.failures[0]).toStartWith("cells short");
+  const failed = kit();
+  expect((await failed.run({ STUB_CAMPAIGN: "1" })).exitCode).toBe(1);
+  expect(existsSync(join(failed.lab, "results/c1/owner/done.json"))).toBe(false);
 });
 
 test("lab-owner-run refuses an arm without a LabSha", async () => {

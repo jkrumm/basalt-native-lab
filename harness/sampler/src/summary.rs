@@ -56,12 +56,19 @@ pub struct Cell {
     pub n: usize,
     /// Runs rejected by a gate.
     pub rejected: usize,
+    /// Counted runs a snapshot kept although a gate failed.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub gate_failed: usize,
     /// Why the cell is not ok; the reasons of rejected runs.
     pub reason: Option<String>,
     /// A runtime cell: the median minus its hello twin's median of the same lane, both "ok".
     pub over_twin: Option<f64>,
     /// The parts behind the value: change cost, hot reload, VoiceOver, blind rating.
     pub detail: Option<Value>,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 /// One comparison of two arms.
@@ -92,6 +99,8 @@ pub struct Comparison {
 pub struct Summary {
     /// Campaign tag.
     pub campaign: String,
+    /// True for a tag that is not `campaign-<n>`: not official (PROTOCOL.md section 3).
+    pub snapshot: bool,
     /// The shared env fields.
     pub core_sha: Value,
     /// The shared dataset hash.
@@ -125,7 +134,11 @@ pub fn read_envs(results_dir: &Path, campaign: &str) -> Result<BTreeMap<String, 
     for id in ids {
         let path = results::env_path(results_dir, campaign, &id);
         let text = results::read_joined(&path)?.unwrap_or_default();
-        let v: Value = serde_json::from_str(&text)
+        // A packed env written again since reads as two documents: the last one is current.
+        let v = serde_json::Deserializer::from_str(&text)
+            .into_iter::<Value>()
+            .last()
+            .ok_or_else(|| Error::refused(format!("{}: empty", path.display())))?
             .map_err(|e| Error::refused(format!("{}: {e}", path.display())))?;
         envs.insert(id, v);
     }
@@ -270,6 +283,7 @@ fn build_cell(
         ci_high: st.map(|s| s.ci_high),
         n: runs.len(),
         rejected: rejected.len(),
+        gate_failed: runs.iter().filter(|l| l.gate_failed.is_some()).count(),
         reason,
         over_twin: None,
         detail: change_detail(k, &runs),
@@ -609,6 +623,7 @@ pub fn build(results_dir: &Path, campaign: &str) -> Result<Summary> {
     let comparisons = comparisons(&cells, &arms);
     Ok(Summary {
         campaign: campaign.into(),
+        snapshot: !results::official(campaign),
         core_sha,
         dataset_hash,
         rune_rev,
@@ -649,6 +664,7 @@ mod tests {
             reason: None,
             rejected: false,
             warmup: false,
+            gate_failed: None,
         }
     }
 
@@ -816,6 +832,7 @@ mod tests {
             ci_high: None,
             n: 5,
             rejected: 0,
+            gate_failed: 0,
             reason: None,
             over_twin: None,
             detail: None,

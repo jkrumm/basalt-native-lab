@@ -22,7 +22,7 @@ The installed driver is one for all worktrees, and any tree's build replaces it.
 | `a11y --arm ID \| --app APP [--campaign TAG]` | the automatic items of `spec/a11y.md`: verdicts, `a11y.json` and each screen's `<screen>.tree.json` in `--out`; `--campaign` records `voiceover` |
 | `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
 
-Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing).
+Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing), 4 a `campaign` that ran to its end and is short of cells or controls.
 
 ## The console
 
@@ -69,7 +69,7 @@ Before a change to the timing, the gates or the stall control, Read `docs/labdri
 - Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm. `scripts/session-run.sh` takes the slot itself, so a session check waits for them; `make doctor` skips its 4 s probe while the slot is taken (the probe takes the front).
 - The installed bundle is one for every worktree, and another lead's `make labdrive` replaces it. To prove a driver change, run `scripts/labdrive-build.sh` and the runs inside one `scripts/apple-slot` call.
 - Plan for 9 GiB free before a pass: the session check's Instruments recording has been seen at a 4.5 GiB step peak plus 4 GiB more in system processes, and the host swapped. Runs without it (`run`, `selftest --no-session-check`) moved host memory by under 3 GiB, no more than it moves by itself.
-- A campaign tag is written once per lane and arm: `campaign` refuses a directory that exists.
+- A campaign tag is written once per lane and arm: `campaign` refuses an arm that already has one of the lane's results files (the cost steps' files beside them do not count).
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.
 - `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`
   proves a change to the driver without a built arm.

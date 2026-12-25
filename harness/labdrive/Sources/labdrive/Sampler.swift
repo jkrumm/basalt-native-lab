@@ -54,12 +54,10 @@ struct LiveHost: CampaignHost {
     private var raw: URL { sampler.root.appendingPathComponent("build/measure/\(campaign)") }
 
     /// A second campaign of the same tag would mix two sessions in one cell.
-    func requireFresh(_ arms: [Arm]) throws {
-        for arm in arms {
-            let dir = results.appendingPathComponent("\(campaign)/\(lane.rawValue)/\(arm.id)")
-            guard !FileManager.default.fileExists(atPath: dir.path) else {
-                throw LabError.usage("\(dir.path) exists: take another CAMPAIGN, leave the arm out of ARMS, or remove it")
-            }
+    func requireFresh(_ arms: [Arm], kpis: [String]) throws {
+        let dir = results.appendingPathComponent("\(campaign)/\(lane.rawValue)")
+        if let file = Campaign.taken(lane: dir, arms: arms.map(\.id), kpis: kpis) {
+            throw LabError.usage("\(file.path) exists: take another CAMPAIGN, leave the arm out of ARMS, or remove the lane's files")
         }
     }
 
@@ -101,6 +99,7 @@ struct LiveHost: CampaignHost {
             arguments += ["--unit", reading.unit, "--samples", samples]
             if let value = reading.value { arguments += ["--value=\(value)"] }
             if warmup { arguments.append("--warmup") }
+            if let gate = reading.gateFailed { arguments.append("--gate-failed=\(gate)") }
         case .rejected(let why): arguments += ["--rejected", "--reason", why]
         case .notRun(let why): arguments += ["--status", "not run", "--reason", why]
         }

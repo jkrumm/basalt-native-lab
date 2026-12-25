@@ -65,8 +65,9 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
 
     init() throws { scenarios = try Scenario.load(directory: repoRoot.appendingPathComponent("spec/scenarios")) }
 
-    private func run(_ arms: [Arm], lane: Lane = .agent, rounds: Int) throws {
-        try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, host: host).execute()
+    @discardableResult
+    private func run(_ arms: [Arm], lane: Lane = .agent, rounds: Int, snapshot: Bool = false) throws -> CampaignReport {
+        try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, snapshot: snapshot, host: host).execute()
     }
 
     @Test func roundOneOfEveryArmThenRoundTwo() throws {
@@ -137,8 +138,10 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
 
     @Test func aRedSessionCheckLeavesScrollAndKeysNotRun() throws {
         host.session = "gate session"
-        try run([arm("a"), arm("b")], rounds: 2)
-        #expect(host.sessionChecks == 4)   // a red verdict: once a round and its retry, not once a run
+        let report = try run([arm("a"), arm("b")], rounds: 2)
+        #expect(host.sessionChecks == 8)   // a red verdict: once a round, extra ones too, and its retry, not once a run
+        #expect(report.stopped == nil)   // a red session check tries no run
+        #expect(report.short.contains("a key-to-screen: 0 of 2 runs"))
         for kpi in ["scroll-p95", "hitch-ratio", "key-to-screen"] {
             #expect(host.outcomes("b", kpi).last == .notRun("gate session"))
             #expect(!host.outcomes("b", kpi).contains { if case .run = $0 { true } else { false } })
@@ -182,6 +185,85 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
         try run([arm("a", family: "")], rounds: 1)
         #expect(host.ran.isEmpty)
         #expect(host.outcomes("a", "idle-mem") == [.notRun("arm.toml of a names no family (spec/arm-toml.md)")])
+    }
+
+    @Test func aShortCellIsPlayedAgainAfterTheLastRound() throws {
+        host.failing = { q in ["r01", "r02", "r03"].contains(where: { q.id == "agent-b-s04-\($0)" }) ? .failed("no lab.ready") : nil }
+        let report = try run([arm("a"), arm("b")], rounds: 20)
+        #expect(report.short.isEmpty && report.stopped == nil)
+        #expect(host.ran.filter { $0.contains("-x1-") } == ["agent-b-s04-x1-01", "agent-b-s04-x1-02", "agent-b-s04-x1-03"])
+        #expect(!host.ran.contains { $0.contains("-x2-") })
+    }
+
+    @Test func aCellStillShortAfterTwoExtraRoundsIsNamed() throws {
+        host.failing = { q in q.scenario.id == "s02" && q.arm.id == "a" ? .failed("no lab.ready") : nil }
+        let report = try run([arm("a")], rounds: 3)
+        #expect(report.short == ["a warm-start: 0 of 1 runs"])
+        #expect(host.outcomes("a", "warm-start").filter { $0 == .rejected("no lab.ready") }.count == 5)   // 3 rounds, 2 extra
+    }
+
+    @Test func retainedMemoryIsPlayedAgainWithAnIdleOfItsPass() throws {
+        var tries = 0
+        host.failing = { q in
+            guard q.id == "agent-a-s07-r01" else { return nil }
+            tries += 1
+            return .failed("no lab.ready")
+        }
+        let report = try run([arm("a")], rounds: 1)
+        #expect(tries == 2 && report.short.isEmpty)
+        #expect(host.ran.suffix(2) == ["agent-a-s03-x1-01", "agent-a-s07-x1-01"])
+        #expect(host.requests.last?.idleMiB == 123)
+    }
+
+    @Test func aControlThatCouldNotRunIsPlayedAgain() throws {
+        var tries = 0
+        host.failing = { q in
+            guard q.id == "agent-a-control-ballast" else { return nil }
+            tries += 1
+            return tries <= 2 ? .failed("no lab.ready") : nil
+        }
+        let report = try run([arm("a")], rounds: 1)
+        #expect(report.short.isEmpty)
+        #expect(host.verdicts.map(\.control) == [.stall, .inputDelay, .ballast])
+    }
+
+    @Test func tenRejectedRunsInARowStopTheLaneAndNameTheGate() throws {
+        host.gate = { _ in "load: some process at 40 %" }
+        let report = try run([arm("a"), arm("b")], rounds: 20)
+        #expect(report.stopped == "load: some process at 40 %")
+        // Six tries of a, its three controls, then b's first run: ten lost in a row (a's mem-retained tried nothing).
+        #expect(report.rejected == 8 && host.ran.isEmpty)
+        #expect(!report.short.isEmpty)
+        #expect(host.outcomes("b", "idle-cpu") == [.notRun("load: some process at 40 %")])   // every cell still has its line
+    }
+
+    @Test func aSnapshotKeepsARunWithAFailedGateAndSaysSo() throws {
+        host.gate = { _ in "load" }
+        host.session = "session"
+        let report = try run([arm("a")], rounds: 3, snapshot: true)
+        #expect(report.rejected == 0 && report.short.isEmpty && report.stopped == nil)
+        func gates(_ kpi: String) -> Set<String?> { Set(host.outcomes("a", kpi).compactMap { if case .run(let r, _) = $0 { r.gateFailed } else { nil } }) }
+        #expect(gates("warm-start") == ["load"])
+        #expect(gates("scroll-p95") == ["session; load"])
+    }
+
+    @Test func onlyACampaignNumberIsOfficial() {
+        #expect(!Campaign.isSnapshot("campaign-1") && !Campaign.isSnapshot("campaign-12"))
+        for tag in ["rehearsal", "campaign-", "campaign-1b", "campaign-1\n", "x-campaign-1"] { #expect(Campaign.isSnapshot(tag)) }
+    }
+
+    @Test func theCostStepsFilesDoNotTakeALane() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lane-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("a"), withIntermediateDirectories: true)
+        let kpis = scenarios.flatMap(\.kpis)
+        func put(_ name: String) throws { try Data().write(to: dir.appendingPathComponent("a/\(name)")) }
+        try put("bundle-size.jsonl")
+        try put("loc.jsonl.gz")
+        #expect(Campaign.taken(lane: dir, arms: ["a"], kpis: kpis) == nil)
+        try put("controls.jsonl.gz")
+        #expect(Campaign.taken(lane: dir, arms: ["a"], kpis: kpis)?.lastPathComponent == "controls.jsonl.gz")
+        #expect(Campaign.taken(lane: dir, arms: ["b"], kpis: kpis) == nil)
     }
 
     @Test func aFailedRunIsTriedAgainAndAHarnessErrorEndsIt() throws {

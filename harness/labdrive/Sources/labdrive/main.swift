@@ -15,7 +15,8 @@ let usage = """
       a11y --arm ID|arm.toml | --app APP [--out DIR] [--campaign TAG [--lane agent|owner]]
 
     --root DIR names the checkout (default: the one around the working directory).
-    Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing).
+    Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing),
+    4 a campaign that ran to its end and is short of cells or controls.
     """
 
 func say(_ line: String) {
@@ -104,12 +105,18 @@ func perform(_ verb: String, _ rest: [String]) throws {
         guard !arms.isEmpty else { throw LabError.usage("no Mac arm has an arm.toml") }
         guard let rounds = Int(a["rounds"] ?? "20"), rounds > 0 else { throw LabError.usage("--rounds is a number above 0") }
         let scenarios = try Scenario.load(directory: root.appendingPathComponent("spec/scenarios"))
-        let sampler = Sampler(root: root), host = LiveHost(campaign: try a.required("campaign"), lane: lane, sampler: sampler)
+        let tag = try a.required("campaign")
+        let sampler = Sampler(root: root), host = LiveHost(campaign: tag, lane: lane, sampler: sampler)
         try sampler.requireBuilt()
-        try host.requireFresh(arms)
+        try host.requireFresh(arms, kpis: scenarios.flatMap(\.kpis))
         // Before anything is written: a campaign on a blocked console would spend its tag on "not run" cells.
         try Desktop.preflight()
-        try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, host: host).execute()
+        let snapshot = Campaign.isSnapshot(tag)
+        if snapshot { say("campaign: \(tag) is a snapshot: a run with failed gates is kept and marked") }
+        let report = try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, snapshot: snapshot, host: host).execute()
+        let short = report.short.map { "\n  " + $0 }.joined()
+        if let why = report.stopped { throw LabError.failed("stopped after too many rejected runs in a row: \(why)\nshort:\(short)") }
+        if !report.short.isEmpty { throw LabError.short("short after the extra rounds:\(short)") }
 
     case "selftest":
         let a = try Arguments(rest, options: ["lane", "root"], flags: ["no-session-check"])

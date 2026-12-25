@@ -120,6 +120,9 @@ enum Cmd {
         /// A dropped warm-up run.
         #[arg(long)]
         warmup: bool,
+        /// Gates the run failed and is kept in spite of; refused for a campaign-<n> tag.
+        #[arg(long)]
+        gate_failed: Option<String>,
         #[arg(long, default_value = "results")]
         results: PathBuf,
     },
@@ -289,6 +292,7 @@ fn run(cli: Cli) -> Result<()> {
             reason,
             rejected,
             warmup,
+            gate_failed,
             results,
         } => {
             let samples: Vec<f64> = serde_json::from_str(&samples).map_err(|e| {
@@ -308,6 +312,7 @@ fn run(cli: Cli) -> Result<()> {
                 reason: reason.as_deref(),
                 rejected,
                 warmup,
+                gate_failed: gate_failed.as_deref(),
             })?;
             println!("recorded: {}", path.display());
             Ok(())

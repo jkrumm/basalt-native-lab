@@ -7,18 +7,22 @@ public enum LabError: Error, Equatable, CustomStringConvertible {
     /// This host or arm cannot run it now: exit 3, a "not run" cell.
     case notRun(String)
 
+    /// A lane that ran to its end and is short of cells or controls: exit 4, what it has is recorded.
+    case short(String)
+
     public var exitCode: Int32 {
         switch self {
         case .usage: 2
         case .failed: 1
         case .notRun: 3
+        case .short: 4
         }
     }
 
     /// The bare reason, as a results line holds it.
     public var reason: String {
         switch self {
-        case .usage(let why), .failed(let why), .notRun(let why): why
+        case .usage(let why), .failed(let why), .notRun(let why), .short(let why): why
         }
     }
 

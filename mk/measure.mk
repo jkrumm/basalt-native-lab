@@ -1,7 +1,7 @@
 # One official campaign (docs/PROTOCOL.md section 3): scripts/campaign.sh. It takes no slot itself; its steps take their own.
 .PHONY: campaign campaign-test
 
-campaign: ## Freeze or run a campaign: make campaign STEP=freeze|run TAG=campaign-<n> (quiet window only, hours)
+campaign: ## One part of a campaign: make campaign STEP=freeze|prepare|mac|phone|builds|close TAG=campaign-<n> (another tag is a snapshot)
 	@scripts/campaign.sh "$(STEP)" "$(TAG)"
 
 check-fast: campaign-test

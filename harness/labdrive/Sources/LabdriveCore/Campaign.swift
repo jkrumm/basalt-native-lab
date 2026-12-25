@@ -12,6 +12,8 @@ public struct Reading: Codable, Equatable, Sendable {
     public let samples: [Double]
     /// Set when the run's value is not the sampler's rule over the samples.
     public let value: Double?
+    /// The gates the run failed and was kept in spite of: a snapshot's only.
+    public var gateFailed: String?
 
     public init(kpi: String, unit: String, samples: [Double], value: Double? = nil) {
         self.kpi = kpi
@@ -77,16 +79,43 @@ public protocol CampaignHost {
     func log(_ line: String)
 }
 
+/// What a campaign did and did not get.
+public struct CampaignReport: Equatable, Sendable {
+    public var readings = 0
+    public var rejected = 0
+    /// The cells and controls still missing after the extra rounds, and the arms that could not run.
+    public var short: [String] = []
+    /// Why the lane stopped early: the gate or failure of the last of too many rejected runs in a row.
+    public var stopped: String?
+}
+
 /// Round 1 of every arm, then round 2 (PROTOCOL.md section 3).
 public struct Campaign {
+    /// Rounds after the last one that play what is short.
+    static let extraRounds = 2
+    /// Rejected runs in a row that stop a lane: the host or the arm is stuck, and a quiet window is costly.
+    static let rejectLimit = 10
+
     public let arms: [Arm]
     public let scenarios: [Scenario]
     public let lane: Lane
     public let rounds: Int
+    /// A tag that is not campaign-<n>: a failed gate is recorded on the run and does not reject it.
+    public let snapshot: Bool
     private let host: any CampaignHost
 
+    public static func isSnapshot(_ tag: String) -> Bool { tag.range(of: #"^campaign-[0-9]+\z"#, options: .regularExpression) == nil }
+
+    /// The first results file a lane of these arms would add to. Other KPIs of the arm (the cost steps') are not the lane's.
+    public static func taken(lane dir: URL, arms: [String], kpis: [String]) -> URL? {
+        let names = (kpis + ["controls"]).flatMap { ["\($0).jsonl", "\($0).jsonl.gz"] }
+        return arms.lazy.flatMap { arm in names.map { dir.appendingPathComponent("\(arm)/\($0)") } }
+            .first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     /// Scenarios that time nothing are journeys: `labdrive run` drives them, a campaign does not.
-    public init(arms: [Arm], scenarios: [Scenario], lane: Lane, rounds: Int, host: any CampaignHost) {
+    public init(arms: [Arm], scenarios: [Scenario], lane: Lane, rounds: Int, snapshot: Bool = false, host: any CampaignHost) {
+        self.snapshot = snapshot
         self.arms = arms
         self.scenarios = scenarios.filter { !$0.kpis.isEmpty }
         self.lane = lane
@@ -97,25 +126,39 @@ public struct Campaign {
     private struct Cell: Hashable { let arm, kpi: String }
 
     private struct Ledger {
-        var accepted: Set<Cell> = []
+        var accepted: [Cell: Int] = [:]
         var reasons: [Cell: String] = [:]
+        var judged: [String: Set<Control>] = [:]
+        var readings = 0
         var rejected = 0
+        var inARow = 0
     }
 
     /// The session check, made before the first run that needs it. Green holds for the series, red for its round.
-    private struct SessionGate { var verdict: String?? = nil }
+    private struct SessionGate {
+        var verdict: String?? = nil
 
-    /// Returns the number of accepted readings.
+        /// A green verdict holds; a red one is often passing host load and is looked at again each round.
+        mutating func newRound() {
+            if case .some(.some) = verdict { verdict = nil }
+        }
+    }
+
+    private struct Stop: Error { let why: String }
+
+    private typealias Plan = [(arm: Arm, ready: [Scenario])]
+
+    private func wanted(_ arm: Arm) -> [Scenario] {
+        arm.helloOf == nil ? scenarios : scenarios.map(\.floor).filter { !$0.kpis.isEmpty }
+    }
+
     @discardableResult
-    public func execute() throws -> Int {
+    public func execute() throws -> CampaignReport {
         var ledger = Ledger()
-        var total = 0
+        var report = CampaignReport()
         let markEnv = "\(lane.rawValue)-campaign"
         try host.writeEnv(id: markEnv)
-        var plan: [(arm: Arm, scenarios: [Scenario])] = []
-        func wanted(_ arm: Arm) -> [Scenario] {
-            arm.helloOf == nil ? scenarios : scenarios.map(\.floor).filter { !$0.kpis.isEmpty }
-        }
+        var plan: Plan = []
         for arm in arms {
             let blocker = arm.problem ?? host.blocker(arm)
             var ready: [Scenario] = []
@@ -125,73 +168,149 @@ public struct Campaign {
                 if why == nil { ready.append(s) }
                 for kpi in s.kpis { ledger.reasons[Cell(arm: arm.id, kpi: kpi)] = why }
             }
-            if let blocker { host.log("\(arm.id): not run (\(blocker))") }
+            if let blocker {
+                host.log("\(arm.id): not run (\(blocker))")
+                report.short.append("\(arm.id): not run (\(blocker))")
+            }
             plan.append((arm, ready))
         }
 
-        // As few checks as possible: each one is an Instruments recording that costs the host several GB.
-        var session = SessionGate()
-        for round in 1...max(1, min(rounds, scenarios.map(\.repeats).max() ?? 1)) {
-            // A green verdict holds; a red one is often passing host load and is looked at again each round.
-            if case .some(.some) = session.verdict { session.verdict = nil }
-            for (arm, ready) in plan where !ready.isEmpty {
-                var idle: Double?
-                for s in ready where round <= s.repeats {
-                    let id = "\(lane.rawValue)-\(arm.id)-\(s.id)-r\(String(format: "%02d", round))"
-                    let result: Result<RunResult, LabError>
-                    if s.kpis.contains("mem-retained"), idle == nil {
-                        try host.writeEnv(id: id)
-                        result = .failure(.notRun("no idle-mem reading in this round to subtract"))
-                    } else {
-                        result = try attempt(RunRequest(scenario: s, arm: arm, idleMiB: idle, id: id), session: &session)
-                    }
-                    switch result {
-                    case .success(let r):
-                        for reading in r.readings {
-                            try host.record(arm: arm.id, kpi: reading.kpi, env: id, .run(reading, warmup: round <= s.warmup))
-                            if round > s.warmup { ledger.accepted.insert(Cell(arm: arm.id, kpi: reading.kpi)) }
-                            total += 1
-                            if reading.kpi == "idle-mem" { idle = reading.samples.first }
-                        }
-                    case .failure(let why):
-                        ledger.rejected += 1
-                        for kpi in s.kpis {
-                            try host.record(arm: arm.id, kpi: kpi, env: id, .rejected(why.reason))
-                            ledger.reasons[Cell(arm: arm.id, kpi: kpi)] = why.reason
-                        }
-                    }
-                }
-                if round == 1 { try controls(arm, ready, session: &session) }
-            }
+        do {
+            try play(plan, &ledger)
+        } catch let stop as Stop {
+            report.stopped = stop.why
         }
 
         // A cell with no accepted run is "not run" with its reason, never a number (docs/spikes/session.md).
         for arm in arms {
             for kpi in wanted(arm).flatMap(\.kpis) {
                 let cell = Cell(arm: arm.id, kpi: kpi)
-                guard !ledger.accepted.contains(cell) else { continue }
-                try host.record(arm: arm.id, kpi: kpi, env: markEnv, .notRun(ledger.reasons[cell] ?? "only dropped warm-up runs"))
+                guard ledger.accepted[cell] == nil else { continue }
+                try host.record(arm: arm.id, kpi: kpi, env: markEnv, .notRun(ledger.reasons[cell] ?? report.stopped ?? "only dropped warm-up runs"))
             }
         }
-        host.log("campaign: \(total) readings recorded, \(ledger.rejected) runs rejected")
-        return total
+        for (arm, ready) in plan {
+            for s in ready {
+                let needed = needed(s)
+                for kpi in s.kpis {
+                    let have = ledger.accepted[Cell(arm: arm.id, kpi: kpi)] ?? 0
+                    if have < needed { report.short.append("\(arm.id) \(kpi): \(have) of \(needed) runs") }
+                }
+            }
+            for control in unjudged(arm, ready, ledger) { report.short.append("\(arm.id): control \(control.rawValue) not judged") }
+        }
+        report.readings = ledger.readings
+        report.rejected = ledger.rejected
+        host.log("campaign: \(ledger.readings) readings recorded, \(ledger.rejected) runs rejected")
+        return report
     }
 
-    /// One run behind its gates, tried twice. A usage error is the harness's own and ends the campaign.
-    private func attempt(_ request: RunRequest, session: inout SessionGate) throws -> Result<RunResult, LabError> {
+    /// The accepted runs a cell of this scenario needs: the protocol's repeats, or fewer rounds, without the warm-ups.
+    private func needed(_ s: Scenario) -> Int { max(0, min(rounds, s.repeats) - s.warmup) }
+
+    private func shortfall(_ arm: Arm, _ s: Scenario, _ ledger: Ledger) -> Int {
+        max(0, needed(s) - (s.kpis.map { ledger.accepted[Cell(arm: arm.id, kpi: $0)] ?? 0 }.min() ?? 0))
+    }
+
+    private func play(_ plan: Plan, _ ledger: inout Ledger) throws {
+        // As few checks as possible: each one is an Instruments recording that costs the host several GB.
+        var session = SessionGate()
+        for round in 1...max(1, min(rounds, scenarios.map(\.repeats).max() ?? 1)) {
+            session.newRound()
+            for (arm, ready) in plan where !ready.isEmpty {
+                var idle: Double?
+                for s in ready where round <= s.repeats {
+                    let id = "\(lane.rawValue)-\(arm.id)-\(s.id)-r\(String(format: "%02d", round))"
+                    try measure(arm, s, id: id, warmup: round <= s.warmup, idle: &idle, ledger: &ledger, session: &session)
+                }
+                if round == 1 { try controls(arm, ready, ledger: &ledger, session: &session) }
+            }
+        }
+
+        for extra in 1...Self.extraRounds {
+            let missing = plan.map { arm, ready in ready.map { shortfall(arm, $0, ledger) } }
+            let most = missing.flatMap { $0 }.max() ?? 0
+            guard most > 0 || plan.contains(where: { !unjudged($0.arm, $0.ready, ledger).isEmpty }) else { return }
+            host.log("extra round \(extra) of \(Self.extraRounds): playing what is short")
+            session.newRound()
+            // Still one run of every arm at a time, as in a round.
+            for turn in 0..<most {
+                for ((arm, ready), short) in zip(plan, missing) {
+                    var play = zip(ready, short).filter { $0.1 > turn }.map(\.0)
+                    // mem-retained subtracts an idle-mem of the same pass.
+                    if play.contains(where: { $0.kpis.contains("mem-retained") }), !play.contains(where: { $0.kpis.contains("idle-mem") }),
+                       let base = ready.first(where: { $0.kpis.contains("idle-mem") }) {
+                        play.insert(base, at: 0)
+                    }
+                    var idle: Double?
+                    for s in play {
+                        let id = "\(lane.rawValue)-\(arm.id)-\(s.id)-x\(extra)-\(String(format: "%02d", turn + 1))"
+                        try measure(arm, s, id: id, warmup: false, idle: &idle, ledger: &ledger, session: &session)
+                    }
+                }
+            }
+            for (arm, ready) in plan where !unjudged(arm, ready, ledger).isEmpty {
+                try controls(arm, ready, ledger: &ledger, session: &session)
+            }
+        }
+    }
+
+    private func measure(_ arm: Arm, _ s: Scenario, id: String, warmup: Bool, idle: inout Double?, ledger: inout Ledger, session: inout SessionGate) throws {
+        let result: Result<RunResult, LabError>
+        if s.kpis.contains("mem-retained"), idle == nil {
+            try host.writeEnv(id: id)
+            result = .failure(.notRun("no idle-mem reading in this round to subtract"))
+        } else {
+            result = try attempt(RunRequest(scenario: s, arm: arm, idleMiB: idle, id: id), ledger: &ledger, session: &session)
+        }
+        switch result {
+        case .success(let r):
+            for reading in r.readings {
+                try host.record(arm: arm.id, kpi: reading.kpi, env: id, .run(reading, warmup: warmup))
+                if !warmup { ledger.accepted[Cell(arm: arm.id, kpi: reading.kpi), default: 0] += 1 }
+                ledger.readings += 1
+                if reading.kpi == "idle-mem" { idle = reading.samples.first }
+            }
+        case .failure(let why):
+            ledger.rejected += 1
+            for kpi in s.kpis {
+                try host.record(arm: arm.id, kpi: kpi, env: id, .rejected(why.reason))
+                ledger.reasons[Cell(arm: arm.id, kpi: kpi)] = why.reason
+            }
+            try stopIfStuck(ledger, why)
+        }
+    }
+
+    private func stopIfStuck(_ ledger: Ledger, _ why: LabError) throws {
+        if ledger.inARow >= Self.rejectLimit { throw Stop(why: why.reason) }
+    }
+
+    /// One run behind its gates, tried twice. A usage error is the harness's own and ends the campaign. A run that was
+    /// tried and lost counts towards the rejected runs in a row; a red session check tries nothing and does not.
+    private func attempt(_ request: RunRequest, ledger: inout Ledger, session: inout SessionGate) throws -> Result<RunResult, LabError> {
         var why = LabError.notRun("never tried")
         try host.writeEnv(id: request.id)
         for turn in 1...2 {
-            if let problem = host.consoleProblem() {
-                why = .notRun("session: \(problem)")
-            } else if lane == .agent, request.scenario.needsSession, let red = try sessionVerdict(&session) {
-                return .failure(.notRun(red))
-            } else if let red = try host.gateFailure(session: false, env: request.id) {
-                why = .notRun(red)
+            var failed: [String] = []
+            var blocked = host.consoleProblem().map { "session: \($0)" }
+            if blocked == nil, lane == .agent, request.scenario.needsSession, let red = try sessionVerdict(&session) {
+                guard snapshot else { return .failure(.notRun(red)) }
+                failed.append(red)
+            }
+            if blocked == nil, let red = try host.gateFailure(session: false, env: request.id) {
+                if snapshot { failed.append(red) } else { blocked = red }
+            }
+            if let blocked {
+                why = .notRun(blocked)
             } else {
                 do {
-                    let result = try host.run(request)
+                    var result = try host.run(request)
+                    if !failed.isEmpty {
+                        for i in result.readings.indices { result.readings[i].gateFailed = failed.joined(separator: "; ") }
+                        host.log("\(request.id): kept with failed gates (snapshot): \(failed.joined(separator: "; "))")
+                    }
                     host.log("\(request.id): ok" + result.readings.map { " \($0.kpi)=\(Self.short($0))" }.joined())
+                    ledger.inARow = 0
                     return .success(result)
                 } catch let e as LabError {
                     if case .usage = e { throw e }
@@ -200,6 +319,7 @@ public struct Campaign {
             }
             host.log("\(request.id): try \(turn) of 2: \(why)")
         }
+        ledger.inARow += 1
         return .failure(why)
     }
 
@@ -212,32 +332,51 @@ public struct Campaign {
         return red
     }
 
-    /// The three positive controls of an arm. One that cannot run stays unrecorded: the sampler reads its KPIs as pending.
-    private func controls(_ arm: Arm, _ ready: [Scenario], session: inout SessionGate) throws {
+    /// The controls this arm's scenarios call for that have no verdict yet.
+    private func unjudged(_ arm: Arm, _ ready: [Scenario], _ ledger: Ledger) -> [Control] {
+        let kpis = Set(ready.flatMap(\.kpis))
+        var wanted: [Control] = []
+        if kpis.contains("scroll-p95") { wanted.append(.stall) }
+        if !kpis.isDisjoint(with: ["idle-mem", "mem-10k", "mem-retained"]) { wanted.append(.ballast) }
+        if kpis.contains("key-to-screen") { wanted.append(.inputDelay) }
+        return wanted.filter { ledger.judged[arm.id]?.contains($0) != true }
+    }
+
+    /// The positive controls of an arm that have no verdict. One that cannot run stays unrecorded: the sampler reads its
+    /// KPIs as pending.
+    private func controls(_ arm: Arm, _ ready: [Scenario], ledger: inout Ledger, session: inout SessionGate) throws {
+        let due = unjudged(arm, ready, ledger)
         func run(_ s: Scenario, _ control: Control?, _ name: String) throws -> (RunResult, String)? {
             let id = "\(lane.rawValue)-\(arm.id)-control-\(name)"
-            guard case .success(let r) = try attempt(RunRequest(scenario: s, arm: arm, control: control, idleMiB: nil, id: id), session: &session) else {
+            switch try attempt(RunRequest(scenario: s, arm: arm, control: control, idleMiB: nil, id: id), ledger: &ledger, session: &session) {
+            case .success(let r): return (r, id)
+            case .failure(let why):
                 host.log("\(id): not judged")
+                try stopIfStuck(ledger, why)
                 return nil
             }
-            return (r, id)
+        }
+        func judge(_ control: Control, env: String, expected: Double?, baseline: Double?, observed: Double) throws {
+            try host.judge(arm: arm.id, control: control, env: env, expected: expected, baseline: baseline, observed: observed)
+            ledger.judged[arm.id, default: []].insert(control)
         }
 
-        if let s = ready.first(where: { $0.kpis.contains("scroll-p95") }), let (r, env) = try run(s, .stall, "stall"), let scroll = r.scroll {
+        if due.contains(.stall), let s = ready.first(where: { $0.kpis.contains("scroll-p95") }), let (r, env) = try run(s, .stall, "stall"), let scroll = r.scroll {
             // The arm says what it forced: the capture misses frames, so its own count cannot say (spec/arm-toml.md).
             if r.stalls > 0 {
-                try host.judge(arm: arm.id, control: .stall, env: env, expected: Double(r.stalls), baseline: nil, observed: Double(scroll.hitches))
+                try judge(.stall, env: env, expected: Double(r.stalls), baseline: nil, observed: Double(scroll.hitches))
             } else {
                 host.log("\(env): not judged, the arm posted no lab.stall")
             }
         }
-        if ready.contains(where: { !Set($0.kpis).isDisjoint(with: ["idle-mem", "mem-10k", "mem-retained"]) }),
-           let base = try run(.footprint, nil, "ballast-base")?.0.footprintMiB, let (r, env) = try run(.footprint, .ballast, "ballast"), let loaded = r.footprintMiB {
-            try host.judge(arm: arm.id, control: .ballast, env: env, expected: nil, baseline: base, observed: loaded)
+        if due.contains(.ballast), let base = try run(.footprint, nil, "ballast-base")?.0.footprintMiB,
+           let (r, env) = try run(.footprint, .ballast, "ballast"), let loaded = r.footprintMiB {
+            try judge(.ballast, env: env, expected: nil, baseline: base, observed: loaded)
         }
-        if let s = ready.first(where: { $0.kpis.contains("key-to-screen") }), let base = try run(s, nil, "input-delay-base").flatMap({ Self.keyToScreen($0.0) }),
+        if due.contains(.inputDelay), let s = ready.first(where: { $0.kpis.contains("key-to-screen") }),
+           let base = try run(s, nil, "input-delay-base").flatMap({ Self.keyToScreen($0.0) }),
            let (r, env) = try run(s, .inputDelay, "input-delay"), let delayed = Self.keyToScreen(r) {
-            try host.judge(arm: arm.id, control: .inputDelay, env: env, expected: nil, baseline: base, observed: delayed)
+            try judge(.inputDelay, env: env, expected: nil, baseline: base, observed: delayed)
         }
     }
 

@@ -32,7 +32,7 @@ IOS_RUNNER := harness/ios-runner
 ios-selftest: ## 10 swipes against the system Settings app by bundle id, then the Animation Hitches table (needs the phone; Apple slot)
 	scripts/apple-slot $(IOS_RUNNER)/Scripts/run.sh selftest
 
-measure: ## Measure one lane: make measure LANE=agent|owner|phone ARMS=<ids|all> CAMPAIGN=<tag> [ROUNDS=20] (Apple slot; the Mac lanes about 2.5 h). LANE=phone also takes ARMS=none; a phone away marks every cell "pending", exit 0
+measure: ## Measure one lane: make measure LANE=agent|owner|phone ARMS=<ids|all> CAMPAIGN=<tag> [ROUNDS=20] (Apple slot; the agent lane about 4 h). LANE=phone also takes ARMS=none; a phone away marks every cell "pending", exit 0
 	@test -n "$(CAMPAIGN)" || { echo "measure: CAMPAIGN=<tag> is required" >&2; exit 2; }
 	@case "$(LANE)" in \
 	  phone) scripts/apple-slot $(IOS_RUNNER)/Scripts/measure.sh --campaign "$(CAMPAIGN)" --arms "$(or $(ARMS),all)" $(if $(ROUNDS),--rounds $(ROUNDS)) ;; \

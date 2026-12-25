@@ -10,14 +10,14 @@ The external sampler and the results pipeline (plan row `nl-harness-sampler`). D
 | `baseline --out b.json` | the WebKit helpers that exist now; run before launching a wry arm. `watch --family wry` refuses to run without it | |
 | `gates [--session] [--load-secs 10] [--exclude-pid P] [--env f.json]` | AC power, Low Power Mode off, no thermal warning, no other process at 5 % of a core, kernel_task and the baseline names together under 150 % of a core; `--session` adds `make session-check`; `--env` writes `gate_baseline_cpu` and `gate_baseline_n` of the check's sample into that env file | 3, naming the gate: `power`, `low-power-mode`, `thermal`, `load`, `baseline`, `session` |
 | `env --out results/C/env/ID.json [--core-sha S] [--set key=value]` | the env fields of PROTOCOL.md section 3; the file stem is the id a record names | |
-| `record --campaign C --lane L --arm A --kpi K --unit U --samples '[..]' --env ID` | appends one run to `results/C/L/A/K.jsonl`, with the env file's gate baseline fields | 2 on a bad id, a missing env |
+| `record --campaign C --lane L --arm A --kpi K --unit U --samples '[..]' --env ID` | appends one run to `results/C/L/A/K.jsonl`, with the env file's gate baseline fields; `--gate-failed why` marks a kept run of a snapshot | 2 on a bad id, a missing env, `--gate-failed` on a `campaign-<n>` tag |
 | `control --campaign C --lane L --arm A --kind stall\|ballast\|input-delay --env ID ...` | judges a positive control, appends it to `controls.jsonl`, prints the verdict | 0 either way: the verdict is data |
 | `pack --campaign C` | gzips the `.jsonl` and env files in place; readers take plain, gzip or both | |
 | `report-data --campaign C [--results results]` | writes `results/C/summary.json` | 1 when env files differ in `core_sha`, `dataset_hash` or `rune_rev`, a run names a missing env, there are no arm files, or the ratings are of another set than their key |
 
 `make report-data CAMPAIGN=C` runs the last one (a campaign absent from `results/` is looked up in `tests/fixtures/`). Make reports any failed recipe as its own error 2: read the sampler's exit code with `cargo run -- report-data` when it matters.
 
-labdrive passes `--session` for agent-lane scroll and key-to-screen runs only. Build, size, LOC and testability never need it. A run that fails a gate is retried once, then recorded with `--rejected --reason`; a cell that cannot run is recorded with `--status "not run" --reason ...` (`blocked`, `not comparable` and `pending` the same way).
+labdrive passes `--session` for agent-lane scroll and key-to-screen runs only. Build, size, LOC and testability never need it. A run that fails a gate is retried once, then recorded with `--rejected --reason`; a cell that cannot run is recorded with `--status "not run" --reason ...` (`blocked`, `not comparable` and `pending` the same way). A tag that is not `campaign-<n>` is a snapshot: the Mac driver keeps such a run with `--gate-failed`, and the summary says `snapshot: true` and counts them per cell (`gate_failed`).
 
 ## Definitions this crate fixed (the protocol leaves them open)
 

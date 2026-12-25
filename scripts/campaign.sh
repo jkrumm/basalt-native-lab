@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# campaign.sh freeze|run <campaign-n> (make campaign STEP=freeze|run TAG=campaign-<n>): one official campaign (docs/PROTOCOL.md section 3).
-#   freeze  refuses unless the tree is clean and at origin/master, every arm but the hello twins passes arm-check and the drivers count their own
-#           stalls within 10 % on a quiet host (labdrive selftest, the s04 stall control, ios-selftest); then writes
-#           results/<tag>/freeze.json, commits it, pushes master and pushes the tag
-#   run     from the tag: notarize, deploy, verify, the cost KPIs per arm, the agent and phone lanes, report-data, pack.
-#           A failed step is named and the later ones still run; exit 1 when any step failed.
-# Both need the quiet window: every driver run is behind the sampler's gates. CAMPAIGN_STALL_ARM (swift-mac) is the arm of the
-# freeze's stall control, CAMPAIGN_GATE_WAIT (600) the seconds to wait for green gates, CAMPAIGN_ROUNDS the rounds of a lane.
+# campaign.sh freeze|prepare|mac|phone|builds|close <tag> (make campaign STEP=<verb> TAG=<tag>): one campaign
+# (docs/PROTOCOL.md section 3), split so that each part fits a window of its own and can be repeated alone.
+#   freeze   refuses unless the tree is clean (untracked files under results/ aside) and at origin/master, every arm but
+#            the hello twins passes arm-check and the drivers count their own stalls within 10 % on a quiet host (labdrive
+#            selftest, the s04 stall control, ios-selftest); then writes results/<tag>/freeze.json, commits it, pushes
+#            master and pushes the tag. Quiet window.
+#   prepare  notarize, deploy, verify, deploy-kit, the release build of every arm, kpi-size, kpi-loc, arm-check.
+#   mac      the agent lane. Quiet window, hours.
+#   phone    the phone lane. Quiet window, hours.
+#   builds   kpi-build of every arm, then the Mac apps again. A host with load under 1.
+#   close    report-data, pending.json, pack.
+# A failed step is named and the later ones still run; exit 1 when a step left something undone. A tag that is not
+# campaign-<n> is a snapshot: no freeze, no notarization, and a run with failed gates is kept and marked. A repeated verb
+# moves the files it writes again to BASALT_LAB_HOME/superseded/<tag>/ first: one cell never holds two sessions.
+# CAMPAIGN_STALL_ARM (swift-mac) is the arm of the freeze's stall control, CAMPAIGN_GATE_WAIT (600) the seconds to wait
+# for green gates, CAMPAIGN_ROUNDS the rounds of a lane.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
@@ -17,16 +25,30 @@ source "$here/kpi-lib.sh"
 
 die() { echo "campaign: $*" >&2; exit 1; }
 say() { echo "campaign: $*"; }
+usage() {
+  echo "usage: campaign.sh freeze|prepare|mac|phone|builds|close <tag> (freeze takes campaign-<n>; another tag is a snapshot)" >&2
+  exit 2
+}
 
 verb="${1:-}" tag="${2:-}"
-[[ ( "$verb" == freeze || "$verb" == run ) && "$tag" =~ ^campaign-[0-9]+$ ]] || { echo "usage: campaign.sh freeze|run campaign-<n>" >&2; exit 2; }
+[[ "$verb" != run ]] || echo "campaign: run is split into the verbs prepare, mac, phone, builds and close" >&2
+case "$verb" in freeze | prepare | mac | phone | builds | close) ;; *) usage ;; esac
+[[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || usage
+official=0
+[[ ! "$tag" =~ ^campaign-[0-9]+$ ]] || official=1
+[[ "$verb" != freeze ]] || ((official)) || usage
 cd "$root"
 out="$root/results/$tag"
 stall_arm="${CAMPAIGN_STALL_ARM:-swift-mac}"
 work="$(mktemp -d "${TMPDIR:-/tmp}/lab-campaign.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
-clean() { [[ -z "$(git status --porcelain)" ]]; }
+# Results that are not committed yet (another campaign's, a snapshot's) do not make the tree dirty.
+clean() {
+  local status
+  status="$(git status --porcelain)" || die "git status failed"
+  [[ -z "$(sed '/^?? results\//d' <<<"$status")" ]]
+}
 
 # The sampler's run gates, waited for: the build before a driver run has just loaded the host.
 gates() {
@@ -99,42 +121,143 @@ step() { # <name> <command...>
   "$@" || { failed+=("$name"); say "step failed: $name"; }
 }
 
-run_campaign() {
+# An official campaign measures its tag, whatever has been committed under results/ since.
+require_tag() {
+  ((official)) || return 0
   git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || die "no tag $tag: freeze first"
   git diff --quiet "$tag" -- . ':(exclude)results' || die "the tree differs from $tag outside results/"
-  local main arm ids id
+}
+
+# aside <path below results/<tag>...>: what an earlier run of this verb wrote there, kept outside the checkout.
+stash="${BASALT_LAB_HOME:-$HOME/BasaltLab}/superseded/$tag/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+aside() {
+  local rel moved=0
+  for rel in "$@"; do
+    [[ -e "$out/$rel" ]] || continue
+    mkdir -p "$stash/$(dirname "$rel")"
+    mv "$out/$rel" "$stash/$rel" || die "could not move $out/$rel aside"
+    moved=1
+  done
+  ((!moved)) || say "moved what an earlier run wrote to $stash"
+}
+
+# cells <arm> <kpi...>: the files of those KPIs below results/<tag>, plain and packed.
+cells() {
+  local arm="$1" kpi
+  shift
+  for kpi in "$@"; do printf 'agent/%s/%s.jsonl\nagent/%s/%s.jsonl.gz\n' "$arm" "$kpi" "$arm" "$kpi"; done
+}
+
+aside_cells() { # <kpi...>: of every arm
+  local arm file files=()
+  for arm in $("$here/arms.sh" ids); do
+    while IFS= read -r file; do files+=("$file"); done < <(cells "$arm" "$@")
+  done
+  aside "${files[@]}"
+}
+
+# What a lane may hold a test slot for, in ms: its computed length plus half, between 1 and 24 hours. A run costs its
+# scenario's waits (a wheel's limit) plus <overhead> seconds of gates and launch; a hello twin plays its floor only.
+slot_ms() { # <platform> <overhead s>
+  local platform="$1" id file full=0 hello=0 seconds
+  for id in $("$here/arms.sh" ids "$platform"); do
+    file="$("$here/arms.sh" file "$id")" || die "no arm file of $id"
+    if grep -q '^hello_of' "$file"; then hello=$((hello + 1)); else full=$((full + 1)); fi
+  done
+  seconds="$(jq -s -r --argjson o "$2" --argjson full "$full" --argjson hello "$hello" --argjson rounds "${CAMPAIGN_ROUNDS:-20}" '
+    def lane: map(select(any(.steps[]; has("kpi"))) | ([.repeats // 1, $rounds] | min) * ($o + ([.steps[].seconds // 0] | add))) | add // 0;
+    def twin: .steps |= .[0:(map(has("target") or has("targets") or has("from") or .op == "goto") | index(true))];
+    ($full * lane + $hello * (map(twin) | lane)) * 1.5 | floor' "$root"/spec/scenarios/*.json)" || die "the lane's length could not be computed"
+  ((seconds >= 3600)) || seconds=3600
+  ((seconds <= 86400)) || seconds=86400
+  echo $((seconds * 1000))
+}
+
+lane() { # <agent|phone> <platform> <overhead s>
+  local ms
+  ms="$(slot_ms "$2" "$3")" || exit 1
+  say "the $1 lane may hold its slot for $((ms / 60000)) minutes"
+  step "measure $1" env FACTORY_SLOT_RUN_MS="$ms" make measure LANE="$1" ARMS=all CAMPAIGN="$tag" ${CAMPAIGN_ROUNDS:+ROUNDS="$CAMPAIGN_ROUNDS"}
+}
+
+mac_apps() { # <name of the step>: a clean build removes the build folder an arm shares with its twins and platforms
+  local arm
+  for arm in $("$here/arms.sh" macos); do
+    step "$1 $arm" make arm-release ARM="$arm"
+  done
+}
+
+prepare() {
+  local main arm ids cmd
   ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
   main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-  git -C "$main" diff --quiet "$tag" -- . ':(exclude)results' || die "the main checkout differs from $tag: deploy builds from it"
-
-  step notarize make notarize TAG="$tag"
+  if ((official)); then
+    git -C "$main" diff --quiet "$tag" -- . ':(exclude)results' || die "the main checkout differs from $tag: deploy builds from it"
+    step notarize make notarize TAG="$tag"
+  fi
   step deploy make -C "$main" deploy
   step verify make verify
-  # Cost KPIs first: the builds want a host with load under 1, before any lane has run.
+  step deploy-kit make deploy-kit CAMPAIGN="$tag"
+  mac_apps build
+  for arm in $("$here/arms.sh" ios); do
+    cmd="$("$here/arms.sh" field "$arm" build)"
+    if [[ -n "$cmd" ]]; then step "build $arm" bash -c "$cmd"; else failed+=("build $arm: its arm file has no build"); fi
+  done
+  aside_cells bundle-size loc testability
   for arm in $ids; do
-    step "kpi-build $arm" make kpi-build ARM="$arm" CAMPAIGN="$tag"
     step "kpi-size $arm" make kpi-size ARM="$arm" CAMPAIGN="$tag"
     step "kpi-loc $arm" make kpi-loc ARM="$arm" CAMPAIGN="$tag"
     [[ "$arm" == *-hello ]] || step "arm-check $arm" make arm-check ARM="$arm" CAMPAIGN="$tag"
     [[ "$arm" == *-hello ]] || step "kpi-change $arm" make kpi-change ARM="$arm" CAMPAIGN="$tag"
   done
-  # A clean build removes the build folder an arm shares with its twins and its other platform: build the Mac apps again,
-  # as the deploy did, before a lane starts them.
-  for arm in $("$here/arms.sh" macos); do
-    step "rebuild $arm" make arm-release ARM="$arm"
+}
+
+mac() {
+  # The lane's own files: the cost steps write beside them.
+  aside_cells cold-start warm-start tti idle-cpu idle-mem mem-10k mem-retained scroll-p95 hitch-ratio key-to-screen controls
+  lane agent macos 30
+}
+
+phone() {
+  aside phone frames/phone
+  lane phone ios 60
+  # A phone away ends the runner with 0: its lane file says what it left.
+  local state
+  state="$(jq -r 'if .status == "ok" then "ok" else "\(.status): \(.reason)" end' "$out/phone/lane.json")" || state="no readable lane file"
+  [[ "$state" == ok ]] || failed+=("phone lane $state")
+}
+
+builds() {
+  local arm ids
+  ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
+  aside_cells build-clean build-incremental
+  for arm in $ids; do
+    step "kpi-build $arm" make kpi-build ARM="$arm" CAMPAIGN="$tag"
   done
-  for id in agent phone; do
-    step "measure $id" make measure LANE="$id" ARMS=all CAMPAIGN="$tag" ${CAMPAIGN_ROUNDS:+ROUNDS="$CAMPAIGN_ROUNDS"}
-  done
+  mac_apps rebuild
+}
+
+close() {
+  [[ -d "$out" ]] || die "no results/$tag: nothing to close"
+  compgen -G "$out/agent/*/cold-start.jsonl*" >/dev/null || failed+=("no agent lane: campaign mac")
+  [[ -f "$out/phone/lane.json" ]] || failed+=("no phone lane: campaign phone")
+  compgen -G "$out/agent/*/build-clean.jsonl*" >/dev/null || failed+=("no build times: campaign builds")
   step report-data make report-data CAMPAIGN="$tag"
   if [[ -f "$out/summary.json" ]]; then
     jq '[.cells[] | select(.status == "pending") | {lane, arm, kpi, reason}]' "$out/summary.json" >"$out/pending.json"
+    say "$(jq length "$out/pending.json") cells pending (results/$tag/pending.json)"
   fi
   step pack kpi_sampler pack --campaign "$tag" --results "$root/results"
-  if ((${#failed[@]} > 0)); then
-    die "$tag ran with failed steps: ${failed[*]}"
-  fi
-  say "$tag ran: commit results/$tag"
 }
 
-if [[ "$verb" == freeze ]]; then freeze; else run_campaign; fi
+if [[ "$verb" == freeze ]]; then
+  freeze
+  exit 0
+fi
+require_tag
+"$verb"
+if ((${#failed[@]} > 0)); then
+  printf 'campaign: left undone: %s\n' "${failed[@]}" >&2
+  die "$tag $verb is not complete: repeat it, or go on with what it has"
+fi
+say "$tag $verb done"

@@ -41,7 +41,7 @@ final class Runner {
                 switch e {
                 case .failed(let why): throw LabError.failed(place + why)
                 case .notRun(let why): throw LabError.notRun(place + why)
-                case .usage: throw e
+                case .usage, .short: throw e
                 }
             }
         }
