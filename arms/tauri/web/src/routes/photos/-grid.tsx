@@ -133,6 +133,11 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onSte
   }, [selected])
 
   useThumbWindow(host, ids, { px, row, columns })
+  // Cells of a size that is gone, or the whole grid with it, are waited for by nobody.
+  useEffect(
+    () => () => void invoke('lab_thumb_window', { edge: px, mounted: [], visible: [] }).catch(() => undefined),
+    [px],
+  )
 
   // A request Rust dropped answers with an error: a cell that is still here asks once more.
   const onError = (event: SyntheticEvent<HTMLImageElement>) => {

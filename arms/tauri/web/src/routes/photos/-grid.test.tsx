@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { installDomShims } from 'basalt-ui/testing'
 
 const ids = Array.from({ length: 10_000 }, (_, i) => `id${i}`)
@@ -22,6 +22,30 @@ afterAll(async () => {
 })
 
 describe('PhotoGrid', () => {
+  test('tells Rust that its cells are gone when it unmounts', async () => {
+    const windows: { mounted?: string[] }[] = []
+    mock.module('../../lab/native', () => ({
+      invoke: async (command: string, args: { mounted?: string[] }) => {
+        if (command === 'lab_thumb_window') windows.push(args)
+      },
+    }))
+    const { act } = await import('react')
+    const { createRoot } = await import('react-dom/client')
+    const { initImages } = await import('../../lab/image')
+    const { PhotoGrid } = await import('./-grid')
+    await initImages('lab://localhost')
+
+    const root = createRoot(document.body.appendChild(document.createElement('div')))
+    await act(async () => {
+      root.render(
+        <PhotoGrid ids={ids} selected={new Set()} cursor={null} reveal={null} onPick={() => {}} onOpen={() => {}} onStep={() => {}} onReady={() => {}} />,
+      )
+    })
+    await act(async () => root.unmount())
+    expect(windows.at(-1)?.mounted).toEqual([])
+    mock.restore()
+  })
+
   test('mounts 10,000 photos with fewer than 300 images, and a click picks one', async () => {
     const { act } = await import('react')
     const { createRoot } = await import('react-dom/client')
