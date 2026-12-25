@@ -43,6 +43,8 @@ final class PhoneModel {
                 failure = String(describing: error)
             }
             board = BoardModel(core: library?.core)
+            // The cards are read here only: an arm that cannot read them has not opened, and posts no `lab.ready`.
+            failure = failure ?? board.failure
             board.react = { [weak self] reaction in self?.react(reaction) }
             if port.control == .stall, let core = library?.core {
                 clock.everyFrame = { if core.stallTick() { Signposts.stall() } }
