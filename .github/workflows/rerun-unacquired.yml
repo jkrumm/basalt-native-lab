@@ -5,7 +5,7 @@ name: rerun-unacquired
 # Every workflow with a hosted macOS job is listed in workflows. A new macOS workflow (arm-rune) adds its name here.
 on:
   workflow_run:
-    workflows: [tauri, arm-swift, expo, arm-rune]
+    workflows: [tauri, arm-swift, expo, arm-rune, arm-nsh]
     types: [completed]
 
 permissions:

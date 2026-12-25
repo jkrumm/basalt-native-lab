@@ -1,0 +1,41 @@
+name: arm-nsh
+
+# The Native Shell arm off the dev host: check and headless tests in the step image on Linux, packaging for the Mac and the
+# iOS simulator on a hosted Mac. Signing, delivery and device builds stay on the dev host.
+on:
+  push:
+    paths: &paths ["arms/nsh/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "rust-toolchain.toml", "mk/nsh.mk", "scripts/nsh*.sh", "docker/step-nsh/**", ".github/workflows/arm-nsh.yml"]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm-nsh-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # What the factory's `nsh` step runs: the same image, as an ordinary user.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build -t step-nsh - < docker/step-nsh/Dockerfile
+      - run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work step-nsh make nsh-check
+
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/BasaltLab/nsh
+            arms/nsh/*/target
+            arms/nsh/ext/*/target
+          key: arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
+          restore-keys: arm-nsh-${{ runner.os }}-
+      - run: make nsh-check nsh-package

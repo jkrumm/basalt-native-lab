@@ -1,9 +1,21 @@
-# The Native Shell spike (docs/spikes/nsh.md): a hello, no arm. Nothing here is part of `make check`.
-.PHONY: nsh-test nsh-mac nsh-ios nsh-device
+# Native Shell (docs/spikes/nsh.md). Nothing here is part of `make check`. An app is every directory of arms/nsh with an nsh.json.
+NSH_APPS := $(patsubst %/nsh.json,%,$(wildcard arms/nsh/*/nsh.json))
 
-nsh-test: ## The bridge's Rust tests and the hello's headless UI tests
-	. scripts/lab-env.sh; scripts/apple-slot --build cargo test --locked --manifest-path arms/nsh/ext/lab-nsh/Cargo.toml
-	cd arms/nsh/hello && ../../../scripts/apple-slot --build ../../../scripts/nsh.sh test
+.PHONY: nsh-check nsh-test nsh-package nsh-mac nsh-ios nsh-device
+
+# No Apple tool: it runs in the Linux step image (docker/step-nsh) as on a Mac.
+nsh-check: ## The bridge's Rust tests, then type check and headless UI tests of every nsh app
+	. scripts/lab-env.sh; cargo test --locked --manifest-path arms/nsh/ext/lab-nsh/Cargo.toml
+	@test -n "$(NSH_APPS)" || { echo "nsh-check: no app under arms/nsh" >&2; exit 1; }
+	@for app in $(NSH_APPS); do echo "== $$app"; (cd "$$app" && ../../../scripts/nsh.sh check && ../../../scripts/nsh.sh test) || exit 1; done
+
+nsh-test: ## nsh-check in an ordinary slot of the dev host
+	@scripts/apple-slot --build $(MAKE) --no-print-directory nsh-check
+
+# Unsigned for the Mac, ad hoc for the simulator; signed builds are nsh-mac and nsh-ios on the dev host.
+nsh-package: ## Every nsh app packaged for the Mac and the iOS simulator, without a signing identity
+	@test -n "$(NSH_APPS)" || { echo "nsh-package: no app under arms/nsh" >&2; exit 1; }
+	@for app in $(NSH_APPS); do for target in macos ios-simulator; do echo "== $$app $$target"; (cd "$$app" && ../../../scripts/apple-slot --build ../../../scripts/nsh.sh package --target "$$target" -o ".nsh/out/unsigned-$$target") || exit 1; done; done
 
 nsh-mac: ## The nsh hello for the Mac, Developer ID signed
 	scripts/nsh-build.sh mac

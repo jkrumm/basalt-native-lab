@@ -10,6 +10,7 @@ checks: { fast: make check-fast, full: make check-branch } # both on the dev hos
 steps:
   measure: { make: measure, needs: [mac, apple] } # a campaign lane drives real windows on the dev host's console
   core: { make: ci-core, needs: [network], remote: true, dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS
+  nsh: { make: nsh-check, needs: [network], remote: true, dockerfile: docker/step-nsh/Dockerfile } # `factory slot run --name "basalt-native-lab nsh" -- make nsh-check`
 slots:
   run: 3h # a cold Rune build on the loaded host ran 30 to 50 min; a whole campaign lane is longer (about 4 h) and sets its own FACTORY_SLOT_RUN_MS (scripts/campaign.sh)
 lanes:
