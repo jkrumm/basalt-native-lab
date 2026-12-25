@@ -4,6 +4,7 @@
 #   run.sh build                           generate, then build-for-testing signed for the phone into build/ios-runner/dd
 #   run.sh play --bundle ID --scenario F --out DIR [--control K] [--hitches [--system-app] [--keep-trace]] [--no-container]
 #                                          play one scenario file against the app with that bundle id; DIR gets ops.json,
+#                                          metrics.json (XCTest's metrics, when the scenario has a cpu op),
 #                                          frames/*.png, lab/ (the app's Documents/lab), lab-footprint.jsonl (the app's
 #                                          Documents/lab-footprint.jsonl), and with --hitches
 #                                          hitches.xml (the Animation Hitches table) and hitches.json; the recording itself
@@ -93,7 +94,7 @@ scenario_seconds() { # <scenario>
       elif .op == "repeat" then (.n // 1) * ([.ops[] | t] | add // 0)
       elif .op == "wait_ready" then (.timeout_s // 30) * 1000
       elif .op == "type" and .interval_ms then (.text | length) * (.interval_ms + 500)
-      elif .op == "wait" then (.ms // 0)
+      elif .op == "wait" or .op == "cpu" then (.ms // 0)
       elif .op == "press" then (.ms // 500)
       elif .op == "drag" then (.ms // 1000)
       elif .op == "mark" then 0
@@ -210,6 +211,11 @@ play() {
 
   collect_attachments "$out"
   [[ -f "$out/ops.json" ]] || die "the run left no ops.json attachment (log $out/xcodebuild.log)"
+  if jq -e 'any(.ops[]; .op == "cpu")' "$out/ops.json" >/dev/null; then
+    # A metric that cannot be read costs the idle-cpu cell only, not the run's other figures.
+    xcrun xcresulttool get test-results metrics --path "$out/run.xcresult" >"$out/metrics.json" \
+      || echo "run.sh: xcresulttool could not read the metrics of $out/run.xcresult" >&2
+  fi
   if (( container )); then
     xcrun devicectl device copy from --device "$udid" --domain-type appDataContainer --domain-identifier "$bundle" \
       --source Documents/lab --destination "$out/lab" >"$out/devicectl.log" 2>&1 \

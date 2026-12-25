@@ -96,7 +96,9 @@ def translate(scenario, targets):
             x, y = centre("nav." + step["screen"])
             ops.append({"op": "tap", "x": x, "y": y})
         elif op == "settle":
-            ops.append({"op": "wait", "ms": round(step["seconds"] * 1000)})
+            # A settle that times idle-cpu is the same wait, measured by XCTest's CPU metric.
+            kind = "cpu" if "idle-cpu" in measured([step]) else "wait"
+            ops.append({"op": kind, "ms": round(step["seconds"] * 1000)})
         elif op == "wheel":
             ops += wheel(step)
         elif op == "key":

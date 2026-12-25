@@ -43,6 +43,7 @@ Coordinates are window fractions (0 to 1). The runner fails on an unknown op.
 | op | fields |
 |-|-|
 | `wait` | `ms` |
+| `cpu` | `ms`: a wait the app's CPU time is measured over, once per run (the settle that times `idle-cpu`) |
 | `wait_ready` | `timeout_s` (30) |
 | `tap` | `x`, `y`, `clicks` (2 is a double tap) |
 | `press` | `x`, `y`, `ms` |
@@ -67,7 +68,8 @@ and every op's start and end.
   `<screen>-<scheme>.png` (photos, board, reader, theme) in `results/<campaign>/frames/phone/<arm>/`, the Mac frames' names.
   Each pass launches on Theme: a screen reached by its tab has a large title, which moves the targets. A frame not taken, or a
   scheme that did not change, is in `lane.json` `frames_missing`.
-- `idle-cpu` is "not run" on every arm: no documented devicectl or xctrace export gives an app's CPU time on the phone.
+- `idle-cpu` is XCTest's `XCTCPUMetric(application:)` over the 60 s settle of s03: CPU time over the wait, in percent of one
+  core, read from the run's `metrics.json` (`xcresulttool get test-results metrics`). Seen on the simulator: an idle app near 0.
 
 ## What an arm's port writes
 

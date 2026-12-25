@@ -214,7 +214,11 @@ jq -r '.id' "$scenario" >>"$PLAYED"
 if [[ -n "${SHORT_PASS:-}" && "$(jq -r .id "$scenario")" == s05 ]]; then
   echo "run.sh: wheel: the end was not reached within 1500 s" >&2; exit 5
 fi
-echo '{"launch_ms":[1000,1500],"ops":[{"t0_ms":1500,"t1_ms":9000}]}' >"$out/ops.json"
+kind=wait
+[[ "$(jq -r .id "$scenario")" != s03 ]] || kind=cpu
+echo '{"launch_ms":[1000,1500],"ops":[{"op":"'"$kind"'","t0_ms":1500,"t1_ms":9000}]}' >"$out/ops.json"
+# As xcresulttool writes the metrics of a run (XCTCPUMetric), cut to the fields read and one it must skip.
+[[ "$kind" != cpu ]] || echo '[{"testRuns":[{"metrics":[{"identifier":"com.apple.dt.XCTMetric_CPU-com.example.demo.cycles","unitOfMeasurement":"kC","measurements":[74858]},{"identifier":"com.apple.dt.XCTMetric_CPU-com.example.demo.time","unitOfMeasurement":"s","measurements":[0.75]}]}]}]' >"$out/metrics.json"
 echo '{"t":8500,"mib":120}' >"$out/lab-footprint.jsonl"
 SH
 lane() { # <name> [<arm>]: one round, the log in $tmp/<name>.log, the sampler's calls in $tmp/sampled
@@ -226,7 +230,8 @@ lane() { # <name> [<arm>]: one round, the log in $tmp/<name>.log, the sampler's 
 lane frames
 expect_eq "$(cd "$tmp/frames-results/testlane/frames/phone/fix-ios" && echo *.png)" \
   "board-dark.png board-light.png photos-dark.png photos-light.png reader-dark.png reader-light.png theme-dark.png theme-light.png" "the frames, named as the Mac's"
-grep -q -- '--kpi idle-cpu .*--status not run --reason no documented' "$tmp/sampled" || fail "idle-cpu is not marked not run"
+expect_eq "$(sed -n 's/^record .*--kpi idle-cpu .*--unit % --samples \([^ ]*\).*/\1/p' "$tmp/sampled")" "[10]" "idle-cpu is CPU time over the wait, percent of one core"
+expect_eq "$(jq -c '[.ops[] | select(.op == "cpu" or .op == "wait") | [.op, .ms]]' "$tmp/t-s03-idle.json")" '[["wait",10000],["cpu",60000]]' "the idle settle is measured, its length unchanged"
 
 expect_eq "$(jq -c .frames_missing "$tmp/frames-results/testlane/phone/lane.json")" "[]" "no frame missing"
 SAME_SCHEME=1 lane same
@@ -305,6 +310,7 @@ case "$1" in
     printf '%s\n' "$*" "SUFFIX=${DIRHELPER_USER_DIR_SUFFIX:-none}" >>"$RECORDED"
     printf 'scratch\n' >"$XCTRACE_TMP_ROOT/${DIRHELPER_USER_DIR_SUFFIX:-}/instruments-stub.ktrace" ;;
   xcresulttool)
+    [[ " $* " != *" metrics "* ]] || { echo '[]'; exit 0; }
     att="$(arg_after --output-path "$@")"
     mkdir -p "$att"
     cp "$FIXTURES/ops.json" "$att/ops.json"
@@ -338,6 +344,16 @@ grep -q -- "--time-limit 70s" "$tmp/run1.recorded" || fail "the recording has no
 [[ -f "$tmp/run1/hitches.json" ]] || fail "a harness run left no hitches.json"
 [[ ! -e "$tmp/run1/hitches.trace" ]] || fail "a finished run keeps its trace"
 expect_eq "$(ls -A "$usertmp")$(ls -A "$tmp/usercache")" "" "a finished run removes its folder"
+
+# A scenario with a cpu op leaves the result bundle's metrics beside ops.json; one without does not.
+echo '{"marks":{},"ops":[{"op":"cpu","t0_ms":100500,"t1_ms":104000}]}' >"$tmp/ops-cpu.json"
+cp "$FIXTURES/ops.json" "$tmp/ops-plain.json"; cp "$tmp/ops-cpu.json" "$FIXTURES/ops.json"
+COPIED="$tmp/copied" env "PATH=$bin:$PATH" "TMPDIR=$usertmp" "IOS_RUNNER_DD=$tmp/dd" "LAB_DEVICES_JSON=$tmp/ok.json" \
+  bash "$here/run.sh" play --bundle com.example.demo --scenario "$tmp/scenario.json" --no-container --out "$tmp/run7" >"$tmp/run7.log" 2>&1 \
+  || { cat "$tmp/run7.log" >&2; fail "a cpu play failed"; }
+expect_eq "$(cat "$tmp/run7/metrics.json")" "[]" "the metrics of a cpu scenario"
+[[ ! -e "$tmp/run4/metrics.json" ]] || fail "a scenario without a cpu op read the metrics"
+cp "$tmp/ops-plain.json" "$FIXTURES/ops.json"
 
 # The runner's own words for a pass that ran out of time are exit 5.
 cat >"$tmp/short-xcodebuild" <<'SH'

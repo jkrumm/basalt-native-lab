@@ -168,6 +168,24 @@ final class LabScenarioTests: XCTestCase {
         if toEnd { XCTFail("wheel: the end was not reached within \(Int(seconds)) s") }
     }
 
+    /// The app's CPU time over `ms` of standing still, by XCTest's own metric (XCTCPUMetric, read from the result bundle).
+    /// XCTest runs the block once more than it counts and drops the first, so only the second waits: the settle stays as
+    /// long as it was, and the returned window is that wait.
+    private func measureCPU(ms: Int) -> (Double, Double) {
+        let options = XCTMeasureOptions()
+        options.iterationCount = 1
+        var calls = 0
+        var window = (0.0, 0.0)
+        measure(metrics: [XCTCPUMetric(application: app)], options: options) {
+            calls += 1
+            if calls == 1 { return }
+            window.0 = nowMs()
+            Thread.sleep(forTimeInterval: Double(ms) / 1000)
+            window.1 = nowMs()
+        }
+        return window
+    }
+
     private func press(_ op: Op) throws {
         let named: [String: String] = [
             "return": XCUIKeyboardKey.return.rawValue,
@@ -199,6 +217,10 @@ final class LabScenarioTests: XCTestCase {
         switch op.op {
         case "wait":
             Thread.sleep(forTimeInterval: Double(op.ms ?? 0) / 1000)
+        case "cpu":
+            let window = measureCPU(ms: op.ms ?? 0)
+            done.append(["op": op.op, "t0_ms": window.0, "t1_ms": window.1])
+            return
         case "wait_ready":
             try waitStill(timeout: op.timeout_s ?? 30)
         case "tap":

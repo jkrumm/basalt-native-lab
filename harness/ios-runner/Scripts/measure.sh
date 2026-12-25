@@ -33,7 +33,7 @@ lane=phone
 cells=(
   "s01|cold-start,tti|20|0"
   "s02|warm-start|20|0"
-  "s03|idle-mem|5|0"
+  "s03|idle-cpu,idle-mem|5|0"
   "s04|scroll-p95,hitch-ratio|10|1"
   "s05|mem-10k|5|0"
   "s07|mem-retained|5|0"
@@ -102,8 +102,6 @@ mark_cells() { # <arm> <status> <reason> [<kpis csv>]: every phone KPI of the ar
   local k
   for k in $(if [[ -n "${4:-}" ]]; then tr ',' ' ' <<<"$4"; else kpis_of_arm "$1"; fi); do mark "$1" "$k" "$2" "$3"; done
 }
-# Every arm plays s03, but nothing on the phone's side of the runner reads an app's CPU time.
-idle_cpu_reason="no documented devicectl or xctrace export gives an app's CPU time on an iPhone"
 lane_file() { # <status> <reason>
   mkdir -p "$results/$campaign/$lane"
   jq -n --arg status "$1" --arg reason "$2" --arg campaign "$campaign" --arg env "$env_id" \
@@ -114,8 +112,6 @@ lane_file() { # <status> <reason>
 }
 
 frames_missing=()
-for arm in ${arms[@]+"${arms[@]}"}; do mark "$arm" idle-cpu "not run" "$idle_cpu_reason"; done
-
 status="$(scripts/ios-device.sh status || true)"
 if [[ "$status" == reachable ]]; then
   sampler env --out "$env_file" --set "hw_model=$(scripts/ios-device.sh product)" --set display=null >/dev/null
@@ -234,6 +230,19 @@ footprint_line() { # <arm> <kpi>
         else {samples: [$end]} end)' "$work/last/lab-footprint.jsonl"
 }
 
+# idle-cpu: the app's CPU time over the cpu op's wait, in percent of one core, from XCTCPUMetric in the result bundle.
+# Nothing when the run has no such op or the bundle holds no one CPU Time value.
+cpu_line() {
+  [[ -f "$work/last/metrics.json" && -f "$work/last/ops.json" ]] || return 0
+  jq -c --slurpfile ops "$work/last/ops.json" '
+    [.[].testRuns[].metrics[]
+     | select((.identifier | startswith("com.apple.dt.XCTMetric_CPU")) and (.identifier | endswith(".time")) and .unitOfMeasurement == "s")
+     | .measurements[]] as $seconds
+    | ([$ops[0].ops[] | select(.op == "cpu")][0]) as $op
+    | select(($seconds | length) == 1 and $op != null)
+    | {kpi: "idle-cpu", unit: "%", samples: [$seconds[0] / (($op.t1_ms - $op.t0_ms) / 1000) * 10000 | round / 100]}' "$work/last/metrics.json"
+}
+
 # The timing KPIs of the run, from the port's stamps and the runner's op times. Nothing when a stamp is missing.
 #   cold-start, warm-start  first lab.ready - exec
 #   tti                     first lab.presented after the first scripted tap or key - first lab.ready
@@ -280,6 +289,7 @@ ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
   for kpi in ${kpis//,/ }; do
     [[ "$kpi" == hitch-ratio ]] && continue
     case "$kpi" in
+      idle-cpu) line="$(cpu_line)" ;;
       idle-mem | mem-10k | mem-retained) line="$(footprint_line "$arm" "$kpi")" ;;
       *) line="$(port_line "$kpi")" ;;
     esac
