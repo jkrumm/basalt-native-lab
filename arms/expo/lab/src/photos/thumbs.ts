@@ -56,7 +56,8 @@ export function createThumbs(resolve: (id: string, px: number) => Promise<string
       pump();
       return () => {
         wants.delete(want);
-        if (!wants.size) waiting.delete(key);
+        // Only the job this want belongs to: after a failure the same key may wait again.
+        if (!wants.size && waiting.get(key)?.wants === wants) waiting.delete(key);
       };
     },
   };

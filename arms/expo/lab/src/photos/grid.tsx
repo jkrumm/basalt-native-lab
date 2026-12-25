@@ -1,6 +1,6 @@
 // P1 and P5: the whole catalogue in a FlashList, the column count from the window's width.
 import { FlashList, type FlashListRef, type ListRenderItem } from '@shopify/flash-list';
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useMemo, useRef, type RefObject } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { SharedTransitionBoundary } from 'react-native-reanimated';
 
@@ -17,10 +17,12 @@ const Cell = memo(function Cell({
   selected,
   onPress,
   onLoad,
-  visible,
+  index,
+  list,
 }: {
   photo: Photo;
-  visible: () => boolean;
+  index: number;
+  list: RefObject<FlashListRef<Photo> | null>;
   size: number;
   selected: boolean;
   onPress: (id: string) => void;
@@ -28,7 +30,11 @@ const Cell = memo(function Cell({
 }) {
   const px = edge(size, PixelRatio.get());
   gridEdges.set(photo.id, px);
-  const uri = useThumb(photo.id, px, visible);
+  // The cells on screen are asked for first, the overscan after them (spec/comparability.md).
+  const uri = useThumb(photo.id, px, () => {
+    const shown = list.current?.computeVisibleIndices();
+    return !shown || (index >= shown.startIndex && index <= shown.endIndex);
+  });
 
   return (
     <Pressable
@@ -93,11 +99,8 @@ export function PhotoGrid({
           selected={selected.has(item.id)}
           onPress={onPress}
           onLoad={onLoad}
-          // The cells on screen are asked for first, the overscan after them (spec/comparability.md).
-          visible={() => {
-            const shown = list.current?.computeVisibleIndices();
-            return !shown || (index >= shown.startIndex && index <= shown.endIndex);
-          }}
+          index={index}
+          list={list}
         />
       </View>
     ),

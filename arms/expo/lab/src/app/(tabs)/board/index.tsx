@@ -58,7 +58,10 @@ function BoardScreen({ board }: { board: Board }) {
   const columns = useBoard(board, (s) => s.columns);
   const [laidOut, setLaidOut] = useState<ReadonlySet<number>>(new Set());
   const onLaidOut = useCallback((id: number) => setLaidOut((before) => new Set(before).add(id)), []);
-  useScreenSignals('board', boardDrawn(columns, cards, laidOut));
+  // Latched: a column that gets its first card later must not post lab.ready again.
+  const drawn = useRef(false);
+  drawn.current ||= boardDrawn(columns, cards, laidOut);
+  useScreenSignals('board', drawn.current);
   useShakeToUndo(board);
   // Cmd-K on a hardware keyboard.
   useFocusEffect(useCallback(() => onPortEvent('onSearchKey', openSearch), []));

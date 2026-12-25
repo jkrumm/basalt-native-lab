@@ -1,5 +1,5 @@
 // P2: one photo between fit and 1:1, by pinch and double tap, panned while it is larger than its page.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -38,7 +38,10 @@ export function ZoomPhoto({
 }) {
   const [pixels, setPixels] = useState<{ width: number; height: number }>();
   const [zoomed, setZoomed] = useState(false);
-  const uri = useThumb(id, ORIGINAL, () => current);
+  // Read when the queue picks the request: the page on show goes first.
+  const onShow = useRef(current);
+  onShow.current = current;
+  const uri = useThumb(id, ORIGINAL, () => onShow.current);
   // The grid's thumbnail is on screen until the photo's own file is: SH7 moves it.
   const grid = gridEdges.get(id);
   // Points per image pixel that show the whole photo, and the photo's size at that fit.

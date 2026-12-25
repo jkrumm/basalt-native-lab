@@ -9,11 +9,17 @@ import { thumbs } from './catalogue';
 export function useThumb(id: string, px: number, visible?: () => boolean): string | undefined {
   const [, answered] = useReducer((count: number) => count + 1, 0);
 
+  const uri = thumbs.peek(id, px);
+
   useEffect(() => {
-    if (thumbs.peek(id, px) !== undefined) return;
+    // Answered between the render and this effect, for another cell: draw it.
+    if (thumbs.peek(id, px) !== undefined) {
+      if (uri === undefined) answered();
+      return;
+    }
     return thumbs.request(id, px, answered, visible);
     // `visible` is read when the request is picked, not a reason to ask again.
   }, [id, px]);
 
-  return thumbs.peek(id, px);
+  return uri;
 }

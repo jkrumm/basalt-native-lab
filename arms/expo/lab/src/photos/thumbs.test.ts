@@ -45,6 +45,21 @@ describe('thumbnails off the JavaScript thread', () => {
     expect(core.asked).toEqual(['first', 'visible', 'overscan']);
   });
 
+  test('an old cancel after a failure leaves the new request waiting', async () => {
+    const asked: string[] = [];
+    const thumbs = createThumbs(async (id) => {
+      asked.push(id);
+      throw new Error('no file');
+    }, 1);
+    const old = thumbs.request('a', 291, () => {});
+    await Bun.sleep(0);
+    thumbs.request('b', 291, () => {});
+    thumbs.request('a', 291, () => {});
+    old();
+    await Bun.sleep(0);
+    expect(asked).toEqual(['a', 'b', 'a']);
+  });
+
   test('the edge is rounded up', () => {
     expect(edge(96.67, 3)).toBe(291);
     expect(edge(56, 3)).toBe(168);
