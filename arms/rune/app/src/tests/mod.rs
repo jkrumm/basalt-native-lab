@@ -1,4 +1,26 @@
+// Every headless test is one binary: each test binary links the whole of Rune (about 1.2 GiB) and cargo links one per job.
 mod board;
+// The four screen modules were integration tests, outside the crate, where this lint does not fire on `State`.
+#[expect(
+    clippy::field_reassign_with_default,
+    reason = "State is set up field by field"
+)]
+mod motion;
+#[expect(
+    clippy::field_reassign_with_default,
+    reason = "State is set up field by field"
+)]
+mod photos;
+#[expect(
+    clippy::field_reassign_with_default,
+    reason = "State is set up field by field"
+)]
+mod reader;
+#[expect(
+    clippy::field_reassign_with_default,
+    reason = "State is set up field by field"
+)]
+mod theme;
 
 use rune::{ElementInfo, Env, Runtime};
 

@@ -191,8 +191,8 @@ fn reader_phone_contents_sheet_jumps() {
 #[test]
 fn reader_targets_select_a_paragraph() {
     for (phone, arm, (w, h)) in [
-        (false, include_str!("../../arm.toml"), (1280.0, 800.0)),
-        (true, include_str!("../../arm-ios.toml"), (393.0, 852.0)),
+        (false, include_str!("../../../arm.toml"), (1280.0, 800.0)),
+        (true, include_str!("../../../arm-ios.toml"), (393.0, 852.0)),
     ] {
         let point = |name: &str| {
             let line = arm

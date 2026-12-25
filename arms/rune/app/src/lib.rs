@@ -9,6 +9,9 @@ pub mod photos;
 mod port;
 pub mod reader;
 mod shell;
+// The screen tests under tests/ read the crate by its public name.
+#[cfg(test)]
+extern crate self as lab_rune;
 #[cfg(test)]
 mod tests;
 pub mod theme;

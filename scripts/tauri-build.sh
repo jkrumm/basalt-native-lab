@@ -31,6 +31,9 @@ else
   unset LAB_HELLO VITE_LAB_HELLO
 fi
 
+# A cargo job per core is what takes a release build past the step's memory budget; kpi-build names its own count.
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
+
 (cd "$root/arms/tauri/web" && bun install --frozen-lockfile && bun run build)
 cd "$root/arms/tauri/$runtime"
 APPLE_SIGNING_IDENTITY=- cargo tauri build ${flags[@]+"${flags[@]}"} --bundles app -- --locked

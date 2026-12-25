@@ -22,4 +22,13 @@ fi
 # The components nsh downloads and its build cache stay beside the CLI.
 export NSH_HOME="$base/home"
 export PATH="$HOME/.cargo/bin:$PATH"
+# The cargo environment of the other bridge builds (core/ffi/build-env.sh). Without sccache every new worktree compiles
+# nsh-base and nsh-testing again, about 3 and 1.7 GiB of rustc side by side; a cache hit costs next to nothing.
+if [[ -z "${RUSTC_WRAPPER:-}" && "${LAB_SCCACHE:-1}" == 1 ]] && command -v sccache >/dev/null 2>&1; then
+  export RUSTC_WRAPPER=sccache CARGO_INCREMENTAL=0
+fi
+if [[ -z "${CARGO_BUILD_JOBS:-}" ]]; then
+  if command -v cargo-target-seed >/dev/null 2>&1; then CARGO_BUILD_JOBS="$(cargo-target-seed jobs)"; else CARGO_BUILD_JOBS=4; fi
+  export CARGO_BUILD_JOBS
+fi
 exec "$dir/bin/nsh" "$@"

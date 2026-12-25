@@ -11,6 +11,7 @@ crate-type = ["staticlib", "rlib"]
 [[bin]]
 name = "lab-rune"
 path = "src/main.rs"
+test = false
 
 [features]
 # `--snap`, `--tree` and `--script` exist in debug builds; a release build opts in.
