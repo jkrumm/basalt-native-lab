@@ -15,7 +15,7 @@ use rune::{Cx, Drag, El, GrowthSpec, TextEdit, Tx, col, row, text, text_input};
 use rune_kit_core::{Kit, LineChart, Markdown, MarkdownStyle, markdown};
 use rune_markdown::{Event, Options, Parser, Tag};
 
-use crate::State;
+use crate::{State, theme};
 
 /// The text column: a comfortable measure on a wide window.
 const MEASURE: f32 = 720.0;
@@ -340,7 +340,12 @@ pub fn view(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     }
     let mut pane = col().key("reader-pane").grow(1.0).min_w(0.0).h_full();
     if s.reader.finding {
-        pane = pane.child(find_bar(s, k));
+        let bar = find_bar(s, k);
+        pane = pane.child(if s.phone {
+            bar
+        } else {
+            theme::frosted(s, bar, k.c.layer_01)
+        });
     }
     pane = pane.child(document(k));
     let mut screen = row().key("screen-reader").w_full().grow(1.0).min_h(0.0);

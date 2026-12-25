@@ -104,3 +104,28 @@ fn theme_density_scales_metrics() {
     assert!(height(&mut rt, "scheme-setting") < button);
     assert!(height(&mut rt, "role-ink.ink") < swatch);
 }
+
+/// T4 where the Mac has no system material: the palette, a menu and the find bar are frosted with glass on, solid off.
+#[test]
+fn theme_glass_frosts_floating_surfaces() {
+    for glass in [true, false] {
+        let mut state = State::default();
+        state.settings.glass = glass;
+        crate::board::demo(&mut state);
+        state.board.palette = true;
+        state.board.column_menu = Some(0);
+        let mut rt = Runtime::new(state, view, (1280.0, 800.0), Env::new(false, 2.0));
+        rt.frame(0.0);
+        for key in ["palette", "column-menu-0-menu"] {
+            let blur = element(&mut rt, key).backdrop_blur;
+            assert_eq!(blur > 0.0, glass, "{key} with glass {glass}: {blur}");
+        }
+        rt.update(|s, tx| {
+            s.screen = Screen::Reader;
+            s.open_find(tx);
+        });
+        rt.frame(0.1);
+        let blur = element(&mut rt, "find-bar").backdrop_blur;
+        assert_eq!(blur > 0.0, glass, "find bar with glass {glass}: {blur}");
+    }
+}

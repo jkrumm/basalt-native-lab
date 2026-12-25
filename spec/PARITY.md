@@ -16,7 +16,7 @@ the same lines.
 | SH5 | n/a | |
 | SH6 | own-drawn | One `Spring::from_response(0.35, 0.85)` (`app/src/motion.rs`) on the sidebar selection, screen changes (fade in), sheet detent snaps and card and photo selection; Rune’s drawn controls, so no system selection animation |
 | SH7 | done | `El::matched` from the grid cell to the viewer image and back on the same spring, the grid thumbnail standing in until the photo is decoded. Seen headless (`scripts/open-viewer.json`), not yet on screen |
-| SH8 | not possible | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so the palette, menus and find bar over content stay solid (anomalyco/rune#12047) |
+| SH8 | own-drawn | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so the palette, menus and find bar take a frosted fill (`backdrop_blur`), not system glass (anomalyco/rune#12047) |
 | P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers |
 | P2 | own-drawn | `on_magnify`, scroll and double-click on an own stage between fit and 1:1; the kit's ImageZoom pans on scroll. Pinch not exercised on a trackpad |
 | P3 | done | No system filmstrip to use: `virtual_cols` in a horizontal scroll, the current photo in its middle, a drag scrubs |
@@ -39,7 +39,7 @@ the same lines.
 | T1 | done | Light, dark or system; the window chrome follows (`set_color_scheme`) |
 | T2 | done | values follow nl-tok-contrast |
 | T3 | done | The default brand and the five shipped presets; the whole Kit is rebuilt from the set |
-| T4 | not possible | `system_material(Glass)` on the sidebar, toolbar and the Theme controls band, solid fills otherwise. A material blurs what is behind the window, so the palette, menus and find bar over content stay solid with glass on too (anomalyco/rune#12047) |
+| T4 | own-drawn | `system_material(Glass)` on the sidebar, toolbar and the Theme controls band; a frosted fill (`backdrop_blur`) on the palette, menus and find bar, since a material blurs only what is behind the window (anomalyco/rune#12047). All solid with glass off |
 | T5 | done | Control height and padding of the Kit (`size.ctl-h` or `size.row-h`): buttons, fields, segments and Theme rows; list and card rows keep theirs |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale |
 | C1 | done | Estimate badge on the card with the title's inline editor; a drawn column menu button with "Sort by estimate" (a view sort: the core's positions stay) |

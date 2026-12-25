@@ -15,7 +15,7 @@ use rune_kit_core::{
     Kit, Menu, MenuItem, Sheet, SheetDesktopPresentation, SheetDetent, SheetState,
 };
 
-use crate::{Screen, State, actions, motion::SELECTION_SPRING};
+use crate::{Screen, State, actions, motion::SELECTION_SPRING, theme};
 
 /// A card with its gap, fixed so a column virtualises without measuring.
 pub const ROW: f32 = 64.0;
@@ -1004,12 +1004,12 @@ pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
                         s.delete(id, tx);
                     }),
             );
-        menu.build_overlay(k, layer);
+        theme::frosted_menu(s, k, menu).build_overlay(k, layer);
     }
     if let Some(c) = s.board.column_menu
         && let Some(column) = s.board.columns.get(c)
     {
-        column_menu(c, &column.title)
+        theme::frosted_menu(s, k, column_menu(c, &column.title))
             .open(true)
             .on_close(|s: &mut State| s.board.column_menu = None)
             .item(
@@ -1033,8 +1033,8 @@ pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
                 .items_center()
                 .pt(80.0)
                 .modal_tx(true, |s: &mut State, tx: &mut Tx| s.close_search(tx))
-                .child(
-                    col()
+                .child({
+                    let palette = col()
                         .key("palette")
                         .role("dialog")
                         .label("Command palette")
@@ -1044,11 +1044,11 @@ pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
                         .py(8.0)
                         .gap(8.0)
                         .radius(12.0)
-                        .fill(k.c.layer_02)
                         .border(1.0, k.c.layer_01)
                         .child(search_input(s, k))
-                        .child(result_list(s, k)),
-                ),
+                        .child(result_list(s, k));
+                    theme::frosted(s, palette, k.c.layer_02)
+                }),
         );
     }
     if s.phone {

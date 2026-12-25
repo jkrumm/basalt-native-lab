@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use rune::{Color, ColorScheme, Cx, El, SystemMaterial, TextStyle, Tx, col, row, text};
-use rune_kit_core::{Kit, KitEnv, SegmentedControl};
+use rune_kit_core::{Kit, KitEnv, Menu, SegmentedControl};
 
 use crate::{State, kit};
 
@@ -158,15 +158,36 @@ impl State {
 /// T4 for a bar or a floating control. The Mac puts Liquid Glass behind it (the native view replaces the fill, so no
 /// ancestor may paint under it); Rune has none on iOS, so the iPhone frosts what Rune drew behind it.
 pub fn surface(s: &State, el: El, tint: Color) -> El {
-    if !s.settings.glass {
-        el.fill(tint)
-    } else if s.phone {
-        el.backdrop_blur(24.0).fill(tint.alpha(0.6))
-    } else {
+    if s.settings.glass && !s.phone {
         el.fill(tint.alpha(0.6))
             .system_material(SystemMaterial::Glass)
+    } else {
+        frosted(s, el, tint)
     }
 }
+
+/// The glass no system material reaches, which shows only what is behind the window: a blur of what Rune drew behind
+/// the element (anomalyco/rune#12047). Solid with glass off.
+pub fn frosted(s: &State, el: El, tint: Color) -> El {
+    if s.settings.glass {
+        el.backdrop_blur(BLUR).fill(tint.alpha(TINT))
+    } else {
+        el.fill(tint)
+    }
+}
+
+/// [`frosted`] for a Mac menu, whose surface the kit builds.
+pub(crate) fn frosted_menu(s: &State, k: &Kit, menu: Menu) -> Menu {
+    if s.settings.glass && !s.phone {
+        menu.backdrop_blur(BLUR)
+            .surface_fill(k.c.layer_01.alpha(TINT))
+    } else {
+        menu
+    }
+}
+
+const BLUR: f32 = 24.0;
+const TINT: f32 = 0.6;
 
 /// The settings (T1 to T5) over the preview of the set they pick (T6).
 pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {

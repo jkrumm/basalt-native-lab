@@ -17,7 +17,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   workers take visible cells first and in order, then overscan; no disk cache (docs/SPEC.md lets Rune take RGBA).
 - `Drag::clicks` restarts between two presses on an element that only drags: pair double-clicks yourself there.
 - `theme.rs`: the Theme settings and screen. Every bar takes its fill through `theme::surface`; a Mac material shows what is
-  behind the window, so no ancestor of one may paint a fill.
+  behind the window, so no ancestor of one may paint a fill, and a surface over content (palette, menus, find bar) takes
+  `theme::frosted` or `theme::frosted_menu` instead.
 - `reader.rs`: the Reader. A virtual list keys each row's root itself (a handler's target is a child of it), and the kit
   chart's hover bands take a finger's press, so only the Mac has them. The corpus is read from the bundle's `reader/`
   (both bundle scripts copy it), else from `dataset/reader`.
