@@ -11,9 +11,11 @@ The rules every arm, driver and result obeys. A number that breaks a rule here i
 | `swift-mac` | macOS | SwiftUI + AppKit (`arms/swift`) |
 | `tauri-cef` | macOS | Tauri 3, tauri-runtime-cef, React 19 + basalt-ui 3 (`arms/tauri`) |
 | `tauri-wry` | macOS | Tauri 3, tauri-runtime-wry (WKWebView), the same frontend (`arms/tauri`) |
+| `nsh-mac` | macOS | Native Shell 0.11.0, TSX over AppKit views (`arms/nsh`) |
 | `rune-ios` | iPhone | Rune iOS (`arms/rune`) |
 | `swift-ios` | iPhone | SwiftUI (`arms/swift`) |
 | `expo-ios` | iPhone | Expo SDK 58 + Uniwind (`arms/expo`) |
+| `nsh-ios` | iPhone | Native Shell 0.11.0, the same TSX over UIKit views (`arms/nsh`) |
 
 Each arm also has a `hello` twin (empty window or screen in the same shell): its numbers are the floor, and the Report
 shows every runtime KPI raw and over the floor.
@@ -66,7 +68,7 @@ All times on one clock, `mach_continuous_time`, converted to ms. Every run write
   mismatch.
 - **One core.** All arms of a campaign link the same core commit. `make report` fails when two arms of one campaign name
   different core commits, Rune revs or dataset hashes.
-- **Pinned stacks.** Exact versions, no ranges: Rune by rev, Tauri and its runtimes by exact alpha, Expo SDK and every npm
+- **Pinned stacks.** Exact versions, no ranges: Rune by rev, Native Shell by release and archive sha256, Tauri and its runtimes by exact alpha, Expo SDK and every npm
   package exact, Xcode and Swift recorded. A bump is its own commit with the reason.
 - **Idioms.** Each arm is written the way its stack documents. No hand-tuning beyond the stack's documented best practice
   (no manual DOM writes in React, no custom rasterizer in SwiftUI). Every arm virtualizes the Photos grid and declares it in

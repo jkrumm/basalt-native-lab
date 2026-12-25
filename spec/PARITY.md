@@ -277,3 +277,81 @@ the same lines.
 | T5 | done | Compact sets `--spacing` to three quarters in all four themes |
 | T6 | done | A swatch per colour role with its live value, and the type scale |
 | C1 | done | Estimate badge from the core's field, a sheet to set it from the badge, and a column header long press for "Sort by estimate" (a view sort: the core's positions stay) |
+
+## nsh-mac
+
+| Item | Mark | Note |
+|-|-|-|
+| SH1 | todo | |
+| SH2 | todo | |
+| SH3 | todo | |
+| SH4 | todo | |
+| SH5 | n/a | |
+| SH6 | todo | |
+| SH7 | todo | |
+| SH8 | todo | |
+| P1 | todo | |
+| P2 | todo | |
+| P3 | todo | |
+| P4 | todo | |
+| P5 | todo | |
+| P6 | todo | |
+| B1 | todo | |
+| B2 | todo | |
+| B3 | todo | |
+| B4 | todo | |
+| B5 | todo | |
+| B6 | todo | |
+| B7 | todo | |
+| R1 | todo | |
+| R2 | todo | |
+| R3 | todo | |
+| R4 | todo | |
+| R5 | todo | |
+| R6 | todo | |
+| T1 | todo | |
+| T2 | todo | |
+| T3 | todo | |
+| T4 | todo | |
+| T5 | todo | |
+| T6 | todo | |
+| C1 | todo | |
+
+## nsh-ios
+
+| Item | Mark | Note |
+|-|-|-|
+| SH1 | todo | |
+| SH2 | todo | |
+| SH3 | n/a | |
+| SH4 | n/a | |
+| SH5 | todo | |
+| SH6 | todo | |
+| SH7 | todo | |
+| SH8 | todo | |
+| P1 | todo | |
+| P2 | todo | |
+| P3 | todo | |
+| P4 | todo | |
+| P5 | todo | |
+| P6 | todo | |
+| B1 | todo | |
+| B2 | todo | |
+| B3 | todo | |
+| B4 | todo | |
+| B5 | todo | |
+| B6 | todo | |
+| B7 | todo | |
+| R1 | todo | |
+| R2 | todo | |
+| R3 | todo | |
+| R4 | todo | |
+| R5 | todo | |
+| R6 | todo | |
+| T1 | todo | |
+| T2 | todo | |
+| T3 | todo | |
+| T4 | todo | |
+| T5 | todo | |
+| T6 | todo | |
+| C1 | todo | |

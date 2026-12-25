@@ -1,7 +1,7 @@
 # Basalt Native Lab: agent rules
 
-A public lab that builds one fixed-spec app, Basalt Lab, in six arms (Rune, SwiftUI + AppKit, Tauri 3 on CEF and on wry
-for the Mac; Rune iOS, SwiftUI and Expo for the iPhone) on one shared Rust core and the basalt-ui token set, and measures
+A public lab that builds one fixed-spec app, Basalt Lab, in nine arms (Rune, SwiftUI + AppKit, Tauri 3 on CEF and on wry
+and Native Shell for the Mac; Rune iOS, SwiftUI, Expo and Native Shell for the iPhone) on one shared Rust core and the basalt-ui token set, and measures
 them by one protocol. The outcome is a comparison Report with a desktop call and a mobile call.
 
 Read first: `docs/SPEC.md` (what every arm builds) and `docs/PROTOCOL.md` (how anything is measured). They are decided;
@@ -11,8 +11,8 @@ an arm's change never edits them.
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
-a11y.md) · `arms/<rune|swift|tauri|expo>/` (each with `arm.toml` and a hello twin; `arms/nsh/` is the Native Shell spike's hello,
-no arm: `docs/spikes/nsh.md`, `make nsh-test nsh-mac nsh-device`) · `harness/` (labdrive, ios-runner,
+a11y.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin; `arms/nsh/` holds
+the spike's hello until its app lands: `docs/spikes/nsh.md`, `make nsh-test nsh-mac nsh-device`) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
