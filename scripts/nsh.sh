@@ -35,8 +35,7 @@ if [[ -z "${RUSTC_WRAPPER:-}" && "${LAB_SCCACHE:-1}" == 1 ]] && command -v sccac
   export RUSTC_WRAPPER=sccache CARGO_INCREMENTAL=0
 fi
 if [[ -z "${CARGO_BUILD_JOBS:-}" ]]; then
-  # A factory step host says how many cores the step has.
-  if command -v cargo-target-seed >/dev/null 2>&1; then CARGO_BUILD_JOBS="$(cargo-target-seed jobs)"; else CARGO_BUILD_JOBS="${FACTORY_STEP_CORES:-4}"; fi
+  if command -v cargo-target-seed >/dev/null 2>&1; then CARGO_BUILD_JOBS="$(cargo-target-seed jobs)"; else CARGO_BUILD_JOBS=4; fi
   export CARGO_BUILD_JOBS
 fi
 exec "$dir/bin/nsh" "$@"
