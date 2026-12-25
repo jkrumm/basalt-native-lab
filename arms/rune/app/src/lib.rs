@@ -25,7 +25,7 @@ use lab_core::{
 };
 #[cfg(not(target_os = "macos"))]
 use rune::App;
-use rune::{AppSpec, Cx, El, TextEdit, Tx};
+use rune::{AppSpec, Cx, El, PresentedOutcome, TextEdit, Tx};
 use rune_kit_core::{
     KitEnv, KitTheme, SheetConfig, SheetDesktopPresentation, SheetDetent, SheetState,
 };
@@ -52,7 +52,8 @@ fn sheet_state() -> SheetState {
     )
 }
 
-/// A signpost that waits for the frame that shows its cause: the poll after the one that armed it.
+/// A signpost that waits for the frame that shows its cause. The Mac posts when the display has shown it
+/// (`Tx::after_presented`), so it is due at once; elsewhere it is due in the poll after the one that armed it.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 enum Pending {
     #[default]
@@ -62,9 +63,13 @@ enum Pending {
 }
 
 impl Pending {
-    /// True once, on the first call of a later frame than the one it was asked in.
+    /// True once, when the signpost is to be sent.
     fn due(&mut self, t: f64) -> bool {
         match *self {
+            Pending::Asked if cfg!(target_os = "macos") => {
+                *self = Pending::No;
+                return true;
+            }
             Pending::Asked => *self = Pending::Since(t),
             Pending::Since(at) if t > at => {
                 *self = Pending::No;
@@ -90,6 +95,8 @@ pub struct State {
     pub counts: Counts,
     pub board: board::BoardState,
     db: Option<Db>,
+    /// The database, the manifest or the dataset did not open: no `lab.ready`.
+    broken: bool,
     /// The window's width as the last view build saw it, for the iPhone's column pages.
     width: Cell<f32>,
     pub photos: Photos,
@@ -123,6 +130,7 @@ impl Default for State {
             counts: Counts::default(),
             board: board::BoardState::default(),
             db: None,
+            broken: false,
             width: Cell::new(393.0),
             photos: Photos::default(),
             kit_theme: kit::theme(kit::ACCENTS[0], theme::Density::default()),
@@ -187,6 +195,19 @@ impl State {
         }
     }
 
+    fn post_ready(&self) {
+        sys::signpost_ready();
+        self.mark("lab.ready");
+        if let Some(file) = &self.footprint {
+            write_footprint(file);
+        }
+    }
+
+    fn post_presented(&self) {
+        sys::signpost_presented();
+        self.mark("lab.presented");
+    }
+
     fn mark(&self, signpost: &str) {
         if let Some(stamps) = &self.stamps
             && let Err(e) = stamps.append(signpost, sys::now_ms())
@@ -216,17 +237,20 @@ fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
     }
     s.frame = t;
     // Photos is ready once its thumbnails are on screen.
-    let shown = s.screen != Screen::Photos || s.hello || s.photos.ready();
-    if s.built.get() == Some(s.screen) && shown && s.ready.due(t) {
-        sys::signpost_ready();
-        s.mark("lab.ready");
-        if let Some(file) = &s.footprint {
-            write_footprint(file);
-        }
+    let shown = if s.screen != Screen::Photos || s.hello {
+        Some(true)
+    } else {
+        s.photos.ready()
+    };
+    // Nothing to wait for: no frame of this screen will ever be ready.
+    if s.broken || shown == Some(false) {
+        s.ready = Pending::No;
+    }
+    if s.built.get() == Some(s.screen) && shown == Some(true) && s.ready.due(t) {
+        post(s, tx, State::post_ready);
     }
     if s.presented.due(t) {
-        sys::signpost_presented();
-        s.mark("lab.presented");
+        post(s, tx, State::post_presented);
     }
     let awaiting = s.screen == Screen::Photos && s.photos.awaits_photo();
     let landed = s.awaiting_photo && !awaiting;
@@ -235,6 +259,20 @@ fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
         tx.wake_after(Duration::from_millis(4));
     }
     landed
+}
+
+/// Sends a signpost for the frame that is being drawn: on the Mac once the display has shown it, not at all if it
+/// never does; on the iPhone at once.
+fn post(s: &State, tx: &mut Tx, send: fn(&State)) {
+    if cfg!(target_os = "macos") {
+        tx.after_presented(move |s: &mut State, outcome, _| {
+            if matches!(outcome, PresentedOutcome::Presented(_)) {
+                send(s);
+            }
+        });
+    } else {
+        send(s);
+    }
 }
 
 fn write_footprint(file: &std::path::Path) {
@@ -389,17 +427,24 @@ fn launch(variant: Variant, args: Args) -> State {
     }
     if variant == Variant::Lab {
         let paths = paths(&home, arm);
+        s.broken = !paths.manifest.is_file() || !paths.images.is_dir();
         match port::open_lab(&paths, args.reset) {
             Ok((db, counts)) => {
                 match lab_core::photos::page(&db, 0, counts.photos) {
                     Ok(items) => s.photos = Photos::new(items, &paths.images, false),
-                    Err(e) => eprintln!("lab: photos: {e}"),
+                    Err(e) => {
+                        eprintln!("lab: photos: {e}");
+                        s.broken = true;
+                    }
                 }
                 s.db = Some(db);
                 s.counts = counts;
                 s.load_board();
             }
-            Err(e) => eprintln!("lab: {e}"),
+            Err(e) => {
+                eprintln!("lab: {e}");
+                s.broken = true;
+            }
         }
     }
     s

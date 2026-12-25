@@ -1,15 +1,17 @@
 //! Thumbnails from the core's RGBA entry at the pixel size they are drawn at (SPEC: Rune takes RGBA, not paths): decoded
-//! on workers, newest request first, uploaded once per photo and size. A headless run decodes where it is asked, so
-//! trees and snapshots are complete on their first frame.
+//! on workers, visible cells first and in order, overscan after, the newest view before older ones, uploaded once per
+//! photo and size. A headless run decodes where it is asked, so trees and snapshots are complete on their first frame.
 
 use std::{
     cell::{Cell, RefCell},
-    collections::{HashMap, VecDeque},
+    cmp::Reverse,
+    collections::HashMap,
     fs,
+    ops::Range,
     path::{Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex, PoisonError, Weak,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
 };
 
@@ -25,6 +27,8 @@ const EVICT: usize = 100;
 /// An edge from here on is a whole photo, not a thumbnail: a few MiB each, so only the viewer's last ones stay.
 const WHOLE: u32 = 2048;
 const WHOLE_CACHE: usize = 6;
+/// The cell of a request that is no grid cell (the viewer and its filmstrip): always on screen.
+const NO_CELL: usize = usize::MAX;
 
 struct Slot {
     pixels: Pixels,
@@ -32,6 +36,9 @@ struct Slot {
     edge: u32,
     queued: AtomicBool,
     failed: AtomicBool,
+    /// The grid cell and the view build of the last request: what the queue orders by.
+    cell: AtomicUsize,
+    build: AtomicU64,
 }
 
 impl Slot {
@@ -55,8 +62,31 @@ impl Slot {
 }
 
 #[derive(Default)]
+struct Jobs {
+    /// In the order asked for.
+    list: Vec<Arc<Slot>>,
+    /// The grid cells on screen now.
+    visible: Range<usize>,
+}
+
+impl Jobs {
+    /// Smallest first: on screen before off it, then the newest view, then the cell's place.
+    fn rank(&self, slot: &Slot) -> (bool, Reverse<u64>, usize) {
+        let cell = slot.cell.load(Ordering::Relaxed);
+        let visible = cell == NO_CELL || self.visible.contains(&cell);
+        let place = if cell == NO_CELL { 0 } else { cell };
+        (!visible, Reverse(slot.build.load(Ordering::Relaxed)), place)
+    }
+
+    fn take(&mut self) -> Option<Arc<Slot>> {
+        let next = (0..self.list.len()).min_by_key(|&i| self.rank(&self.list[i]))?;
+        Some(self.list.remove(next))
+    }
+}
+
+#[derive(Default)]
 struct Queue {
-    jobs: Mutex<VecDeque<Arc<Slot>>>,
+    jobs: Mutex<Jobs>,
     ready: Condvar,
     closed: AtomicBool,
 }
@@ -67,11 +97,14 @@ impl Queue {
             return;
         }
         let mut jobs = self.jobs.lock().unwrap_or_else(PoisonError::into_inner);
-        jobs.push_back(slot);
-        if jobs.len() > QUEUE
-            && let Some(old) = jobs.pop_front()
+        jobs.list.push(slot);
+        if jobs.list.len() > QUEUE
+            && let Some(worst) = (0..jobs.list.len()).max_by_key(|&i| jobs.rank(&jobs.list[i]))
         {
-            old.queued.store(false, Ordering::Release);
+            jobs.list
+                .remove(worst)
+                .queued
+                .store(false, Ordering::Release);
         }
         self.ready.notify_one();
     }
@@ -84,7 +117,7 @@ impl Queue {
                     if self.closed.load(Ordering::Acquire) {
                         return;
                     }
-                    if let Some(slot) = jobs.pop_back() {
+                    if let Some(slot) = jobs.take() {
                         break slot;
                     }
                     jobs = self
@@ -106,6 +139,8 @@ pub struct Thumbs {
     queue: Option<Arc<Queue>>,
     slots: RefCell<Slots>,
     clock: Cell<u64>,
+    /// The view build the requests of now belong to.
+    build: Cell<u64>,
 }
 
 impl Thumbs {
@@ -129,12 +164,46 @@ impl Thumbs {
             queue,
             slots: RefCell::default(),
             clock: Cell::new(0),
+            build: Cell::new(0),
         }
     }
 
-    /// The image of photo `id` with its longer edge at most `edge` pixels, asked for if it is not there yet. The handle
-    /// draws the image once it lands.
-    pub fn get(&self, id: &str, edge: u32) -> Pixels {
+    /// A queue no worker drains, so a test takes the jobs in the order a worker would.
+    #[cfg(test)]
+    pub fn queued(images: &Path) -> Self {
+        let mut thumbs = Self::new(images, true);
+        thumbs.queue = Some(Arc::default());
+        thumbs
+    }
+
+    /// Decodes the next job here and names its grid cell, `None` once the queue is empty.
+    #[cfg(test)]
+    pub fn work_one(&self) -> Option<Option<usize>> {
+        let slot = self.queue.as_ref()?.jobs.lock().expect("jobs").take()?;
+        slot.decode(true);
+        let cell = slot.cell.load(Ordering::Relaxed);
+        Some((cell != NO_CELL).then_some(cell))
+    }
+
+    /// The view is built anew: what it asks for goes before what older builds left queued.
+    pub fn new_build(&self) {
+        self.build.set(self.build.get() + 1);
+    }
+
+    /// The grid cells on screen.
+    pub fn show(&self, cells: Range<usize>) {
+        if let Some(queue) = &self.queue {
+            queue
+                .jobs
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .visible = cells;
+        }
+    }
+
+    /// The image of photo `id` with its longer edge at most `edge` pixels, asked for if it is not there yet, for grid
+    /// cell `cell`. The handle draws the image once it lands.
+    pub fn get(&self, id: &str, edge: u32, cell: Option<usize>) -> Pixels {
         let now = self.clock.get() + 1;
         self.clock.set(now);
         let mut slots = self.slots.borrow_mut();
@@ -164,6 +233,8 @@ impl Thumbs {
             slots.retain(|_, (_, used)| *used >= cut);
         }
         drop(slots);
+        slot.cell.store(cell.unwrap_or(NO_CELL), Ordering::Relaxed);
+        slot.build.store(self.build.get(), Ordering::Relaxed);
         if slot.pixels.size() == (0, 0) && !slot.failed.load(Ordering::Acquire) {
             match &self.queue {
                 Some(queue) => queue.push(slot.clone()),
@@ -175,12 +246,18 @@ impl Thumbs {
 
     /// Whether the image asked for is decoded, or never will be.
     pub fn settled(&self, id: &str, edge: u32) -> bool {
-        self.slots
-            .borrow()
-            .get(&(id.to_owned(), edge))
-            .is_some_and(|(slot, _)| {
-                slot.pixels.size() != (0, 0) || slot.failed.load(Ordering::Acquire)
-            })
+        self.decoded(id, edge).is_some()
+    }
+
+    /// `Some(true)` once the image asked for is decoded, `Some(false)` if it failed.
+    pub fn decoded(&self, id: &str, edge: u32) -> Option<bool> {
+        let slots = self.slots.borrow();
+        let (slot, _) = slots.get(&(id.to_owned(), edge))?;
+        if slot.pixels.size() != (0, 0) {
+            Some(true)
+        } else {
+            slot.failed.load(Ordering::Acquire).then_some(false)
+        }
     }
 
     fn slot(&self, id: &str, edge: u32) -> Arc<Slot> {
@@ -190,6 +267,8 @@ impl Thumbs {
             edge,
             queued: AtomicBool::new(false),
             failed: AtomicBool::new(false),
+            cell: AtomicUsize::new(NO_CELL),
+            build: AtomicU64::new(0),
         });
         if let Some(queue) = &self.queue {
             let (queue, weak): (Weak<Queue>, Weak<Slot>) =

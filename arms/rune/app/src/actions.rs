@@ -149,6 +149,20 @@ pub const ACTIONS: &[Action] = &[
         run: |s, tx| s.edit_selected(tx),
     },
     Action {
+        id: "card.estimate",
+        title: "Edit Estimate",
+        menu: "Board",
+        shortcut: "cmd+e",
+        run: |s, tx| s.estimate_selected(tx),
+    },
+    Action {
+        id: "board.sort",
+        title: "Sort by Estimate",
+        menu: "Board",
+        shortcut: "cmd+alt+s",
+        run: |s, tx| s.sort_selected(tx),
+    },
+    Action {
         id: "card.duplicate",
         title: "Duplicate Card",
         menu: "Board",

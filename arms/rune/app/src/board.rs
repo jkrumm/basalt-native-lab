@@ -385,6 +385,22 @@ impl State {
         });
     }
 
+    pub(crate) fn estimate_selected(&mut self, tx: &mut Tx) {
+        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
+            self.begin_estimate(id, tx);
+        }
+    }
+
+    /// The menu's "Sort by Estimate" is the column menu's, on the selected card's column.
+    pub(crate) fn sort_selected(&mut self, tx: &mut Tx) {
+        let Some(id) = self.board.selected.filter(|_| self.board_keys()) else {
+            return;
+        };
+        if let Some((c, _)) = self.board.locate(id) {
+            self.toggle_sort(c, tx);
+        }
+    }
+
     pub(crate) fn duplicate_selected(&mut self, tx: &mut Tx) {
         if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
             self.duplicate(id, tx);

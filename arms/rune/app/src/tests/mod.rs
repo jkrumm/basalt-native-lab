@@ -119,8 +119,19 @@ fn shell_phone_sheet_opens_at_medium_and_large_reaches_the_safe_area() {
 }
 
 #[test]
-fn shell_every_action_has_a_menu_item_and_a_shortcut() {
+fn shell_every_action_has_menu_and_key() {
+    // Building the items parses every shortcut.
     assert_eq!(actions::menu_items().count(), actions::ACTIONS.len());
+    let keys: std::collections::BTreeSet<&str> =
+        actions::ACTIONS.iter().map(|a| a.shortcut).collect();
+    assert_eq!(
+        keys.len(),
+        actions::ACTIONS.len(),
+        "a shortcut is used twice"
+    );
+    for id in ["card.estimate", "board.sort"] {
+        assert!(actions::ACTIONS.iter().any(|a| a.id == id), "no {id}");
+    }
 }
 
 #[cfg(target_os = "macos")]

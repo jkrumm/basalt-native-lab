@@ -5,6 +5,7 @@ use std::{
     borrow::Cow,
     cell::Cell,
     collections::BTreeSet,
+    ops::Range,
     path::Path,
     rc::Rc,
     time::{Duration, Instant},
@@ -25,7 +26,7 @@ use crate::{
 };
 
 /// The smallest grid cell and the space between cells.
-const CELL_MAC: f32 = 128.0;
+const CELL_MAC: f32 = 140.0;
 const CELL_PHONE: f32 = 96.0;
 const GAP_MAC: f32 = 4.0;
 const GAP_PHONE: f32 = 2.0;
@@ -35,7 +36,7 @@ pub const INFO_WIDTH: f32 = 260.0;
 const STRIP: f32 = 72.0;
 const THUMB: f32 = 60.0;
 const STRIDE: f32 = 64.0;
-/// Thumbnails that must be on screen before `lab.ready`.
+/// Decoded thumbnails of visible cells that `lab.ready` waits for.
 const READY: usize = 20;
 /// The viewer asks for the photo at its own long edge: the core never upscales.
 const FULL_EDGE: u32 = 4096;
@@ -117,9 +118,10 @@ pub struct Photos {
     cols: Cell<usize>,
     cell_edge: Cell<u32>,
     stage: Cell<[f32; 2]>,
+    /// The window's scale: device pixels per point.
     dpr: Cell<f32>,
-    /// The first grid row on screen.
-    first_row: usize,
+    /// The grid rows on screen, first and one past the last.
+    rows: Cell<(usize, usize)>,
     /// Where the filmstrip is scrolled to: the hand can scroll it away from the current photo.
     strip_offset: f32,
 }
@@ -248,23 +250,44 @@ impl Photos {
         self.selected.clear();
     }
 
-    /// Whether the thumbnails `lab.ready` waits for are on screen.
-    pub fn ready(&self) -> bool {
+    /// The grid cells on screen.
+    fn visible(&self) -> Range<usize> {
+        let (first, end) = self.rows.get();
+        let cols = self.columns();
+        (first * cols).min(self.items.len())..(end * cols).min(self.items.len())
+    }
+
+    /// Whether the thumbnails `lab.ready` waits for are decoded: `READY` visible cells, or all of a smaller catalogue.
+    /// `None` while decodes are out, `Some(false)` when this view cannot become ready.
+    pub fn ready(&self) -> Option<bool> {
         let Some(thumbs) = &self.thumbs else {
-            return true;
+            return Some(false);
         };
-        let first = self.first_row * self.columns();
-        self.items
-            .iter()
-            .skip(first)
-            .take(READY)
-            .all(|p| thumbs.settled(&p.id, self.cell_edge.get()))
+        let need = READY.min(self.items.len());
+        if need == 0 {
+            return Some(false);
+        }
+        let visible = self.visible();
+        let (mut decoded, mut out) = (0, visible.is_empty());
+        for photo in &self.items[visible] {
+            match thumbs.decoded(&photo.id, self.cell_edge.get()) {
+                Some(true) => decoded += 1,
+                Some(false) => {}
+                None => out = true,
+            }
+        }
+        if decoded >= need {
+            Some(true)
+        } else {
+            (!out).then_some(false)
+        }
     }
 
     /// The natural size of the current photo in pixels, once decoded.
     fn image_size(&self) -> Option<[f32; 2]> {
         let photo = self.items.get(self.current)?;
-        let (w, h) = self.thumbs.as_ref()?.get(&photo.id, FULL_EDGE).size();
+        let pixels = self.thumbs.as_ref()?.get(&photo.id, FULL_EDGE, None);
+        let (w, h) = pixels.size();
         (w > 0 && h > 0).then_some([w as f32, h as f32])
     }
 
@@ -384,14 +407,13 @@ pub fn key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-fn dpr(phone: bool) -> f32 {
-    if phone { 3.0 } else { 2.0 }
-}
-
 /// The screen under the Mac toolbar or the iPhone's bar: the grid or the viewer, and on the Mac the info panel.
 pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let (window_w, window_h) = cx.window_size();
-    s.photos.dpr.set(dpr(s.phone));
+    s.photos.dpr.set(cx.env().scale);
+    if let Some(thumbs) = &s.photos.thumbs {
+        thumbs.new_build();
+    }
     let panel = !s.phone && s.photos.info;
     let width = if s.phone {
         window_w
@@ -407,9 +429,12 @@ pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         } else {
             window_h - TOOLBAR_HEIGHT - STRIP
         };
+        if let Some(thumbs) = &s.photos.thumbs {
+            thumbs.show(0..0);
+        }
         viewer(s, k, [width, height])
     } else {
-        grid(s, k, width)
+        grid(s, k, [width, window_h])
     };
     let mut body = row()
         .key("screen-photos")
@@ -440,12 +465,19 @@ fn row_key(cols: usize, row: usize) -> String {
     format!("row-{cols}-{row}")
 }
 
-fn grid(s: &State, k: &Kit, width: f32) -> El {
+fn grid(s: &State, k: &Kit, [width, height]: [f32; 2]) -> El {
     let p = &s.photos;
     let (cols, cell, gap, pad) = layout(s.phone, width);
     p.cols.set(cols);
-    let edge = (cell * dpr(s.phone)).ceil() as u32;
+    let edge = (cell * p.dpr.get()).ceil() as u32;
     p.cell_edge.set(edge);
+    // Before the list has reported its rows, the window says how many there can be.
+    if p.rows.get().1 == 0 {
+        p.rows.set((0, (height / (cell + gap)).ceil() as usize));
+    }
+    if let Some(thumbs) = &p.thumbs {
+        thumbs.show(p.visible());
+    }
     let (placeholder, ring) = (k.c.layer_01, k.c.bg_accent);
     let count = p.items.len();
     let rows = col()
@@ -462,7 +494,10 @@ fn grid(s: &State, k: &Kit, width: f32) -> El {
             },
         )
         .on_visible_rows(move |s: &mut State, range: std::ops::Range<usize>| {
-            s.photos.first_row = range.start;
+            s.photos.rows.set((range.start, range.end));
+            if let Some(thumbs) = &s.photos.thumbs {
+                thumbs.show(s.photos.visible());
+            }
             false
         });
     col()
@@ -500,7 +535,7 @@ fn thumbnail(
         cell = cell.on_double_press(move |s: &mut State, tx: &mut Tx| s.open_photo(i, tx));
     }
     if let Some(thumbs) = &p.thumbs {
-        cell = cell.pixels_fit(&thumbs.get(&photo.id, edge), SurfaceFit::Fill);
+        cell = cell.pixels_fit(&thumbs.get(&photo.id, edge, Some(i)), SurfaceFit::Fill);
     }
     if selected {
         let mark = el()
@@ -562,7 +597,7 @@ fn stage_el(s: &State, k: &Kit, stage: [f32; 2]) -> El {
             } else {
                 p.cell_edge.get()
             };
-            (edge > 0).then(|| thumbs.get(&photo.id, edge))
+            (edge > 0).then(|| thumbs.get(&photo.id, edge, None))
         });
         let image = pixels
             .as_ref()
@@ -657,7 +692,7 @@ impl State {
 fn filmstrip(s: &State, k: &Kit, width: f32) -> El {
     let count = s.photos.items.len();
     let (placeholder, ring) = (k.c.layer_01, k.c.bg_accent);
-    let edge = (THUMB * dpr(s.phone)) as u32;
+    let edge = (THUMB * s.photos.dpr.get()).ceil() as u32;
     let spacer = || el().w((width - STRIDE) / 2.0).h(STRIP);
     let items = row().h(STRIP).center_y().virtual_cols(
         count,
@@ -670,7 +705,7 @@ fn filmstrip(s: &State, k: &Kit, width: f32) -> El {
                 .mx((STRIDE - THUMB) / 2.0)
                 .fill(placeholder);
             if let (Some(thumbs), Some(photo)) = (&p.thumbs, p.items.get(i)) {
-                thumb = thumb.pixels_fit(&thumbs.get(&photo.id, edge), SurfaceFit::Fill);
+                thumb = thumb.pixels_fit(&thumbs.get(&photo.id, edge, None), SurfaceFit::Fill);
             }
             if i == p.current {
                 thumb = thumb.border(2.0, ring).child(

@@ -16,17 +16,17 @@ the same lines.
 | SH5 | n/a | |
 | SH6 | own-drawn | One `Spring::from_response(0.35, 0.85)` (`app/src/motion.rs`) on the sidebar selection, screen changes (fade in), sheet detent snaps and card and photo selection; Rune’s drawn controls, so no system selection animation |
 | SH7 | done | `El::matched` from the grid cell to the viewer image and back on the same spring, the grid thumbnail standing in until the photo is decoded. Seen headless (`scripts/open-viewer.json`), not yet on screen |
-| SH8 | done | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so floating controls over content stay solid |
+| SH8 | not possible | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so the palette, menus and find bar over content stay solid (anomalyco/rune#12047) |
 | P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers |
 | P2 | own-drawn | `on_magnify`, scroll and double-click on an own stage between fit and 1:1; the kit's ImageZoom pans on scroll. Pinch not exercised on a trackpad |
-| P3 | own-drawn | Rune has no filmstrip: `virtual_cols` in a horizontal scroll, the current photo in its middle, a drag scrubs |
+| P3 | done | No system filmstrip to use: `virtual_cols` in a horizontal scroll, the current photo in its middle, a drag scrubs |
 | P4 | done | The app's `on_key` (also Photo › Previous and Next) |
 | P5 | done | Shift ranges, Cmd toggles |
 | P6 | done | A side panel (Info, Cmd-I); links open through `Tx::open_url` |
 | B1 | done | Four columns of `virtual_rows`, each its own scroll viewport |
 | B2 | own-drawn | Rune’s element drag payload and drop targets (the kit’s `sortable` cannot drag between four virtualised lists); Opt-Cmd-arrows |
 | B3 | done | Inline `text_input` on double-click or Return (Edit Card Title is Cmd-Return in the menu); kana to kanji as marked text in a headless test, not tried with a live input method |
-| B4 | own-drawn | Cmd-K overlay over cards and commands with a subsequence scorer (`board.rs`); the core has no search |
+| B4 | done | Cmd-K overlay over cards and commands with a subsequence scorer (`board.rs`); the core has no search |
 | B5 | own-drawn | The kit’s `Menu` at the secondary press with Move to, Duplicate and Delete; no NSMenu |
 | B6 | done | Edit > Undo and Redo (Cmd-Z, Shift-Cmd-Z) through the core’s history |
 | B7 | done | Every change is one core board operation |
@@ -39,7 +39,7 @@ the same lines.
 | T1 | done | Light, dark or system; the window chrome follows (`set_color_scheme`) |
 | T2 | done | values follow nl-tok-contrast |
 | T3 | done | The default brand and the five shipped presets; the whole Kit is rebuilt from the set |
-| T4 | done | `system_material(Glass)` on the sidebar, toolbar and the Theme controls band, solid fills otherwise. A material blurs what is behind the window, so the find bar, palette and menus over content stay solid |
+| T4 | not possible | `system_material(Glass)` on the sidebar, toolbar and the Theme controls band, solid fills otherwise. A material blurs what is behind the window, so the palette, menus and find bar over content stay solid with glass on too (anomalyco/rune#12047) |
 | T5 | done | Control height and padding of the Kit (`size.ctl-h` or `size.row-h`): buttons, fields, segments and Theme rows; list and card rows keep theirs |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale |
 | C1 | done | Estimate badge on the card with the title's inline editor; a drawn column menu button with "Sort by estimate" (a view sort: the core's positions stay) |
@@ -175,7 +175,7 @@ the same lines.
 | SH8 | own-drawn | Frosted fill (`backdrop_blur`) on the tab bar, top bar, viewer bar and floating Theme controls; no system glass (anomalyco/rune#11971) |
 | P1 | done | As rune-mac, 96 pt minimum |
 | P2 | own-drawn | As rune-mac: pinch and double-tap. Not exercised on a phone |
-| P3 | own-drawn | As rune-mac. Touch not exercised on a phone |
+| P3 | done | As rune-mac. Touch not exercised on a phone |
 | P4 | done | A horizontal drag on the photo steps (`on_drag`; Rune has no paging scroll view). Not exercised on a phone |
 | P5 | done | A Select button turns taps into toggles |
 | P6 | done | Rune's drawn Sheet (SH5) with author, licence and source links |

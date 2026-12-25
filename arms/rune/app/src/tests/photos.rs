@@ -1,5 +1,6 @@
 //! The Photos screen on headless trees: virtualization, the column count and the range selection.
 
+use crate::thumbs::Thumbs;
 use lab_rune::{Screen, State, photos::Photos, view};
 use rune::{ElementInfo, Env, Key, KeyEvent, Runtime};
 
@@ -42,29 +43,132 @@ fn photos_columns_follow_width() {
     let narrow = first_row(&mut runtime(100, (800.0, 800.0)));
     let wide = first_row(&mut runtime(100, (1280.0, 800.0)));
     // (width - sidebar - padding + gap) / (cell + gap), whole cells only.
-    assert_eq!((narrow, wide), (4, 8));
+    assert_eq!((narrow, wide), (4, 7));
 }
 
-/// A runtime whose first 30 photos are files (1024 x 683) in a temporary dataset.
-fn with_files(name: &str) -> Runtime<State> {
+/// A temporary dataset with a file (1024 x 683) for each of `count` photos.
+fn dataset(name: &str, count: usize) -> (Photos, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("lab-rune-photos-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
-    let mut photos = Photos::placeholders(30);
-    let items = photos.items.as_ref().clone();
-    for p in &items {
+    let photos = Photos::placeholders(count);
+    for p in photos.items.iter() {
         std::fs::write(
             dir.join(format!("{}.jpg", p.id)),
             include_bytes!("fixtures/photo.jpg"),
         )
         .expect("fixture");
     }
-    photos = Photos::new(items, &dir, true);
+    (photos, dir)
+}
+
+/// The Photos screen over `photos` at the window scale `scale`, after its first frame.
+fn screen(photos: Photos, scale: f32) -> Runtime<State> {
     let mut state = State::default();
     state.screen = Screen::Photos;
     state.photos = photos;
-    let mut rt = Runtime::new(state, view, (1280.0, 800.0), Env::new(false, 2.0));
+    let mut rt = Runtime::new(state, view, (1280.0, 800.0), Env::new(false, scale));
     rt.frame(0.0);
     rt
+}
+
+/// A runtime whose first 30 photos are files.
+fn with_files(name: &str) -> Runtime<State> {
+    let (photos, dir) = dataset(name, 30);
+    screen(Photos::new(photos.items.as_ref().clone(), &dir, true), 2.0)
+}
+
+/// `count` photos under `dir` whose decodes wait until a test works them off.
+fn queued(count: usize, dir: &std::path::Path) -> Photos {
+    let mut photos = Photos::placeholders(count);
+    photos.thumbs = Some(Thumbs::queued(dir));
+    photos
+}
+
+/// The grid cells of the queued jobs, in the order a worker takes them.
+fn work_off(rt: &Runtime<State>) -> Vec<usize> {
+    let thumbs = rt.state.photos.thumbs.as_ref().expect("thumbnails");
+    std::iter::from_fn(|| thumbs.work_one().flatten()).collect()
+}
+
+/// The indexes of the grid cells inside the window, the grid scrolled by `scroll` points.
+fn on_screen(rt: &mut Runtime<State>, scroll: f32) -> Vec<usize> {
+    let mut shown: Vec<usize> = cells(rt)
+        .iter()
+        // Positions in the tree are the unscrolled layout's.
+        .filter(|e| e.target[1] - scroll < 800.0 && e.target[1] + e.target[3] - scroll > 52.0)
+        .filter_map(|e| e.key.as_deref()?.strip_prefix("photo-")?.parse().ok())
+        .collect();
+    shown.sort_unstable();
+    shown
+}
+
+fn settle(rt: &mut Runtime<State>) {
+    for i in 1..20 {
+        rt.frame(f64::from(i) * 0.05);
+    }
+}
+
+/// The thumbnail asked for is the cell's width times the window's scale, on the grid and on the filmstrip.
+#[test]
+fn photos_thumb_edge_follows_scale() {
+    for scale in [1.0, 2.0] {
+        let (photos, dir) = dataset("edge", 30);
+        let mut rt = screen(
+            Photos::new(photos.items.as_ref().clone(), &dir, true),
+            scale,
+        );
+        let cell = cells(&mut rt)[0].target[2];
+        assert!(cell >= 140.0, "cell {cell}");
+        let settled = |rt: &Runtime<State>, id: &str, edge: f32| {
+            let thumbs = rt.state.photos.thumbs.as_ref().expect("thumbnails");
+            thumbs.settled(id, edge.ceil() as u32)
+        };
+        assert!(settled(&rt, "p0", cell * scale), "grid at scale {scale}");
+        rt.update(|s, _| s.photos.open(0));
+        rt.frame(0.1);
+        assert!(settled(&rt, "p1", 60.0 * scale), "strip at scale {scale}");
+    }
+}
+
+/// Cells on screen decode first and in order, overscan after, and a scroll puts the new view ahead of what is queued.
+#[test]
+fn photos_visible_decode_first() {
+    let dir = std::path::Path::new("/nonexistent");
+    let mut rt = screen(queued(10_000, dir), 1.0);
+    settle(&mut rt);
+    let shown = on_screen(&mut rt, 0.0);
+    let order = work_off(&rt);
+    assert!(order.len() > shown.len(), "no overscan was asked for");
+    assert_eq!(order[..shown.len()], shown[..]);
+
+    let mut rt = screen(queued(10_000, dir), 1.0);
+    settle(&mut rt);
+    rt.update(|_, tx| tx.scroll_to_instant("grid", 0.0, 3000.0));
+    settle(&mut rt);
+    let shown = on_screen(&mut rt, 3000.0);
+    assert!(shown[0] > 0, "the grid did not scroll");
+    assert_eq!(work_off(&rt)[..shown.len()], shown[..]);
+}
+
+/// `lab.ready` waits for 20 decoded thumbnails, or all of a smaller catalogue; a failed decode does not count.
+#[test]
+fn photos_ready_needs_decoded() {
+    for count in [30, 5] {
+        let (_, dir) = dataset(&format!("ready-{count}"), count);
+        let rt = screen(queued(count, &dir), 1.0);
+        let thumbs = rt.state.photos.thumbs.as_ref().expect("thumbnails");
+        for done in 0..count.min(20) {
+            assert_eq!(rt.state.photos.ready(), None, "after {done} of {count}");
+            thumbs.work_one();
+        }
+        assert_eq!(rt.state.photos.ready(), Some(true), "{count} photos");
+    }
+    let dir = std::path::Path::new("/nonexistent");
+    let items = Photos::placeholders(30).items.to_vec();
+    let failed = screen(Photos::new(items, dir, true), 1.0);
+    assert_eq!(failed.state.photos.ready(), Some(false), "decodes failed");
+    let unopened = screen(Photos::default(), 1.0);
+    assert_eq!(unopened.state.photos.ready(), Some(false), "nothing opened");
 }
 
 /// A press at frame time `t`, so two presses 0.1 s apart are a double-click.

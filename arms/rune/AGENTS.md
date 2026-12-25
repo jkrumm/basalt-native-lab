@@ -13,7 +13,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
 - A headless test replaces no `TextEdit` under a focused field: select all and type, or the IME's commit is lost.
 - `motion.rs` the SH6 spring, the screen fade and the SH7 shared id. In a headless test `Runtime::frame` takes the time
   since the last frame, not a timestamp: a flight sampled after a long step has already settled.
-- `photos.rs` the Photos screen, `thumbs.rs` its decode workers and image cache; headless runs decode in place.
+- `photos.rs` the Photos screen, `thumbs.rs` its decode workers and image cache; headless runs decode in place. Four
+  workers take visible cells first and in order, then overscan; no disk cache (docs/SPEC.md lets Rune take RGBA).
 - `Drag::clicks` restarts between two presses on an element that only drags: pair double-clicks yourself there.
 - `theme.rs`: the Theme settings and screen. Every bar takes its fill through `theme::surface`; a Mac material shows what is
   behind the window, so no ancestor of one may paint a fill.
@@ -21,7 +22,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   chart's hover bands take a finger's press, so only the Mac has them. The corpus is read from the bundle's `reader/`
   (both bundle scripts copy it), else from `dataset/reader`.
 - The layout follows `State::phone`, not the target, so headless trees and tests cover both (scenes `shell`, `shell-phone`).
-- A signpost goes out in the poll after the frame that shows its cause (`Pending`): Rune has no after-present hook.
+- A signpost goes out once its frame is shown: on the Mac from `Tx::after_presented`, on the iPhone in the poll after
+  the one that armed it (`Pending`).
 - Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,
   `rune-ios-build [TARGET=device] [PKG=lab-rune-hello]`. For a fast loop on a warm tree:
   `factory slot run --quick -- cargo nextest run --locked` in `arms/rune`. A new worktree's `target/debug` cloned
