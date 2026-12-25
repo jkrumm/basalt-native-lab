@@ -12,14 +12,15 @@ export type Control = 'stall' | 'ballast' | 'input-delay'
 export type PortState = { goto: Screen | null; control: Control | null; windowGlass: boolean }
 
 const NONE: PortState = { goto: null, control: null, windowGlass: false }
-let control: Control | null = null
+let delayMs = 0
 
 /** The launch arguments Rust parsed; the empty port outside a Tauri window. */
 export async function readPort(): Promise<PortState> {
   const port = await invoke<PortState>('lab_port').catch(() => NONE)
-  control = port.control
+  // Read once: a reaction cannot wait for an answer, it has to hold the thread before it paints.
+  delayMs = port.control === 'input-delay' ? await invoke<number>('lab_control_input_delay') : 0
   if (port.windowGlass) document.documentElement.setAttribute('data-window-glass', '')
-  if (control === 'stall') startStall()
+  if (port.control === 'stall') startStall()
   return port
 }
 
@@ -32,26 +33,39 @@ export function afterPresent(fn: () => void): void {
   requestAnimationFrame(() => requestAnimationFrame(fn))
 }
 
+/** Posts `lab.ready` once the frame that holds the screen's content has gone out. */
+export function readyAfterPresent(): void {
+  afterPresent(() => signpost('ready'))
+}
+
 /** `lab.ready`: call it from a screen once its content is in the tree. */
 export function useLabReady(screen: Screen): void {
   useEffect(() => {
-    afterPresent(() => signpost('ready'))
+    readyAfterPresent()
   }, [screen])
 }
 
 /**
- * Wraps the reaction to an input (a key, a click, a command). With `--lab-control input-delay` it is held back by the
- * core's delay; either way `lab.presented` follows the frame that shows it.
+ * Wraps the reaction to an input (a key, a click, a command). With `--lab-control input-delay` the page's thread is
+ * held for the core's delay before the reaction, so what is seen is late; either way `lab.presented` follows the frame
+ * that shows it.
  */
 export function react(reaction: () => void | Promise<unknown>): void {
-  const run = () => {
-    // A reaction that goes through the core is shown once its result is in: the signpost waits for it.
-    const done = reaction()
-    if (done instanceof Promise) void done.finally(() => afterPresent(() => signpost('presented')))
-    else afterPresent(() => signpost('presented'))
+  hold(delayMs)
+  // A reaction that goes through the core is shown once its result is in: the signpost waits for it.
+  const done = reaction()
+  if (done instanceof Promise) void done.finally(() => afterPresent(() => signpost('presented')))
+  else afterPresent(() => signpost('presented'))
+}
+
+/**
+ * The capture handler for controls that have no seam of their own (basalt's sidebar links and appearance rows): the
+ * click is an input, so the delay is held before the control's own handler runs.
+ */
+export function reactToClick(selector: string): (event: { target: EventTarget | null }) => void {
+  return (event) => {
+    if ((event.target as Element | null)?.closest(selector)) react(() => {})
   }
-  if (control !== 'input-delay') return run()
-  void invoke<number>('lab_control_input_delay').then((ms) => setTimeout(run, ms))
 }
 
 /** `--lab-control stall`: every frame asks the core whether this is the stalling one, and holds the thread if so. */
@@ -67,6 +81,6 @@ function hold(ms: number): void {
   if (ms <= 0) return
   const end = performance.now() + ms
   while (performance.now() < end) {
-    // the core decided the thread blocks: this is the block
+    // a control decided the thread blocks: this is the block
   }
 }

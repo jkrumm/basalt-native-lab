@@ -1,6 +1,6 @@
 //! Tests of `image`.
 
-use std::path::Path;
+use std::{path::Path, sync::mpsc};
 
 use super::*;
 use crate::port::Port;
@@ -88,13 +88,82 @@ fn an_unknown_photo_and_a_bad_path_are_404() {
     assert_eq!(serve(&lab, "/thumb/p1/1").status(), StatusCode::NOT_FOUND);
 }
 
+/// A one-worker pool held at a job, so what is queued after it waits until `release` is sent.
+fn held_pool() -> (Pool, mpsc::Sender<()>) {
+    let pool = Pool::new(1);
+    let (release, held) = mpsc::channel::<()>();
+    let (started, running) = mpsc::channel();
+    pool.run(None, move |_| {
+        started.send(()).unwrap();
+        held.recv().unwrap();
+    });
+    running.recv().unwrap();
+    (pool, release)
+}
+
+fn request(id: &str) -> Option<ThumbRequest> {
+    Some(ThumbRequest {
+        id: id.into(),
+        edge: 140,
+    })
+}
+
+/// Queues a job per id; each reports its id and whether it was served.
+fn queue(pool: &Pool, ids: &[&'static str]) -> mpsc::Receiver<(&'static str, bool)> {
+    let (done, seen) = mpsc::channel();
+    for &id in ids {
+        let done = done.clone();
+        pool.run(request(id), move |wanted| done.send((id, wanted)).unwrap());
+    }
+    seen
+}
+
+#[test]
+fn the_newest_thumbnail_is_served_first() {
+    let (pool, release) = held_pool();
+    let seen = queue(&pool, &["a", "b", "c"]);
+    release.send(()).unwrap();
+    let got: Vec<_> = seen.iter().take(3).collect();
+    assert_eq!(got, [("c", true), ("b", true), ("a", true)]);
+}
+
+#[test]
+fn a_thumbnail_on_screen_goes_before_a_newer_one() {
+    let (pool, release) = held_pool();
+    let seen = queue(&pool, &["a", "b", "c"]);
+    let all = ["a", "b", "c"].map(String::from).to_vec();
+    pool.window(140, all, vec!["a".into()]);
+    release.send(()).unwrap();
+    let got: Vec<_> = seen.iter().take(3).collect();
+    assert_eq!(got, [("a", true), ("c", true), ("b", true)]);
+}
+
+#[test]
+fn a_cell_that_left_is_dropped_and_another_size_is_not() {
+    let (pool, release) = held_pool();
+    let seen = queue(&pool, &["a", "b"]);
+    let (done, strip) = mpsc::channel();
+    pool.run(
+        Some(ThumbRequest {
+            id: "a".into(),
+            edge: 56,
+        }),
+        move |wanted| done.send(wanted).unwrap(),
+    );
+    pool.window(140, vec!["b".into()], vec![]);
+    assert_eq!(seen.try_recv(), Ok(("a", false)));
+    release.send(()).unwrap();
+    assert!(strip.recv().unwrap());
+    assert_eq!(seen.recv().unwrap(), ("b", true));
+}
+
 #[test]
 fn the_pool_runs_every_job() {
     let pool = Pool::new(3);
     let (done, seen) = mpsc::channel();
     for i in 0..20 {
         let done = done.clone();
-        pool.run(move || done.send(i).unwrap());
+        pool.run(None, move |_| done.send(i).unwrap());
     }
     let mut got: Vec<i32> = (0..20).map(|_| seen.recv().unwrap()).collect();
     got.sort_unstable();

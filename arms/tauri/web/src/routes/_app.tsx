@@ -10,9 +10,10 @@ import { ToastHost } from 'basalt-ui/page'
 import { AppShell, CommandPalette } from 'basalt-ui/shell'
 import { Moon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HELLO, HelloScreen } from '../lab/hello'
 import { COMMANDS, useBindHost, useNativeActions } from '../lab/commands'
+import { react, reactToClick } from '../lab/port'
 import { SPRING } from '../lab/spring'
 import { NAV } from '../lib/nav'
 import { boardQuery } from '../queries/board'
@@ -49,24 +50,34 @@ function AppLayout() {
   const navigate = useNavigate()
   // Read when the palette opens: the cards it lists are the board's.
   const board = useQuery({ ...boardQuery, enabled: paletteOpen })
-  useBindHost((to) => void navigate({ to }))
+  useBindHost(
+    (to) => void navigate({ to }),
+    () => setPaletteOpen(true),
+  )
   useNativeActions()
   const [chrome] = useControl(material)
+  // basalt's sidebar has no seam: its links' clicks are heard on the way down, before the router moves.
+  useEffect(() => {
+    const onClick = reactToClick('nav a[href]')
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [])
   return (
     <AppShell
       nav={NAV}
       brand={{ name: 'Basalt Lab' }}
       material={chrome}
-      search={{ onOpen: () => setPaletteOpen(true) }}
+      search={{ onOpen: () => react(() => setPaletteOpen(true)) }}
       globalActions={[
-        { id: 'scheme', kind: 'button', label: 'Toggle color scheme', icon: Moon, onClick: toggleScheme },
+        { id: 'scheme', kind: 'button', label: 'Toggle color scheme', icon: Moon, onClick: () => react(toggleScheme) },
       ]}
     >
       {HELLO ? <HelloScreen /> : <ScreenSpring />}
       <CommandPalette
         commands={COMMANDS}
         open={paletteOpen}
-        onOpenChange={setPaletteOpen}
+        // Opening is an input; closing follows a pick, which has reacted already.
+        onOpenChange={(open) => (open ? react(() => setPaletteOpen(true)) : setPaletteOpen(false))}
         groups={(query) => cardGroups(board.data ?? [], query, () => void navigate({ to: '/board' }))}
       />
       <ToastHost />

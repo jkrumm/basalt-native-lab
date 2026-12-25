@@ -116,6 +116,38 @@ pub fn wipe(db: &Path, thumbs: &Path) -> io::Result<()> {
     }
 }
 
+/// Deletes what the web engine of the bundle `identifier` keeps between launches, under `home`'s `Library`: WebKit's
+/// storage and cookies, and the caches, where CEF holds its whole profile (`Caches/<id>/cef`). `--lab-reset`.
+pub fn wipe_web(home: Option<impl AsRef<Path>>, identifier: &str) -> Result<(), String> {
+    let home = home.ok_or("HOME is not set, the web data cannot be found")?;
+    // An empty identifier would name the whole folder of every app.
+    if identifier.is_empty() {
+        return Err("the bundle has no identifier".into());
+    }
+    let library = home.as_ref().join("Library");
+    let cookies = format!("{identifier}.binarycookies");
+    for (folder, name) in [
+        ("WebKit", identifier),
+        ("Caches", identifier),
+        ("HTTPStorages", identifier),
+        ("HTTPStorages", cookies.as_str()),
+    ] {
+        let path = library.join(folder).join(name);
+        let removed = if path.is_dir() {
+            fs::remove_dir_all(&path)
+        } else {
+            fs::remove_file(&path)
+        };
+        match removed {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                return Err(format!("{}: {e}", path.display()));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 impl Lab {
     /// Opens the lab for `engine` under `home`, honouring `--lab-reset`. An empty database is seeded from `LAB_MANIFEST`,
     /// else from the manifest beside the images ([`manifest_path`]); without either file the lab stays empty.

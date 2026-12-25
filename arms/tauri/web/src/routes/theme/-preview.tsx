@@ -1,9 +1,13 @@
-/** The token preview: every role of the BASALT token object as a swatch with its name, and the type scale. */
+/** The token preview: every colour role of the BASALT token object as a swatch with its name, and the type scale. */
 import { vars } from 'basalt-ui/core/cn'
 import { Section } from 'basalt-ui/page'
 import { BASALT } from 'basalt-ui/tokens'
 
-const ROLES = Object.entries(BASALT).flatMap(([name, value]) => (typeof value === 'string' ? [{ name, value }] : []))
+/** The strings of the token object that are no colour: a dash, the radii, the hit size and the shadows. */
+const NOT_COLOUR = /^(dash|radius|hit|shadow)/
+export const ROLES = Object.entries(BASALT).flatMap(([name, value]) =>
+  typeof value === 'string' && !NOT_COLOUR.test(name) ? [{ name, value }] : [],
+)
 
 export function ThemePreview() {
   return (

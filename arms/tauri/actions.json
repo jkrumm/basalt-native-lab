@@ -64,6 +64,18 @@
       "accelerator": "CmdOrCtrl+Shift+D"
     },
     {
+      "id": "theme.glass",
+      "label": "Toggle Glass",
+      "menu": "View",
+      "accelerator": "CmdOrCtrl+Shift+G"
+    },
+    {
+      "id": "app.palette",
+      "label": "Command Palette",
+      "menu": "View",
+      "accelerator": "CmdOrCtrl+K"
+    },
+    {
       "id": "edit.undo",
       "label": "Undo",
       "menu": "Edit",
@@ -104,6 +116,24 @@
       "label": "Move Card Down",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+Alt+Down"
+    },
+    {
+      "id": "board.move-left",
+      "label": "Move Card to Previous Column",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Alt+Left"
+    },
+    {
+      "id": "board.move-right",
+      "label": "Move Card to Next Column",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Alt+Right"
+    },
+    {
+      "id": "board.sort-estimate",
+      "label": "Sort by Estimate",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Shift+E"
     },
     {
       "id": "lab.run-measurement",

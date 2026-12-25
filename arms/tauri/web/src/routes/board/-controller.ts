@@ -5,7 +5,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { notify } from 'basalt-ui'
 import { boardQuery } from '../../queries/board'
-import { type BoardPort, type Columns, type Op, placeOf, stepOp } from './-model'
+import { type BoardPort, type Columns, type Op, columnOp, placeOf, stepOp } from './-model'
 import { boardView } from './-store'
 
 export function createController(client: QueryClient, port: BoardPort) {
@@ -54,8 +54,21 @@ export function createController(client: QueryClient, port: BoardPort) {
       }),
     )
 
+  // The column is the core's, so a move to another one is true in the sorted view too.
+  const moveColumn = (by: -1 | 1) =>
+    onSelected((id) =>
+      queue(async () => {
+        const op = columnOp(columns(), id, by)
+        if (!op) return
+        await send(op)
+        boardView.reveal(id)
+      }),
+    )
+
   return {
     columns,
+    moveLeft: () => moveColumn(-1),
+    moveRight: () => moveColumn(1),
     run,
     moveUp: () => step(-1),
     moveDown: () => step(1),

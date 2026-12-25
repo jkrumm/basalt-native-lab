@@ -1,7 +1,7 @@
 /**
  * SPEC P2 to P4: basalt-ui's `Lightbox` pages by the arrows and draws the filmstrip, which follows the current photo.
- * The strip scrubs by drag. One thing is added through its `renderImage` seam: a zoom layer on the stage (pinch,
- * scroll to pan, double click for 1:1).
+ * The strip scrubs by drag. One thing is added through its `renderImage` seam: a zoom layer on the stage (pinch
+ * or scroll to zoom, drag to pan, double click for 1:1).
  */
 import { Lightbox, type LightboxImageProps, type LightboxItem } from 'basalt-ui/ui/lightbox'
 import { Button } from 'basalt-ui/ui/button'
@@ -14,9 +14,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent,
   type ReactNode,
 } from 'react'
-import { thumbSrc } from '../../lab/image'
+import { thumbEdge, thumbSrc } from '../../lab/image'
 import { SPRING } from '../../lab/spring'
 import { flightId, thumbs } from './-flight'
 
@@ -35,11 +36,17 @@ export function fitScale(image: Size, box: Size): number {
   return Math.min(box.width / image.width, box.height / image.height)
 }
 
+/** 1:1: one image pixel per device pixel. */
+export function actualScale(): number {
+  return 1 / window.devicePixelRatio
+}
+
 /** Keeps the scale between fit and 1:1 and the photo's edges from leaving the stage. */
 export function clampZoom(zoom: Zoom, image: Size, box: Size): Zoom {
   if (zoom.scale === null) return FIT
   const fit = fitScale(image, box)
-  const scale = Math.min(Math.max(zoom.scale, Math.min(fit, 1)), Math.max(fit, 1))
+  const actual = actualScale()
+  const scale = Math.min(Math.max(zoom.scale, Math.min(fit, actual)), Math.max(fit, actual))
   if (Math.abs(scale - fit) < 0.001) return FIT
   const maxX = Math.max(0, (image.width * scale - box.width) / 2)
   const maxY = Math.max(0, (image.height * scale - box.height) / 2)
@@ -100,7 +107,7 @@ function Stage({ id, opening, image, register }: StageProps) {
   const actual = useCallback(
     (client: { clientX: number; clientY: number } | null) => {
       if (!natural) return
-      change(client, (z, at, box) => (z.scale === null ? zoomAt(z, 1, at, natural, box) : FIT))
+      change(client, (z, at, box) => (z.scale === null ? zoomAt(z, actualScale(), at, natural, box) : FIT))
     },
     [change, natural],
   )
@@ -117,8 +124,9 @@ function Stage({ id, opening, image, register }: StageProps) {
       event.preventDefault()
       change(event, (z, at, box) => {
         const scale = z.scale ?? fitScale(natural, box)
-        if (event.ctrlKey) return zoomAt(z, scale * Math.exp(-event.deltaY * 0.01), at, natural, box)
-        return clampZoom({ scale: z.scale, x: z.x - event.deltaX, y: z.y - event.deltaY }, natural, box)
+        // A pinch arrives as ctrl-wheel with small deltas, a wheel notch with large ones.
+        const speed = event.ctrlKey ? 0.01 : 0.002
+        return zoomAt(z, scale * Math.exp(-event.deltaY * speed), at, natural, box)
       })
     }
     let pinchedFrom = 1
@@ -144,6 +152,25 @@ function Stage({ id, opening, image, register }: StageProps) {
   }, [change, natural])
 
   const zoomed = zoom.scale !== null && natural !== null
+  const dragged = useRef<{ id: number; x: number; y: number } | null>(null)
+  const onDragStart = (event: PointerEvent<HTMLDivElement>) => {
+    // A drag on a zoomed photo is not the viewer's swipe to the next one.
+    event.stopPropagation()
+    if (!event.isPrimary || event.button > 0) return
+    dragged.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+  const onDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const from = dragged.current
+    if (!natural || from === null || from.id !== event.pointerId) return
+    const dx = event.clientX - from.x
+    const dy = event.clientY - from.y
+    dragged.current = { ...from, x: event.clientX, y: event.clientY }
+    change(null, (z, _, box) => clampZoom({ scale: z.scale, x: z.x + dx, y: z.y + dy }, natural, box))
+  }
+  const endDrag = () => {
+    dragged.current = null
+  }
   const aspect = thumb?.aspect ?? (natural ? natural.width / natural.height : 1)
   return (
     <div
@@ -151,8 +178,10 @@ function Stage({ id, opening, image, register }: StageProps) {
       // Clipped only while zoomed: the flight from the grid starts outside the stage.
       className={cn('relative min-h-0 w-full flex-1', zoomed && 'overflow-hidden')}
       onDoubleClick={actual}
-      // A drag on a zoomed photo is not the viewer's swipe to the next one.
-      onPointerDown={zoomed ? (event) => event.stopPropagation() : undefined}
+      onPointerDown={zoomed ? onDragStart : undefined}
+      onPointerMove={zoomed ? onDrag : undefined}
+      onPointerUp={zoomed ? endDrag : undefined}
+      onPointerCancel={zoomed ? endDrag : undefined}
     >
       <span
         data-photo="box"
@@ -209,15 +238,18 @@ export type PhotoViewerProps = {
 
 export function PhotoViewer({ ids, index, onIndexChange, onClose, registerZoom, onInfo, info }: PhotoViewerProps) {
   const open = index !== null
-  const thumbPx = Math.round(THUMB * window.devicePixelRatio)
+  const thumbPx = thumbEdge(THUMB)
+  // Only while open: a closed viewer over 10,000 photos builds nothing.
   const items = useMemo<LightboxItem[]>(
     () =>
-      ids.map((id, i) => ({
-        src: thumbSrc(id, STAGE_EDGE),
-        thumb: thumbSrc(id, thumbPx),
-        alt: `Number ${i + 1}`,
-      })),
-    [ids, thumbPx],
+      open
+        ? ids.map((id, i) => ({
+            src: thumbSrc(id, STAGE_EDGE),
+            thumb: thumbSrc(id, thumbPx),
+            alt: `Number ${i + 1}`,
+          }))
+        : [],
+    [open, ids, thumbPx],
   )
   const wasOpen = useRef(false)
   useEffect(() => {

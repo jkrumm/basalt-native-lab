@@ -17,6 +17,9 @@ afterAll(async () => {
 
 test('a card that unmounts with an edited title field saves the draft', async () => {
   mock.module('./-board', () => ({ board: { run: (op: unknown) => ops.push(op) } }))
+  // happy-dom runs no animation: the selection's spring would be cancelled mid-flight at unmount.
+  const { MotionGlobalConfig } = await import('motion/react')
+  MotionGlobalConfig.skipAnimations = true
   const { act } = await import('react')
   const { createRoot } = await import('react-dom/client')
   const { CardView } = await import('./-card')

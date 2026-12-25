@@ -1,11 +1,29 @@
-import { describe, expect, test } from 'bun:test'
-import { FIT, clampZoom, fitScale, zoomAt } from './-viewer'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { FIT, actualScale, clampZoom, fitScale, zoomAt } from './-viewer'
 import { licenceName } from './-info'
 
 const image = { width: 1024, height: 768 }
 const box = { width: 800, height: 400 }
 
+const realWindow = globalThis.window
+
+function atDevicePixelRatio(ratio: number): void {
+  Reflect.set(globalThis, 'window', { devicePixelRatio: ratio })
+}
+
+beforeAll(() => atDevicePixelRatio(1))
+afterAll(() => Reflect.set(globalThis, 'window', realWindow))
+
 describe('zoom', () => {
+  test('at devicePixelRatio 2, 1:1 is half a CSS pixel per image pixel, in the clamp too', () => {
+    atDevicePixelRatio(2)
+    const large = { width: 4000, height: 3000 }
+    expect(actualScale()).toBe(0.5)
+    expect(zoomAt(FIT, actualScale(), { x: 0, y: 0 }, large, box).scale).toBe(0.5)
+    expect(zoomAt(FIT, 4, { x: 0, y: 0 }, large, box).scale).toBe(0.5)
+    atDevicePixelRatio(1)
+  })
+
   test('fit is the smaller ratio', () => {
     expect(fitScale(image, box)).toBeCloseTo(400 / 768)
   })

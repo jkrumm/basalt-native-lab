@@ -6,7 +6,7 @@ import { Info } from 'lucide-react'
 import { LayoutGroup } from 'motion/react'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { host } from '../../lab/commands'
-import { react, signpost } from '../../lab/port'
+import { react, readyAfterPresent } from '../../lab/port'
 import { photosIndexQuery } from '../../queries/photos'
 import { PhotoGrid, type Modifiers } from '../photos/-grid'
 import { PhotoFacts } from '../photos/-info'
@@ -94,7 +94,8 @@ function PhotosScreen() {
           reveal={reveal}
           onPick={onPick}
           onOpen={onView}
-          onReady={() => signpost('ready')}
+          onStep={(by) => react(() => step(by))}
+          onReady={readyAfterPresent}
         />
       )}
       {infoOpen && viewing === null ? (

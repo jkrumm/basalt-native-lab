@@ -37,6 +37,15 @@ export function stepOp(columns: Columns, id: number, step: -1 | 1): Op | undefin
   return { op: 'move', id, column: place.column.id, position }
 }
 
+/** The move into the column to the left (-1) or right (1), at the card's height or the column's end. */
+export function columnOp(columns: Columns, id: number, step: -1 | 1): Op | undefined {
+  const place = placeOf(columns, id)
+  if (!place) return undefined
+  const to = columns[columns.indexOf(place.column) + step]
+  if (!to) return undefined
+  return { op: 'move', id, column: to.id, position: Math.min(place.index, to.cards.length) }
+}
+
 /** The columns with each one's cards by estimate, smallest first and none last; the order inside a column is kept. */
 export function sortByEstimate(columns: Columns): Columns {
   const rank = (estimate: number | null) => (estimate === null ? Number.POSITIVE_INFINITY : estimate)

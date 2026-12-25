@@ -1,5 +1,7 @@
 //! The commands the page calls, and the one dispatcher the menu, the tray and the page share.
 
+use std::sync::Arc;
+
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -97,6 +99,17 @@ pub fn lab_control_input_delay(lab: State<'_, Lab>) -> u64 {
 #[tauri::command]
 pub fn lab_refresh_tray(app: AppHandle) {
     tray::refresh(&app);
+}
+
+/// The grid's thumbnail cells of size `edge`: which still have a cell and which are on screen.
+#[tauri::command]
+pub fn lab_thumb_window(
+    pool: State<'_, Arc<image::Pool>>,
+    edge: u32,
+    mounted: Vec<String>,
+    visible: Vec<String>,
+) {
+    pool.window(edge, mounted, visible);
 }
 
 /// Runs an action Rust owns (the page's palette reaches the same code as the menu).

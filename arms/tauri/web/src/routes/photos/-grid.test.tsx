@@ -26,7 +26,7 @@ describe('PhotoGrid', () => {
     const { act } = await import('react')
     const { createRoot } = await import('react-dom/client')
     const { initImages } = await import('../../lab/image')
-    const { PhotoGrid } = await import('./-grid')
+    const { PhotoGrid, layoutFor } = await import('./-grid')
     await initImages('lab://localhost')
 
     const picks: unknown[] = []
@@ -41,6 +41,7 @@ describe('PhotoGrid', () => {
           reveal={null}
           onPick={(index, modifiers) => picks.push([index, modifiers])}
           onOpen={() => {}}
+          onStep={(by) => picks.push(by)}
           onReady={() => {}}
         />,
       )
@@ -56,6 +57,14 @@ describe('PhotoGrid', () => {
       images[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
     })
     expect(picks).toEqual([[2, { shift: true, toggle: false }]])
+    // 1000 px hold six cells of 140 px and more: Up and Down move by that many.
+    const list = element.querySelector('[role="listbox"]')!
+    await act(async () => {
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+    })
+    const { columns } = layoutFor(1000)
+    expect(picks.slice(1)).toEqual([columns, -columns])
     await act(async () => root.unmount())
   })
 })

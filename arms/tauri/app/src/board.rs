@@ -124,8 +124,8 @@ pub fn apply(db: &mut Db, op: Option<Op>) -> lab_core::Result<Vec<Column>> {
     load(db)
 }
 
-/// The page's one door to the board.
-#[tauri::command]
+/// The page's one door to the board, off the UI thread.
+#[tauri::command(async)]
 pub fn lab_board(
     app: AppHandle,
     lab: State<'_, Lab>,

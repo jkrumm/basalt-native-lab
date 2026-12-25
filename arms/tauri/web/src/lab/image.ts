@@ -12,6 +12,11 @@ export async function initImages(override?: string): Promise<void> {
   base = override ?? (await invoke<string>('lab_image_base'))
 }
 
+/** The thumbnail edge of a cell `css` px wide: its device pixels, rounded up. */
+export function thumbEdge(css: number): number {
+  return Math.ceil(css * window.devicePixelRatio)
+}
+
 /** The URL of photo `id` as a thumbnail whose longer edge is `px` device pixels. */
 export function thumbSrc(id: string, px: number): string {
   if (base === undefined) throw new Error('thumbSrc before initImages')

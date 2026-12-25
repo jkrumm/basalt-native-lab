@@ -48,8 +48,8 @@ pub fn is_web_url(url: &str) -> bool {
     url.starts_with("https://") || url.starts_with("http://")
 }
 
-/// [`index`] for the page.
-#[tauri::command]
+/// [`index`] for the page, off the UI thread.
+#[tauri::command(async)]
 pub fn photos_index(lab: State<'_, Lab>) -> Result<Vec<String>, String> {
     lab.with_db(index).map_err(|e| e.to_string())
 }

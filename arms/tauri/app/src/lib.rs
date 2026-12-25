@@ -14,22 +14,31 @@ pub mod signpost;
 pub mod state;
 pub mod tray;
 
+use std::sync::Arc;
+
 use tauri::{Builder, Manager, RunEvent, WindowEvent, webview::PageLoadEvent};
 
 pub use state::Engine;
 
 /// The app on the type-erased runtime; the caller adds `.runtime(..)` and runs it with its own context.
 pub fn builder(engine: Engine) -> Builder {
-    let port = port::Port::parse(std::env::args().skip(1)).unwrap_or_else(|e| {
-        eprintln!("lab: {e}");
-        std::process::exit(2);
-    });
-    let pool = image::Pool::new(std::thread::available_parallelism().map_or(4, |n| n.get().min(8)));
+    let port = launch_port();
+    let pool = Arc::new(image::Pool::new(
+        std::thread::available_parallelism().map_or(4, |n| n.get().min(8)),
+    ));
+    let scheme = Arc::clone(&pool);
     Builder::default()
+        .manage(pool)
         .register_asynchronous_uri_scheme_protocol(image::SCHEME, move |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let path = request.uri().path().to_owned();
-            pool.run(move || responder.respond(image::serve(&app.state::<state::Lab>(), &path)));
+            scheme.run(image::parse_path(&path), move |wanted| {
+                responder.respond(if wanted {
+                    image::serve(&app.state::<state::Lab>(), &path)
+                } else {
+                    image::dropped()
+                });
+            });
         })
         .menu(|app| menu::build(app, actions::table()))
         .on_menu_event(|app, event| {
@@ -69,6 +78,7 @@ pub fn builder(engine: Engine) -> Builder {
             commands::lab_control_stall,
             commands::lab_control_input_delay,
             commands::lab_refresh_tray,
+            commands::lab_thumb_window,
             commands::lab_run_action,
             photos::photos_index,
             photos::photo_info,
@@ -78,8 +88,23 @@ pub fn builder(engine: Engine) -> Builder {
         ])
 }
 
+fn launch_port() -> port::Port {
+    port::Port::parse(std::env::args().skip(1)).unwrap_or_else(|e| {
+        eprintln!("lab: {e}");
+        std::process::exit(2);
+    })
+}
+
 /// Runs `app` built by [`builder`]: the Dock click shows the window again.
 pub fn run(app: Builder, context: tauri::Context) -> tauri::Result<()> {
+    // Before the build, which starts the web engine: `--lab-reset` takes its storage and cache of this bundle id too.
+    if launch_port().reset {
+        let identifier = &context.config().identifier;
+        if let Err(e) = state::wipe_web(std::env::var_os("HOME"), identifier) {
+            eprintln!("lab: --lab-reset: {e}");
+            std::process::exit(1);
+        }
+    }
     app.build(context)?.run(|handle, event| {
         if let RunEvent::Reopen { .. } = event {
             tray::open(handle);

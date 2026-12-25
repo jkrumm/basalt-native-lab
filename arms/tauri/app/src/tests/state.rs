@@ -95,6 +95,37 @@ fn reset_wipes_the_database_and_the_thumbnails() {
 }
 
 #[test]
+fn reset_empties_the_web_data_directory_of_the_bundle_only() {
+    let home = tempfile::tempdir().unwrap();
+    let library = home.path().join("Library");
+    let mine = [
+        "WebKit/x.lab/WebsiteData/db",
+        "Caches/x.lab/cef/Default/Cache",
+        "HTTPStorages/x.lab/httpstorages.sqlite",
+        "HTTPStorages/x.lab.binarycookies",
+    ];
+    let other = library.join("Caches/x.lab.hello/keep");
+    for file in mine.iter().map(|f| library.join(f)).chain([other.clone()]) {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, b"x").unwrap();
+    }
+    wipe_web(Some(home.path()), "x.lab").unwrap();
+    for gone in [
+        "WebKit/x.lab",
+        "Caches/x.lab",
+        "HTTPStorages/x.lab",
+        "HTTPStorages/x.lab.binarycookies",
+    ] {
+        assert!(!library.join(gone).exists(), "{gone}");
+    }
+    assert!(other.exists());
+    // Nothing there is nothing to do; no identifier and no home are refused.
+    wipe_web(Some(home.path()), "x.lab").unwrap();
+    assert!(wipe_web(Some(home.path()), "").is_err());
+    assert!(wipe_web(None::<&Path>, "x.lab").is_err());
+}
+
+#[test]
 fn the_stall_control_asks_for_40_ms_on_every_60th_frame_and_only_when_asked() {
     let home = tempfile::tempdir().unwrap();
     let off = lab_in(home.path(), Port::default());

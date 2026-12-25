@@ -87,8 +87,8 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | done | |
-| SH2 | done | |
+| SH1 | own-drawn | basalt-ui `AppShell` rail in the DOM, no native sidebar |
+| SH2 | own-drawn | basalt-ui `AppShell` header in the DOM, no native window toolbar |
 | SH3 | done | |
 | SH4 | done | |
 | SH5 | n/a | |
@@ -96,23 +96,23 @@ the same lines.
 | SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
 | SH8 | own-drawn | basalt-ui `AppShell material="glass"` (issue_9436): a CSS tint and blur on the rail and header. No system material: a windowed CEF webview cannot be transparent (Tauri's `transparent` docs; tauri-apps/tauri#15718), so it has only the app's own paint behind it |
 | P1 | done | VirtualList, one row per line of squares |
-| P2 | done | Pinch is ctrl-wheel in Chromium; the zoom layer is drawn through Lightbox renderImage |
+| P2 | done | Pinch (ctrl-wheel in Chromium) and a plain wheel zoom, a drag pans, double click and Cmd-0 toggle 1:1 in device pixels; the zoom layer is drawn through Lightbox renderImage |
 | P3 | done | Lightbox strip follows, windowed, and scrubs by drag: pulled like the picture, one photo per thumbnail |
-| P4 | done | Arrow keys step in the viewer and in the grid |
+| P4 | done | Arrow keys step in the viewer and in the grid; Up and Down step a row there |
 | P5 | done | Shift ranges, Cmd toggles, Cmd-A all |
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
 | B1 | done | basalt-ui `Board`, windowed columns |
 | B2 | done | `Board` drag; card menu and Cmd-Option-Up/Down |
 | B3 | done | `KanbanCard` inline rename (`onRename`, `renaming`); the confirming IME Enter does not commit |
 | B4 | done | `CommandPalette` `groups`, 20 best cards |
-| B5 | done | `KanbanCard` context menu |
+| B5 | own-drawn | `KanbanCard` context menu in the DOM, no native menu |
 | B6 | done | the core's history, Cmd-Z and Cmd-Shift-Z |
 | B7 | done | every change is a core command |
 | R1 | done | basalt-ui Markdown, untrusted; one section per chapter with content-visibility |
 | R2 | done | CodeBlock (Shiki); mdBook fence attributes are cut to the language |
 | R3 | done | basalt-ui charts Lines with its axis and hover readout |
 | R4 | done | The web view's own selection |
-| R5 | done | CSS Custom Highlight API; the search waits for an IME commit |
+| R5 | own-drawn | A find bar in the DOM over the CSS Custom Highlight API, no native find bar; the search waits for an IME commit |
 | R6 | done | basalt-ui Toc in a PageAside: chapters and sections |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
 | T2 | done | data-contrast from a persisted choice and the media query; Off sets data-contrast="off", which undoes a system "more" |
@@ -126,8 +126,8 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | done | |
-| SH2 | done | |
+| SH1 | own-drawn | basalt-ui `AppShell` rail in the DOM, no native sidebar |
+| SH2 | own-drawn | basalt-ui `AppShell` header in the DOM, no native window toolbar |
 | SH3 | done | |
 | SH4 | done | |
 | SH5 | n/a | |
@@ -135,23 +135,23 @@ the same lines.
 | SH7 | done | motion `layoutId` from the grid cell into the viewer stage and back; a step inside the viewer swaps at once |
 | SH8 | done | Tauri 3 alpha.7's own `liquidGlassRegular` window effect behind a transparent page (no private-API switch), under basalt-ui `AppShell material="glass"` (issue_9436). The page's computed paint is checked in a browser; the composited window was seen on screen with `labdrive snap` in light and dark: the sidebar and header carry the tint, and the text stays legible in both schemes |
 | P1 | done | VirtualList, one row per line of squares |
-| P2 | done | Pinch is the gesturechange event in WebKit; not exercised on a trackpad |
+| P2 | done | Pinch (gesturechange in WebKit, not exercised on a trackpad) and a wheel zoom, a drag pans, double click and Cmd-0 toggle 1:1 in device pixels |
 | P3 | done | Lightbox strip follows, windowed, and scrubs by drag: pulled like the picture, one photo per thumbnail |
-| P4 | done | Arrow keys step in the viewer and in the grid |
+| P4 | done | Arrow keys step in the viewer and in the grid; Up and Down step a row there |
 | P5 | done | Shift ranges, Cmd toggles, Cmd-A all |
 | P6 | done | PageAside in the grid, an inline panel in the viewer |
 | B1 | done | basalt-ui `Board`, windowed columns |
 | B2 | done | `Board` drag; card menu and Cmd-Option-Up/Down |
 | B3 | done | `KanbanCard` inline rename (`onRename`, `renaming`); the confirming IME Enter does not commit |
 | B4 | done | `CommandPalette` `groups`, 20 best cards |
-| B5 | done | `KanbanCard` context menu |
+| B5 | own-drawn | `KanbanCard` context menu in the DOM, no native menu |
 | B6 | done | the core's history, Cmd-Z and Cmd-Shift-Z |
 | B7 | done | every change is a core command |
 | R1 | done | basalt-ui Markdown, untrusted; one section per chapter with content-visibility |
 | R2 | done | CodeBlock (Shiki); mdBook fence attributes are cut to the language |
 | R3 | done | basalt-ui charts Lines with its axis and hover readout |
 | R4 | done | The web view's own selection |
-| R5 | done | CSS Custom Highlight API; the search waits for an IME commit |
+| R5 | own-drawn | A find bar in the DOM over the CSS Custom Highlight API, no native find bar; the search waits for an IME commit |
 | R6 | done | basalt-ui Toc in a PageAside: chapters and sections |
 | T1 | done | setScheme; the Appearance section and theme.scheme (Cmd-Shift-L) |
 | T2 | done | data-contrast from a persisted choice and the media query; Off sets data-contrast="off", which undoes a system "more" |

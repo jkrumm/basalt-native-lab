@@ -4,8 +4,10 @@
  */
 import { KanbanCard } from 'basalt-ui/cards'
 import type { CheckedAction } from 'basalt-ui/core/action'
+import { motion } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { react } from '../../lab/port'
+import { SPRING } from '../../lab/spring'
 import { board } from './-board'
 import { boardView, useBoardView } from './-store'
 
@@ -29,7 +31,7 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
   const selected = useBoardView((view) => view.selected === card.core)
   return (
     <div
-      className="h-full rounded-inset p-0.5 data-selected:bg-selected"
+      className="relative h-full p-0.5"
       data-selected={selected ? '' : undefined}
       onPointerDown={() => boardView.select(card.core)}
       onFocus={() => boardView.select(card.core)}
@@ -45,6 +47,16 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
         if (editing) event.preventDefault()
       }}
     >
+      {selected ? (
+        <motion.span
+          aria-hidden
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={SPRING}
+          className="absolute inset-0 rounded-inset bg-selected"
+        />
+      ) : null}
+      <div className="relative h-full">
       <KanbanCard
         id={card.id}
         title={card.title}
@@ -66,6 +78,7 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
           },
         ]}
       />
+      </div>
     </div>
   )
 }

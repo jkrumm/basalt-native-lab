@@ -4,9 +4,10 @@
  */
 import { vars } from 'basalt-ui/core/cn'
 import { VirtualList } from 'basalt-ui/ui/virtual-list'
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type RefObject, type SyntheticEvent } from 'react'
 import { motion } from 'motion/react'
-import { thumbSrc } from '../../lab/image'
+import { thumbEdge, thumbSrc } from '../../lab/image'
+import { invoke } from '../../lab/native'
 import { SPRING } from '../../lab/spring'
 import { FlightCell, thumbs } from './-flight'
 
@@ -24,6 +25,61 @@ export function layoutFor(width: number): { columns: number; row: number } {
   return { columns, row: cell + GAP }
 }
 
+/** The cells, as indices `[from, to)`, that the list shows: its rows in view, not the overscan around them. */
+export function visibleRange(
+  list: { scrollTop: number; clientHeight: number },
+  row: number,
+  columns: number,
+): { from: number; to: number } {
+  return {
+    from: Math.floor(list.scrollTop / row) * columns,
+    to: Math.ceil((list.scrollTop + list.clientHeight) / row) * columns,
+  }
+}
+
+/**
+ * Tells Rust which thumbnails of this size still have a cell, and which of those are on screen: it drops the queued
+ * requests of the cells that left and serves the ones in view first.
+ */
+function useThumbWindow(
+  host: RefObject<HTMLDivElement | null>,
+  ids: readonly string[],
+  layout: { px: number; row: number; columns: number },
+) {
+  const { px, row, columns } = layout
+  useEffect(() => {
+    const element = host.current
+    if (!element) return
+    let frame = 0
+    const report = () => {
+      frame = 0
+      const list = element.firstElementChild
+      if (!list) return
+      const { from, to } = visibleRange(list, row, columns)
+      const mounted: string[] = []
+      const visible: string[] = []
+      for (const cell of element.querySelectorAll<HTMLElement>('img[data-index]')) {
+        const index = Number(cell.dataset['index'])
+        const id = ids[index]
+        if (id === undefined) continue
+        mounted.push(id)
+        if (index >= from && index < to) visible.push(id)
+      }
+      void invoke('lab_thumb_window', { edge: px, mounted, visible }).catch(() => undefined)
+    }
+    const schedule = () => {
+      frame ||= requestAnimationFrame(report)
+    }
+    const observer = new MutationObserver(schedule)
+    observer.observe(element, { childList: true, subtree: true })
+    schedule()
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [host, ids, px, row, columns])
+}
+
 export type Modifiers = { shift: boolean; toggle: boolean }
 
 export type PhotoGridProps = {
@@ -35,6 +91,8 @@ export type PhotoGridProps = {
   reveal: number | null
   onPick: (index: number, modifiers: Modifiers) => void
   onOpen: (index: number) => void
+  /** Up or Down: the cursor moves by one row of cells. */
+  onStep: (by: number) => void
   onReady: () => void
 }
 
@@ -62,10 +120,10 @@ function indexOf(event: { target: EventTarget }): number | null {
   return cell === undefined ? null : Number(cell)
 }
 
-export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onReady }: PhotoGridProps) {
+export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onStep, onReady }: PhotoGridProps) {
   const { host, width } = useListWidth()
   const { columns, row } = layoutFor(width)
-  const px = Math.round((row - GAP) * window.devicePixelRatio)
+  const px = thumbEdge(row - GAP)
   const rows = Math.ceil(ids.length / columns)
   const decoded = useRef(0)
   // The ring springs in when a photo becomes selected, not when a selected one scrolls back into view.
@@ -74,14 +132,32 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onRea
     settled.current = selected
   }, [selected])
 
+  useThumbWindow(host, ids, { px, row, columns })
+
+  // A request Rust dropped answers with an error: a cell that is still here asks once more.
+  const onError = (event: SyntheticEvent<HTMLImageElement>) => {
+    const image = event.currentTarget
+    if (!image.isConnected || image.dataset['retried'] !== undefined) return
+    image.dataset['retried'] = ''
+    // Setting the same address again loads it again.
+    image.setAttribute('src', image.getAttribute('src') ?? '')
+  }
+
   const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     const { dataset, naturalWidth, naturalHeight, src } = event.currentTarget
     const loaded = ids[Number(dataset['index'])]
     if (loaded !== undefined && naturalHeight > 0) thumbs.set(loaded, { src, aspect: naturalWidth / naturalHeight })
     if (decoded.current >= READY_AFTER) return
+    const list = host.current?.firstElementChild
+    if (!list) return
+    // Only cells on screen count; a small window holds fewer than the twenty.
+    const { from, to } = visibleRange(list, row, columns)
+    const index = Number(dataset['index'])
+    if (index < from || index >= to) return
+    const wanted = Math.min(READY_AFTER, ids.length, to - from)
     const count = () => {
       decoded.current += 1
-      if (decoded.current === Math.min(READY_AFTER, ids.length)) onReady()
+      if (decoded.current === wanted) onReady()
     }
     void event.currentTarget.decode().then(count, () => undefined)
   }
@@ -104,6 +180,11 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onRea
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && cursor !== null) onOpen(cursor)
+          if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            // The arrows move the cursor, not the scroll; the list follows the cursor.
+            event.preventDefault()
+            onStep(event.key === 'ArrowUp' ? -columns : columns)
+          }
         }}
         aria-label="Photos"
         aria-multiselectable
@@ -134,6 +215,7 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onRea
                   decoding="async"
                   draggable={false}
                   onLoad={onLoad}
+                  onError={onError}
                   className="col-start-(--column) row-start-1 aspect-square w-full object-cover"
                   style={vars({ '--column': String(offset + 1) })}
                 />

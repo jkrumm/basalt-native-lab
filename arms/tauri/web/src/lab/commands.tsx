@@ -8,12 +8,14 @@ import { useEffect } from 'react'
 import { board } from '../routes/board/-board'
 import { ACTIONS, type ActionRow } from './actions'
 import { invoke, listen } from './native'
-import { cycleAccent, cycleContrast, cycleDensity, cycleScheme } from '../routes/theme/-state'
+import { boardView } from '../routes/board/-store'
+import { cycleAccent, cycleContrast, cycleDensity, cycleMaterial, cycleScheme } from '../routes/theme/-state'
 import { react } from './port'
 
 /** What the layout and the Photos screen lend the commands; set while they are mounted. */
 export const host = {
   navigate: (_to: string) => {},
+  openPalette: () => {},
   photos: (_id: string) => {},
   reader: (_id: string) => {},
   /** Selects every photo; false when the grid is not what the reader is looking at. */
@@ -35,6 +37,11 @@ const OTHER: Record<string, () => void | Promise<void>> = {
   'theme.contrast': cycleContrast,
   'theme.accent.next': cycleAccent,
   'theme.density': cycleDensity,
+  'theme.glass': cycleMaterial,
+  'app.palette': () => host.openPalette(),
+  'board.sort-estimate': () => boardView.toggleSort(),
+  'board.move-left': () => board.moveLeft(),
+  'board.move-right': () => board.moveRight(),
   'edit.undo': () => board.undo(),
   'edit.redo': () => board.redo(),
   'board.rename': () => board.rename(),
@@ -97,15 +104,16 @@ type CaretField = Pick<HTMLInputElement, 'value' | 'selectionStart' | 'selection
 
 export const COMMANDS = defineCommands(
   Object.fromEntries(
-    ACTIONS.map((a) => [a.id, { label: a.label, group: a.menu, kind: 'Action', run: () => run(a.id) }]),
+    ACTIONS.map((a) => [a.id, { label: a.label, group: a.menu, kind: 'Action', listed: a.id !== 'app.palette', run: () => run(a.id) }]),
   ),
 )
 
-/** Lends the commands the layout's `navigate`. Mount once, inside the shell. */
-export function useBindHost(navigate: (to: string) => void): void {
+/** Lends the commands the layout's `navigate` and its palette. Mount once, inside the shell. */
+export function useBindHost(navigate: (to: string) => void, openPalette: () => void): void {
   useEffect(() => {
     host.navigate = navigate
-  }, [navigate])
+    host.openPalette = openPalette
+  }, [navigate, openPalette])
 }
 
 /** Runs the command of every menu item the user picks. Mount once, inside the shell. */

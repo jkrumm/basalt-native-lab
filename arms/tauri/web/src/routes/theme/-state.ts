@@ -70,6 +70,10 @@ export function cycleDensity(): void {
   setAppearance({ density: nextOf(DENSITIES, densityOf()) })
 }
 
+export function cycleMaterial(): void {
+  material.set(nextOf(MATERIALS, material.get()))
+}
+
 export function prefersMoreContrast(): boolean {
   return window.matchMedia('(prefers-contrast: more)').matches
 }

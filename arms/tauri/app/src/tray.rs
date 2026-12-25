@@ -82,8 +82,16 @@ pub fn build(app: &AppHandle, counts: Counts) -> tauri::Result<TrayIcon<tauri::D
         .build(app)
 }
 
-/// Rewrites the count lines from the database. The page calls it after a change that moves a count.
+/// Rewrites the count lines from the database, on the main thread, where the tray lives. The page calls it after a
+/// change that moves a count.
 pub fn refresh(app: &AppHandle) {
+    let handle = app.clone();
+    if let Err(e) = app.run_on_main_thread(move || rewrite(&handle)) {
+        eprintln!("lab: refreshing the tray: {e}");
+    }
+}
+
+fn rewrite(app: &AppHandle) {
     let lab = app.state::<Lab>();
     let Ok(counts) = lab.counts() else { return };
     let (Some(tray), Ok(menu)) = (app.tray_by_id(ID), menu(app, counts)) else {
