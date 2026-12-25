@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # prune-build.sh [idle-minutes]: remove the build output of idle worktrees under .claude/worktrees, so live leads hold their
 # source and not gigabytes of target/ each (dotfiles disk budget). Removed: target/ beside a Cargo.toml, .build/ beside a
-# Package.swift, build/ beside a project.yml, DerivedData/. The next build recreates them.
+# Package.swift, build/ beside a project.yml or a build.sh (the Expo arm), DerivedData/. The next build recreates them.
 #
 # A worktree is kept when any of its build dirs changed within the idle time (default 60), a process holds a file in one of
 # them, or a build tool runs inside the worktree. Without a process list nothing is removed. The main checkout is never
@@ -36,7 +36,7 @@ build_dirs() { # <worktree>: its build dirs, one per line
       case "${dir##*/}" in
         target) [[ -f "$parent/Cargo.toml" ]] || continue ;;
         .build) [[ -f "$parent/Package.swift" ]] || continue ;;
-        build) [[ -f "$parent/project.yml" ]] || continue ;;
+        build) [[ -f "$parent/project.yml" || -f "$parent/build.sh" ]] || continue ;;
       esac
       echo "$dir"
     done
