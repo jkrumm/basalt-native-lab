@@ -1,7 +1,7 @@
 name: arm-nsh
 
-# The Native Shell arm off the dev host: check and headless tests in the step image on Linux, packaging for the Mac and the
-# iOS simulator on a hosted Mac. Signing, delivery and device builds stay on the dev host.
+# The Native Shell arm off the dev host: check and headless tests in the step image on Linux; the module's Mac lints and tests
+# and packaging for the Mac and the iOS simulator on a hosted Mac. Signing, delivery and device builds stay on the dev host.
 on:
   push:
     paths: &paths ["arms/nsh/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "rust-toolchain.toml", "mk/nsh.mk", "scripts/nsh*.sh", "docker/step-nsh/**", ".github/workflows/arm-nsh.yml"]
@@ -25,17 +25,43 @@ jobs:
       - run: docker build -t step-nsh - < docker/step-nsh/Dockerfile
       - run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work step-nsh make nsh-check
 
+  # Only what needs a Mac: nsh-app and nsh-testability are headless and the linux job runs them.
   mac:
     runs-on: xcode-27
     timeout-minutes: 90
+    # One Mac for master's pushes: a running job ends, and a waiting one gives way to the newest.
+    concurrency:
+      group: arm-nsh-mac-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'master' || github.run_id }}
+      cancel-in-progress: false
+    env:
+      # One target directory for the four apps and the module: they compile the same dependencies once.
+      CARGO_TARGET_DIR: ${{ github.workspace }}/arms/nsh/target
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/BasaltLab/nsh
-            arms/nsh/*/target
-            arms/nsh/ext/*/target
-          key: arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
-          restore-keys: arm-nsh-${{ runner.os }}-
-      - run: make nsh-check nsh-package
+            arms/nsh/target
+          key: arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
+            arm-nsh-${{ runner.os }}-
+      - run: make nsh-crate nsh-package
+
+  # Every master run saves a cache of gigabytes and the repo has 10 GB for all workflows: keep the newest.
+  prune:
+    needs: mac
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key arm-nsh- --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
+            while read -r id; do gh cache delete "$id" --repo "$GITHUB_REPOSITORY"; done

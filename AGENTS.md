@@ -49,7 +49,7 @@ a hole in the gate. `make check`, CI and a checkout without origin/master run ev
 `check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
 checked on the dev host alone. `make nsh-check` (`lab-nsh` and every app under `arms/nsh`, no Apple tool) is
 the factory step `nsh` (`docker/step-nsh/Dockerfile`), no part of `make check`; `arm-nsh.yml` runs it in that image on Linux,
-and with `make nsh-package` (unsigned Mac and simulator builds) on a hosted Mac. `tauri.yml` runs `make tauri-web-check` on Linux and
+and `make nsh-crate nsh-package` (the module's Mac lints and tests, unsigned Mac and simulator builds) on a hosted Mac. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
 (`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri`, `arm-swift`, `expo`, `arm-rune` and `arm-nsh`; a new hosted-macOS workflow adds its name to `workflows:`.
 
