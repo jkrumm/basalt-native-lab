@@ -25,7 +25,7 @@ Plan row `nl-spike-nsh`. One pinned release, a hello on the Mac and the iPhone i
 
 ## lab-core bridge
 
-A direct Rust link. TSX imports `lab-nsh`, an nshm in `arms/nsh/hello/ext/lab-nsh` that depends on `core/lab-core` by path, so it is the lab's core at the same commit. `core/ffi` is not used.
+A direct Rust link. TSX imports `lab-nsh`, an nshm in `arms/nsh/ext/lab-nsh` (under `hello/` at the spike) that depends on `core/lab-core` by path, so it is the lab's core at the same commit. `core/ffi` is not used.
 
 It needed one change to the core. `lab-core` pinned `ureq =3.6.0` for `lab dataset fetch`, and nsh 0.11.0 requires `ureq ~3.5.2`, so Cargo found no version. The fetch is now behind the feature `http`, on by default; only nsh turns it off.
 

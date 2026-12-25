@@ -12,7 +12,7 @@ an arm's change never edits them.
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
 a11y.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin; `arms/nsh/` holds
-the spike's hello until its app lands: `docs/spikes/nsh.md`, `make nsh-test nsh-mac nsh-device`) · `harness/` (labdrive, ios-runner,
+the core bridge and the spike's hello until its app lands: `make nsh-test nsh-mac nsh-device`) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
@@ -85,6 +85,10 @@ Before you edit anything under `arms/swift/`, Read `arms/swift/AGENTS.md`.
 ## Expo arm
 
 Before you edit anything under `arms/expo/`, Read `arms/expo/AGENTS.md`.
+
+## Native Shell arm
+
+Before you edit anything under `arms/nsh/`, Read `arms/nsh/AGENTS.md`.
 
 ## iPhone runner
 

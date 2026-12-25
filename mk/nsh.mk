@@ -1,7 +1,8 @@
 # The Native Shell spike (docs/spikes/nsh.md): a hello, no arm. Nothing here is part of `make check`.
 .PHONY: nsh-test nsh-mac nsh-ios nsh-device
 
-nsh-test: ## The nsh hello's Rust and headless UI tests
+nsh-test: ## The bridge's Rust tests and the hello's headless UI tests
+	. scripts/lab-env.sh; scripts/apple-slot --build cargo test --locked --manifest-path arms/nsh/ext/lab-nsh/Cargo.toml
 	cd arms/nsh/hello && ../../../scripts/apple-slot --build ../../../scripts/nsh.sh test
 
 nsh-mac: ## The nsh hello for the Mac, Developer ID signed

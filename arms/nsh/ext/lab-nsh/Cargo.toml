@@ -7,9 +7,13 @@ publish = false
 [workspace]
 
 [dependencies]
+imageio = { path = "../../../../core/imageio" }
 # Without `http`: nsh 0.11.0 requires ureq ~3.5.2, the core's fetch pins =3.6.0.
-lab-core = { path = "../../../../../core/lab-core", default-features = false }
+lab-core = { path = "../../../../core/lab-core", default-features = false }
 nsh-core = "=0.11.0"
+theme = { path = "../../../../core/theme" }
+# nsh's own runtime: the semaphore that caps the decodes.
+tokio = { version = "=1.55.0", features = ["sync"] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 objc2 = "0.6"
@@ -22,3 +26,8 @@ objc2-foundation = "0.3"
 
 [build-dependencies]
 cc = "1"
+
+[dev-dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
+tempfile = "=3.27.0"
+tokio = { version = "=1.55.0", features = ["macros", "rt-multi-thread"] }

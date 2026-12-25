@@ -1,18 +1,38 @@
-//! The hello's bridge to the lab: an nshm that links `lab-core` directly, emits the port's signposts and reports
-//! what the platform mounted. TSX imports it as `lab-nsh`.
+//! The arm's bridge to the lab: an nshm that links `lab-core`, `imageio` and `theme` directly. TSX imports it as
+//! `lab-nsh`: `Library.open` first, then `Photos`, `Board`, `Reader` and `Theme`, whose functions carry the names of
+//! `core/ffi`'s surface in camel case. `Lab` holds the signposts, the platform probes and the hello's photo count.
+//!
+//! Every call of those modules that touches a file is `async`, runs on a worker and rejects with the core's message.
+//! `Lab.photoCount`, the hello's, still seeds on the calling thread: the arm's app opens through `Library`.
 
 use std::path::Path;
 
 use nsh_core::prelude::*;
 
+mod board;
+mod library;
+mod photos;
 mod platform;
+mod reader;
+mod theme;
+
+pub use board::{Board, Card, Column};
+pub use library::Library;
+pub use photos::{Photo, Photos};
+pub use reader::{Chapter, ChapterInfo, Reader, SeriesPoint};
+pub use theme::{AccentPreset, Theme, ThemeSet};
 
 /// The lab's manifest, the same bytes every arm seeds from.
-const MANIFEST: &[u8] = include_bytes!("../../../../../../dataset/manifest.json");
+const MANIFEST: &[u8] = include_bytes!("../../../../../dataset/manifest.json");
 
 #[native_module("lab-nsh")]
 fn native(registry: &mut Registry) {
     registry.module::<Lab>();
+    registry.module::<Library>();
+    registry.module::<Photos>();
+    registry.module::<Board>();
+    registry.module::<Reader>();
+    registry.module::<Theme>();
 }
 
 /// The shared core, the signposts and the platform probes.

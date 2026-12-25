@@ -5,7 +5,7 @@
   "build": 1,
   "dependencies": {
     "lab-nsh": {
-      "path": "ext/lab-nsh"
+      "path": "../ext/lab-nsh"
     }
   }
 }
