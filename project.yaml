@@ -11,7 +11,7 @@ steps:
   measure: { make: measure, needs: [mac, apple] } # a campaign lane drives real windows on the dev host's console
   core: { make: ci-core, needs: [network], remote: true, dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS
 slots:
-  run: 3h # a whole agent lane of `make measure` is about 2.5 h (and a cold Rune build on the loaded host ran 30 to 50 min)
+  run: 3h # a cold Rune build on the loaded host ran 30 to 50 min; a whole campaign lane is longer (about 4 h) and sets its own FACTORY_SLOT_RUN_MS (scripts/campaign.sh)
 lanes:
   apple: 4 # as the other Apple repos: leads code side by side while every Apple build queues on scripts/apple-slot, one at a time across repos
 deploy:
