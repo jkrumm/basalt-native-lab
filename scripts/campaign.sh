@@ -166,7 +166,8 @@ slot_ms() { # <platform> <overhead s>
   done
   seconds="$(jq -s -r --argjson o "$2" --argjson full "$full" --argjson hello "$hello" --argjson rounds "${CAMPAIGN_ROUNDS:-20}" '
     def lane: map(select(any(.steps[]; has("kpi"))) | ([.repeats // 1, $rounds] | min) * ($o + ([.steps[].seconds // 0] | add))) | add // 0;
-    def twin: .steps |= .[0:(map(has("target") or has("targets") or has("from") or .op == "goto") | index(true))];
+    def named: .op == "goto" or ([.target, .from, .to, (.targets // [])[]] | any(type == "string"));
+    def twin: .steps |= .[0:(map(named) | index(true))];
     ($full * lane + $hello * (map(twin) | lane)) * 1.5 | floor' "$root"/spec/scenarios/*.json)" || die "the lane's length could not be computed"
   ((seconds >= 3600)) || seconds=3600
   ((seconds <= 86400)) || seconds=86400
