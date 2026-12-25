@@ -257,18 +257,23 @@ impl Photos {
         (first * cols).min(self.items.len())..(end * cols).min(self.items.len())
     }
 
-    /// Whether the thumbnails `lab.ready` waits for are decoded: `READY` visible cells, or all of a smaller catalogue.
+    /// Whether the thumbnails `lab.ready` waits for are decoded: `READY` visible cells, or all of a window that shows
+    /// fewer.
     /// `None` while decodes are out, `Some(false)` when this view cannot become ready.
     pub fn ready(&self) -> Option<bool> {
         let Some(thumbs) = &self.thumbs else {
             return Some(false);
         };
-        let need = READY.min(self.items.len());
-        if need == 0 {
+        if self.items.is_empty() {
             return Some(false);
         }
         let visible = self.visible();
-        let (mut decoded, mut out) = (0, visible.is_empty());
+        // Before the grid has been laid out no cell is on screen yet.
+        if visible.is_empty() {
+            return None;
+        }
+        let need = READY.min(visible.len());
+        let (mut decoded, mut out) = (0, false);
         for photo in &self.items[visible] {
             match thumbs.decoded(&photo.id, self.cell_edge.get()) {
                 Some(true) => decoded += 1,

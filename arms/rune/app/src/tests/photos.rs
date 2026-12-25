@@ -150,7 +150,8 @@ fn photos_visible_decode_first() {
     assert_eq!(work_off(&rt)[..shown.len()], shown[..]);
 }
 
-/// `lab.ready` waits for 20 decoded thumbnails, or all of a smaller catalogue; a failed decode does not count.
+/// `lab.ready` waits for 20 decoded thumbnails, or all a smaller catalogue or window shows; a failed decode does not
+/// count.
 #[test]
 fn photos_ready_needs_decoded() {
     for count in [30, 5] {
@@ -163,6 +164,19 @@ fn photos_ready_needs_decoded() {
         }
         assert_eq!(rt.state.photos.ready(), Some(true), "{count} photos");
     }
+    let (_, dir) = dataset("ready-small", 30);
+    let mut state = State::default();
+    state.screen = Screen::Photos;
+    state.photos = queued(30, &dir);
+    let mut small = Runtime::new(state, view, (600.0, 500.0), Env::new(false, 1.0));
+    small.frame(0.0);
+    settle(&mut small);
+    assert!(
+        on_screen(&mut small, 0.0).len() < 20,
+        "the window is not small"
+    );
+    work_off(&small);
+    assert_eq!(small.state.photos.ready(), Some(true), "a small window");
     let dir = std::path::Path::new("/nonexistent");
     let items = Photos::placeholders(30).items.to_vec();
     let failed = screen(Photos::new(items, dir, true), 1.0);
