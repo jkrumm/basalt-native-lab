@@ -39,7 +39,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/BasaltLab/nsh
@@ -49,11 +49,19 @@ jobs:
             arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
             arm-nsh-${{ runner.os }}-
       - run: make nsh-crate nsh-package
+      # Only master writes, so no other ref fills the repo's 10 GB; a failed or cut-off build is kept too, else the next one is cold.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          path: |
+            ~/BasaltLab/nsh
+            arms/nsh/target
+          key: arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ github.sha }}
 
   # Every master run saves a cache of gigabytes and the repo has 10 GB for all workflows: keep the newest.
   prune:
     needs: mac
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
