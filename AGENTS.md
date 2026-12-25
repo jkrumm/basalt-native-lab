@@ -67,6 +67,9 @@ Before recording an arm's change C1 (`results/change/`), Read `spec/change.md`: 
 bundle, `make labdrive-test` runs its tests, `make measure LANE=agent|owner ARMS=<ids|all> CAMPAIGN=<tag>` runs a lane. `spec/arm-toml.md` says what an
 arm file gives the harness: the targets, the process family, the testability commands.
 
+Before you change an arm's Photos grid, signposts, controls, reset or a PARITY mark, Read `spec/comparability.md`: a slip there bends a number
+and turns no check red.
+
 ## Rune arm
 
 Before you edit anything under `arms/rune/`, Read `arms/rune/AGENTS.md`.
