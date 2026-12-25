@@ -36,8 +36,6 @@ Lanes never mix in one column.
 | cold and warm start, time to interactive, memory at 10k, retained memory | regression guard only (1x framebuffers) | absolute | absolute |
 | scroll p95 and hitch ratio, key-to-screen, idle CPU, Liquid Glass, blind rating | guard only, and only when the session check passes (window unoccluded at 120 Hz); else not run | absolute | absolute (60 Hz noted) |
 
-Phone lane, idle CPU: "not run" until a documented devicectl or xctrace export gives an app's CPU time on the iPhone.
-
 The Report ranks arms only on absolute cells. The agent lane catches regressions between campaigns.
 
 ## 2. KPIs
