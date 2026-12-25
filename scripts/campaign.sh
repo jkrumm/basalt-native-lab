@@ -204,7 +204,7 @@ prepare() {
     cmd="$("$here/arms.sh" field "$arm" build)"
     if [[ -n "$cmd" ]]; then step "build $arm" bash -c "$cmd"; else failed+=("build $arm: its arm file has no build"); fi
   done
-  aside_cells bundle-size loc testability
+  aside_cells bundle-size loc testability change-cost
   for arm in $ids; do
     step "kpi-size $arm" make kpi-size ARM="$arm" CAMPAIGN="$tag"
     step "kpi-loc $arm" make kpi-loc ARM="$arm" CAMPAIGN="$tag"

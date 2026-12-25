@@ -118,7 +118,7 @@ if campaign freeze campaign-1; then fail "a second freeze passed"; fi
 agent="$repo/results/campaign-1/agent"
 campaign prepare campaign-1 || fail "prepare"
 for want in 'notarize TAG=campaign-1' 'deploy-kit CAMPAIGN=campaign-1' 'arm-release ARM=tauri-cef-hello' '^built$' \
-  'kpi-size ARM=tauri-cef-hello' 'kpi-loc ARM=expo-ios' 'arm-check ARM=swift-mac'; do
+  'kpi-size ARM=tauri-cef-hello' 'kpi-loc ARM=expo-ios' 'arm-check ARM=swift-mac' 'kpi-change ARM=swift-mac'; do
   logged "$want" || fail "prepare did not run: $want"
 done
 if logged 'arm-check ARM=tauri-cef-hello'; then fail "a hello twin's testability was scored"; fi
