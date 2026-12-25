@@ -78,6 +78,14 @@ expect "$(python3 -I "$root/scripts/kpi-thinning.py" "$tmp/thinning.txt")" "2.96
 sed -i.bak 's/1,049 KB compressed, 3.1 MB/8,9 MB compressed, 22,9 MB/' "$tmp/thinning.txt"
 expect "$(python3 -I "$root/scripts/kpi-thinning.py" "$tmp/thinning.txt")" "21.84 8.49" "a decimal comma"
 
+# The change record of an arm's directory, shared by both platforms and both Tauri runtimes; no record marks the cell.
+mkdir -p "$tmp/change"
+printf '{"arm":"tauri","files":8,"lines":131,"minutes":22.3}\n' >"$tmp/change/tauri.json"
+expect "$(KPI_CHANGE_DIR="$tmp/change" "$root/scripts/kpi-change.sh" tauri-wry --campaign changed)" "8 131 22.3" "change cost of tauri-wry"
+grep -q -- '--campaign changed .*--kpi change-cost .*--value 131 --samples \[8,131,22.3\]' "$tmp/sampler.log" || fail "change cost was not recorded"
+KPI_CHANGE_DIR="$tmp/change" "$root/scripts/kpi-change.sh" rune-mac --campaign unchanged >/dev/null 2>&1
+grep -q -- '--campaign unchanged .*--kpi change-cost .*--status not run' "$tmp/sampler.log" || fail "a missing change record was not marked"
+
 printf 'id = "x"\n' >"$tmp/bare.toml"
 rc=0
 "$root/scripts/kpi-build.sh" x --file "$tmp/bare.toml" --campaign t >/dev/null 2>&1 || rc=$?

@@ -13,7 +13,7 @@ The external sampler and the results pipeline (plan row `nl-harness-sampler`). D
 | `record --campaign C --lane L --arm A --kpi K --unit U --samples '[..]' --env ID` | appends one run to `results/C/L/A/K.jsonl`, with the env file's gate baseline fields | 2 on a bad id, a missing env |
 | `control --campaign C --lane L --arm A --kind stall\|ballast\|input-delay --env ID ...` | judges a positive control, appends it to `controls.jsonl`, prints the verdict | 0 either way: the verdict is data |
 | `pack --campaign C` | gzips the `.jsonl` and env files in place; readers take plain, gzip or both | |
-| `report-data --campaign C [--results results]` | writes `results/C/summary.json` | 1 when env files differ in `core_sha`, `dataset_hash` or `rune_rev`, or a run names a missing env |
+| `report-data --campaign C [--results results]` | writes `results/C/summary.json` | 1 when env files differ in `core_sha`, `dataset_hash` or `rune_rev`, a run names a missing env, there are no arm files, or the ratings are of another set than their key |
 
 `make report-data CAMPAIGN=C` runs the last one (a campaign absent from `results/` is looked up in `tests/fixtures/`). Make reports any failed recipe as its own error 2: read the sampler's exit code with `cargo run -- report-data` when it matters.
 
@@ -30,6 +30,15 @@ labdrive passes `--session` for agent-lane scroll and key-to-screen runs only. B
 - **MacBook baseline (not written):** its always-on processes go in its own gate-baseline file, by command name, read with `top -l 2 -o cpu` while the MacBook is idle. Write it only after the factory agent there says the MacBook is free (`agent-note`). Until then its `gates` fail on those processes, and that is recorded, not patched.
 - **CPU of a family:** summed over every process the family has had; an exited process keeps its last reading, so `cpu_s` never falls. Idle CPU is `(cpu_s end - cpu_s start) / seconds`.
 - **Core sha:** the last commit that touched `core/`, unless the arm reports its own (`--core-sha`). A `stamp.json` (`git_sha`, `core_sha`) in `--repo` stands in for git: the owner kit's run root is no checkout. A device lane replaces host fields with `--set` (hw_model, display).
+
+## What the summary reads besides the run lines
+
+- **Arms:** `<results>/arms`, else `arms/` beside the results directory (the fixtures carry their own). Every arm has a cell for every KPI of its lanes: runtime KPIs agent and owner (Mac) or phone (iPhone), cost KPIs agent, VoiceOver owner or phone, blind rating owner; a hello twin runtime KPIs only. A cell nothing fed is "pending" with the reason.
+- **over_twin:** a runtime cell's median minus its twin's (`hello_of`), same lane, both "ok". Twins are in no comparison.
+- **change-cost:** run lines of `scripts/kpi-change.sh` from `results/change/<dir>.json`; value = lines, samples [files, lines, minutes] (the cell's `detail`).
+- **hot-reload:** the arm file's `hot_reload`: seconds measured by hand, or `"none"` ("ok" without a value); no key is "pending".
+- **voiceover:** automatic items from `<campaign>/<lane>/a11y/<arm>.json`, else from the recorded run's samples (an explicit mark stands); manual items from `rating/voiceover.json`, the same in every lane of the arm. Value = items that pass of both; "ok" only with all 12 and all 8 judged. The owner kit lists Mac arms only, so an iPhone cell stays "pending".
+- **blind-rating:** `rating/ratings.json` counted with `rating/rating-key.json`: wins, ties and losses per criterion in `detail`, no single value (PROTOCOL.md section 6: no composite score), so no comparison. Repeats count only toward `rating_agreement`.
 
 ## Rules
 

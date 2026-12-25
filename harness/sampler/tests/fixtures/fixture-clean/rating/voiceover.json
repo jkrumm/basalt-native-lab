@@ -1,0 +1,95 @@
+{
+ "campaign": "fixture-clean",
+ "arms": [
+  {
+   "arm": "rune-mac",
+   "items": [
+    {
+     "id": "M1",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M2",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M3",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M4",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M5",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M6",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M7",
+     "verdict": "fail",
+     "note": ""
+    },
+    {
+     "id": "M8",
+     "verdict": "n/a",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "arm": "tauri-cef",
+   "items": [
+    {
+     "id": "M1",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M2",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M3",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M4",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M5",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M6",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M7",
+     "verdict": "pass",
+     "note": ""
+    },
+    {
+     "id": "M8",
+     "verdict": "pass",
+     "note": ""
+    }
+   ]
+  }
+ ]
+}

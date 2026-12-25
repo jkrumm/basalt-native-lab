@@ -1,0 +1,3 @@
+id = "tauri-cef"
+platform = "macos"
+hot_reload = 1.4 # seconds, measured by hand

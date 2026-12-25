@@ -4,6 +4,11 @@
 //! env, and a file it cannot read. Then per (lane, arm, kpi) one cell, and per (kpi, lane) a comparison of every pair of arms
 //! on one platform whose cells are `ok`.
 //!
+//! Every arm of the arm files has a cell for every KPI of its lanes, so a KPI without a source is "pending" with the reason,
+//! never absent. `hot-reload` comes from the arm file, `voiceover` from the walker's verdicts and the owner's items,
+//! `blind-rating` from the rating and its key (crate::sources). A runtime cell carries its median over its hello twin's;
+//! a twin is in no comparison.
+//!
 //! A cell is, in order: the strongest explicit status of its file (blocked, not comparable, not run, pending); else
 //! "not comparable" when a control that guards its KPI failed for the arm and lane; else "pending" when that control was
 //! never recorded or fewer runs than the protocol's repeats exist; else "ok". Statistics always cover the runs there are:
@@ -14,9 +19,10 @@ use crate::control::ControlKind;
 use crate::error::{Error, Result};
 use crate::kpi::{self, Kpi};
 use crate::results::{self, CONTROLS, ControlLine, RunLine};
+use crate::sources::{self, Agreement, Arm, Arms, Rating, Verdicts};
 use crate::stats::{self, Stats};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -52,6 +58,10 @@ pub struct Cell {
     pub rejected: usize,
     /// Why the cell is not ok; the reasons of rejected runs.
     pub reason: Option<String>,
+    /// A runtime cell: the median minus its hello twin's median of the same lane, both "ok".
+    pub over_twin: Option<f64>,
+    /// The parts behind the value: change cost, hot reload, VoiceOver, blind rating.
+    pub detail: Option<Value>,
 }
 
 /// One comparison of two arms.
@@ -92,6 +102,8 @@ pub struct Summary {
     pub cells: Vec<Cell>,
     /// Comparisons ordered by kpi, lane, arms.
     pub comparisons: Vec<Comparison>,
+    /// Per criterion, how often a repeated pair of the blind rating got the same answer.
+    pub rating_agreement: BTreeMap<String, Agreement>,
 }
 
 /// The env files of a campaign by id.
@@ -259,15 +271,204 @@ fn build_cell(
         n: runs.len(),
         rejected: rejected.len(),
         reason,
+        over_twin: None,
+        detail: change_detail(k, &runs),
     };
     (cell, st)
+}
+
+/// `scripts/kpi-change.sh` records the samples [files, lines, minutes], the value being the lines.
+fn change_detail(k: &Kpi, runs: &[&RunLine]) -> Option<Value> {
+    match runs.last() {
+        Some(l) if k.id == "change-cost" => match l.samples[..] {
+            [files, lines, minutes] => {
+                Some(json!({"files": files, "lines": lines, "minutes": minutes}))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// A cell that no run file made: "ok" without a reason, else "pending" with it.
+fn sourced_cell(
+    lane: &str,
+    arm: &str,
+    kpi: &str,
+    unit: Option<&str>,
+    value: Option<f64>,
+    pending: Option<String>,
+    detail: Option<Value>,
+) -> (Cell, Option<Stats>) {
+    let st = value.and_then(|v| stats::describe(&[v]));
+    let cell = Cell {
+        lane: lane.into(),
+        arm: arm.into(),
+        kpi: kpi.into(),
+        status: if pending.is_some() { "pending" } else { "ok" }.into(),
+        unit: unit.map(str::to_string),
+        median: st.map(|s| s.median),
+        iqr: st.map(|s| s.iqr),
+        p95: st.map(|s| s.p95),
+        ci_low: st.map(|s| s.ci_low),
+        ci_high: st.map(|s| s.ci_high),
+        n: usize::from(st.is_some()),
+        rejected: 0,
+        reason: pending,
+        over_twin: None,
+        detail,
+    };
+    (cell, st)
+}
+
+/// The VoiceOver cell of a walked arm: the items that pass of both halves, "pending" until all 20 are judged.
+fn voiceover_cell(
+    lane: &str,
+    arm: &str,
+    auto: Option<Verdicts>,
+    manual: Option<Verdicts>,
+) -> (Cell, Option<Stats>) {
+    let mut missing = Vec::new();
+    for (name, half, all) in [
+        ("automatic", auto, sources::AUTOMATIC_ITEMS),
+        ("manual", manual, sources::MANUAL_ITEMS),
+    ] {
+        let judged = half.map_or(0, Verdicts::judged);
+        if judged != all {
+            missing.push(format!("{judged} of {all} {name} items judged"));
+        }
+    }
+    let pass = auto.map_or(0, |v| v.pass) + manual.map_or(0, |v| v.pass);
+    let pass =
+        (auto.is_some() || manual.is_some()).then(|| f64::from(u32::try_from(pass).unwrap_or(0)));
+    sourced_cell(
+        lane,
+        arm,
+        "voiceover",
+        Some("items"),
+        pass,
+        (!missing.is_empty()).then(|| missing.join("; ")),
+        Some(json!({"automatic": auto, "manual": manual})),
+    )
+}
+
+/// The hot-reload cell of an arm file: seconds measured by hand, or "none" where the stack has no reload.
+fn hot_reload_cell(id: &str, arm: &Arm) -> Result<(Cell, Option<Stats>)> {
+    let cell = |value, pending: Option<&str>, detail| {
+        sourced_cell(
+            "agent",
+            id,
+            "hot-reload",
+            Some("s"),
+            value,
+            pending.map(str::to_string),
+            detail,
+        )
+    };
+    Ok(match arm.hot_reload.as_deref() {
+        None => cell(None, Some("the arm file has no hot_reload key"), None),
+        Some("none") => {
+            let mut c = cell(None, None, Some(json!({"hot_reload": "none"})));
+            c.0.reason = Some("none: the arm's stack has no hot reload".into());
+            c
+        }
+        Some(s) => {
+            let seconds = s.parse::<f64>().ok().filter(|v| v.is_finite() && *v > 0.0);
+            let seconds = seconds.ok_or_else(|| {
+                Error::refused(format!(
+                    "arm {id}: hot_reload is \"none\" or seconds, not {s}"
+                ))
+            })?;
+            cell(Some(seconds), None, None)
+        }
+    })
+}
+
+/// The lanes in which an arm must show a KPI (PROTOCOL.md section 1). A hello twin is a floor: runtime KPIs only.
+fn lanes_of(k: &Kpi, arm: &Arm) -> &'static [&'static str] {
+    let ios = arm.platform == "ios";
+    if arm.hello_of.is_some() && !k.runtime {
+        return &[];
+    }
+    match k.id {
+        _ if k.runtime && ios => &["phone"],
+        _ if k.runtime => &["agent", "owner"],
+        "voiceover" if ios => &["phone"],
+        "voiceover" | "blind-rating" => &["owner"],
+        _ => &["agent"],
+    }
+}
+
+/// Add the cells no run file made: hot reload, the blind rating, and a "pending" cell for everything else that is missing.
+fn complete(
+    cells: &mut Vec<(Cell, Option<Stats>)>,
+    arms: &Arms,
+    manual: &BTreeMap<String, Verdicts>,
+    rating: Option<&Rating>,
+) -> Result<()> {
+    let mut have: BTreeSet<(String, String, String)> = cells
+        .iter()
+        .map(|(c, _)| (c.lane.clone(), c.arm.clone(), c.kpi.clone()))
+        .collect();
+    let mut add = |cells: &mut Vec<(Cell, Option<Stats>)>, cell: (Cell, Option<Stats>)| {
+        let key = (cell.0.lane.clone(), cell.0.arm.clone(), cell.0.kpi.clone());
+        if have.insert(key) {
+            cells.push(cell);
+        }
+    };
+    for (id, arm) in arms {
+        for k in &kpi::KPIS {
+            for lane in lanes_of(k, arm) {
+                let cell = match k.id {
+                    "hot-reload" => hot_reload_cell(id, arm)?,
+                    // Not walked here: the owner's items still show.
+                    "voiceover" => voiceover_cell(lane, id, None, manual.get(id).copied()),
+                    "blind-rating" => {
+                        let detail = rating.and_then(|r| r.detail(id));
+                        let why = detail.is_none().then(|| {
+                            "no rating of this arm in rating/ratings.json with its key".to_string()
+                        });
+                        sourced_cell(lane, id, k.id, None, None, why, detail)
+                    }
+                    _ => build_cell(lane, id, k, &[], &[]),
+                };
+                add(cells, cell);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn is_twin(arm: &str, arms: &Arms) -> bool {
+    arm.ends_with("-hello") || arms.get(arm).is_some_and(|a| a.hello_of.is_some())
+}
+
+/// Set `over_twin` of every "ok" runtime cell whose arm has a twin with an "ok" cell of the same lane and KPI.
+fn over_twins(cells: &mut [(Cell, Option<Stats>)], arms: &Arms) {
+    let mut floors: BTreeMap<(String, String, String), f64> = BTreeMap::new();
+    for (c, _) in cells.iter() {
+        let of = arms.get(&c.arm).and_then(|a| a.hello_of.clone());
+        if let (Some(of), Some(median), "ok") = (of, c.median, c.status.as_str()) {
+            floors.insert((c.lane.clone(), of, c.kpi.clone()), median);
+        }
+    }
+    for (c, _) in cells.iter_mut() {
+        if c.status != "ok" || !kpi::find(&c.kpi).is_some_and(|k| k.runtime) {
+            continue;
+        }
+        let floor = floors.get(&(c.lane.clone(), c.arm.clone(), c.kpi.clone()));
+        c.over_twin = match (c.median, floor) {
+            (Some(m), Some(f)) => Some(((m - f) * 1000.0).round() / 1000.0),
+            _ => None,
+        };
+    }
 }
 
 fn platform(arm: &str) -> &'static str {
     if arm.contains("ios") { "ios" } else { "mac" }
 }
 
-fn comparisons(cells: &[(Cell, Option<Stats>)]) -> Vec<Comparison> {
+fn comparisons(cells: &[(Cell, Option<Stats>)], arms: &Arms) -> Vec<Comparison> {
     let mut out = Vec::new();
     for (i, (a, sa)) in cells.iter().enumerate() {
         for (b, sb) in &cells[i + 1..] {
@@ -280,6 +481,8 @@ fn comparisons(cells: &[(Cell, Option<Stats>)]) -> Vec<Comparison> {
                 || a.status != "ok"
                 || b.status != "ok"
                 || platform(&a.arm) != platform(&b.arm)
+                || is_twin(&a.arm, arms)
+                || is_twin(&b.arm, arms)
             {
                 continue;
             }
@@ -318,9 +521,31 @@ pub fn build(results_dir: &Path, campaign: &str) -> Result<Summary> {
     let envs = read_envs(results_dir, campaign)?;
     let [core_sha, dataset_hash, rune_rev] = check_envs(campaign, &envs)?;
 
+    let arms = sources::read_arms(&sources::arms_dir(results_dir))?;
+    let manual = sources::manual_voiceover(&root)?;
+    let rating = sources::blind_rating(&root)?;
+
     let mut cells: Vec<(Cell, Option<Stats>)> = Vec::new();
-    for lane in results::subdirs(&root)?.into_iter().filter(|l| l != "env") {
-        for arm in results::subdirs(&root.join(&lane))? {
+    for lane in sources::lanes(&root)? {
+        // The walker's verdicts make a cell even where no run line was recorded.
+        for arm in arms.keys() {
+            let dir = root.join(&lane).join(arm);
+            if !dir.join("voiceover.jsonl").exists()
+                && !dir.join("voiceover.jsonl.gz").exists()
+                && let Some(auto) = sources::a11y_file(&root, &lane, arm)?
+            {
+                cells.push(voiceover_cell(
+                    &lane,
+                    arm,
+                    Some(auto),
+                    manual.get(arm).copied(),
+                ));
+            }
+        }
+        for arm in results::subdirs(&root.join(&lane))?
+            .into_iter()
+            .filter(|a| a != "a11y")
+        {
             let dir = root.join(&lane).join(&arm);
             let control_text = results::read_joined(&dir.join(format!("{CONTROLS}.jsonl")))?;
             let controls: Vec<ControlLine> = match control_text {
@@ -352,12 +577,30 @@ pub fn build(results_dir: &Path, campaign: &str) -> Result<Summary> {
                         )));
                     }
                 }
-                cells.push(build_cell(&lane, &arm, k, &lines, &controls));
+                let mut cell = build_cell(&lane, &arm, k, &lines, &controls);
+                // An explicit mark stands; else the walk's verdicts (its file, or the recorded samples) and the owner's items.
+                let marked = lines
+                    .iter()
+                    .any(|l| !l.rejected && l.status.as_deref().is_some_and(|s| s != "ok"));
+                if k.id == "voiceover" && !marked {
+                    let recorded = lines
+                        .iter()
+                        .rev()
+                        .find(|l| !l.rejected && l.value.is_some());
+                    let auto = sources::a11y_file(&root, &lane, &arm)?
+                        .or_else(|| recorded.map(|l| Verdicts::from_samples(&l.samples)));
+                    if auto.is_some() {
+                        cell = voiceover_cell(&lane, &arm, auto, manual.get(&arm).copied());
+                    }
+                }
+                cells.push(cell);
             }
         }
     }
+    complete(&mut cells, &arms, &manual, rating.as_ref())?;
+    over_twins(&mut cells, &arms);
     cells.sort_by(|x, y| (&x.0.lane, &x.0.arm, &x.0.kpi).cmp(&(&y.0.lane, &y.0.arm, &y.0.kpi)));
-    let comparisons = comparisons(&cells);
+    let comparisons = comparisons(&cells, &arms);
     Ok(Summary {
         campaign: campaign.into(),
         core_sha,
@@ -365,6 +608,7 @@ pub fn build(results_dir: &Path, campaign: &str) -> Result<Summary> {
         rune_rev,
         cells: cells.into_iter().map(|c| c.0).collect(),
         comparisons,
+        rating_agreement: rating.map(|r| r.agreement).unwrap_or_default(),
     })
 }
 
@@ -567,6 +811,8 @@ mod tests {
             n: 5,
             rejected: 0,
             reason: None,
+            over_twin: None,
+            detail: None,
         };
         (c, Some(st))
     }
@@ -582,7 +828,7 @@ mod tests {
             okcell("swift-mac", "loc", "owner", 10.0, 9.0, 11.0),
             off,
         ];
-        let cmp = comparisons(&cells);
+        let cmp = comparisons(&cells, &Arms::new());
         assert_eq!(cmp.len(), 1);
         assert_eq!(
             (
@@ -602,6 +848,6 @@ mod tests {
             okcell("rune-mac", "mem-10k", "agent", 100.0, 99.0, 101.0),
             okcell("swift-mac", "mem-10k", "agent", 50.0, 49.0, 51.0),
         ];
-        assert_eq!(comparisons(&cells)[0].basis, "guard");
+        assert_eq!(comparisons(&cells, &Arms::new())[0].basis, "guard");
     }
 }

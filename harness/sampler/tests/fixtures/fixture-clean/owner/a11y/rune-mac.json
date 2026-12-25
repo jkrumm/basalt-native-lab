@@ -1,0 +1,62 @@
+[
+ {
+  "item": "A1",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A2",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A3",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A4",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A5",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A6",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A7",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A8",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A9",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A10",
+  "result": "pass",
+  "details": []
+ },
+ {
+  "item": "A11",
+  "result": "fail",
+  "details": []
+ },
+ {
+  "item": "A12",
+  "result": "n/a",
+  "details": []
+ }
+]

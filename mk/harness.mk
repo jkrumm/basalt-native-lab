@@ -93,7 +93,7 @@ owner-test: ## Hermetic tests of the owner kit: rating set, pages, runner with a
 	bun test --timeout 60000 ./harness/owner/tests
 
 # Testability, size, build time, LOC and the accessibility walk (nl-harness-a11y). CAMPAIGN=c records through the sampler.
-.PHONY: a11y-fixture arm-check kpi-loc kpi-size kpi-build kpi-test
+.PHONY: a11y-fixture arm-check kpi-loc kpi-size kpi-build kpi-change kpi-test
 
 a11y-fixture: ## The a11y walker's fixture app at harness/labdrive/Fixtures/A11yFixture.app (Apple slot)
 	scripts/apple-slot --build scripts/a11y-fixture.sh
@@ -104,6 +104,10 @@ arm-check: ## Testability 0-5 of one arm (ARM=id [CAMPAIGN=c]); the scenarios ne
 
 kpi-loc: ## Code lines of spec/loc.toml ([ARM=id] [CAMPAIGN=c])
 	@scripts/kpi-loc.sh $(ARM) $(if $(CAMPAIGN),--campaign "$(CAMPAIGN)")
+
+kpi-change: ## Change cost from results/change (ARM=id [CAMPAIGN=c])
+	@test -n "$(ARM)" || { echo "kpi-change: ARM=<arm id> is required" >&2; exit 2; }
+	@scripts/kpi-change.sh $(ARM) $(if $(CAMPAIGN),--campaign "$(CAMPAIGN)")
 
 kpi-size: ## Release .app size on disk and zipped (ARM=id [CAMPAIGN=c])
 	@test -n "$(ARM)" || { echo "kpi-size: ARM=<arm id> is required" >&2; exit 2; }

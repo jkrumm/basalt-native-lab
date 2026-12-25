@@ -1,0 +1,29 @@
+{
+ "campaign": "fixture-clean",
+ "pairs": [
+  {
+   "id": "p1",
+   "left": "00000001.png",
+   "right": "00000002.png",
+   "repeat": null,
+   "answers": {
+    "native": "A",
+    "calm": "B",
+    "density": "tie",
+    "polish": "A"
+   }
+  },
+  {
+   "id": "p2",
+   "left": "00000002.png",
+   "right": "00000001.png",
+   "repeat": "p1",
+   "answers": {
+    "native": "B",
+    "calm": "B",
+    "density": "tie",
+    "polish": "B"
+   }
+  }
+ ]
+}

@@ -116,6 +116,7 @@ run_campaign() {
     step "kpi-size $arm" make kpi-size ARM="$arm" CAMPAIGN="$tag"
     step "kpi-loc $arm" make kpi-loc ARM="$arm" CAMPAIGN="$tag"
     [[ "$arm" == *-hello ]] || step "arm-check $arm" make arm-check ARM="$arm" CAMPAIGN="$tag"
+    [[ "$arm" == *-hello ]] || step "kpi-change $arm" make kpi-change ARM="$arm" CAMPAIGN="$tag"
   done
   # A clean build removes the build folder an arm shares with its twins and its other platform: build the Mac apps again,
   # as the deploy did, before a lane starts them.

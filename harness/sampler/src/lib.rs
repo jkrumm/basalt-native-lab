@@ -14,6 +14,7 @@ pub mod kpi;
 pub mod pack;
 pub mod parse;
 pub mod results;
+pub mod sources;
 pub mod stats;
 pub mod summary;
 pub mod sys;

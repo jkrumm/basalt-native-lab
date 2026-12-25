@@ -1,7 +1,8 @@
 # Change records
 
 What PROTOCOL.md section 2's "change cost" of C1 counts, one record per arm directory in `results/change/<arm>.json`.
-`C1_SPEC_CORRECT=true|false scripts/change-record.sh <arm> <base> <head> <started> <green> [fix-sha...]` writes it.
+`C1_SPEC_CORRECT=true|false scripts/change-record.sh <arm> <base> <head> <started> <green> [fix-sha...]` writes it. A campaign takes it in with
+`make kpi-change ARM=<id> CAMPAIGN=<tag>` (every arm of the directory the same record).
 
 | Key | Meaning |
 |-|-|

@@ -1,0 +1,32 @@
+{
+ "campaign": "fixture-clean",
+ "seed": 1,
+ "images": {
+  "00000001.png": {
+   "arm": "rune-mac",
+   "platform": "mac",
+   "screen": "photos-light"
+  },
+  "00000002.png": {
+   "arm": "tauri-cef",
+   "platform": "mac",
+   "screen": "photos-light"
+  }
+ },
+ "pairs": [
+  {
+   "id": "p1",
+   "platform": "mac",
+   "left": "00000001.png",
+   "right": "00000002.png",
+   "repeat": null
+  },
+  {
+   "id": "p2",
+   "platform": "mac",
+   "left": "00000002.png",
+   "right": "00000001.png",
+   "repeat": "p1"
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+id = "rune-ios"
+platform = "ios"
+hot_reload = "none"

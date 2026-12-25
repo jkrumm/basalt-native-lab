@@ -60,7 +60,7 @@ A campaign is `make campaign STEP=freeze|run TAG=campaign-<n>` (`scripts/campaig
 cost KPIs and both factory lanes), only inside a quiet window the owner sets (`factory queue quiet`).
 
 `spec/a11y.md` is the 20-item accessibility list (`labdrive a11y`, `run.sh a11y`); `make arm-check ARM=id` scores testability, and
-`make kpi-loc|kpi-size|kpi-build` measure LOC, bundle size and build time (`scripts/kpi-*.sh`, `CAMPAIGN=c` records; arm keys in `spec/arm-toml.md`).
+`make kpi-loc|kpi-size|kpi-build|kpi-change` take LOC, bundle size, build time and the change record (`scripts/kpi-*.sh`, `CAMPAIGN=c` records; arm keys in `spec/arm-toml.md`).
 Before recording an arm's change C1 (`results/change/`), Read `spec/change.md`: `scripts/change-record.sh` writes the record.
 
 `harness/labdrive` (Swift; before changing it, Read its `AGENTS.md`) drives any Mac arm from `spec/scenarios/*.json` and times its frames: `make labdrive` installs the signed

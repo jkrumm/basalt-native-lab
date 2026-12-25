@@ -44,6 +44,7 @@ fn copy_dir(from: &Path, to: &Path) {
 fn scratch(campaign: &str) -> tempfile::TempDir {
     let d = tempfile::tempdir().unwrap();
     copy_dir(&fixtures().join(campaign), &d.path().join(campaign));
+    copy_dir(&fixtures().join("arms"), &d.path().join("arms"));
     d
 }
 
@@ -299,6 +300,124 @@ fn report_data_writes_the_summary_of_a_clean_campaign() {
         first,
         std::fs::read(d.path().join("fixture-clean/summary.json")).unwrap()
     );
+}
+
+#[test]
+fn the_summary_holds_every_source_and_keeps_twins_out_of_comparisons() {
+    let d = scratch("fixture-clean");
+    let o = sampler(&[
+        "report-data",
+        "--campaign",
+        "fixture-clean",
+        "--results",
+        d.path().to_str().unwrap(),
+    ]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    let s = read_json(&d.path().join("fixture-clean/summary.json"));
+    let cell = |lane: &str, arm: &str, kpi: &str| {
+        s["cells"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["lane"] == lane && c["arm"] == arm && c["kpi"] == kpi)
+            .cloned()
+            .unwrap_or_else(|| panic!("no cell {lane} {arm} {kpi}"))
+    };
+    let status = |c: &Value| c["status"].as_str().unwrap().to_string();
+
+    let change = cell("agent", "rune-mac", "change-cost");
+    assert_eq!(change["median"], 289.0);
+    assert_eq!(
+        change["detail"],
+        serde_json::json!({"files": 2.0, "lines": 289.0, "minutes": 10.9})
+    );
+
+    let none = cell("agent", "rune-mac", "hot-reload");
+    assert_eq!(
+        (
+            status(&none).as_str(),
+            &none["median"],
+            &none["detail"]["hot_reload"]
+        ),
+        ("ok", &Value::Null, &Value::from("none"))
+    );
+    assert_eq!(cell("agent", "tauri-cef", "hot-reload")["median"], 1.4);
+
+    // The walker's file and the owner's items: 10 + 6 pass of 20 judged.
+    let vo = cell("owner", "rune-mac", "voiceover");
+    assert_eq!(
+        (status(&vo).as_str(), &vo["median"]),
+        ("ok", &Value::from(16.0))
+    );
+    assert_eq!(vo["detail"]["automatic"]["na"], 1);
+    assert_eq!(vo["detail"]["manual"]["fail"], 1);
+    // No file in the agent lane: the recorded run's samples.
+    assert_eq!(cell("agent", "tauri-cef", "voiceover")["median"], 17.0);
+    let phone = cell("phone", "rune-ios", "voiceover");
+    assert_eq!(status(&phone), "pending");
+    assert!(phone["reason"].as_str().is_some());
+
+    // No walk in the owner lane: the owner's 8 items alone, "pending".
+    let manual = cell("owner", "tauri-cef", "voiceover");
+    assert_eq!(
+        (status(&manual).as_str(), &manual["median"]),
+        ("pending", &Value::from(8.0))
+    );
+    // The repeat is not counted again; it agrees on native, density, not on calm or polish.
+    let blind = cell("owner", "rune-mac", "blind-rating");
+    assert_eq!(
+        blind["detail"]["wins"],
+        serde_json::json!({"calm": 0, "density": 0, "native": 1, "polish": 1})
+    );
+    assert_eq!(blind["detail"]["ties"]["density"], 1);
+    assert_eq!(
+        s["rating_agreement"]["native"],
+        serde_json::json!({"same": 1, "total": 1})
+    );
+    assert_eq!(s["rating_agreement"]["calm"]["same"], 0);
+    assert_eq!(
+        status(&cell("owner", "rune-ios", "blind-rating")),
+        "pending"
+    );
+
+    // 502 over the twin's 100.
+    assert_eq!(cell("agent", "rune-mac", "mem-10k")["over_twin"], 402.0);
+    assert_eq!(
+        cell("agent", "tauri-cef", "mem-10k")["over_twin"],
+        Value::Null
+    );
+    for c in s["comparisons"].as_array().unwrap() {
+        for side in ["a", "b"] {
+            assert!(!c[side].as_str().unwrap().ends_with("-hello"), "{c}");
+        }
+    }
+
+    // Never absent: a KPI nothing recorded is a cell with a status and a reason.
+    let missing = cell("agent", "tauri-cef", "build-clean");
+    assert_eq!(
+        (status(&missing).as_str(), missing["reason"].as_str()),
+        ("pending", Some("no run recorded"))
+    );
+    assert_eq!(status(&cell("phone", "rune-ios", "cold-start")), "pending");
+}
+
+#[test]
+fn ratings_of_another_set_are_refused() {
+    let d = scratch("fixture-clean");
+    let file = d.path().join("fixture-clean/rating/ratings.json");
+    let other = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("00000002.png", "00000009.png");
+    std::fs::write(&file, other).unwrap();
+    let o = sampler(&[
+        "report-data",
+        "--campaign",
+        "fixture-clean",
+        "--results",
+        d.path().to_str().unwrap(),
+    ]);
+    assert_eq!(o.status.code(), Some(1), "{}", text(&o));
+    assert!(text(&o).contains("rating-key.json"), "{}", text(&o));
 }
 
 #[test]
