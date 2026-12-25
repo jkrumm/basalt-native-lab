@@ -88,7 +88,7 @@ chmod +x "$tmp/bin/factory"
 env -u LAB_APPLE_SLOT STUB_SLOT_LOG="$tmp/slot.log" \
   STUB_PID="$tmp/pid0" STUB_STOPPED="$tmp/stopped0" SESSION_PROBE_HOME="$tmp/probe" TMPDIR="$tmp/usertmp" PATH="$tmp/bin:$PATH" \
   bash "$here/session-run.sh" bare 1 "$tmp/out/run0" >"$tmp/run0.log" 2>&1 || { cat "$tmp/run0.log" >&2; fail "a run outside the slot failed"; }
-grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/slot.log" 2>/dev/null || fail "a run outside the Apple slot did not take it"
+grep -q '^slot run --again --name basalt-native-lab-apple ' "$tmp/slot.log" 2>/dev/null || fail "a run outside the Apple slot did not take it"
 export LAB_APPLE_SLOT=1   # the runs below are about the trace and the probes, not the slot
 # Another run's probe, stopped the same way: the runs below must leave it alone.
 mkdir -p "$tmp/other"
@@ -195,7 +195,7 @@ doctor() {
 }
 doctor || fail "the doctor's probe failed: $(cat "$tmp/doctor.log")"
 [[ -e "$tmp/open-pid" ]] || fail "the doctor ran no probe with the slot free: $(cat "$tmp/doctor.log")"
-grep -q '^slot run --name basalt-native-lab-apple ' "$tmp/doctor-slot.log" 2>/dev/null || fail "the doctor's probe did not take the Apple slot"
+grep -q '^slot run --again --name basalt-native-lab-apple ' "$tmp/doctor-slot.log" 2>/dev/null || fail "the doctor's probe did not take the Apple slot"
 STUB_SLOT_BUSY=1 doctor || fail "a skipped doctor probe failed the doctor: $(cat "$tmp/doctor.log")"
 [[ ! -e "$tmp/open-pid" ]] || fail "the doctor ran its probe with the Apple slot taken"
 grep -q '^session: probe skipped, the Apple slot is taken' "$tmp/doctor.log" || fail "the doctor would wait for a taken factory slot: $(cat "$tmp/doctor.log")"
