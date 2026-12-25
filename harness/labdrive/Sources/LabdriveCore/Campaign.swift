@@ -119,6 +119,21 @@ public struct Campaign {
             .first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// Whether a results file already holds this run's value: a run cut off between two readings is driven again and must
+    /// not add the first one twice. A rejected line or a mark is no value.
+    public static func holds(run env: String, lines: String) throws -> Bool {
+        try lines.split(separator: "\n").contains { line in
+            let l = try JSONDecoder().decode(Line.self, from: Data(line.utf8))
+            return l.env == env && l.rejected != true && l.status == nil
+        }
+    }
+
+    private struct Line: Decodable {
+        let env: String
+        let rejected: Bool?
+        let status: String?
+    }
+
     /// Scenarios that time nothing are journeys: `labdrive run` drives them, a campaign does not.
     public init(arms: [Arm], scenarios: [Scenario], lane: Lane, rounds: Int, snapshot: Bool = false, host: any CampaignHost) {
         self.snapshot = snapshot

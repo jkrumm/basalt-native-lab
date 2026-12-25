@@ -98,6 +98,18 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
         #expect(!host.records.dropFirst(records).contains { if case .run = $0.outcome { true } else { false } })
     }
 
+    @Test func aReadingThatIsAlreadyInTheResultsIsKnown() throws {
+        let lines = """
+        {"env":"r01","value":1}
+        {"env":"r02","rejected":true,"reason":"gate load"}
+        {"env":"r03","status":"not run","reason":"locked"}
+
+        """
+        #expect(try Campaign.holds(run: "r01", lines: lines))
+        for env in ["r02", "r03", "r04"] { #expect(try !Campaign.holds(run: env, lines: lines)) }
+        #expect(throws: (any Error).self) { try Campaign.holds(run: "r01", lines: "{") }
+    }
+
     @Test func aStoppedLaneThatIsTakenUpAgainWritesNoNotRunMark() throws {
         host.resumable = true
         host.failing = { _ in .failed("no lab.ready") }

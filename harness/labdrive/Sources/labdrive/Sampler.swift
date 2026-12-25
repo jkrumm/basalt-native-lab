@@ -111,6 +111,10 @@ struct LiveHost: CampaignHost {
     }
 
     func record(arm: String, kpi: String, env: String, _ outcome: Outcome) throws {
+        if resumable, case .run = outcome {
+            let file = results.appendingPathComponent("\(campaign)/\(lane.rawValue)/\(arm)/\(kpi).jsonl")
+            if FileManager.default.fileExists(atPath: file.path), try Campaign.holds(run: env, lines: String(contentsOf: file, encoding: .utf8)) { return }
+        }
         var arguments = ["record"] + cell(arm, env) + ["--kpi", kpi]
         switch outcome {
         case .run(let reading, let warmup):
