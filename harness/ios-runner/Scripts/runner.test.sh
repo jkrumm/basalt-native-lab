@@ -132,6 +132,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$tree/harness/ios-runner/Scripts/run.sh
 cat >"$tmp/sampler" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$SAMPLED"
+if [[ "$1" == gates && -n "${RED_GATE:-}" ]]; then echo "gate load failed: a busy host" >&2; exit "$RED_GATE"; fi
 SH
 chmod +x "$tree/harness/ios-runner/Scripts/run.sh" "$tmp/sampler"
 # The lane compares what the phone holds with the tree: a repository, the phone's app list and the deploy's record.
@@ -223,8 +224,8 @@ echo '{"t":8500,"mib":120}' >"$out/lab-footprint.jsonl"
 SH
 lane() { # <name> [<arm>]: one round, the log in $tmp/<name>.log, the sampler's calls in $tmp/sampled
   : >"$tmp/sampled"; : >"$tmp/played"
-  PLAYED="$tmp/played" SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" \
-    "$tree/harness/ios-runner/Scripts/measure.sh" --campaign testlane --arms "${2:-fix-ios}" --rounds 1 --results "$tmp/$1-results" >"$tmp/$1.log" 2>&1 \
+  PLAYED="$tmp/played" SAMPLED="$tmp/sampled" SAMPLER="$tmp/sampler" LAB_DEVICES_JSON="$tmp/ok.json" LAB_GATE_PAUSE=0 \
+    "$tree/harness/ios-runner/Scripts/measure.sh" --campaign "${TAG:-testlane}" --arms "${2:-fix-ios}" --rounds 1 --results "$tmp/$1-results" >"$tmp/$1.log" 2>&1 \
     || { cat "$tmp/$1.log" >&2; fail "measure ($1) must exit 0"; }
 }
 lane frames
@@ -236,6 +237,19 @@ expect_eq "$(jq -c '[.ops[] | select(.op == "cpu" or .op == "wait") | [.op, .ms]
 expect_eq "$(jq -c .frames_missing "$tmp/frames-results/testlane/phone/lane.json")" "[]" "no frame missing"
 SAME_SCHEME=1 lane same
 grep -q 'the scheme was not set' "$tmp/same.log" || fail "a scheme that did not change is not reported"
+
+# A failed gate: a snapshot keeps the run and writes the gate on its lines, an official campaign rejects it, and a
+# sampler that fails on its own (not exit 3) is no gate to keep a run over.
+RED_GATE=3 lane red
+grep -q -- '^record .*--kpi idle-mem .*--gate-failed=gate load failed: a busy host' "$tmp/sampled" \
+  || fail "a snapshot did not keep the run with its gate: $(grep -- '--kpi idle-mem' "$tmp/sampled")"
+grep -q -- '--rejected' "$tmp/sampled" && fail "a snapshot rejected a run over a gate"
+TAG=campaign-1 RED_GATE=3 lane official
+grep -q -- '^record .*--kpi idle-mem .*--rejected --reason gate: gate load failed: a busy host' "$tmp/sampled" \
+  || fail "an official campaign did not reject the run: $(grep -- '--kpi idle-mem' "$tmp/sampled")"
+grep -q -- '--gate-failed\|--samples' "$tmp/sampled" && fail "an official campaign kept a run over a gate"
+RED_GATE=2 lane broken
+grep -q -- '--gate-failed\|--samples' "$tmp/sampled" && fail "a snapshot kept a run although the sampler itself failed"
 
 # A pass to the end that hits its limit is not run, and is not tried again.
 SHORT_PASS=1 lane short

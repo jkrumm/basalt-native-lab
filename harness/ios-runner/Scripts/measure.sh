@@ -128,13 +128,15 @@ fi
 away=""
 gone() { away="$1"; echo "measure: phone away: $1" >&2; }
 
-gates_ok() { # a failed gate is retried once after a pause
-  local _
+gates_ok() { # a failed gate is retried once after a pause; the last exit (3 is a gate) is returned
+  local _ rc=0
   for _ in 1 2; do
-    if sampler gates --exclude-pid $$ --env "$env_file" >/dev/null 2>"$work/gate.err"; then return 0; fi
-    sleep 10
+    rc=0
+    sampler gates --exclude-pid $$ --env "$env_file" >/dev/null 2>"$work/gate.err" || rc=$?
+    (( rc != 0 )) || return 0
+    sleep "${LAB_GATE_PAUSE:-10}"
   done
-  return 1
+  return "$rc"
 }
 
 # Why the phone's install of an arm is not the campaign's, or nothing. devicectl names an app's version only, so the LabSha
@@ -185,8 +187,18 @@ run_scenario() { # <arm> <scenario id, or frames-light|frames-dark> <scroll 0|1>
     return 6
   fi
   bundle="$(scripts/arms.sh field "$arm" bundle_id)"
-  # The frames are pictures, not a measurement: no gates.
-  if [[ "$scn" != frames-* ]] && ! gates_ok; then echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"; return 5; fi
+  # The frames are pictures, not a measurement: no gates. A tag that is not campaign-<n> is a snapshot, which keeps a run
+  # whose gate failed and writes the gate on its lines (as the Mac driver does); an official one rejects it.
+  gate_failed=""
+  rc=0
+  [[ "$scn" == frames-* ]] || gates_ok || rc=$?
+  if (( rc == 3 )) && ! [[ "$campaign" =~ ^campaign-[0-9]+$ ]]; then
+    gate_failed="$(tail -n 1 "$work/gate.err")"
+    echo "measure: $arm $scn $5: kept with a failed gate (snapshot): $gate_failed" >&2
+  elif (( rc != 0 )); then
+    echo "gate: $(tail -n 1 "$work/gate.err")" >"$work/why"
+    return 5
+  fi
   out="$work/last"
   args=(--bundle "$bundle" --scenario "$played" --out "$out")
   [[ -z "$control" ]] || args+=(--control "$control")
@@ -301,6 +313,7 @@ ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
     fi
     printf '%s\n' "$value" >"$work/base-$arm-$kpi"
     flags=()
+    [[ -z "$gate_failed" ]] || flags+=("--gate-failed=$gate_failed")
     (( warm )) && flags+=(--warmup)
     jq -e 'has("value")' <<<"$line" >/dev/null && flags+=(--value "$(jq -r .value <<<"$line")")
     sampler record --campaign "$campaign" --lane "$lane" --arm "$arm" --kpi "$kpi" --env "$env_id" --results "$results" \
@@ -312,7 +325,7 @@ ingest() { # <arm> <kpis csv> <warmup 0|1> <mode>
       jq -r .events "$work/last/hitches.json" >"$work/ctl-$arm-hitch-ratio"
     else
       sampler record --campaign "$campaign" --lane "$lane" --arm "$arm" --kpi hitch-ratio --env "$env_id" --results "$results" \
-        --unit ms/s --samples "$(jq -c .durations "$work/last/hitches.json")" --value "$(jq -r .ratio "$work/last/hitches.json")" >/dev/null
+        ${gate_failed:+"--gate-failed=$gate_failed"} --unit ms/s --samples "$(jq -c .durations "$work/last/hitches.json")" --value "$(jq -r .ratio "$work/last/hitches.json")" >/dev/null
     fi
   fi
 }

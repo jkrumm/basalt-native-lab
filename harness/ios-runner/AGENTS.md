@@ -104,6 +104,7 @@ stall control counts hitch events of 25 ms or more).
   reads no host path, so the scenario JSON travels in `LAB_SCENARIO`.
 - A phone away is "pending" with the reason on every cell, exit 0 (`run.sh play` exits 4, `measure.sh` marks and exits 0).
   A missing scenario file or a KPI the arm did not report leaves its cell pending too. A runner failure twice is "not run".
+  A run gate that fails twice rejects the run under `campaign-<n>`; any other tag keeps it and writes the gate on its lines.
 - `sampler gates` runs on the host. The phone's own power, thermal and Low Power Mode are not read (devicectl does not
   expose them): set them by hand and note it in the campaign. The phone env keeps the host's power, thermal and load
   fields; `hw_model` is the phone's and `display` is null.
