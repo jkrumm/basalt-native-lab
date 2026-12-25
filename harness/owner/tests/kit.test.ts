@@ -73,7 +73,7 @@ test("saved ratings hold 4 answers a pair, and Save waits for all of them", () =
 
 test("step 2 is closed without set.js and open with it", () => {
   const closed = g.LabLanding.steps(null, ["x"])[1];
-  expect([closed.open, closed.state, closed.href]).toEqual([false, "waiting for the set", null]);
+  expect([closed.open, closed.state, closed.href]).toEqual([false, "waiting for the set, which is made from the run's screenshots", null]);
   const [, open, voiceover] = g.LabLanding.steps(g.LAB_SET, ["x", "y", "z", "w"]);
   expect([open.open, open.href, open.state]).toEqual([true, "rating.html", "2 pairs, about 1 min"]);
   expect(voiceover.state).toBe("32 items (8 for each of 4 arms), about 32 min");
@@ -160,6 +160,20 @@ test("a second start keeps finished arms and repeats only what is missing", asyn
   const log = readFileSync(calls, "utf8");
   expect(log).not.toMatch(/labdrive (campaign|a11y)/);
   expect([...log.matchAll(/^labdrive snap .*--screen (\w+)/gm)].map((m) => m[1])).toEqual(["theme", "theme"]); // the two that failed
+});
+
+test("an arm that was not in the first start stays out of the campaign", async () => {
+  const { apps, lab, calls, run } = kit();
+  const hello = { arm: "x_mac_hello", name: "H.app", labsha: "abc1234" };
+  const x = { arm: "x_mac", name: "X.app", labsha: "abc1234" };
+  writeFileSync(join(apps, "installed.json"), JSON.stringify({ apps: [x] }));
+  expect((await run()).exitCode).toBe(0);
+  writeFileSync(join(apps, "installed.json"), JSON.stringify({ apps: [x, hello] }));
+  writeFileSync(calls, "");
+  expect((await run()).exitCode).toBe(0);
+  expect(readFileSync(calls, "utf8")).not.toContain("labdrive campaign");
+  const done = JSON.parse(readFileSync(join(lab, "results/c1/owner/done.json"), "utf8"));
+  expect(done.failures[0]).toContain("arm x-mac-hello: campaign c1 was started without it");
 });
 
 test("an arm that cannot be measured is left out and the others run", async () => {

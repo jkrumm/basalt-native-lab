@@ -3,10 +3,10 @@ globalThis.LabLanding = {
   steps(set, arms) {
     const items = arms.length * 8;
     return [
-      { n: 1, title: "Measure run", open: true, state: "runs overnight by itself; steps 2 and 3 do not wait for it", href: null },
+      { n: 1, title: "Measure run", open: true, state: "runs overnight by itself; VoiceOver and the notes do not wait for it", href: null },
       set?.pairs?.length
         ? { n: 2, title: "Blind rating", open: true, state: `${set.pairs.length} pairs, about ${Math.ceil(set.pairs.length / 3)} min`, href: "rating.html" }
-        : { n: 2, title: "Blind rating", open: false, state: "waiting for the set", href: null },
+        : { n: 2, title: "Blind rating", open: false, state: "waiting for the set, which is made from the run's screenshots", href: null },
       { n: 3, title: "VoiceOver", open: true, state: `${items} items (8 for each of ${arms.length} arms), about ${items} min`, href: "voiceover.html" },
     ];
   },

@@ -139,6 +139,10 @@ while IFS=$'\t' read -r id name labsha; do
   [ -n "$id" ] || continue
   if ! file="$(arm_file "$root" "$id")"; then echo "lab-owner-run: $name ($id) has no Mac arm file in the kit, left out"; continue; fi
   why="$(arm_problem "$name" "$labsha")"
+  # an arm that joins later would be measured in one block, not round by round beside the others
+  if [ -z "$why" ] && [ -f "$out/started-arms" ] && ! grep -qx "$id" "$out/started-arms"; then
+    why="campaign $campaign was started without it: take another campaign"
+  fi
   if [ -z "$why" ]; then
     before="$(awk -v id="$id" '$1 == id { print $2 }' "$out/builds")"
     [ -z "$before" ] || [ "$before" = "$labsha" ] || why="built from $labsha, this campaign started with $before"
@@ -186,6 +190,7 @@ for id in ${ids//,/ }; do
 done
 if [ -n "$todo" ]; then
   "$LAB_SAMPLER" gates --repo "$root" || die "the machine is not ready (the gate above): plug in, Low Power Mode off, quit other apps"
+  [ -f "$out/started-arms" ] || printf '%s\n' ${ids//,/ } >"$out/started-arms"
   try=1
   while :; do
     rc=0
