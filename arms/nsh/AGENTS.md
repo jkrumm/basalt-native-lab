@@ -2,17 +2,33 @@
 
 Read before you edit anything under `arms/nsh/`. nsh is younger than your training: clone the tag in `pin.toml` outside the
 repo and read `website/docs/` (`coding-guides.md` first) before using an API. What it can do per SPEC item:
-`docs/spikes/nsh.md`. Test with `make nsh-test`; no `make check` tier runs it (`arm-nsh.yml` does on a push), so run it after a change here or
-to the core's API.
+`docs/spikes/nsh.md`. Test with `make nsh-test`; no `make check` tier runs it (`arm-nsh.yml` does on a push), so run it after a
+change here or to the core's API.
+
+## The app
+
+- `app/` is nsh-mac and nsh-ios. `hello/` is their twin: `app/shell.tsx` with empty pages and `lab-nsh` without its feature
+  `core`. A page belongs in `app/pages/`, never in the shell, else the twin carries it and is no floor.
+- Every action is one row of `app/actions.ts`; the menu bar and the shortcuts read that table.
+- A screen calls `announceReady` when its first rows are laid out, and changes state through `react`, which posts
+  `lab.presented`. Read `spec/comparability.md` first: those two calls are the measured numbers.
+- Files an app imports must lie in its own directory; what both share as data is inline (the menu bar icon).
+- Colours: `tokens.ts` maps every role to a class, `surface.card` as `bg-surface-card`. After `make tokens` run `make nsh-theme`.
+
+## Tests
+
+- `modules` stand-ins are keyed `"Lab.launch"`: a value is returned at once, a function answers with a Promise.
+- The heading role is `header`. The iPhone's tab bar is the system's: headless shows its page, not its items.
+- A crate's first headless build takes minutes; later ones take seconds.
 
 ## The bridge
 
-`ext/lab-nsh` is the one way TSX reaches the core; `hello/` imports it by path. One module per area, with `core/ffi`'s
-names in camel case: `Library`, `Photos`, `Board`, `Reader`, `Theme`; `Lab` holds the signposts and probes.
+`ext/lab-nsh` is the one way TSX reaches the core: `Lab` (the port), then `Photos`, `Board`, `Reader`, `Theme` with `core/ffi`'s
+names in camel case, all four behind `core`, like any dependency that links it.
 
-- `await Library.open(dbPath, datasetDir, cacheDir)` comes before every other call but `Theme` and `Lab`.
-- A call that touches a file is `async` and runs on a worker, never on the engine or main thread. Keep new ones so. The one
-  exception is `Lab.photoCount`, which seeds on the calling thread for the hello: the app never calls it.
+- `Lab.launch` alone opens and seeds the lab, after `--lab-reset` and before the first render: on the calling thread. Any
+  other call that touches a file is `async` and runs on a worker.
+- In a synchronous module function use `cx.run_on_main_thread`: the prelude's panics there.
 - `Photos.thumbPath` runs one decode per core at once, the width of the pool arms/swift decodes on. Waiting calls are served
   in call order and cannot be cancelled, so serving visible cells before the overscan is the Photos screen's work.
 - Two writes in flight may land in either order: await a board write before the call that depends on it.

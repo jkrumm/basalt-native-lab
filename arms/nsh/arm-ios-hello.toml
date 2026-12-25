@@ -1,0 +1,19 @@
+# The floor twin of nsh-ios (docs/PROTOCOL.md section 1): the same shell, empty pages, no core. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "nsh-ios-hello"
+hello_of = "nsh-ios"
+platform = "ios"
+stack = "nsh"
+bundle_id = "com.jkrumm.basaltlab.nsh.ios.hello"
+build = "scripts/nsh-build.sh unsigned nsh-ios-hello"
+app_path = "arms/nsh/hello/.nsh/out/ios/Basalt Lab Hello nsh.app"
+photos = "virtualized"
+family = "single"
+pins = { nsh = "0.11.0", rust = "1.99.1" }
+
+[kpi_build]
+debug_build = "scripts/nsh-build.sh unsigned nsh-ios-hello"
+edit_file = "arms/nsh/hello/App.tsx"
+edit_from = 'testID={`page-${id}`}'
+edit_to = 'testID={`page·-${id}`}'
+clean_dirs = ["arms/nsh/hello/.nsh"]

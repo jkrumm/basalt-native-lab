@@ -1,4 +1,5 @@
-//! What only the platform knows. Reads views, never changes them.
+//! What only the platform does: the signposts, the continuous clock, the footprint, the App Group and the frame clock.
+//! The crate's only `unsafe`. Off Apple platforms (headless tests on Linux) the calls answer nothing.
 
 #[cfg(target_vendor = "apple")]
 mod shim {
@@ -6,28 +7,77 @@ mod shim {
 
     unsafe extern "C" {
         pub fn lab_ffi_signpost_ready(screen: *const c_char);
-        pub fn lab_ffi_signpost_presented();
+        pub safe fn lab_ffi_signpost_presented();
+        #[cfg_attr(
+            not(feature = "core"),
+            expect(dead_code, reason = "the twin has no controls")
+        )]
+        pub safe fn lab_signpost_stall();
+        pub safe fn lab_now_ms() -> f64;
+        pub safe fn lab_process_start_ms() -> f64;
+        pub safe fn lab_footprint_mib() -> f64;
     }
 }
 
-pub fn ready() {
-    eprintln!("lab: lab.ready posted");
+pub fn signpost_ready(screen: &std::ffi::CStr) {
     #[cfg(target_vendor = "apple")]
-    // SAFETY: a static NUL-terminated string the shim only reads; safe on any thread.
+    // SAFETY: a NUL-terminated string the shim only reads during the call; safe on any thread.
     unsafe {
-        shim::lab_ffi_signpost_ready(c"photos".as_ptr());
+        shim::lab_ffi_signpost_ready(screen.as_ptr());
     }
+    #[cfg(not(target_vendor = "apple"))]
+    let _ = screen;
 }
 
-pub fn presented() {
-    eprintln!("lab: lab.presented posted");
+pub fn signpost_presented() {
     #[cfg(target_vendor = "apple")]
-    // SAFETY: no arguments, safe on any thread.
-    unsafe {
-        shim::lab_ffi_signpost_presented();
-    }
+    shim::lab_ffi_signpost_presented();
 }
 
+#[cfg(feature = "core")]
+pub fn signpost_stall() {
+    #[cfg(target_vendor = "apple")]
+    shim::lab_signpost_stall();
+}
+
+/// Milliseconds of `mach_continuous_time`, the clock of every stamp; 0 off Apple platforms.
+pub fn now_ms() -> f64 {
+    #[cfg(target_vendor = "apple")]
+    return shim::lab_now_ms();
+    #[cfg(not(target_vendor = "apple"))]
+    0.0
+}
+
+pub fn process_start_ms() -> Option<f64> {
+    #[cfg(target_vendor = "apple")]
+    return Some(shim::lab_process_start_ms()).filter(|t| *t >= 0.0);
+    #[cfg(not(target_vendor = "apple"))]
+    None
+}
+
+pub fn footprint_mib() -> Option<f64> {
+    #[cfg(target_vendor = "apple")]
+    return Some(shim::lab_footprint_mib()).filter(|m| *m >= 0.0);
+    #[cfg(not(target_vendor = "apple"))]
+    None
+}
+
+/// The container of the App Group the iPhone arms share the photos through; none without the entitlement.
+#[cfg(target_os = "ios")]
+pub fn group_container() -> Option<std::path::PathBuf> {
+    use objc2_foundation::{NSFileManager, NSString};
+    let group = NSString::from_str("group.com.jkrumm.basaltlab");
+    let url = NSFileManager::defaultManager()
+        .containerURLForSecurityApplicationGroupIdentifier(&group)?;
+    Some(url.path()?.to_string().into())
+}
+
+#[cfg(not(target_os = "ios"))]
+pub fn group_container() -> Option<std::path::PathBuf> {
+    None
+}
+
+/// Whether the system asks for increased contrast. On the main thread.
 #[cfg(target_os = "macos")]
 pub fn increased_contrast() -> bool {
     objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldIncreaseContrast()
@@ -48,155 +98,138 @@ pub fn increased_contrast() -> bool {
     false
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
-pub fn view_dump() -> String {
-    "view dump: Apple platforms only".to_owned()
-}
+pub use clock::after_next_frame;
+#[cfg(feature = "core")]
+pub use clock::every_frame;
 
-#[cfg(target_os = "ios")]
-pub fn view_dump() -> String {
-    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
-    use objc2_foundation::NSArray;
+/// Runs blocks on the main thread's `CADisplayLink`. The link rests while nothing waits for it.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+mod clock {
+    use std::cell::RefCell;
 
-    let mut out = "== views\n".to_owned();
-    // SAFETY: UIApplication's getters, on the main thread; `windows` is deprecated and still answers.
-    let windows: Retained<NSArray<AnyObject>> = unsafe {
-        let app: Retained<AnyObject> = msg_send![class!(UIApplication), sharedApplication];
-        msg_send![&*app, windows]
+    use objc2::{
+        define_class, msg_send,
+        rc::Retained,
+        runtime::{AnyObject, NSObject},
+        sel,
     };
-    for window in windows.iter() {
-        ui_views(&window, 0, &mut 60, &mut out);
+    use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes};
+
+    type EveryFrame = Box<dyn FnMut()>;
+
+    #[derive(Default)]
+    struct Clock {
+        link: Option<Retained<AnyObject>>,
+        pending: Vec<Box<dyn FnOnce()>>,
+        every: Option<EveryFrame>,
     }
-    out
-}
 
-/// One line per UIView with its superclass and, for an accessibility element, its label.
-#[cfg(target_os = "ios")]
-fn ui_views(view: &objc2::runtime::AnyObject, depth: usize, left: &mut usize, out: &mut String) {
-    use objc2::{msg_send, rc::Retained, runtime::AnyObject};
-    use objc2_foundation::{NSArray, NSString};
-
-    if *left == 0 {
-        return;
+    thread_local! {
+        static CLOCK: RefCell<Clock> = RefCell::default();
     }
-    *left -= 1;
-    let class = view.class();
-    // SAFETY: UIView and UIAccessibility getters, on the main thread.
-    let (element, label, children): (
-        bool,
-        Option<Retained<NSString>>,
-        Retained<NSArray<AnyObject>>,
-    ) = unsafe {
-        (
-            msg_send![view, isAccessibilityElement],
-            msg_send![view, accessibilityLabel],
-            msg_send![view, subviews],
-        )
-    };
-    let label = label
-        .filter(|_| element)
-        .map(|l| format!(" \"{l}\""))
-        .unwrap_or_default();
-    let base = class.superclass().map(|c| c.name().to_string_lossy());
-    out.push_str(&format!(
-        "{}{} : {}{label}\n",
-        "  ".repeat(depth),
-        class.name().to_string_lossy(),
-        base.unwrap_or_default()
-    ));
-    for child in children.iter() {
-        ui_views(&child, depth + 1, left, out);
-    }
-}
 
-#[cfg(target_os = "macos")]
-pub fn view_dump() -> String {
-    use objc2::{MainThreadMarker, runtime::AnyObject};
-    use objc2_app_kit::NSApplication;
+    define_class!(
+        // SAFETY: NSObject has no subclassing requirements and the class has no Drop.
+        #[unsafe(super(NSObject))]
+        #[name = "LabFrameClock"]
+        struct Target;
 
-    let Some(mtm) = MainThreadMarker::new() else {
-        return "view dump: not on the main thread".to_owned();
-    };
-    let mut out = String::new();
-    for window in NSApplication::sharedApplication(mtm).windows() {
-        let Some(content) = window.contentView() else {
-            continue;
-        };
-        out.push_str("== views\n");
-        views(&content, 0, &mut 90, &mut out);
-        out.push_str("== accessibility\n");
-        let window: &AnyObject = window.as_ref();
-        accessibility(window, 0, &mut out);
-    }
-    out
-}
-
-/// One line per view with its superclass, at most `left` of them, so a list does not flood the dump.
-#[cfg(target_os = "macos")]
-fn views(view: &objc2_app_kit::NSView, depth: usize, left: &mut usize, out: &mut String) {
-    if *left == 0 {
-        return;
-    }
-    *left -= 1;
-    let class = objc2::runtime::AnyObject::class(view.as_ref());
-    let base = class.superclass().map(|c| c.name().to_string_lossy());
-    out.push_str(&format!(
-        "{}{} : {}\n",
-        "  ".repeat(depth),
-        class.name().to_string_lossy(),
-        base.unwrap_or_default()
-    ));
-    for child in view.subviews() {
-        views(&child, depth + 1, left, out);
-    }
-}
-
-/// The NSAccessibility tree as the app itself answers it: role and label, title or value.
-#[cfg(target_os = "macos")]
-fn accessibility(node: &objc2::runtime::AnyObject, depth: usize, out: &mut String) {
-    use objc2::{msg_send, rc::Retained, runtime::AnyObject, sel};
-    use objc2_foundation::{NSArray, NSString};
-
-    let text = |selector: objc2::runtime::Sel| -> Option<String> {
-        // SAFETY: each selector is an NSAccessibility getter returning an object, asked only when implemented.
-        unsafe {
-            let known: bool = msg_send![node, respondsToSelector: selector];
-            if !known {
-                return None;
+        impl Target {
+            #[unsafe(method(tick:))]
+            fn tick(&self, _link: &AnyObject) {
+                tick();
             }
-            let value: Option<Retained<AnyObject>> = msg_send![node, performSelector: selector];
-            let value = value?;
-            let string = value.downcast::<NSString>().ok()?.to_string();
-            (!string.is_empty()).then_some(string)
         }
-    };
-    let role = text(sel!(accessibilityRole)).unwrap_or_else(|| "?".to_owned());
-    let name = [
-        sel!(accessibilityLabel),
-        sel!(accessibilityTitle),
-        sel!(accessibilityValue),
-    ]
-    .into_iter()
-    .find_map(text);
-    if depth < 12 {
-        out.push_str(&format!(
-            "{}{role} {}\n",
-            "  ".repeat(depth),
-            name.as_deref().unwrap_or("")
-        ));
+    );
+
+    /// Runs `block` on the tick after the current transaction, the frame that shows what was just mounted. Without a display
+    /// it never runs: nothing was presented.
+    pub fn after_next_frame(block: impl FnOnce() + 'static) {
+        with_link(|clock| clock.pending.push(Box::new(block)));
     }
-    // SAFETY: the NSAccessibility children getter returns an array or nil.
-    let children: Option<Retained<NSArray<AnyObject>>> = unsafe {
-        let known: bool = msg_send![node, respondsToSelector: sel!(accessibilityChildren)];
-        if known {
-            msg_send![node, accessibilityChildren]
-        } else {
-            None
+
+    /// Runs `block` on every frame from now on.
+    #[cfg(feature = "core")]
+    pub fn every_frame(block: impl FnMut() + 'static) {
+        with_link(|clock| clock.every = Some(Box::new(block)));
+    }
+
+    fn with_link(change: impl FnOnce(&mut Clock)) {
+        CLOCK.with_borrow_mut(|clock| {
+            if clock.link.is_none() {
+                clock.link = start();
+            }
+            if clock.link.is_none() {
+                eprintln!("lab: no display, so no frame to wait for");
+                return;
+            }
+            change(clock);
+            pause(clock, false);
+        });
+    }
+
+    fn tick() {
+        // The blocks run outside the borrow: one may ask for the next frame.
+        let (due, every) =
+            CLOCK.with_borrow_mut(|c| (std::mem::take(&mut c.pending), c.every.take()));
+        let every = every.map(|mut block| {
+            block();
+            block
+        });
+        for block in due {
+            block();
         }
-    };
-    for (i, child) in children.iter().flat_map(|c| c.iter()).enumerate() {
-        if i < 6 {
-            accessibility(&child, depth + 1, out);
+        CLOCK.with_borrow_mut(|clock| {
+            clock.every = every;
+            let rests = clock.pending.is_empty() && clock.every.is_none();
+            pause(clock, rests);
+        });
+    }
+
+    fn pause(clock: &Clock, paused: bool) {
+        if let Some(link) = &clock.link {
+            // SAFETY: CADisplayLink's setter, on the main thread.
+            unsafe { msg_send![&**link, setPaused: paused] }
         }
     }
+
+    fn start() -> Option<Retained<AnyObject>> {
+        // SAFETY: a plain NSObject init.
+        let target: Retained<Target> = unsafe { msg_send![Target::class_(), new] };
+        let link = display_link(&target)?;
+        // SAFETY: the main run loop, on the main thread; common modes keep it running while a view tracks.
+        unsafe {
+            let _: () = msg_send![&*link, addToRunLoop: &*NSRunLoop::mainRunLoop(), forMode: NSRunLoopCommonModes];
+        }
+        Some(link)
+    }
+
+    impl Target {
+        fn class_() -> &'static objc2::runtime::AnyClass {
+            <Self as objc2::ClassType>::class()
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn display_link(target: &Target) -> Option<Retained<AnyObject>> {
+        let screen = objc2_app_kit::NSScreen::mainScreen(objc2::MainThreadMarker::new()?)?;
+        // SAFETY: `tick:` takes the link, as the selector requires; the link retains its target.
+        unsafe { msg_send![&*screen, displayLinkWithTarget: target, selector: sel!(tick:)] }
+    }
+
+    #[cfg(target_os = "ios")]
+    fn display_link(target: &Target) -> Option<Retained<AnyObject>> {
+        // SAFETY: `tick:` takes the link, as the selector requires; the link retains its target.
+        unsafe {
+            msg_send![objc2::class!(CADisplayLink), displayLinkWithTarget: target, selector: sel!(tick:)]
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+mod clock {
+    pub fn after_next_frame(_block: impl FnOnce() + 'static) {}
+
+    #[cfg(feature = "core")]
+    pub fn every_frame(_block: impl FnMut() + 'static) {}
 }

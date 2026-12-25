@@ -141,3 +141,21 @@ board = [
   "arms/expo/lab/src/app/(tabs)/board/index.tsx",
   "arms/expo/lab/src/app/(sheet)/search.tsx",
 ]
+[nsh]
+# One app for both platforms. theme.json is generated from tokens/out (make nsh-theme), so it is not listed.
+shell = [
+  "arms/nsh/app/App.tsx",
+  "arms/nsh/app/actions.ts",
+  "arms/nsh/app/shell.tsx",
+  "arms/nsh/app/store.ts",
+  "arms/nsh/app/theme.ts",
+  "arms/nsh/app/tokens.ts",
+  "arms/nsh/app/components/*.tsx",
+  "arms/nsh/ext/lab-nsh/build.rs",
+  "arms/nsh/ext/lab-nsh/src/*.rs",
+  "arms/nsh/ext/lab-nsh/src/*.c",
+]
+photos = ["arms/nsh/app/pages/photos.tsx"]
+board = ["arms/nsh/app/pages/board.tsx"]
+reader = ["arms/nsh/app/pages/reader.tsx"]
+theme = ["arms/nsh/app/pages/theme.tsx"]

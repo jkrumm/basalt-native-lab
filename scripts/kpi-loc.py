@@ -12,6 +12,7 @@ from pathlib import Path
 ARMS = {
     "rune-mac": ["rune"], "rune-ios": ["rune"], "swift-mac": ["swift-mac", "swift-shared"],
     "swift-ios": ["swift-ios", "swift-shared"], "tauri-cef": ["tauri"], "tauri-wry": ["tauri"], "expo-ios": ["expo"],
+    "nsh-mac": ["nsh"], "nsh-ios": ["nsh"],
 }
 
 

@@ -7,7 +7,8 @@ verb="${1:-}" arm="${2:-}" sim="${SWIFT_SIM:-iPhone 17}"
 case "$arm" in
   swift-ios) target=swift-build-phone app="$root/arms/swift/build/dd/Build/Products/Release-iphonesimulator/Basalt Lab.app" ;;
   expo-ios) target=expo-build app="$root/arms/expo/build/dd/Build/Products/Release-iphonesimulator/BasaltLab.app" ;;
-  *) echo "usage: sim-shot.sh prepare|shot swift-ios|expo-ios [file.png]" >&2; exit 2 ;;
+  nsh-ios) target=nsh-sim app="$root/arms/nsh/app/.nsh/out/sim/Basalt Lab nsh.app" ;;
+  *) echo "usage: sim-shot.sh prepare|shot swift-ios|expo-ios|nsh-ios [file.png]" >&2; exit 2 ;;
 esac
 case "$verb" in
   prepare) exec make -C "$root" --no-print-directory "$target" ;;
@@ -24,5 +25,5 @@ case "$verb" in
       sleep 3
       xcrun simctl io "$1" screenshot "$4"' sh "$sim" "$app" "$bundle" "$out"
     ;;
-  *) echo "usage: sim-shot.sh prepare|shot swift-ios|expo-ios [file.png]" >&2; exit 2 ;;
+  *) echo "usage: sim-shot.sh prepare|shot swift-ios|expo-ios|nsh-ios [file.png]" >&2; exit 2 ;;
 esac

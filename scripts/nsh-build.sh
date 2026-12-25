@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
-# nsh-build.sh mac|ios: the Native Shell hello, packaged by the pinned CLI in a factory slot and signed in apple-slot.
-#   mac   arms/nsh/hello/.nsh/out/*.app, Developer ID signed (scripts/mac-sign.sh)
-#   ios   the same project for the paired iPhone, development signed with a profile a throwaway stub build fetches;
-#         `device` installs it too
+# nsh-build.sh release|device|unsigned|sim <arm id>: an app of the Native Shell arm (arms/nsh), packaged by the pinned CLI. A
+# `-hello` id is the floor twin: the same shell from arms/nsh/hello, with empty pages and no core.
+#   release   the ad-hoc signed Mac app at app_path; delivery stamps and signs it
+#   unsigned  the iPhone app at app_path, unsigned
+#   sim       the iPhone app for the simulator, in sim/ beside app_path's directory
+#   device    the same, stamped with LAB_VERSION and LAB_SHA and development signed. Its profile comes from a throwaway stub
+#             build, and with it the entitlements: the App Group is in them once the App ID has it
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
-hello="$root/arms/nsh/hello"
-name="Basalt Lab Hello nsh"
-id=com.jkrumm.basaltlab.nsh.hello
+usage() { echo "usage: scripts/nsh-build.sh release|device|unsigned|sim <arm id>" >&2; exit 2; }
+[[ $# == 2 ]] || usage
+verb="$1" arm="$2"
+app="$(scripts/arms.sh app "$arm")"
+id="$(scripts/arms.sh bundle "$arm")"
+case "$arm" in *-hello) dir=arms/nsh/hello ;; *) dir=arms/nsh/app ;; esac
 
-package() { # <macos|ios> <out dir>
-  rm -rf "$2"
-  (cd "$hello" && "$root/scripts/apple-slot" --build "$root/scripts/nsh.sh" package --target "$1" -o "$2")
+package() { # <macos|ios> [flags..]
+  local target="$1" out
+  shift
+  out="$(dirname "$app")"
+  rm -rf "$out"
+  scripts/apple-slot --build sh -c 'cd "$1" && shift && exec "$@"' sh "$dir" \
+    "$root/scripts/nsh.sh" package --target "$target" --id "$id" -o "$out" "$@"
+  [[ -d "$app" ]] || { echo "nsh-build: nsh left no $app" >&2; exit 1; }
 }
 
-# Runs inside the Apple slot: profile, identity, signature, install.
-sign_ios() { # <app> <install: 0|1>
+# Runs inside the Apple slot: profile, identity, stamp, signature.
+sign_ios() {
   # shellcheck source=lab-env.sh
   source scripts/lab-env.sh
   # shellcheck source=lab-device.sh
   source scripts/lab-device.sh
-  local app="$1" stub identity
+  local stub identity
   # `work` is global: the EXIT trap runs after this function returned.
   work="$(mktemp -d "${TMPDIR:-/tmp}/nsh-ios.XXXXXX")"
   trap 'rm -rf "${work:-}"; rm -f "${KEY_FILE:-}"' EXIT
@@ -39,22 +50,23 @@ sign_ios() { # <app> <install: 0|1>
   identity="$(codesign -dvv "$stub" 2>&1 | sed -nE 's/^Authority=(Apple Development: .*)$/\1/p' | head -n 1)"
   [[ -n "$identity" ]] || { echo "nsh-build: no Apple Development identity on the stub" >&2; exit 1; }
   cp "$stub/embedded.mobileprovision" "$app/embedded.mobileprovision"
+  plutil -replace LabSha -string "$LAB_SHA" "$app/Info.plist"
   codesign --force --sign "$identity" --entitlements "$work/ent.plist" "$app"
   codesign --verify --strict "$app"
-  [[ "$2" == 0 ]] || xcrun devicectl device install app --device "$(device_id)" "$app"
 }
 
-case "${1:-}" in
-  mac)
-    package macos "$hello/.nsh/out/mac"
-    scripts/apple-slot scripts/mac-sign.sh "$hello/.nsh/out/mac/$name.app"
+case "$verb" in
+  release) package macos --sign - ;;
+  unsigned) package ios ;;
+  sim)
+    app="$(dirname "$(dirname "$app")")/sim/$(basename "$app")"
+    package ios-simulator
     ;;
-  ios | device)
-    package ios "$hello/.nsh/out/ios"
-    install=0
-    [[ "$1" != device ]] || install=1
-    scripts/apple-slot "$0" _sign-ios "$hello/.nsh/out/ios/$name.app" "$install"
+  device)
+    : "${LAB_VERSION:?nsh-build: LAB_VERSION is not set}" "${LAB_SHA:?nsh-build: LAB_SHA is not set}"
+    package ios --app-version "$LAB_VERSION"
+    scripts/apple-slot "$0" _sign "$arm"
     ;;
-  _sign-ios) sign_ios "$2" "$3" ;;
-  *) echo "usage: scripts/nsh-build.sh mac|ios|device" >&2; exit 2 ;;
+  _sign) sign_ios ;;
+  *) usage ;;
 esac

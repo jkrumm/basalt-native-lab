@@ -1,0 +1,31 @@
+{
+  "name": "Basalt Lab nsh",
+  "id": "com.jkrumm.basaltlab.nsh.mac",
+  "version": "0.1.0",
+  "build": 1,
+  "window": {
+    "title": "Basalt Lab",
+    "defaultSize": {
+      "width": 1280,
+      "height": 800
+    },
+    "minSize": {
+      "width": 900,
+      "height": 560
+    },
+    "titleBar": {
+      "style": "hidden",
+      "height": 52
+    },
+    "closeOnPress": false
+  },
+  "theme": "theme.json",
+  "dependencies": {
+    "lab-nsh": {
+      "path": "../ext/lab-nsh",
+      "features": [
+        "core"
+      ]
+    }
+  }
+}

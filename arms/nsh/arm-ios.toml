@@ -1,0 +1,33 @@
+# The Native Shell arm on the iPhone: what delivery and the iPhone runner read. The app is nsh-mac's, arms/nsh/app.
+id = "nsh-ios"
+platform = "ios"
+stack = "nsh"
+bundle_id = "com.jkrumm.basaltlab.nsh.ios"
+build = "scripts/nsh-build.sh unsigned nsh-ios"
+app_path = "arms/nsh/app/.nsh/out/ios/Basalt Lab nsh.app"
+photos = "virtualized"
+family = "single"
+pins = { nsh = "0.11.0", rust = "1.99.1" }
+hold = "the App Group on com.jkrumm.basaltlab.nsh.ios is a step in the developer portal"
+
+# Fractions of the screen. Headless nsh gives the system's tab bar no size, so these are the Expo arm's for the same UITabBar with
+# the same four items; a simulator shot of this app shows its items there. The screen rows add their own.
+[targets]
+nav.photos = [0.18, 0.932]
+nav.board = [0.394, 0.932]
+nav.reader = [0.605, 0.932]
+nav.theme = [0.815, 0.932]
+
+[kpi_build]
+debug_build = "scripts/nsh-build.sh unsigned nsh-ios"
+edit_file = "arms/nsh/app/pages/board.tsx"
+edit_from = 'title="Board"'
+edit_to = 'title="Board ·"'
+clean_dirs = ["arms/nsh/app/.nsh"]
+
+[testability]
+prepare = "scripts/sim-shot.sh prepare nsh-ios && arms/nsh/testability/headless.sh phone prepare"
+tree = "arms/nsh/testability/headless.sh phone tree"
+a11y_json = "arms/nsh/testability/headless.sh phone a11y"
+screenshot = 'scripts/sim-shot.sh shot nsh-ios "$LAB_SHOT"'
+input = "arms/nsh/testability/headless.sh phone input"

@@ -1,22 +1,26 @@
 //! The open lab: its database, its dataset directory and its thumbnail cache, shared by the modules.
 
 use std::fmt::Display;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 
 use imageio::cache::Cache;
 use lab_core::{Db, reader};
 use nsh_core::prelude::*;
 
+use crate::port::{Counts, Paths};
+
 /// The thumbnail cache's cap: 1 GiB, as the lab sets it for every arm.
 const CACHE_CAP: u64 = 1 << 30;
 
-/// The library of the last `Library.open`.
+/// The lab `Lab.launch` opened.
 static OPEN: RwLock<Option<Arc<Open>>> = RwLock::new(None);
 
 pub(crate) struct Open {
     pub db: Mutex<Db>,
-    pub dataset_dir: PathBuf,
+    pub images: PathBuf,
+    /// The reader's corpus.
+    pub reader: PathBuf,
     pub cache: Cache,
     /// Read on first use and kept: the corpus is about 300 KB and never changes under a running app.
     pub chapters: OnceLock<Vec<reader::Chapter>>,
@@ -38,20 +42,31 @@ pub(crate) fn narrow<T: TryInto<u32> + Copy + Display>(value: T) -> Result<u32, 
 }
 
 impl Open {
-    pub fn new(db_path: &Path, dataset_dir: &Path, cache_dir: &Path) -> Result<Self, String> {
-        let at = |path: &Path, e: &dyn Display| format!("{}: {e}", path.display());
-        if let Some(parent) = db_path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| at(parent, &e))?;
-        }
-        let mut db = Db::open(db_path).map_err(|e| at(db_path, &e))?;
-        let manifest = dataset_dir.join("manifest.json");
+    /// Opens the database and the thumbnail cache in `paths.data`, creating both when they are missing. An empty database
+    /// is seeded from the manifest; one seeded from another manifest is refused, as is a dataset without one.
+    pub fn new(paths: &Paths) -> Result<Self, String> {
+        let at = |path: &PathBuf, e: &dyn Display| format!("{}: {e}", path.display());
+        std::fs::create_dir_all(&paths.data).map_err(|e| at(&paths.data, &e))?;
+        let file = paths.data.join("lab.db");
+        let mut db = Db::open(&file).map_err(|e| at(&file, &e))?;
+        let manifest = paths.dataset.join("manifest.json");
         lab_core::seed(&mut db, &manifest).map_err(|e| at(&manifest, &e))?;
-        let cache = Cache::open(cache_dir, CACHE_CAP).map_err(|e| at(cache_dir, &e))?;
+        let thumbs = paths.data.join("thumbs");
+        let cache = Cache::open(&thumbs, CACHE_CAP).map_err(|e| at(&thumbs, &e))?;
         Ok(Self {
             db: Mutex::new(db),
-            dataset_dir: dataset_dir.to_owned(),
+            images: paths.images.clone(),
+            reader: paths.dataset.join("reader"),
             cache,
             chapters: OnceLock::new(),
+        })
+    }
+
+    fn counts(&self) -> Result<Counts, String> {
+        let db = self.db();
+        Ok(Counts {
+            photos: narrow(lab_core::photos::count(&db).map_err(message)?)?,
+            cards: narrow(lab_core::board::count_cards(&db).map_err(message)?)?,
         })
     }
 
@@ -71,7 +86,7 @@ pub(crate) fn current() -> Result<Arc<Open>, String> {
     OPEN.read()
         .unwrap_or_else(PoisonError::into_inner)
         .clone()
-        .ok_or_else(|| "the library is not open: await Library.open first".to_owned())
+        .ok_or_else(|| "the lab is not open: Lab.launch opens it".to_owned())
 }
 
 /// [`worker`] with the open library.
@@ -82,26 +97,28 @@ pub(crate) async fn with_open<T: Send + 'static>(
     worker(move || f(&open)).await
 }
 
-/// Opens the lab for the other modules.
-#[module]
-pub struct Library;
+/// Opens the lab for the other modules and counts it: the one place that opens and seeds the database.
+pub(crate) fn open(paths: &Paths) -> Result<Counts, String> {
+    let open = Open::new(paths)?;
+    let counts = open.counts()?;
+    *OPEN.write().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(open));
+    Ok(counts)
+}
 
-#[module]
-impl Library {
-    /// Opens the database at `dbPath` and the thumbnail cache at `cacheDir`, creating both when they are missing.
-    ///
-    /// `datasetDir` holds `manifest.json`, `images/<id>.jpg` and `reader/`. An empty database is seeded from the
-    /// manifest; one seeded from another manifest is refused.
-    pub async fn open(
-        db_path: String,
-        dataset_dir: String,
-        cache_dir: String,
-    ) -> Result<(), String> {
-        let open =
-            worker(move || Open::new(db_path.as_ref(), dataset_dir.as_ref(), cache_dir.as_ref()))
-                .await?;
-        *OPEN.write().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(open));
-        Ok(())
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::port;
+    use std::path::Path;
+
+    #[test]
+    fn the_lab_opens_with_the_datasets_counts_and_not_without_a_manifest() {
+        let dir = tempfile::tempdir().unwrap();
+        let images = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../dataset/images");
+        let lab = Open::new(&port::paths(dir.path(), "nsh", Some(images), None)).unwrap();
+        let counts = lab.counts().unwrap();
+        assert_eq!((counts.photos, counts.cards), (10_000, 800));
+        assert!(Open::new(&port::paths(&dir.path().join("bare"), "nsh", None, None)).is_err());
     }
 }
 
@@ -110,6 +127,7 @@ pub(crate) mod fixture {
     //! A temporary database over a generated dataset of five photos and the repo's reader corpus.
 
     use super::Open;
+    use crate::port;
     use std::path::Path;
     use tempfile::TempDir;
 
@@ -148,11 +166,7 @@ pub(crate) mod fixture {
     }
 
     pub fn reopen(dir: &Path) -> Open {
-        Open::new(
-            &dir.join("data/lab.sqlite"),
-            &dir.join("dataset"),
-            &dir.join("cache"),
-        )
-        .unwrap()
+        let images = dir.join("dataset/images");
+        Open::new(&port::paths(dir, "nsh", Some(images), None)).unwrap()
     }
 }

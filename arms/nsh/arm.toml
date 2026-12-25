@@ -1,0 +1,34 @@
+# The Native Shell arm on the Mac. nsh-ios (arm-ios.toml) is the same TSX app, arms/nsh/app. Keys: spec/arm-toml.md.
+id = "nsh-mac"
+platform = "macos"
+stack = "nsh"
+bundle_id = "com.jkrumm.basaltlab.nsh.mac"
+build = "scripts/nsh-build.sh release nsh-mac"
+app_path = "arms/nsh/app/.nsh/out/mac/Basalt Lab nsh.app"
+photos = "virtualized"
+family = "single"
+hot_reload = "nsh run"
+runner = "labdrive"
+runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "nsh-mac", "--campaign", "{campaign}"]
+pins = { nsh = "0.11.0", rust = "1.99.1" }
+
+# Window fractions, read off the headless layout of the 1280 x 800 shell. The screen rows add their own.
+[targets]
+nav.photos = [0.0777, 0.0850]
+nav.board = [0.0777, 0.1275]
+nav.reader = [0.0777, 0.1700]
+nav.theme = [0.0777, 0.2125]
+
+# nsh packages release builds only, so the edit is timed through the same command: it bundles again and keeps the runner.
+[kpi_build]
+debug_build = "scripts/nsh-build.sh release nsh-mac"
+edit_file = "arms/nsh/app/pages/board.tsx"
+edit_from = 'title="Board"'
+edit_to = 'title="Board ·"'
+clean_dirs = ["arms/nsh/app/.nsh"]
+
+[testability]
+prepare = "arms/nsh/testability/headless.sh mac prepare"
+tree = "arms/nsh/testability/headless.sh mac tree"
+a11y_json = "arms/nsh/testability/headless.sh mac a11y"
+input = "arms/nsh/testability/headless.sh mac input"

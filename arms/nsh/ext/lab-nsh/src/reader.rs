@@ -38,7 +38,7 @@ fn corpus(open: &Open) -> Result<&[reader::Chapter], String> {
     if let Some(corpus) = open.chapters.get() {
         return Ok(corpus);
     }
-    let corpus = reader::chapters(&open.dataset_dir.join("reader")).map_err(message)?;
+    let corpus = reader::chapters(&open.reader).map_err(message)?;
     Ok(open.chapters.get_or_init(|| corpus))
 }
 
@@ -84,7 +84,7 @@ impl Reader {
     /// The daily points of the reader's chart.
     pub async fn reader_series() -> Result<Vec<SeriesPoint>, String> {
         with_open(|open| {
-            let points = reader::series(&open.dataset_dir.join("reader")).map_err(message)?;
+            let points = reader::series(&open.reader).map_err(message)?;
             Ok(points
                 .into_iter()
                 .map(|p| SeriesPoint {
@@ -100,7 +100,7 @@ impl Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::library::fixture::write_dataset;
+    use crate::library::fixture::{reopen, write_dataset};
     use std::path::Path;
 
     #[test]
@@ -110,12 +110,7 @@ mod tests {
         write_dataset(&dataset);
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../dataset/reader");
         std::os::unix::fs::symlink(repo, dataset.join("reader")).unwrap();
-        let open = Open::new(
-            &dir.path().join("lab.sqlite"),
-            &dataset,
-            &dir.path().join("cache"),
-        )
-        .unwrap();
+        let open = reopen(dir.path());
         assert_eq!(chapters(&open).unwrap().len(), 30);
         assert_eq!(chapter(&open, 0).unwrap().title, "Introduction");
         assert!(chapter(&open, 30).is_err());

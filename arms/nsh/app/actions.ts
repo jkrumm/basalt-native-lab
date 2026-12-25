@@ -1,0 +1,69 @@
+// SH4: the one table of the app's actions. The menu bar and the keymap are both made from it; screen rows add theirs here.
+import { type InputRef, keymap, signal } from "nsh";
+import { Menu, type MenuItem } from "nsh/desktop";
+import { Lab } from "lab-nsh";
+import { goto, react, SCREENS, toggleScheme } from "./store";
+
+export interface Action {
+  id: string;
+  title: string;
+  menu: "Edit" | "View" | "Go" | "Lab";
+  shortcut: string;
+  run: () => void;
+}
+
+/** The search field on show; Find puts the caret there. */
+export const searchField = signal<InputRef | undefined>(undefined);
+
+function runMeasurement(): void {
+  try {
+    Lab.runMeasurement();
+  } catch (error) {
+    console.error("lab: runner:", error);
+  }
+}
+
+export const ACTIONS: readonly Action[] = [
+  { id: "find", title: "Find", menu: "Edit", shortcut: "mod+f", run: () => react(() => searchField()?.focus()) },
+  { id: "theme.scheme", title: "Toggle Color Scheme", menu: "View", shortcut: "mod+shift+l", run: toggleScheme },
+  ...SCREENS.map(
+    ({ id, title }, index): Action => ({
+      id: `screen.${id}`,
+      title,
+      menu: "Go",
+      shortcut: `mod+${index + 1}`,
+      run: () => goto(id),
+    }),
+  ),
+  { id: "lab.run", title: "Run Measurement", menu: "Lab", shortcut: "mod+shift+r", run: runMeasurement },
+];
+
+/** nsh adds its own Edit menu only when no menu holds these roles, so ours does. */
+const EDIT_ROLES: MenuItem[] = [
+  { role: "undo" },
+  { role: "redo" },
+  { type: "separator" },
+  { role: "cut" },
+  { role: "copy" },
+  { role: "paste" },
+  { role: "selectAll" },
+  { type: "separator" },
+];
+
+export function applicationMenu(): MenuItem[] {
+  return (["Edit", "View", "Go", "Lab"] as const).map((menu) => ({
+    label: menu,
+    submenu: [
+      ...(menu === "Edit" ? EDIT_ROLES : []),
+      ...ACTIONS.filter((action) => action.menu === menu).map(
+        ({ title, shortcut, run }): MenuItem => ({ label: title, shortcut, onSelect: run }),
+      ),
+    ],
+  }));
+}
+
+/** Gives every action its menu item (Mac) and its keys. */
+export function installActions(): void {
+  Menu.setApplicationMenu(applicationMenu());
+  for (const { shortcut, run } of ACTIONS) keymap.bind(shortcut, run, { scope: "app" });
+}

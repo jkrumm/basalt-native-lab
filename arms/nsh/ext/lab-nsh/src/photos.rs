@@ -63,7 +63,7 @@ fn page(open: &Open, offset: u32, limit: u32) -> Result<Vec<Photo>, String> {
 fn thumb(open: &Open, id: &str, pixel_size: u32) -> Result<String, String> {
     // The database lock ends with this statement: decodes run in parallel.
     let sha256 = photos::get(&open.db(), id).map_err(message)?.sha256;
-    let source = dataset::local_path(&open.dataset_dir.join("images"), id);
+    let source = dataset::local_path(&open.images, id);
     let path = open
         .cache
         .thumb_path(&sha256, pixel_size, || std::fs::read(&source))

@@ -11,8 +11,7 @@ an arm's change never edits them.
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
-a11y.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin; `arms/nsh/` holds
-the core bridge and the spike's hello until its app lands: `make nsh-check nsh-mac nsh-device`) · `harness/` (labdrive, ios-runner,
+a11y.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
@@ -48,7 +47,7 @@ suite is a part in `scripts/changed.sh` and a `check check-branch: gate-*` line;
 a hole in the gate. `make check`, CI and a checkout without origin/master run every part.
 
 `check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
-checked on the dev host alone. `make nsh-check` (`nsh check` and `nsh test` of every app under `arms/nsh`, no Apple tool) is
+checked on the dev host alone. `make nsh-check` (`lab-nsh` and every app under `arms/nsh`, no Apple tool) is
 the factory step `nsh` (`docker/step-nsh/Dockerfile`), no part of `make check`; `arm-nsh.yml` runs it in that image on Linux,
 and with `make nsh-package` (unsigned Mac and simulator builds) on a hosted Mac. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once

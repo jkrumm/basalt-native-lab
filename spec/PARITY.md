@@ -282,10 +282,10 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
-| SH3 | todo | |
-| SH4 | todo | |
+| SH1 | own-drawn | nsh's drawn `SplitView` with a tab list; no NSSplitViewController |
+| SH2 | own-drawn | nsh's drawn `TitleBar` and `Toolbar` with a text field and a scheme button; no NSToolbar |
+| SH3 | done | NSStatusItem with the counts, Open and Quit (`Tray`). Built, not yet seen on screen |
+| SH4 | done | Native menu items with key equivalents from one table (`app/actions.ts`); screen rows add theirs |
 | SH5 | n/a | |
 | SH6 | todo | |
 | SH7 | todo | |
@@ -321,11 +321,11 @@ the same lines.
 
 | Item | Mark | Note |
 |-|-|-|
-| SH1 | todo | |
-| SH2 | todo | |
+| SH1 | done | UITabBar (`TabBar` of nsh/mobile) with the four tabs. Seen in the simulator, not on a phone |
+| SH2 | own-drawn | A `NavStack` per tab on the system navigation bar with a scheme toggle; nsh has no UISearchController, so the search field in it is the app's |
 | SH3 | n/a | |
 | SH4 | n/a | |
-| SH5 | todo | |
+| SH5 | own-drawn | nsh's drawn `Sheet` with medium and large detents (`app/components/detail-sheet.tsx`); its system sheet takes no detents |
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
