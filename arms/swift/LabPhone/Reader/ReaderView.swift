@@ -15,17 +15,21 @@ struct ReaderView: View {
     @State private var finding = false
     @State private var focusRequest = 0
     @State private var find: ReaderFind?
-    @State private var matches: [Int] = []
+    @State private var matches: [ReaderHit] = []
     @State private var current = 0
-    /// The section the list is asked to show next.
-    @State private var target: Int?
+    @State private var mark: ReaderMark?
+    /// The row the list is asked to show next.
+    @State private var target: Jump?
 
     var body: some View {
         ScrollViewReader { proxy in
             List {
                 Group {
                     SeriesChart(points: points)
-                    ForEach(sections, id: \.anchor) { SectionText(markdown: $0.markdown) }
+                    // The navigation bar's search field and the bar's own field are one query.
+                    ForEach(ReaderRow.list(sections, mark: finding || !model.searchText.isEmpty ? mark : nil)) {
+                        ReaderRowView(row: $0)
+                    }
                 }
                 .listRowSeparator(.hidden)
                 .listRowInsets(
@@ -43,7 +47,7 @@ struct ReaderView: View {
             .task(id: target) {
                 guard let target else { return }
                 for _ in 0..<8 where !Task.isCancelled {
-                    proxy.scrollTo(ReaderSection.anchor(target), anchor: .top)
+                    proxy.scrollTo(target.anchor, anchor: target.point)
                     try? await Task.sleep(for: .milliseconds(200))
                 }
                 if !Task.isCancelled { self.target = nil }
@@ -72,7 +76,7 @@ struct ReaderView: View {
             TocView(headings: item.headings) { id in
                 model.react {
                     contents = nil
-                    jump(to: id)
+                    target = Jump(anchor: ReaderSection.anchor(id), point: .top)
                 }
             }
         }
@@ -130,13 +134,19 @@ struct ReaderView: View {
     }
 
     private func show() {
-        guard matches.indices.contains(current) else { return }
-        jump(to: matches[current])
+        guard let find, matches.indices.contains(current) else {
+            mark = nil
+            return
+        }
+        let shown = find.mark(matches[current])
+        mark = shown
+        target = Jump(anchor: shown.anchor, point: UnitPoint(x: 0, y: shown.fraction))
     }
+}
 
-    private func jump(to section: Int) {
-        target = section
-    }
+private struct Jump: Equatable {
+    let anchor: String
+    let point: UnitPoint
 }
 
 /// The sheet's item.

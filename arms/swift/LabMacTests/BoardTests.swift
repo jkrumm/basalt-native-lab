@@ -81,6 +81,27 @@ struct BoardTests {
         #expect(board.card(ids[2])?.estimate == 13)
     }
 
+    /// SH3: the menu bar extra's card count is the board's.
+    @Test func cardCountFollowsTheBoard() throws {
+        let home = scratch()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let board = BoardModel(core: try open(home))
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        board.undoManager = undo
+        let card = try #require(board.cards[board.columns[0].id]?.first)
+        #expect(board.cardCount == 800)
+
+        board.duplicate(card.id)
+        #expect(board.cardCount == 801)
+        board.delete(card.id)
+        #expect(board.cardCount == 800)
+        undo.undo()
+        #expect(board.cardCount == 801)
+        undo.redo()
+        #expect(board.cardCount == 800)
+    }
+
     @Test func boardUndoRedo() throws {
         let home = scratch()
         defer { try? FileManager.default.removeItem(at: home) }

@@ -13,6 +13,8 @@ final class PhoneModel {
     /// The board's state outlives its screen, and its undo history with it.
     private(set) var board = BoardModel(core: nil)
 
+    /// The photo a step in the viewer waits for.
+    @ObservationIgnored private(set) var awaitedPhoto: String?
     @ObservationIgnored let port: LabPort
     /// T1 to T5, applied at the root.
     let theme: ThemeSettings
@@ -52,6 +54,20 @@ final class PhoneModel {
     func react(_ reaction: () -> Void) {
         if port.control == .inputDelay { _ = library?.core.inputDelay() }
         reaction()
+        clock.afterNextFrame { Signposts.presented() }
+    }
+
+    /// A step in the viewer to `photo`: it shows once that photo's image is set, not on this frame.
+    func step(to photo: String, _ reaction: () -> Void) {
+        if port.control == .inputDelay { _ = library?.core.inputDelay() }
+        reaction()
+        awaitedPhoto = photo
+    }
+
+    /// The viewer's current page holds its image.
+    func photoShown(_ id: String) {
+        guard awaitedPhoto == id else { return }
+        awaitedPhoto = nil
         clock.afterNextFrame { Signposts.presented() }
     }
 

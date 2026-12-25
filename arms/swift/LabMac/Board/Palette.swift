@@ -95,7 +95,7 @@ struct Palette: View {
             }
         }
         .frame(width: 520)
-        .glassEffect(in: .rect(cornerRadius: BasaltTokens.radiusCard))
+        .floatingSurface()
         .padding(.top, 40)
         .onAppear { typing = true }
     }

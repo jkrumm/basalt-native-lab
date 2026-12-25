@@ -1,11 +1,10 @@
 import Foundation
 import LabCore
 
-/// The open core of one arm, and the two counts the menu bar extra shows.
+/// The open core of one arm, and the photo count the menu bar extra shows. The cards are the board's to count.
 public struct LabLibrary: Sendable {
     public let core: Core
     public let photos: Int
-    public let cards: Int
 
     /// Opens the core for `paths`, honouring the port's reset and control. `manifest` and `reader` are the bundled files;
     /// `LAB_MANIFEST` overrides the first.
@@ -21,12 +20,11 @@ public struct LabLibrary: Sendable {
         case .inputDelay: core.setControl(control: .inputDelay)
         case nil: break
         }
-        let cards = try core.columns().reduce(0) { try $0 + core.cards(columnId: $1.id).count }
-        return LabLibrary(core: core, photos: Int(try core.catalogueCount()), cards: cards)
+        return LabLibrary(core: core, photos: Int(try core.catalogueCount()))
     }
 
     /// `10,000 photos, 800 cards`.
-    public var summary: String {
+    public func summary(cards: Int) -> String {
         "\(Self.grouped(photos)) photos, \(Self.grouped(cards)) cards"
     }
 

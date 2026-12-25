@@ -27,6 +27,7 @@ struct PhotoCell: View {
                     RoundedRectangle(cornerRadius: 6).strokeBorder(.tint, lineWidth: 3)
                 }
             }
+            .animation(Motion.selection, value: selected)
             .contentShape(.rect)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width

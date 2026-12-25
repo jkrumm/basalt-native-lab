@@ -8,7 +8,8 @@ Read before you edit anything under `arms/swift/`. Moved from the root AGENTS.md
 platforms share (port, signposts, paths, the runner) over the core's `LabCore` package and a link to the generated tokens;
 never run an in-place rewrite over that link. Mac screens are `LabMac/<Screen>/`, iPhone screens `LabPhone/<Screen>/`, so
 two screen rows never write one file; `LabMac/App/` is the shell and `Actions.swift` the one action table (SH4). `LabMac/Motion/` and its copy `LabPhone/Motion/` hold the one selection spring, `Motion.selection` (SH6), which every view takes. Call
-`model.react` for the reaction to an input, so the input-delay control and `lab.presented` cover it. Photos on both
+`model.react` for the reaction to an input, so the input-delay control and `lab.presented` cover it. A photo step in the viewer
+stamps once the new image is set instead (`photoShown`; the iPhone takes the step through `model.step`). Photos on both
 platforms signals its own `lab.ready`, once the first 20 thumbnails show (all of them when fewer); the other screens signal on appear. `arm.toml` is
 swift-mac's plus a `[swift-ios]` table; `arm-ios.toml` is what delivery reads. Files adapted from OpenBoard say so
 (`NOTICE`). Targets: `make swift-build-mac swift-test swift-lint` and `APP_SNAPSHOT=<dir> make swift-snap` (Debug only,
@@ -17,7 +18,9 @@ opens its own (`Testing/TestTools.swift`); a snapshot does not draw Liquid Glass
 grid and the Reader (`LabMac/Reader/`, Textual) are also blank in a snapshot below their toolbar. Its `ScrollViewReader` sees the contents list too,
 so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). A
 `structuredTextStyle` on a `StructuredText` overrides every single style set outside it (`LabPhone/Reader/` sets none). The
-iPhone's Reader is a `List`: in a `LazyVStack` there, far jumps left the screen blank.
+iPhone's Reader is a `List`: in a `LazyVStack` there, far jumps left the screen blank. Find (R5) cuts the matched section
+into rows around the block that holds the match (`ReaderFind.mark`, `ReaderRows`) and scrolls with the match's fraction of that
+block as the anchor: `Text.Layout` tells no one where a run of attributed text sits.
 
 `testability/` holds arm-check's commands (spec/arm-toml.md): a test bundle of its own per platform that reads and drives
 the Board in the app's process through the accessibility API (`headless.sh`; `make swift-testability`, CI runs it). The

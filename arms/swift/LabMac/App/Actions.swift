@@ -6,7 +6,8 @@ enum LabAction: String, CaseIterable, Identifiable {
     case photos, board, reader, theme, openPhoto, closePhoto, previousPhoto, nextPhoto, actualSize, photoInfo, find,
         findNext, findPrevious, toggleScheme, cycleContrast, nextAccent,
         toggleGlass, cycleDensity, showWindow, runMeasurement, quit
-    case palette, editCard, duplicateCard, deleteCard, moveCardUp, moveCardDown, moveCardLeft, moveCardRight
+    case palette, editCard, editEstimate, sortByEstimate, duplicateCard, deleteCard, moveCardUp, moveCardDown,
+        moveCardLeft, moveCardRight
 
     var id: String { rawValue }
 
@@ -40,6 +41,8 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .quit: "Quit Basalt Lab"
         case .palette: "Command Palette"
         case .editCard: "Edit Card Title"
+        case .editEstimate: "Edit Estimate"
+        case .sortByEstimate: "Sort by Estimate"
         case .duplicateCard: "Duplicate Card"
         case .deleteCard: "Delete Card"
         case .moveCardUp: "Move Card Up"
@@ -52,7 +55,9 @@ enum LabAction: String, CaseIterable, Identifiable {
     /// Whether the action needs a selected card.
     var actsOnCard: Bool {
         switch self {
-        case .editCard, .duplicateCard, .deleteCard, .moveCardUp, .moveCardDown, .moveCardLeft, .moveCardRight: true
+        case .editCard, .editEstimate, .sortByEstimate, .duplicateCard, .deleteCard, .moveCardUp, .moveCardDown,
+            .moveCardLeft, .moveCardRight:
+            true
         default: false
         }
     }
@@ -81,6 +86,7 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .quit: "q"
         case .palette: "k"
         case .editCard: KeyEquivalent.return.character
+        case .editEstimate, .sortByEstimate: "e"
         case .duplicateCard: "d"
         case .deleteCard: KeyEquivalent.delete.character
         case .moveCardUp: KeyEquivalent.upArrow.character
@@ -93,7 +99,8 @@ enum LabAction: String, CaseIterable, Identifiable {
     var modifiers: EventModifiers {
         switch self {
         case .toggleScheme, .toggleGlass: [.command, .option]
-        case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
+        case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement, .sortByEstimate:
+            [.command, .shift]
         case .moveCardUp, .moveCardDown, .moveCardLeft, .moveCardRight: [.command, .option]
         default: .command
         }
@@ -142,6 +149,8 @@ struct LabCommands: Commands {
         CommandGroup(before: .windowList) { item(.showWindow) }
         CommandMenu("Card") {
             item(.editCard)
+            item(.editEstimate)
+            item(.sortByEstimate)
             item(.duplicateCard)
             item(.deleteCard)
             Divider()

@@ -53,7 +53,7 @@ the same lines.
 | SH3 | done | `MenuBarExtra` with the two counts, Open and Quit |
 | SH4 | done | One table (`LabMac/App/Actions.swift`); screen rows add their actions to it |
 | SH5 | n/a | |
-| SH6 | done | `Motion.selection` (`LabMac/Motion/`) on the screen changes, the card selection and the viewer's open and close; the wiring is checked by labdrive; `motionSpringParams` checks the constants |
+| SH6 | done | `Motion.selection` (`LabMac/Motion/`) on the screen changes, the card, grid cell and filmstrip selection and the viewer's open and close; the wiring is checked by labdrive; `motionSpringParams` checks the constants |
 | SH7 | done | `matchedGeometryEffect` between the grid cell and the viewer's stage: the frame moves, the photo appears once decoded |
 | SH8 | done | With glass on, the sidebar and toolbar keep the system glass over a clear background of ours; the zoom control and the filmstrip are `floatingSurface` in a `GlassEffectContainer`. A snapshot draws no glass, so `labdrive` checks it |
 | P1 | done | `LazyVGrid` with adaptive columns; thumbnails from the core at cell size |
@@ -73,7 +73,7 @@ the same lines.
 | R2 | done | Textual's Prism highlighting in token colors; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence |
 | R3 | done | Swift Charts `LineMark` with axes; `chartXSelection` reads out the day under the pointer |
 | R4 | done | `.textual.textSelection(.enabled)`; a selection spans the blocks of one section, not two sections |
-| R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous (Cmd-G, Cmd-Shift-G); it scrolls to the section, with no highlight in the text |
+| R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous (Cmd-G, Cmd-Shift-G); the match is highlighted and scrolled into view. While marked, a code block is plain wrapped text: Textual 0.5.0's highlighter drops the background |
 | R6 | done | Level-1 and level-2 headings in an inspector list; a row jumps with `ScrollViewReader` |
 | T1 | done | System, light, dark (`preferredColorScheme`); the toolbar toggle writes the same setting |
 | T2 | done | values follow nl-tok-contrast; the override colours the token roles, system controls follow the OS setting |
@@ -81,7 +81,7 @@ the same lines.
 | T4 | blocked | Sidebar fill, toolbar background, toolbar button and floating panel go solid; the system search field keeps its glass capsule (no API; Apple has no public issue tracker) |
 | T5 | done | Control size, list row height and spacing; the export has no density scalar, so it uses `size.ctl-h` and `size.row-h` |
 | T6 | done | Every colour role as a swatch with its name, and the type scale |
-| C1 | todo | |
+| C1 | done | Estimate badge on the card with the title's inline editor; "Sort by estimate" in the column menu (a view sort: the core's positions stay); both also in the Card menu |
 
 ## tauri-cef
 
@@ -229,7 +229,7 @@ the same lines.
 | R2 | done | Textual's Prism highlighting in token colors; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence |
 | R3 | done | Swift Charts `LineMark` with axes; `chartXSelection` reads out the day under the finger |
 | R4 | done | `.textual.textSelection(.enabled)`; long press and drag, with the system Copy and Share menu. A selection spans the blocks of one section, not two sections |
-| R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous; the navigation search field is the same query. It scrolls to the section, with no highlight in the text |
+| R5 | own-drawn | Own find bar (system `TextField`, so IME works), count, next and previous; the navigation search field is the same query. The match is highlighted and scrolled into view. While marked, a code block is plain wrapped text: Textual 0.5.0's highlighter drops the background |
 | R6 | done | Level-1 and level-2 headings in a detail sheet; a row jumps with `ScrollViewReader`, repeated eight times 200 ms apart unless a drag ends it |
 | T1 | done | Segmented control to `preferredColorScheme`; the toolbar toggle writes the same setting |
 | T2 | done | values follow nl-tok-contrast. The on and off overrides reach views that resolve a role through `LabTheme`; system controls and the Board surfaces follow the OS setting |
@@ -237,7 +237,7 @@ the same lines.
 | T4 | blocked | Solid makes the navigation bar (`.toolbarBackground`) and the floating settings panel opaque. The tab bar stays Liquid Glass after two placements of `.toolbarBackground`, on the screen and on its `NavigationStack` (iOS 26 simulator); the search field and bar buttons stay glass too. No public issue tracker for SwiftUI |
 | T5 | done | `controlSize`, `defaultMinListRowHeight` and spacing from the density scalar |
 | T6 | done | A swatch per token role and the type scale samples |
-| C1 | todo | |
+| C1 | done | Estimate badge on the card with the title's inline editor; "Sort by estimate" in the column menu (a view sort: the core's positions stay) |
 
 ## expo-ios
 

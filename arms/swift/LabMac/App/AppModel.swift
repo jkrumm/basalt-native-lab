@@ -23,6 +23,8 @@ final class AppModel {
 
     let photos = PhotosModel()
 
+    /// The photo a step in the viewer waits for.
+    @ObservationIgnored private(set) var awaitedPhoto: String?
     @ObservationIgnored let port: LabPort
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let paths: LabPaths
@@ -58,7 +60,20 @@ final class AppModel {
     /// The reaction to an input: held back by the input-delay control, then signposted on the frame that shows it.
     func react(_ reaction: () -> Void) {
         if port.control == .inputDelay { _ = library?.core.inputDelay() }
+        let stepsFrom = photos.viewing ? photos.current : nil
         reaction()
+        // A step in the viewer shows once the new photo is set, not on this frame.
+        if let stepsFrom, screen == .photos, photos.viewing, let current = photos.current, current != stepsFrom {
+            awaitedPhoto = current
+            return
+        }
+        clock.afterNextFrame { Signposts.presented() }
+    }
+
+    /// The viewer has set this photo's image.
+    func photoShown(_ id: String) {
+        guard awaitedPhoto == id else { return }
+        awaitedPhoto = nil
         clock.afterNextFrame { Signposts.presented() }
     }
 
@@ -101,6 +116,8 @@ final class AppModel {
                 board.paletteOpen.toggle()
             }
         case .editCard: react { board.selection.map(board.edit) }
+        case .editEstimate: react { board.selection.map(board.editEstimate) }
+        case .sortByEstimate: react { board.card(board.selection).map { board.toggleSort($0.columnId) } }
         case .duplicateCard: react { board.selection.map(board.duplicate) }
         case .deleteCard: react { board.selection.map(board.delete) }
         case .moveCardUp: react { board.moveSelection(columns: 0, rows: -1) }

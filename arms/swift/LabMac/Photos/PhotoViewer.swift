@@ -54,6 +54,7 @@ struct PhotoViewer: View {
             image = loaded
             zoom = nil
             pan = .zero
+            if loaded != nil { model.photoShown(id) }
         }
         .onChange(of: photos.actualSizeRequests) { toggleActualSize() }
     }

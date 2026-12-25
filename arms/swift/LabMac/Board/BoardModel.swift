@@ -54,6 +54,12 @@ final class BoardModel {
 
     var allCards: [Card] { columns.flatMap { cards[$0.id] ?? [] } }
 
+    var cardCount: Int { cards.values.reduce(0) { $0 + $1.count } }
+
+    func toggleSort(_ column: UInt32) {
+        sortedColumns.formSymmetricDifference([column])
+    }
+
     /// A column's cards as shown: the core's order, or by estimate with ties and unestimated cards in that order.
     func ordered(_ column: UInt32) -> [Card] {
         let cards = cards[column] ?? []

@@ -6,7 +6,7 @@ struct MenuExtra: View {
 
     var body: some View {
         if let library = model.library {
-            Text(library.summary)
+            Text(library.summary(cards: model.board.cardCount))
             Divider()
         }
         ActionButton(model: model, action: .showWindow)

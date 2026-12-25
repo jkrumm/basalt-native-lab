@@ -24,7 +24,10 @@ struct Filmstrip: View {
                                     RoundedRectangle(cornerRadius: 6).strokeBorder(.tint, lineWidth: 3)
                                 }
                             }
-                            .onTapGesture { model.react { photos.view(photo.id) } }
+                            .onTapGesture {
+                                guard photo.id != photos.current else { return }
+                                model.step(to: photo.id) { photos.view(photo.id) }
+                            }
                     }
                 }
                 .padding(Self.spacing * 2)
@@ -44,7 +47,7 @@ struct Filmstrip: View {
                         let moved = Int(value.translation.width / (Self.side + Self.spacing))
                         let target = min(max(start - moved, 0), photos.visible.count - 1)
                         let id = photos.visible[target].id
-                        if id != photos.current { model.react { photos.view(id) } }
+                        if id != photos.current { model.step(to: id) { photos.view(id) } }
                     }
                     .onEnded { _ in scrubStart = nil }
             )

@@ -18,6 +18,28 @@ struct ActionsTests {
         #expect(go.map(\.key) == ["1", "2", "3", "4"])
     }
 
+    /// SH4: the estimate's two actions act on the selected card.
+    @Test func theEstimateActionsActOnTheSelectedCard() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "lab-actions-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let model = AppModel(paths: LabPaths(arm: "swift-mac", environment: ["BASALT_LAB_HOME": home.path]))
+        model.screen = .board
+        #expect(!model.isEnabled(.editEstimate))
+        #expect(!model.isEnabled(.sortByEstimate))
+        let column = try #require(model.board.columns.first).id
+        let card = try #require(model.board.cards[column]?.first)
+        model.board.selection = card.id
+
+        model.perform(.sortByEstimate)
+        #expect(model.board.sortedColumns == [column])
+        model.perform(.sortByEstimate)
+        #expect(model.board.sortedColumns.isEmpty)
+
+        model.perform(.editEstimate)
+        #expect(model.board.editing == card.id)
+        #expect(model.board.editingEstimate)
+    }
+
     /// SH4 on the running app: every row of the table is a menu item with its shortcut.
     @Test func everyActionIsInTheMenuBar() async throws {
         try await Task.sleep(for: .seconds(1))

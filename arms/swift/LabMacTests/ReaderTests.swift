@@ -27,13 +27,44 @@ struct ReaderTests {
             "# One\n\n**Owner**ship and `owner`.\n\n## Two\n\nOWNER, [a link](https://example.com/owner).\n"
         ])
         let find = ReaderFind(sections)
-        #expect(find.matches("owner") == [0, 0, 1])
-        #expect(find.matches("ownership") == [0])
+        #expect(find.matches("owner").map(\.section) == [0, 0, 1])
+        #expect(find.matches("ownership").map(\.section) == [0])
         // Not across two blocks, and not in the syntax.
         #expect(find.matches("OneOwner").isEmpty)
         #expect(find.matches("**").isEmpty)
         #expect(find.matches("").isEmpty)
         #expect(!ReaderFind(ReaderSections.split(try corpus())).matches("ownership").isEmpty)
+    }
+
+    /// R5: the position of a match, which the view scrolls to and marks.
+    @Test func readerFindPosition() throws {
+        let code = "```rust\nfn a() {}\nfn needle() {}\nfn c() {}\n```"
+        let sections = ReaderSections.split([
+            "# One\n\nFirst paragraph.\n\n- a needle here\n- and more\n\n\(code)\n\nLast needle.\n"
+        ])
+        let find = ReaderFind(sections)
+        let hits = find.matches("needle")
+        #expect(hits.count == 3)
+
+        let list = find.mark(hits[0])
+        #expect(String(list.block[list.match].characters) == "needle")
+        // The list is one piece, between the text around it.
+        #expect(String(list.block.characters) == "a needle hereand more")
+        #expect(String(try #require(list.before).characters) == "OneFirst paragraph.")
+        #expect(list.anchor == "section-0-match")
+        #expect(list.fraction > 0 && list.fraction < 0.2)
+
+        let fence = find.mark(hits[1])
+        #expect(fence.isCode)
+        #expect(String(fence.block[fence.match].characters) == "needle")
+        #expect(fence.fraction == 0.5)
+
+        let last = find.mark(hits[2])
+        #expect(last.after == nil)
+        #expect(ReaderRow.list(sections, mark: last).map(\.id) == ["section-0", "section-0-match"])
+
+        let first = find.mark(try #require(find.matches("One").first))
+        #expect(first.anchor == "section-0")
     }
 
     @Test func readerTocTargets() throws {

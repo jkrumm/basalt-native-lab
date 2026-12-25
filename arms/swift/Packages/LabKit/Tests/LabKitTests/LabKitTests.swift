@@ -67,7 +67,7 @@ struct LibraryTests {
         let library = try LabLibrary.open(
             paths: LabPaths(arm: "swift-mac", environment: ["BASALT_LAB_HOME": home.path]), port: port,
             manifest: root.appending(path: "dataset/manifest.json"), reader: root.appending(path: "dataset/reader"))
-        #expect(library.summary == "10,000 photos, 800 cards")
+        #expect(library.summary(cards: 800) == "10,000 photos, 800 cards")
     }
 
     @Test func groupsCountsAsTheMenuShowsThem() {

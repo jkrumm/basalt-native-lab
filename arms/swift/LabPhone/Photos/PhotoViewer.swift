@@ -51,7 +51,7 @@ struct PhotoViewer: View {
             photos.current
         } set: { id in
             guard let id, id != photos.current else { return }
-            model.react { photos.view(id) }
+            model.step(to: id) { photos.view(id) }
         }
     }
 }
@@ -128,9 +128,11 @@ private struct PhotoPage: View {
                 let loaded = try? await loader.original(id: photo.id)
                 guard !Task.isCancelled else { return }
                 image = loaded
+                if loaded != nil { model.photoShown(photo.id) }
             }
             // A photo left behind comes back at fit.
             .onChange(of: current) {
+                if current, image != nil { model.photoShown(photo.id) }
                 guard !current else { return }
                 zoom = nil
                 pan = .zero

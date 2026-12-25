@@ -5,20 +5,39 @@ import Textual
 /// R1, R2 and R4: one section as Textual renders it, in the lab's colors; selection spans its blocks.
 struct SectionText: View {
     let markdown: String
+    /// A piece of a section, already parsed; `markdown` is then only its identity.
+    var parsed: AttributedString?
+    /// The piece holds the current match, so inline code paints no background over the mark.
+    var marking = false
     @Environment(\.labTheme) private var theme
 
+    private var text: StructuredText {
+        if let parsed {
+            StructuredText(markdown, parser: ParsedText(value: parsed))
+        } else {
+            StructuredText(markdown: markdown)
+        }
+    }
+
     var body: some View {
-        StructuredText(markdown: markdown)
+        text
             .textual.headingStyle(LabHeadingStyle())
             .textual.codeBlockStyle(LabCodeBlockStyle())
             .textual.blockQuoteStyle(LabBlockQuoteStyle())
             .textual.highlighterTheme(.basalt(theme))
-            .textual.inlineStyle(.basalt(theme))
+            .textual.inlineStyle(.basalt(theme, marking: marking))
             .textual.textSelection(.enabled)
             .font(.system(size: BasaltTokens.textBaseSize))
             .foregroundStyle(theme.color(.ink))
             .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+/// Hands Textual a piece of a parsed section.
+private struct ParsedText: MarkupParser {
+    let value: AttributedString
+
+    func attributedString(for _: String) -> AttributedString { value }
 }
 
 /// The default heading, told to VoiceOver as a heading of its level.
@@ -93,9 +112,13 @@ extension LabTheme {
 }
 
 extension InlineStyle {
-    fileprivate static func basalt(_ theme: LabTheme) -> InlineStyle {
-        InlineStyle()
-            .code(.monospaced, .fontScale(0.9), .backgroundColor(theme.dynamic(.inset)))
+    fileprivate static func basalt(_ theme: LabTheme, marking: Bool) -> InlineStyle {
+        let plain =
+            marking
+            ? InlineStyle().code(.monospaced, .fontScale(0.9))
+            : InlineStyle().code(.monospaced, .fontScale(0.9), .backgroundColor(theme.dynamic(.inset)))
+        return
+            plain
             .emphasis(.italic)
             .strong(.fontWeight(.semibold))
             .strikethrough(.strikethroughStyle(.single))
