@@ -9,8 +9,6 @@ export type CoreControl = 'ballast' | 'input-delay';
 export interface Lab {
   photoCount(): number;
   cataloguePage(offset: number, limit: number): Photo[];
-  /** A JPEG no longer than `px` on its longer edge. A miss decodes on the calling thread. */
-  thumbPath(id: string, px: number): string;
   columns(): Column[];
   cards(columnId: number): Card[];
   moveCard(id: number, toColumn: number, toPosition: number): void;
@@ -33,7 +31,6 @@ export function openLab(paths: { database: string; dataset: string; thumbs: stri
   return {
     photoCount: () => core.catalogueCount(),
     cataloguePage: (offset, limit) => core.cataloguePage(offset, limit),
-    thumbPath: (id, px) => core.thumbPath(id, px),
     columns: () => core.columns(),
     cards: (columnId) => core.cards(columnId),
     moveCard: (id, toColumn, toPosition) => core.moveCard(id, toColumn, toPosition),

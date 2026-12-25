@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 
 import type { Photo } from '../../core';
-import { ORIGINAL, thumbUri, useVisiblePhotos } from '../../photos/catalogue';
+import { useVisiblePhotos } from '../../photos/catalogue';
 import { Filmstrip } from '../../photos/filmstrip';
 import { ZoomPhoto } from '../../photos/zoom';
 import { react } from '../../port';
@@ -94,7 +94,6 @@ export default function Viewer() {
                 <ZoomPhoto
                   key={item.id}
                   id={item.id}
-                  uri={thumbUri(item.id, ORIGINAL)}
                   label={item.title}
                   width={area.width}
                   height={area.height}

@@ -1,8 +1,10 @@
 // One card: a tap selects, a tap on the selected card edits the title (B3), a long press opens its menu (B5, in drag.tsx).
 import { memo } from 'react';
-import { ActionSheetIOS, Pressable, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { Card } from '../core';
+import { SELECT_ENTER, SELECT_EXIT } from '../photos/motion';
 import { react } from '../port';
 import { CARD, ROW } from './geometry';
 import type { Board } from './model';
@@ -63,7 +65,7 @@ export function CardFace({
 }) {
   return (
     <View
-      className={`gap-1 rounded-xl border-2 bg-surface-card p-2 ${selected ? 'border-brand-brand' : 'border-transparent'}`}
+      className="gap-1 rounded-xl border-2 border-transparent bg-surface-card p-2"
       style={{ height: CARD }}
     >
       {children ?? (
@@ -86,13 +88,19 @@ export function CardFace({
           <Text className="text-xs text-ink-ink-muted">{card.estimate ?? '-'}</Text>
         </Pressable>
       </View>
+      {/* SH6: the mark springs in and out with the selection. */}
+      {selected ? (
+        <Animated.View pointerEvents="none" entering={SELECT_ENTER} exiting={SELECT_EXIT} style={[StyleSheet.absoluteFill, { margin: -2 }]}>
+          <View className="flex-1 rounded-xl border-2 border-brand-brand" />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
 
 /**
  * The field keeps its own text (`defaultValue`, commit on end of editing): a controlled re-render would end an IME
- * composition.
+ * composition. A keystroke is stamped by the module where the system draws it, which finds this field by its testID.
  */
 function TitleInput({ board, card }: { board: Board; card: Card }) {
   return (
@@ -102,7 +110,6 @@ function TitleInput({ board, card }: { board: Board; card: Card }) {
       defaultValue={card.title}
       autoFocus
       returnKeyType="done"
-      onChangeText={() => react()}
       onEndEditing={(event) => {
         const text = event.nativeEvent.text;
         react(() => board.commit(card.id, text));

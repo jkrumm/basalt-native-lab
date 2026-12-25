@@ -1,13 +1,15 @@
 // P1 and P5: the whole catalogue in a FlashList, the column count from the window's width.
-import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { memo, useCallback, useMemo } from 'react';
+import { FlashList, type FlashListRef, type ListRenderItem } from '@shopify/flash-list';
+import { memo, useCallback, useMemo, useRef } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { SharedTransitionBoundary } from 'react-native-reanimated';
 
 import type { Photo } from '../core';
-import { aspects, thumbUri } from './catalogue';
+import { aspects, gridEdges } from './catalogue';
 import { columnsFor, GAP } from './layout';
 import { PhotoImage, photoTag, PHOTO_TRANSITION, SELECT_ENTER, SELECT_EXIT } from './motion';
+import { edge } from './thumbs';
+import { useThumb } from './use-thumb';
 
 const Cell = memo(function Cell({
   photo,
@@ -15,14 +17,18 @@ const Cell = memo(function Cell({
   selected,
   onPress,
   onLoad,
+  visible,
 }: {
   photo: Photo;
+  visible: () => boolean;
   size: number;
   selected: boolean;
   onPress: (id: string) => void;
   onLoad: (id: string) => void;
 }) {
-  const uri = thumbUri(photo.id, PixelRatio.getPixelSizeForLayoutSize(size));
+  const px = edge(size, PixelRatio.get());
+  gridEdges.set(photo.id, px);
+  const uri = useThumb(photo.id, px, visible);
 
   return (
     <Pressable
@@ -75,12 +81,24 @@ export function PhotoGrid({
   const columns = columnsFor(width);
   const size = (width - GAP * (columns - 1)) / columns;
   const extra = useMemo(() => ({ selected, size }), [selected, size]);
+  const list = useRef<FlashListRef<Photo>>(null);
 
   const renderItem: ListRenderItem<Photo> = useCallback(
     ({ item, index }) => (
       // Every column is one equal share of the row; the cell sits where its gaps fall.
       <View style={{ paddingLeft: ((index % columns) * GAP) / columns }}>
-        <Cell photo={item} size={size} selected={selected.has(item.id)} onPress={onPress} onLoad={onLoad} />
+        <Cell
+          photo={item}
+          size={size}
+          selected={selected.has(item.id)}
+          onPress={onPress}
+          onLoad={onLoad}
+          // The cells on screen are asked for first, the overscan after them (spec/comparability.md).
+          visible={() => {
+            const shown = list.current?.computeVisibleIndices();
+            return !shown || (index >= shown.startIndex && index <= shown.endIndex);
+          }}
+        />
       </View>
     ),
     [columns, size, selected, onPress, onLoad],
@@ -90,6 +108,7 @@ export function PhotoGrid({
     // SH7: always active. The viewer's boundary lies above it and wins while it is active.
     <SharedTransitionBoundary isActive>
       <FlashList
+        ref={list}
         key={columns}
         testID="photos-grid"
         data={photos}

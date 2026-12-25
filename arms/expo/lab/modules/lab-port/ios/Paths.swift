@@ -1,4 +1,5 @@
 import Foundation
+import SDWebImage
 
 /// The App Group the iPhone arms share the photos through; `make dataset-phone` fills `<group>/Library/dataset`.
 private let datasetGroup = "group.com.jkrumm.basaltlab"
@@ -31,7 +32,9 @@ enum Paths {
         guard let resources = bundle.resourcePath else { throw Failure(description: "no bundle resources") }
 
         if reset {
-            for path in ["", "-wal", "-shm"].map({ database + $0 }) + [thumbs] where files.fileExists(atPath: path) {
+            // The image library keeps a disk cache of its own (expo-image over SDWebImage).
+            let caches = [thumbs, SDImageCache.shared.diskCachePath]
+            for path in ["", "-wal", "-shm"].map({ database + $0 }) + caches where files.fileExists(atPath: path) {
                 try files.removeItem(atPath: path)
             }
         }

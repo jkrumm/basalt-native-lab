@@ -43,6 +43,34 @@ export function plainText(markdown: string): string {
     .replace(/(^|\W)[_*](\S(?:.*?\S)?)[_*](?=\W|$)/gm, '$1$2');
 }
 
+export type Heading = {
+  level: 1 | 2;
+  title: string;
+  chapter: number;
+  /** Where in the chapter the heading sits, as `Match.at`. */
+  at: number;
+};
+
+/** R6: the level 1 and 2 headings of every chapter in reading order. A `#` inside a fence is code. */
+export function headings(chapters: readonly string[]): Heading[] {
+  return chapters.flatMap((markdown, chapter) => {
+    const plain = plainText(markdown);
+    const found: Heading[] = [];
+    let fenced = false;
+    let from = 0;
+    for (const raw of markdown.split('\n')) {
+      if (/^[ >]*```/.test(raw)) fenced = !fenced;
+      const heading = fenced ? null : /^(#{1,2}) +(.+)$/.exec(raw);
+      if (!heading) continue;
+      const line = plainText(raw);
+      const start = Math.max(from, plain.indexOf(line, from));
+      from = start + line.length;
+      found.push({ level: heading[1] === '#' ? 1 : 2, title: line, chapter, at: start / plain.length });
+    }
+    return found;
+  });
+}
+
 export type Match = {
   chapter: number;
   /** Where in the chapter the match sits, 0 to 1 of its text. */

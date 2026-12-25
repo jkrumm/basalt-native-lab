@@ -25,6 +25,7 @@ if [[ -z "${RUSTC_WRAPPER:-}" && "${LAB_SCCACHE:-1}" == 1 ]] && command -v sccac
 prepare() {
   # The app's copy of the package holds what was generated when it was installed, so it is built first and installed anew.
   "$root/scripts/apple-slot" --build "$root/core/ffi/build-rn.sh"
+  "$root/scripts/apple-slot" --build "$app/modules/lab-port/ios/core-bindings.sh"
   rm -rf "$app/node_modules/react-native-lab-core"
   (cd "$app" && bun install --frozen-lockfile)
   local resources="$app/modules/lab-port/ios/resources"

@@ -8,6 +8,10 @@ declare class LabPortModule extends NativeModule<Events> {
   arguments(): string[];
   /** Links the dataset and reader corpus into the arm's directory, after a wipe with `reset`, and returns its paths. */
   prepare(reset: boolean): { database: string; dataset: string; thumbs: string };
+  /** The core's thumbnail file for a photo, at most `pixelSize` on its longer edge, resolved off the JavaScript thread. */
+  thumbPath(id: string, pixelSize: number): Promise<string>;
+  /** Stamps the card title's keystrokes as they are drawn; `delayed` is the input-delay control. */
+  typing(delayed: boolean): void;
   /** `lab.ready` on the frame that holds the screen's content. */
   ready(screen: string): void;
   /** `lab.presented` on the frame that holds the reaction. */

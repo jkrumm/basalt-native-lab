@@ -18,7 +18,9 @@ public class LabPortModule: Module {
         Function("arguments") { Array(CommandLine.arguments.dropFirst()) }
 
         Function("prepare") { (reset: Bool) -> [String: String] in
-            try Paths.prepare(reset: reset)
+            let paths = try Paths.prepare(reset: reset)
+            Thumbs.shared.use(paths)
+            return paths
         }
 
         Function("ready") { (screen: String) in
@@ -27,6 +29,20 @@ public class LabPortModule: Module {
 
         Function("presented") {
             DispatchQueue.main.async { Clock.shared.afterNextFrame { Signposts.presented() } }
+        }
+
+        Function("typing") { (delayed: Bool) in
+            DispatchQueue.main.async { Typing.observe(delayed: delayed) }
+        }
+
+        AsyncFunction("thumbPath") { (id: String, pixelSize: Int, promise: Promise) in
+            Thumbs.shared.queue.async {
+                do {
+                    promise.resolve(try Thumbs.shared.path(id: id, pixelSize: pixelSize))
+                } catch {
+                    promise.reject("ERR_THUMB", "\(id): \(error)")
+                }
+            }
         }
 
         Function("stall") {

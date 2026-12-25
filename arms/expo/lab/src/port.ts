@@ -21,12 +21,17 @@ function open(): Opened {
     // other controls are the core's.
     if (launch.control === 'stall') LabPort.stall();
     else lab.setControl(launch.control);
+    // Typing is drawn by the system, so the module holds that back and stamps it (LabPort's Typing.swift).
+    LabPort.typing(launch.control === 'input-delay');
     return { launch, lab };
   } catch (error) {
     console.error(`lab: ${String(error)}`);
     return { launch, failure: String(error) };
   }
 }
+
+/** The core's thumbnail file, resolved off the JavaScript thread by the module (Thumbs.swift). */
+export const thumbPath = (id: string, px: number): Promise<string> => LabPort.thumbPath(id, px);
 
 /** The floor twin (PROTOCOL.md section 1), set by build.sh: the shell, no core. */
 export const HELLO = process.env.EXPO_PUBLIC_LAB_HELLO === '1';

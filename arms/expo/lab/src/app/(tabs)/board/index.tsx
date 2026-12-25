@@ -9,6 +9,7 @@ import type { SearchBarCommands } from 'react-native-screens';
 import { Columns } from '../../../board/columns';
 import { useDrag } from '../../../board/drag';
 import { byEstimate, type Board } from '../../../board/model';
+import { boardDrawn } from '../../../board/ready';
 import { board, useBoard } from '../../../board/store';
 import { HeaderButton, UndoButtons, useShakeToUndo } from '../../../board/undo';
 import { HelloScreen } from '../../../lab/hello';
@@ -53,7 +54,11 @@ function BoardScreen({ board }: { board: Board }) {
     setQuery('');
   }, [reveal, query]);
 
-  useScreenSignals('board');
+  // lab.ready waits for the rows: the screen is not drawn while its columns are empty.
+  const columns = useBoard(board, (s) => s.columns);
+  const [laidOut, setLaidOut] = useState<ReadonlySet<number>>(new Set());
+  const onLaidOut = useCallback((id: number) => setLaidOut((before) => new Set(before).add(id)), []);
+  useScreenSignals('board', boardDrawn(columns, cards, laidOut));
   useShakeToUndo(board);
   // Cmd-K on a hardware keyboard.
   useFocusEffect(useCallback(() => onPortEvent('onSearchKey', openSearch), []));
@@ -83,7 +88,7 @@ function BoardScreen({ board }: { board: Board }) {
       />
       <GestureDetector gesture={drag.gesture}>
         <View testID="board-content" className="flex-1 bg-surface-canvas" onLayout={drag.onLayout} collapsable={false}>
-          <Columns board={board} shown={shown} drag={drag} bottom={bottom} />
+          <Columns board={board} shown={shown} drag={drag} bottom={bottom} onLaidOut={onLaidOut} />
           {drag.overlay}
         </View>
       </GestureDetector>

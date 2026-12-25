@@ -21,7 +21,20 @@ function showColumnMenu(board: Board, column: number, sorted: boolean) {
   );
 }
 
-export function Columns({ board, shown, drag, bottom }: { board: Board; shown: Record<number, Card[]>; drag: Drag; bottom: number }) {
+export function Columns({
+  board,
+  shown,
+  drag,
+  bottom,
+  onLaidOut,
+}: {
+  board: Board;
+  shown: Record<number, Card[]>;
+  drag: Drag;
+  bottom: number;
+  /** A column's first card rows are laid out. */
+  onLaidOut: (column: number) => void;
+}) {
   const columns = useBoard(board, (s) => s.columns);
   const reveal = useBoard(board, (s) => s.reveal);
   const sorted = useBoard(board, (s) => s.byEstimate);
@@ -64,6 +77,7 @@ export function Columns({ board, shown, drag, bottom }: { board: Board; shown: R
           {width > 0 && (
             <FlashList
               ref={(list) => void (lists.current[index] = list)}
+              onLoad={() => onLaidOut(column.id)}
               data={shown[column.id]}
               // A card put at the top must show, not be scrolled past to keep the old rows in place.
               maintainVisibleContentPosition={{ disabled: true }}

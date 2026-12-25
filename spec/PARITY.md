@@ -269,7 +269,7 @@ the same lines.
 | R3 | done | victory-native 45.0.0 `CartesianChart` and `Line` with axes; a held finger reads out the day |
 | R4 | done | Native selectable text with the system Copy menu; a selection spans paragraphs and headings up to the next code block or table, not two chapters |
 | R5 | own-drawn | The navigation search field and a bar with count, next and previous; it scrolls near the match (by its place in the chapter), with no highlight: the component takes no ranges |
-| R6 | done | The 30 chapter headings in a form sheet; a row jumps with `scrollToIndex`. Headings inside a chapter are not listed |
+| R6 | done | The level 1 and 2 headings in a form sheet; a row jumps to the heading (by its place in the chapter, as find does) |
 | T1 | done | Light, Dark, System segments to `Uniwind.setTheme`; the header toggle writes the same setting |
 | T2 | done | values follow nl-tok-contrast. On, Off, System (iOS Increase Contrast) pick the contrast themes; system controls follow the OS setting |
 | T3 | done | Six presets through `Uniwind.updateCSSVariables`; tab bar tint and the navigation theme follow, seen live in the simulator |

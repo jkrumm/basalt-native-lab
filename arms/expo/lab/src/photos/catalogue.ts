@@ -2,8 +2,9 @@
 import { useSyncExternalStore } from 'react';
 
 import type { Photo } from '../core';
-import { port } from '../port';
+import { port, thumbPath } from '../port';
 import { matches } from './layout';
+import { createThumbs } from './thumbs';
 
 /** Above every photo's long edge: the core never upscales, so this is the photo at its own pixels. */
 export const ORIGINAL = 16_384;
@@ -44,13 +45,11 @@ export function photoById(id: string): Photo | undefined {
   return catalogue().find((photo) => photo.id === id);
 }
 
-/** The core's thumbnail file as a URI. A photo whose file cannot be read stays blank. */
-export function thumbUri(id: string, px: number): string | undefined {
-  try {
-    const path = port.lab?.thumbPath(id, px);
-    return path === undefined ? undefined : `file://${encodeURI(path)}`;
-  } catch (error) {
-    console.error(`lab: ${id}: ${String(error)}`);
-    return undefined;
-  }
-}
+/** The core's thumbnail files as URIs. A photo whose file cannot be read stays blank. */
+export const thumbs = createThumbs(async (id, px) => {
+  if (!port.lab) return undefined;
+  return `file://${encodeURI(await thumbPath(id, px))}`;
+});
+
+/** The grid's thumbnail of each photo it has asked for: the viewer shows it until the photo itself is there. */
+export const gridEdges = new Map<string, number>();

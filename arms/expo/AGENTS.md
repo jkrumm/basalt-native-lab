@@ -19,6 +19,11 @@ measured floor twin is `expo-ios-hello` (`arm-ios-hello.toml`): `lab/` built wit
 ## Rules
 
 - `src/core.ts` is the only file that imports the bridge.
+- No thumbnail call on the JavaScript or main thread: `photos/thumbs.ts` asks `lab-port` (`Thumbs.swift`, a concurrent queue),
+  4 at a time, visible grid cells first. `Thumbs.swift` holds its own core handle through Swift bindings that
+  `modules/lab-port/ios/core-bindings.sh` generates into the untracked `ios/core/`.
+- The card title's keystrokes are stamped, and held by the input-delay control, in `Typing.swift`, which finds the field by
+  `testID="board-title-input"`; its `onChangeText` calls no `react`.
 - A new tab screen uses `screen-stack.tsx` and `screen-page.tsx`'s signposts: `ready` on focus, `react` for every input.
 - A detail opens in the `(sheet)` route group (SH5).
 - Every spring is `SPRING` from `src/lab/spring.ts` (SH6).
@@ -38,7 +43,7 @@ measured floor twin is `expo-ios-hello` (`arm-ios-hello.toml`): `lab/` built wit
 - `src/reader/*.ts` imports no React Native, so `bun test` covers it.
 - The port is `src/port.ts` over `modules/lab-port` (Swift). The stall control runs in the module, on the UI thread: the
   core's `stallTick` called from JavaScript would block no frame.
-- `ios/`, `lab/modules/lab-port/ios/resources/` and `core/ffi/rn`'s output are generated and untracked; `build.sh` rebuilds
+- `ios/`, `lab/modules/lab-port/ios/resources/`, `ios/core/` and `core/ffi/rn`'s output are generated and untracked; `build.sh` rebuilds
   them, so never edit them.
 - A simulator run has no App Group (unsigned): pass `SIMCTL_CHILD_LAB_DATASET_DIR`.
 - `plugins/console-log.js` is harness code (`--console` runs), excluded from the LOC count.

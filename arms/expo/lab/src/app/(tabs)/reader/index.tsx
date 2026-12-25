@@ -51,7 +51,7 @@ function Document({ lab }: { lab: Lab }) {
     }
   };
 
-  useEffect(() => onJump((chapter) => void show({ chapter, at: 0 }, query ? 0 : header)), [query, header]);
+  useEffect(() => onJump((to) => void show(to, query ? 0 : header)), [query, header]);
 
   const search = (next: string) =>
     react(() => {

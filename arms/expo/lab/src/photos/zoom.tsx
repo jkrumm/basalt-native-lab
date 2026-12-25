@@ -7,8 +7,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { SPRING } from '../lab/spring';
 import { react } from '../port';
-import { aspects } from './catalogue';
+import { aspects, gridEdges, ORIGINAL, thumbs } from './catalogue';
 import { PHOTO_TRANSITION, PhotoImage, photoTag } from './motion';
+import { useThumb } from './use-thumb';
 
 /** `offset` held so that a photo larger than the page pans up to its edges and a smaller one stays centred. */
 function held(offset: number, shown: number, area: number): number {
@@ -19,7 +20,6 @@ function held(offset: number, shown: number, area: number): number {
 
 export function ZoomPhoto({
   id,
-  uri,
   label,
   width,
   height,
@@ -28,7 +28,6 @@ export function ZoomPhoto({
   onPlaced,
 }: {
   id: string;
-  uri: string | undefined;
   label: string;
   width: number;
   height: number;
@@ -39,6 +38,9 @@ export function ZoomPhoto({
 }) {
   const [pixels, setPixels] = useState<{ width: number; height: number }>();
   const [zoomed, setZoomed] = useState(false);
+  const uri = useThumb(id, ORIGINAL, () => current);
+  // The grid's thumbnail is on screen until the photo's own file is: SH7 moves it.
+  const grid = gridEdges.get(id);
   // Points per image pixel that show the whole photo, and the photo's size at that fit.
   const fit = pixels ? Math.min(width / pixels.width, height / pixels.height) : 1;
   // SH7: the moving photo heads for this frame before the file has loaded, so the grid's aspect stands in until then;
@@ -149,6 +151,8 @@ export function ZoomPhoto({
             sharedTransitionTag={current ? photoTag(id) : undefined}
             sharedTransitionStyle={PHOTO_TRANSITION}
             source={uri}
+            placeholder={grid === undefined ? undefined : thumbs.peek(id, grid)}
+            placeholderContentFit="contain"
             contentFit="contain"
             // 1:1 needs the file's own pixels, not a copy scaled to the view.
             allowDownscaling={false}

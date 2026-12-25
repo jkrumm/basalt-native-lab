@@ -2,13 +2,21 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef } from 'react';
-import { PixelRatio, Pressable, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { Photo } from '../core';
-import { thumbUri } from './catalogue';
+import { SELECT_ENTER, SELECT_EXIT } from './motion';
+import { edge } from './thumbs';
+import { useThumb } from './use-thumb';
 
 const SIZE = 56;
 const STEP = SIZE + 2;
+
+function Thumb({ id }: { id: string }) {
+  const uri = useThumb(id, edge(SIZE, PixelRatio.get()));
+  return <Image source={uri} recyclingKey={id} contentFit="cover" style={{ flex: 1 }} />;
+}
 
 export function Filmstrip({ photos, index, onSelect }: { photos: Photo[]; index: number; onSelect: (index: number) => void }) {
   const list = useRef<FlashListRef<Photo>>(null);
@@ -65,13 +73,13 @@ export function Filmstrip({ photos, index, onSelect }: { photos: Photo[]; index:
             onPress={() => onSelect(at)}
             style={{ width: STEP, height: SIZE, paddingRight: STEP - SIZE }}
           >
-            <Image
-              source={thumbUri(item.id, PixelRatio.getPixelSizeForLayoutSize(SIZE))}
-              recyclingKey={item.id}
-              contentFit="cover"
-              style={{ flex: 1 }}
-            />
-            {at === index ? <View className="absolute inset-y-0 left-0 border-2 border-brand-brand" style={{ width: SIZE }} /> : null}
+            <Thumb id={item.id} />
+            {/* SH6: the mark springs in and out with the selection. */}
+            {at === index ? (
+              <Animated.View entering={SELECT_ENTER} exiting={SELECT_EXIT} style={[StyleSheet.absoluteFill, { width: SIZE }]}>
+                <View className="flex-1 border-2 border-brand-brand" />
+              </Animated.View>
+            ) : null}
           </Pressable>
         )}
       />
