@@ -1,6 +1,6 @@
 # Delivery spike (nl-spike-delivery): build, sign, push and notarize the hello app. MACBOOK_SSH is the dev host's ssh alias for
 # the MacBook; it is read from the environment, never committed.
-APPLE_SLOT ?= factory slot run --name basalt-native-lab-apple --
+APPLE_SLOT ?= scripts/apple-slot
 DELIVERY_VERSION ?= 0.0.1
 DELIVERY_OUT ?= build/delivery
 
