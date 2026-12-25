@@ -2,7 +2,7 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "version": "2025.10",
   "name": "basalt-ui",
-  "description": "@generated basalt-ui — do not edit; regenerate with the command in $provenance — basalt-ui 3.58.0 — `basalt-ui tokens:css --format dtcg`",
+  "description": "@generated basalt-ui — do not edit; regenerate with the command in $provenance — basalt-ui 3.59.0 — `basalt-ui tokens:css --format dtcg`",
   "sets": {
     "scalars": {
       "sources": [
