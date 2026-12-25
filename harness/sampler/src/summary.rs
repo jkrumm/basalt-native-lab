@@ -328,6 +328,7 @@ fn sourced_cell(
         ci_high: st.map(|s| s.ci_high),
         n: usize::from(st.is_some()),
         rejected: 0,
+        gate_failed: 0,
         reason: pending,
         over_twin: None,
         detail,
