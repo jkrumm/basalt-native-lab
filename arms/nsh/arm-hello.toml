@@ -16,4 +16,4 @@ debug_build = "scripts/nsh-build.sh release nsh-mac-hello"
 edit_file = "arms/nsh/hello/App.tsx"
 edit_from = 'testID={`page-${id}`}'
 edit_to = 'testID={`page·-${id}`}'
-clean_dirs = ["arms/nsh/hello/.nsh"]
+clean_dirs = ["arms/nsh/hello/.nsh", "arms/nsh/hello/target"]

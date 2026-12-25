@@ -25,7 +25,7 @@ debug_build = "scripts/nsh-build.sh release nsh-mac"
 edit_file = "arms/nsh/app/pages/board.tsx"
 edit_from = 'title="Board"'
 edit_to = 'title="Board ·"'
-clean_dirs = ["arms/nsh/app/.nsh"]
+clean_dirs = ["arms/nsh/app/.nsh", "arms/nsh/app/target"]
 
 [testability]
 prepare = "arms/nsh/testability/headless.sh mac prepare"

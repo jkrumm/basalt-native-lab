@@ -23,7 +23,7 @@ debug_build = "scripts/nsh-build.sh unsigned nsh-ios"
 edit_file = "arms/nsh/app/pages/board.tsx"
 edit_from = 'title="Board"'
 edit_to = 'title="Board ·"'
-clean_dirs = ["arms/nsh/app/.nsh"]
+clean_dirs = ["arms/nsh/app/.nsh", "arms/nsh/app/target"]
 
 [testability]
 prepare = "scripts/sim-shot.sh prepare nsh-ios && arms/nsh/testability/headless.sh phone prepare"

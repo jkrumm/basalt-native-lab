@@ -142,7 +142,8 @@ board = [
   "arms/expo/lab/src/app/(sheet)/search.tsx",
 ]
 [nsh]
-# One app for both platforms. theme.json is generated from tokens/out (make nsh-theme), so it is not listed.
+# One app for both platforms. theme.json is generated from tokens/out (make nsh-theme), so it is not listed. The Rust modules
+# behind the feature core are their screens' (library.rs, the open lab, is the photos'): the shell row is what the twin compiles.
 shell = [
   "arms/nsh/app/App.tsx",
   "arms/nsh/app/actions.ts",
@@ -152,10 +153,12 @@ shell = [
   "arms/nsh/app/tokens.ts",
   "arms/nsh/app/components/*.tsx",
   "arms/nsh/ext/lab-nsh/build.rs",
-  "arms/nsh/ext/lab-nsh/src/*.rs",
-  "arms/nsh/ext/lab-nsh/src/*.c",
+  "arms/nsh/ext/lab-nsh/src/lib.rs",
+  "arms/nsh/ext/lab-nsh/src/platform.rs",
+  "arms/nsh/ext/lab-nsh/src/port.rs",
+  "arms/nsh/ext/lab-nsh/src/port.c",
 ]
-photos = ["arms/nsh/app/pages/photos.tsx"]
-board = ["arms/nsh/app/pages/board.tsx"]
-reader = ["arms/nsh/app/pages/reader.tsx"]
-theme = ["arms/nsh/app/pages/theme.tsx"]
+photos = ["arms/nsh/app/pages/photos.tsx", "arms/nsh/ext/lab-nsh/src/photos.rs", "arms/nsh/ext/lab-nsh/src/library.rs"]
+board = ["arms/nsh/app/pages/board.tsx", "arms/nsh/ext/lab-nsh/src/board.rs"]
+reader = ["arms/nsh/app/pages/reader.tsx", "arms/nsh/ext/lab-nsh/src/reader.rs"]
+theme = ["arms/nsh/app/pages/theme.tsx", "arms/nsh/ext/lab-nsh/src/theme.rs"]
