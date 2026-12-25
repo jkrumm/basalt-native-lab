@@ -384,10 +384,16 @@ fn hot_reload_cell(id: &str, arm: &Arm) -> Result<(Cell, Option<Stats>)> {
     })
 }
 
-/// The lanes in which an arm must show a KPI (PROTOCOL.md section 1). A hello twin is a floor: runtime KPIs only.
+/// The lanes in which an arm must show a KPI (PROTOCOL.md section 1). A hello twin is a floor: runtime KPIs, size,
+/// build time and LOC, no judgement of its own.
 fn lanes_of(k: &Kpi, arm: &Arm) -> &'static [&'static str] {
     let ios = arm.platform == "ios";
-    if arm.hello_of.is_some() && !k.runtime {
+    let floor = k.runtime
+        || matches!(
+            k.id,
+            "bundle-size" | "build-clean" | "build-incremental" | "loc"
+        );
+    if arm.hello_of.is_some() && !floor {
         return &[];
     }
     match k.id {

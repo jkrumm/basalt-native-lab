@@ -33,7 +33,7 @@ labdrive passes `--session` for agent-lane scroll and key-to-screen runs only. B
 
 ## What the summary reads besides the run lines
 
-- **Arms:** `<results>/arms`, else `arms/` beside the results directory (the fixtures carry their own). Every arm has a cell for every KPI of its lanes: runtime KPIs agent and owner (Mac) or phone (iPhone), cost KPIs agent, VoiceOver owner or phone, blind rating owner; a hello twin runtime KPIs only. A cell nothing fed is "pending" with the reason.
+- **Arms:** `<results>/arms`, else `arms/` beside the results directory (the fixtures carry their own). Every arm has a cell for every KPI of its lanes: runtime KPIs agent and owner (Mac) or phone (iPhone), cost KPIs agent, VoiceOver owner or phone, blind rating owner; a hello twin runtime KPIs, size, build time and LOC only. A cell nothing fed is "pending" with the reason.
 - **over_twin:** a runtime cell's median minus its twin's (`hello_of`), same lane, both "ok". Twins are in no comparison.
 - **change-cost:** run lines of `scripts/kpi-change.sh` from `results/change/<dir>.json`; value = lines, samples [files, lines, minutes] (the cell's `detail`).
 - **hot-reload:** the arm file's `hot_reload`: seconds measured by hand, or `"none"` ("ok" without a value); no key is "pending".

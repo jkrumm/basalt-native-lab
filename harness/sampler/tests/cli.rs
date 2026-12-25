@@ -399,6 +399,10 @@ fn the_summary_holds_every_source_and_keeps_twins_out_of_comparisons() {
         ("pending", Some("no run recorded"))
     );
     assert_eq!(status(&cell("phone", "rune-ios", "cold-start")), "pending");
+    assert_eq!(
+        status(&cell("agent", "rune-mac-hello", "bundle-size")),
+        "pending"
+    );
 }
 
 #[test]
