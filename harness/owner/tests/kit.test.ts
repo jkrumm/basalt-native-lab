@@ -48,7 +48,7 @@ test("a seed repeats its set and another seed orders it differently", () => {
 
 test("the script writes a set without arm names and keeps the key beside the frames", async () => {
   const dir = temp(), out = temp();
-  for (const arm of ["swift-mac", "tauri-cef"]) {
+  for (const arm of ["swift-mac", "tauri-cef", "swift-mac-hello"]) {
     mkdirSync(join(dir, "frames/mac", arm), { recursive: true });
     writeFileSync(join(dir, "frames/mac", arm, "photos-light.png"), arm);
   }
@@ -57,6 +57,8 @@ test("the script writes a set without arm names and keeps the key beside the fra
   expect(set).not.toMatch(/rune|swift|tauri|expo|cef|wry/);
   const key = JSON.parse(readFileSync(join(dir, "rating/rating-key.json"), "utf8"));
   expect(key.seed).toBe(5);
+  expect(key.pairs.length).toBe(1);
+  expect(Object.values<any>(key.images).map((i) => i.arm).sort()).toEqual(["swift-mac", "tauri-cef"]);
   const [image, { arm }] = Object.entries<any>(key.images)[0]!;
   expect(readFileSync(join(out, "images", image), "utf8")).toBe(arm);
 });
@@ -70,10 +72,11 @@ test("saved ratings hold 4 answers a pair, and Save waits for all of them", () =
 });
 
 test("step 2 is closed without set.js and open with it", () => {
-  const closed = g.LabLanding.steps(null)[1];
+  const closed = g.LabLanding.steps(null, ["x"])[1];
   expect([closed.open, closed.state, closed.href]).toEqual([false, "waiting for the set", null]);
-  const open = g.LabLanding.steps(g.LAB_SET)[1];
-  expect([open.open, open.href]).toEqual([true, "rating.html"]);
+  const [, open, voiceover] = g.LabLanding.steps(g.LAB_SET, ["x", "y", "z", "w"]);
+  expect([open.open, open.href, open.state]).toEqual([true, "rating.html", "2 pairs, about 1 min"]);
+  expect(voiceover.state).toBe("32 items (8 for each of 4 arms), about 32 min");
 });
 
 test("notes are numbered by paragraph and VoiceOver holds 8 items an arm", () => {
@@ -93,6 +96,8 @@ function kit() {
   };
   put(join(kit, "lab-owner-run"), readFileSync(join(root, "harness/owner/lab-owner-run"), "utf8"));
   put(join(kit, "pages/index.html"), "");
+  put(join(kit, "root/arms/x/arm-hello.toml"), 'id = "x-mac-hello"\nhello_of = "x-mac"\nplatform = "macos"\n[targets]\n');
+  mkdirSync(join(apps, "H.app"), { recursive: true });
   put(join(kit, "core-shas"), "abc1234ffff\n");
   put(join(kit, "sampler"), `#!/bin/sh\necho "sampler $*" >>"${calls}"\n`);
   put(join(kit, "labdrive.app/Contents/MacOS/labdrive"), `#!/bin/sh
@@ -103,14 +108,14 @@ for w in "$@"; do [ "$prev" = --out ] && out="$w"; prev="$w"; done
 case "$1" in
   a11y) mkdir -p "$out"; echo "[]" >"$out/a11y.json" ;;
   snap) case "$*" in *"--screen theme"*) exit 1 ;; esac; mkdir -p "$(dirname "$out")"; : >"$out" ;;
-  campaign) exit "\${STUB_CAMPAIGN:-0}" ;;
+  campaign) [ ! -f "${at}/broken" ] || exit 2; exit "\${STUB_CAMPAIGN:-0}" ;;
 esac
 `);
   put(join(kit, "root/arms/x/arm.toml"), 'id = "x-mac"\nplatform = "macos"\napp_path = "build/X.app"\n[targets]\n');
   mkdirSync(join(apps, "X.app"), { recursive: true });
-  put(join(apps, "installed.json"), JSON.stringify({ apps: [{ arm: "x_mac", name: "X.app", labsha: "abc1234" }] }));
+  put(join(apps, "installed.json"), JSON.stringify({ apps: [{ arm: "x_mac", name: "X.app", labsha: "abc1234" }, { arm: "x_mac_hello", name: "H.app", labsha: "abc1234" }] }));
   const run = (env: Record<string, string> = {}) => $`/bin/bash ${join(kit, "lab-owner-run")} c1`.env({ ...process.env, BASALT_LAB_HOME: lab, LAB_APPS: apps, ...env }).nothrow().quiet();
-  return { kit, lab, apps, calls, run };
+  return { at, kit, lab, apps, calls, run };
 }
 
 test("lab-owner-run measures, walks and snaps the installed arms, then writes done.json and drops the lock", async () => {
@@ -125,11 +130,62 @@ test("lab-owner-run measures, walks and snaps the installed arms, then writes do
   );
   expect(readFileSync(join(lab, "runs/c1/arms/x/arm.toml"), "utf8")).toStartWith(`app = "${join(apps, "X.app")}"\n`);
   const done = JSON.parse(readFileSync(join(lab, "results/c1/owner/done.json"), "utf8"));
-  expect([done.arms, done.failures]).toEqual([["x-mac"], ["snap x-mac theme light", "snap x-mac theme dark"]]);
+  expect([done.arms, done.failures]).toEqual([["x-mac", "x-mac-hello"], ["snap x-mac theme light", "snap x-mac theme dark"]]);
+  // the twin is measured, not walked, snapped or listed on the pages
+  expect(log).toContain("--arms x-mac,x-mac-hello");
+  expect(log).not.toMatch(/(a11y|snap) .*x-mac-hello/);
+  expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).not.toContain("hello");
   expect(existsSync(join(lab, "results/c1/owner/frames/x-mac/photos-dark.png"))).toBe(true);
   expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).toStartWith("globalThis.LAB_CAMPAIGN = {");
   expect(existsSync(join(lab, "run.lock"))).toBe(false);
-  expect((await run()).exitCode).toBe(1); // a second run of the tag is refused
+});
+
+test("a second start keeps finished arms and repeats only what is missing", async () => {
+  const { at, lab, calls, run } = kit();
+  writeFileSync(join(at, "broken"), "");
+  const first = await run();
+  expect(first.exitCode).toBe(1);
+  expect(first.stderr.toString()).toContain("broke off 3 times");
+  expect(readFileSync(calls, "utf8").match(/^labdrive campaign .*--resume/gm)?.length).toBe(3);
+  expect(existsSync(join(lab, "owner/c1/index.html"))).toBe(true); // the pages do not wait for the end
+  expect(existsSync(join(lab, "results/c1/owner/done.json"))).toBe(false);
+
+  rmSync(join(at, "broken"));
+  writeFileSync(calls, "");
+  expect((await run()).exitCode).toBe(0);
+  expect(readFileSync(calls, "utf8")).toContain("labdrive campaign");
+
+  writeFileSync(calls, "");
+  expect((await run()).exitCode).toBe(0);
+  const log = readFileSync(calls, "utf8");
+  expect(log).not.toMatch(/labdrive (campaign|a11y)/);
+  expect([...log.matchAll(/^labdrive snap .*--screen (\w+)/gm)].map((m) => m[1])).toEqual(["theme", "theme"]); // the two that failed
+});
+
+test("an arm that cannot be measured is left out and the others run", async () => {
+  const { apps, lab, run } = kit();
+  writeFileSync(join(apps, "installed.json"), JSON.stringify({ apps: [{ arm: "x_mac", name: "X.app", labsha: "abc1234" }, { arm: "x_mac_hello", name: "H.app", labsha: "0000000" }] }));
+  expect((await run()).exitCode).toBe(0);
+  const done = JSON.parse(readFileSync(join(lab, "results/c1/owner/done.json"), "utf8"));
+  expect(done.arms).toEqual(["x-mac"]);
+  expect(done.failures[0]).toContain("arm x-mac-hello: built from 0000000");
+});
+
+test("--check prints one line per check, names the failing one and changes nothing", async () => {
+  const { at, kit: dir, lab, apps } = kit();
+  const bin = join(at, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "pmset"), '#!/bin/sh\necho "Now drawing from \'AC Power\'"\n');
+  chmodSync(join(bin, "pmset"), 0o755);
+  const check = () => $`/bin/bash ${join(dir, "lab-owner-run")} --check`.env({ ...process.env, PATH: `${bin}:${process.env.PATH}`, BASALT_LAB_HOME: lab, LAB_APPS: apps }).nothrow().quiet();
+  writeFileSync(join(dir, "sampler"), '#!/bin/sh\necho "sampler: gate load failed: busy (pid 1) 9.0 %" >&2\nexit 3\n');
+  const result = await check();
+  const lines = result.stdout.toString().trim().split("\n");
+  expect(lines.map((l) => l.split(":")[0])).toEqual(["power", "grants", "gates", "core", "disk"]);
+  expect(lines[2]).toContain("busy (pid 1)");
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain("not ready: gates");
+  expect(existsSync(lab)).toBe(false);
 });
 
 test("lab-owner-run keeps a lane that is short of cells and stops on a failed one", async () => {
@@ -137,6 +193,11 @@ test("lab-owner-run keeps a lane that is short of cells and stops on a failed on
   expect((await short.run({ STUB_CAMPAIGN: "4" })).exitCode).toBe(0);
   const done = JSON.parse(readFileSync(join(short.lab, "results/c1/owner/done.json"), "utf8"));
   expect(done.failures[0]).toStartWith("cells short");
+  expect(readFileSync(short.calls, "utf8").match(/^labdrive campaign/gm)?.length).toBe(1); // finished, not retried
+  writeFileSync(short.calls, "");
+  expect((await short.run()).exitCode).toBe(0); // a later start keeps what the lane recorded and says so again
+  expect(readFileSync(short.calls, "utf8")).not.toContain("labdrive campaign");
+  expect(JSON.parse(readFileSync(join(short.lab, "results/c1/owner/done.json"), "utf8")).failures[0]).toStartWith("cells short");
   const failed = kit();
   expect((await failed.run({ STUB_CAMPAIGN: "1" })).exitCode).toBe(1);
   expect(existsSync(join(failed.lab, "results/c1/owner/done.json"))).toBe(false);

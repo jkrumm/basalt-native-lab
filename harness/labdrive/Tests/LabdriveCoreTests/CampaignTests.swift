@@ -41,6 +41,10 @@ private final class FakeHost: CampaignHost {
         r.footprintMiB = q.control == .ballast ? 301 : 100
         return r
     }
+    var resumable = false
+    var keptRuns: [String: RunResult] = [:]
+    func kept(_ id: String) throws -> RunResult? { keptRuns[id] }
+    func keep(_ id: String, _ result: RunResult) throws { keptRuns[id] = result }
     func record(arm: String, kpi: String, env: String, _ outcome: Outcome) throws {
         #expect(envs.contains(env))   // the sampler refuses a line whose env is not there
         records.append((arm, kpi, env, outcome))
@@ -68,6 +72,38 @@ private func arm(_ id: String, without missing: Set<String> = [], family: String
     @discardableResult
     private func run(_ arms: [Arm], lane: Lane = .agent, rounds: Int, snapshot: Bool = false) throws -> CampaignReport {
         try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, snapshot: snapshot, host: host).execute()
+    }
+
+    @Test func aSecondStartKeepsFinishedRunsAndDrivesTheRest() throws {
+        host.failing = { $0.id.hasSuffix("r02") && $0.arm.id == "b" ? .usage("interrupted") : nil }
+        #expect(throws: LabError.usage("interrupted")) { try run([arm("a"), arm("b")], rounds: 2) }
+        let (first, records) = (Set(host.ran), host.records.count)
+        host.ran = []
+        host.failing = { _ in nil }
+        try run([arm("a"), arm("b")], rounds: 2)
+        #expect(!host.ran.isEmpty && Set(host.ran).isDisjoint(with: first))
+        #expect(host.ran.allSatisfy { $0.contains("-b-") && $0.hasSuffix("r02") })
+        #expect(host.records.dropFirst(records).allSatisfy { if case .run = $0.outcome { $0.arm == "b" } else { true } })
+        #expect(host.outcomes("b", "mem-retained").count == 2)
+    }
+
+    @Test func aResumeAfterAnExtraRoundPlaysAndCountsNoRunTwice() throws {
+        host.failing = { $0.id.hasSuffix("s02-r03") ? .failed("no lab.ready") : nil }
+        let first = try Campaign(arms: [arm("a")], scenarios: scenarios, lane: .owner, rounds: 3, host: host).execute()
+        #expect(host.ran.contains { $0.hasSuffix("s02-x1-01") } && first.short.isEmpty)
+        let records = host.records.count
+        host.ran = []
+        let second = try Campaign(arms: [arm("a")], scenarios: scenarios, lane: .owner, rounds: 3, host: host).execute()
+        #expect(host.ran.isEmpty && second.short.isEmpty)   // the extra run is kept and fills the cell
+        #expect(!host.records.dropFirst(records).contains { if case .run = $0.outcome { true } else { false } })
+    }
+
+    @Test func aStoppedLaneThatIsTakenUpAgainWritesNoNotRunMark() throws {
+        host.resumable = true
+        host.failing = { _ in .failed("no lab.ready") }
+        let report = try Campaign(arms: [arm("a")], scenarios: scenarios, lane: .owner, rounds: 3, host: host).execute()
+        #expect(report.stopped == "no lab.ready")
+        #expect(!host.records.contains { if case .notRun = $0.outcome { true } else { false } })
     }
 
     @Test func roundOneOfEveryArmThenRoundTwo() throws {

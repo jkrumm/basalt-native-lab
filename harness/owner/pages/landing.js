@@ -1,12 +1,13 @@
-// The three steps and the notes box. Step 2 stays closed until the rating set (set.js) has arrived.
+// The three steps and the notes box, with the owner's own time: about 20 s a pair and 1 min a VoiceOver item. Step 2 stays closed until the rating set (set.js) has arrived.
 globalThis.LabLanding = {
-  steps(set) {
+  steps(set, arms) {
+    const items = arms.length * 8;
     return [
-      { n: 1, title: "Measure run", open: true, state: "done: this page opens when it has finished", href: null },
+      { n: 1, title: "Measure run", open: true, state: "runs overnight by itself; steps 2 and 3 do not wait for it", href: null },
       set?.pairs?.length
-        ? { n: 2, title: "Blind rating", open: true, state: `${set.pairs.length} pairs`, href: "rating.html" }
+        ? { n: 2, title: "Blind rating", open: true, state: `${set.pairs.length} pairs, about ${Math.ceil(set.pairs.length / 3)} min`, href: "rating.html" }
         : { n: 2, title: "Blind rating", open: false, state: "waiting for the set", href: null },
-      { n: 3, title: "VoiceOver", open: true, state: "8 items per arm", href: "voiceover.html" },
+      { n: 3, title: "VoiceOver", open: true, state: `${items} items (8 for each of ${arms.length} arms), about ${items} min`, href: "voiceover.html" },
     ];
   },
   notes(campaign, text) {
@@ -17,11 +18,11 @@ globalThis.LabLanding = {
 
 if (globalThis.document) {
   const { el, withSet, load, store, download } = LabPage;
-  const { campaign } = LAB_CAMPAIGN;
+  const { campaign, arms } = LAB_CAMPAIGN;
   withSet(campaign, (set) => {
     const main = document.getElementById("main");
     main.append(el("h1", { textContent: `Basalt Lab: ${campaign}` }));
-    for (const step of LabLanding.steps(set)) {
+    for (const step of LabLanding.steps(set, arms)) {
       const title = `${step.n}. ${step.title}`;
       main.append(
         el("section", { className: step.open ? "" : "closed" },

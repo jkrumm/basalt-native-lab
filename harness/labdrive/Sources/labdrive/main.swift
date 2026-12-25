@@ -99,16 +99,16 @@ func perform(_ verb: String, _ rest: [String]) throws {
         try Snap.run(arm: arm, app: app, screen: screen, scheme: scheme, out: URL(fileURLWithPath: a.required("out")), sampler: sampler)
 
     case "campaign":
-        let a = try Arguments(rest, options: ["arms", "lane", "campaign", "rounds", "root"])
+        let a = try Arguments(rest, options: ["arms", "lane", "campaign", "rounds", "root"], flags: ["resume"])
         let root = try requireRoot(a["root"]), lane = try a.lane()
         let arms = try loadArms(a.required("arms"), root)
         guard !arms.isEmpty else { throw LabError.usage("no Mac arm has an arm.toml") }
         guard let rounds = Int(a["rounds"] ?? "20"), rounds > 0 else { throw LabError.usage("--rounds is a number above 0") }
         let scenarios = try Scenario.load(directory: root.appendingPathComponent("spec/scenarios"))
         let tag = try a.required("campaign")
-        let sampler = Sampler(root: root), host = LiveHost(campaign: tag, lane: lane, sampler: sampler)
+        let sampler = Sampler(root: root), host = LiveHost(campaign: tag, lane: lane, sampler: sampler, resumable: a.has("resume"))
         try sampler.requireBuilt()
-        try host.requireFresh(arms, kpis: scenarios.flatMap(\.kpis))
+        if !host.resumable { try host.requireFresh(arms, kpis: scenarios.flatMap(\.kpis)) }
         // Before anything is written: a campaign on a blocked console would spend its tag on "not run" cells.
         try Desktop.preflight()
         let snapshot = Campaign.isSnapshot(tag)

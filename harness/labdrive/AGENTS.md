@@ -15,7 +15,7 @@ The installed driver is one for all worktrees, and any tree's build replaces it.
 | `validate <json..>` | checks scenario files |
 | `run <scenario> --arm ID --lane L --out DIR` | one scenario; `<arm>-<scenario>.json` in DIR. `--arm` also takes the path of an arm file |
 | `snap <arm> --screen S --scheme light\|dark --out F.png` | one screen of an arm |
-| `campaign --arms a,b --lane L --campaign TAG [--rounds N]` | `make measure`: rounds, gates, controls, results |
+| `campaign --arms a,b --lane L --campaign TAG [--rounds N] [--resume]` | `make measure`: rounds, gates, controls, results; `--resume` goes on with an interrupted campaign and drives only the runs without a file in `results/<campaign>/resume/<lane>/` |
 | `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
 | `session-check` | `scripts/session-check.sh` |
 | `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is for an Errand's check: 0 while blocked, 1 once clear |
@@ -69,7 +69,7 @@ Before a change to the timing, the gates or the stall control, Read `docs/labdri
 - Run `labdrive run` and `selftest` through `scripts/apple-slot` (`make measure` does): another lead's GUI run takes the front or covers the arm. `scripts/session-run.sh` takes the slot itself, so a session check waits for them; `make doctor` skips its 4 s probe while the slot is taken (the probe takes the front).
 - The installed bundle is one for every worktree, and another lead's `make labdrive` replaces it. To prove a driver change, run `scripts/labdrive-build.sh` and the runs inside one `scripts/apple-slot` call.
 - Plan for 9 GiB free before a pass: the session check's Instruments recording has been seen at a 4.5 GiB step peak plus 4 GiB more in system processes, and the host swapped. Runs without it (`run`, `selftest --no-session-check`) moved host memory by under 3 GiB, no more than it moves by itself.
-- A campaign tag is written once per lane and arm: `campaign` refuses an arm that already has one of the lane's results files (the cost steps' files beside them do not count).
+- A campaign tag is written once per lane and arm: `campaign` refuses an arm that already has one of the lane's results files (the cost steps' files beside them do not count), unless `--resume`.
 - The raw files of a campaign (arm logs, sampler ticks, one JSON per run) are in `build/measure/<campaign>/`, not in git.
 - `Fixtures/StallWindow` is the selftest's window and, by its arm.toml, a small arm: `labdrive run spec/scenarios/s04-fling.json --arm harness/labdrive/Fixtures/StallWindow/arm.toml --lane agent --out <dir>`
   proves a change to the driver without a built arm.

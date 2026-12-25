@@ -49,9 +49,26 @@ struct LiveHost: CampaignHost {
     let campaign: String
     let lane: Lane
     let sampler: Sampler
+    /// `--resume`: an interrupted campaign goes on; its finished runs stay.
+    var resumable = false
 
     private var results: URL { sampler.root.appendingPathComponent("results") }
     private var raw: URL { sampler.root.appendingPathComponent("build/measure/\(campaign)") }
+
+    /// Beside the lane directories, so that removing results/<campaign> forgets the runs with their readings.
+    private func keptFile(_ id: String) -> URL { results.appendingPathComponent("\(campaign)/resume/\(lane.rawValue)/\(id).json") }
+
+    func kept(_ id: String) throws -> RunResult? {
+        guard resumable, FileManager.default.fileExists(atPath: keptFile(id).path) else { return nil }
+        // An unreadable file is an error: driving the run again would record it a second time.
+        do { return try JSONDecoder().decode(RunResult.self, from: Data(contentsOf: keptFile(id))) }
+        catch { throw LabError.usage("\(keptFile(id).path): \(error)") }
+    }
+
+    func keep(_ id: String, _ result: RunResult) throws {
+        try FileManager.default.createDirectory(at: keptFile(id).deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(result).write(to: keptFile(id), options: .atomic)
+    }
 
     /// A second campaign of the same tag would mix two sessions in one cell.
     func requireFresh(_ arms: [Arm], kpis: [String]) throws {

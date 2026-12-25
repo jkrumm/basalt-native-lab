@@ -1,6 +1,6 @@
 // Builds the blind rating set of a campaign from its frames (scripts/rating-set.sh).
 //   bun harness/owner/rating-set.ts <results/campaign> <set out dir> <campaign> [seed]
-// Reads frames/{mac,phone}/<arm>/<screen>.png, pairs the arms of one platform and screen, shuffles with a recorded seed,
+// Reads frames/{mac,phone}/<arm>/<screen>.png, leaves out the hello twins, pairs the arms of one platform and screen, shuffles with a recorded seed,
 // repeats 20 % of the pairs with the sides swapped, and renames every image to a random id. The set names no arm;
 // rating/rating-key.json (never pushed) holds the mapping.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -69,7 +69,8 @@ export function findFrames(dir: string): Frame[] {
     const at = join(dir, "frames", platform);
     if (!existsSync(at)) continue;
     for (const arm of readdirSync(at, { withFileTypes: true })) {
-      if (!arm.isDirectory()) continue;
+      // a hello twin is the floor of its stack, not an app to rate
+      if (!arm.isDirectory() || arm.name.endsWith("-hello")) continue;
       for (const file of readdirSync(join(at, arm.name))) {
         if (file.endsWith(".png")) frames.push({ platform, arm: arm.name, screen: file.slice(0, -4), path: join(at, arm.name, file) });
       }

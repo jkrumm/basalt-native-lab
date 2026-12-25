@@ -75,6 +75,12 @@ public protocol CampaignHost {
     func writeEnv(id: String) throws
     func run(_ request: RunRequest) throws -> RunResult
     func record(arm: String, kpi: String, env: String, _ outcome: Outcome) throws
+    /// Whether a later start may take this campaign up again.
+    var resumable: Bool { get }
+    /// What an earlier start of this campaign kept of the run, or nil: such a run is not driven or recorded again.
+    func kept(_ id: String) throws -> RunResult?
+    /// The run is through and its readings are recorded.
+    func keep(_ id: String, _ result: RunResult) throws
     func judge(arm: String, control: Control, env: String, expected: Double?, baseline: Double?, observed: Double) throws
     func log(_ line: String)
 }
@@ -181,8 +187,9 @@ public struct Campaign {
             report.stopped = stop.why
         }
 
-        // A cell with no accepted run is "not run" with its reason, never a number (docs/spikes/session.md).
-        for arm in arms {
+        // A cell with no accepted run is "not run" with its reason, never a number (docs/spikes/session.md). A stopped lane
+        // that will be taken up again writes no mark: the mark would outlast the runs that fill the cell later.
+        for arm in arms where report.stopped == nil || !host.resumable {
             for kpi in wanted(arm).flatMap(\.kpis) {
                 let cell = Cell(arm: arm.id, kpi: kpi)
                 guard ledger.accepted[cell] == nil else { continue }
@@ -256,6 +263,15 @@ public struct Campaign {
     }
 
     private func measure(_ arm: Arm, _ s: Scenario, id: String, warmup: Bool, idle: inout Double?, ledger: inout Ledger, session: inout SessionGate) throws {
+        func accept(_ reading: Reading) {
+            if !warmup { ledger.accepted[Cell(arm: arm.id, kpi: reading.kpi), default: 0] += 1 }
+            if reading.kpi == "idle-mem" { idle = reading.samples.first }
+        }
+        if let r = try host.kept(id) {
+            r.readings.forEach(accept)
+            ledger.inARow = 0
+            return
+        }
         let result: Result<RunResult, LabError>
         if s.kpis.contains("mem-retained"), idle == nil {
             try host.writeEnv(id: id)
@@ -267,10 +283,10 @@ public struct Campaign {
         case .success(let r):
             for reading in r.readings {
                 try host.record(arm: arm.id, kpi: reading.kpi, env: id, .run(reading, warmup: warmup))
-                if !warmup { ledger.accepted[Cell(arm: arm.id, kpi: reading.kpi), default: 0] += 1 }
+                accept(reading)
                 ledger.readings += 1
-                if reading.kpi == "idle-mem" { idle = reading.samples.first }
             }
+            try host.keep(id, r)
         case .failure(let why):
             ledger.rejected += 1
             for kpi in s.kpis {
@@ -348,8 +364,11 @@ public struct Campaign {
         let due = unjudged(arm, ready, ledger)
         func run(_ s: Scenario, _ control: Control?, _ name: String) throws -> (RunResult, String)? {
             let id = "\(lane.rawValue)-\(arm.id)-control-\(name)"
+            if let r = try host.kept(id) { return (r, id) }
             switch try attempt(RunRequest(scenario: s, arm: arm, control: control, idleMiB: nil, id: id), ledger: &ledger, session: &session) {
-            case .success(let r): return (r, id)
+            case .success(let r):
+                try host.keep(id, r)
+                return (r, id)
             case .failure(let why):
                 host.log("\(id): not judged")
                 try stopIfStuck(ledger, why)
