@@ -126,10 +126,10 @@ done
 # hot_reload is what the sampler takes (hot_reload_cell in harness/sampler/src/summary.rs): "none" or seconds above 0. One
 # other value in any arm file makes `make report-data` refuse the whole campaign.
 bad_hot_reload() { # <arm file..>: the lines with another value
-  grep -HnE '^hot_reload[ \t]*=' "$@" |
-    grep -vE '=[ \t]*("none"|"?([1-9][0-9]*(\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)"?)[ \t]*(#.*)?$' || true
+  grep -HnE '^hot_reload[[:space:]]*=' "$@" |
+    grep -vE '=[[:space:]]*("none"|"?([1-9][0-9]*(\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)"?)[[:space:]]*(#.*)?$' || true
 }
-printf 'hot_reload = %s\n' '"none"' 1.4 '"0.8"' '2 # by hand' >"$tmp/hot-good.toml"
+printf 'hot_reload = %s\n' '"none"' 1.4 '"0.8"' $'2\t# by hand' >"$tmp/hot-good.toml"
 [[ -z "$(bad_hot_reload "$tmp/hot-good.toml")" ]] || fail "a valid hot_reload was refused: $(bad_hot_reload "$tmp/hot-good.toml")"
 printf 'hot_reload = %s\n' '"nsh run"' 0 '""' '"-1"' >"$tmp/hot-bad.toml"
 expect "$(bad_hot_reload "$tmp/hot-bad.toml" | wc -l | tr -d ' ')" 4 "hot_reload values the sampler refuses"
