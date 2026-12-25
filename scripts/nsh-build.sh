@@ -65,7 +65,7 @@ case "$verb" in
   device)
     : "${LAB_VERSION:?nsh-build: LAB_VERSION is not set}" "${LAB_SHA:?nsh-build: LAB_SHA is not set}"
     package ios --app-version "$LAB_VERSION"
-    scripts/apple-slot "$0" _sign "$arm"
+    scripts/apple-slot scripts/nsh-build.sh _sign "$arm"
     ;;
   _sign) sign_ios ;;
   *) usage ;;
