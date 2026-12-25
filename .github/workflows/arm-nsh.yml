@@ -7,6 +7,8 @@ on:
     paths: &paths ["arms/nsh/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "rust-toolchain.toml", "mk/nsh.mk", "scripts/nsh*.sh", "docker/step-nsh/**", ".github/workflows/arm-nsh.yml"]
   pull_request:
     paths: *paths
+  # By hand, with the hello twins: a push leaves them out, they took the Mac job from about 25 to 36 minutes.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,7 +51,13 @@ jobs:
           restore-keys: |
             arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
             arm-nsh-${{ runner.os }}-
-      - run: make nsh-crate nsh-package
+      # Every run saves what it restored plus what it built, and cargo removes nothing: start over before it fills the cache.
+      - run: |
+          mkdir -p arms/nsh/target
+          size=$(du -sk arms/nsh/target | cut -f1)
+          echo "arms/nsh/target: $size KiB"
+          if [ "$size" -gt 12000000 ]; then rm -rf arms/nsh/target; fi
+      - run: make nsh-crate nsh-package NSH_TWINS=${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
       # Only master writes, so no other ref fills the repo's 10 GB; a failed or cut-off build is kept too, else the next one is cold.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'

@@ -30,9 +30,10 @@ nsh-testability: ## Every testability command of both shells once, as arm-check 
 nsh-theme: ## Write arms/nsh/app/theme.json from tokens/out (a test of nsh-app fails when it is stale)
 	bun -e 'import { theme } from "./arms/nsh/app/tokens.ts"; await Bun.write("arms/nsh/app/theme.json", JSON.stringify(theme(false), null, 2) + "\n")'
 
-nsh-package: ## Every app for the Mac (ad-hoc signed) and the iOS simulator, no signing identity needed
-	set -e; for a in nsh-mac nsh-mac-hello; do scripts/nsh-build.sh release $$a; done; \
-	  for a in nsh-ios nsh-ios-hello; do scripts/nsh-build.sh sim $$a; done
+NSH_TWINS ?= 1
+nsh-package: ## The app and its hello twins (NSH_TWINS= leaves them out) for the Mac (ad-hoc signed) and the iOS simulator
+	set -e; for a in nsh-mac $(if $(NSH_TWINS),nsh-mac-hello); do scripts/nsh-build.sh release $$a; done; \
+	  for a in nsh-ios $(if $(NSH_TWINS),nsh-ios-hello); do scripts/nsh-build.sh sim $$a; done
 
 nsh-sim: ## The iPhone app for the simulator (sim-shot.sh)
 	scripts/nsh-build.sh sim nsh-ios
