@@ -127,7 +127,7 @@ filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` 
 - **Apple builds run through `scripts/apple-slot`** (a factory test slot of the apple class, one holder at a time across
   repos; no lock file). Never run xcodebuild, `cargo tauri build`, Expo prebuild builds or Rune bundles outside it on the
   dev host; `make apple-slot-test` covers it. What only compiles, or runs tests that touch nothing outside the worktree,
-  takes `apple-slot --build`: an ordinary slot, and it always runs, green tree or not, so its products exist. The Apple slot is for a simulator, a device, an app window, a signing
+  takes `apple-slot --build`: an ordinary slot. Either way the step always runs, green tree or not, so what it leaves exists. The Apple slot is for a simulator, a device, an app window, a signing
   identity and a measured run. Every
   mode puts `scripts/xcode-shim` first on PATH: an `xcodebuild` under it, a script's own too, gets `-jobs ${APPLE_JOBS:-4}`
   on a build or test and `-collect-test-diagnostics never` on a test, unless it names its own (`xcrun xcodebuild` passes it

@@ -64,8 +64,10 @@ rc=0; "$here/apple-slot" --build sh -c 'touch "$1/built"; exit 9' b "$tmp" || rc
 [[ $rc == 9 && -e "$tmp/built" ]] || fail "a build beside a held class: exit $rc"
 rc=0; FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" --build "$here/apple-slot" touch "$tmp/nested" || rc=$?
 [[ $rc == 75 && ! -e "$tmp/nested" ]] || fail "an Apple step inside a build went past the held class: exit $rc"
-# Only a build runs again on a green tree: a later step reads its products. An Apple step keeps factory's answer.
-[[ "$(sort -u "$tmp/again")" == basalt-native-lab-build ]] || fail "--again was passed for: $(sort -u "$tmp/again" | tr '\n' ' ')"
+# A build and an Apple step both run again on a green tree: a later step reads what they leave behind.
+for name in basalt-native-lab-apple basalt-native-lab-build; do
+  grep -qx "$name" "$tmp/again" || fail "no --again for $name"
+done
 touch "$tmp/release"; wait
 
 # The simulator stays up between --sim steps. xcrun is a fake that records each call; sysctl gives the pressure level.

@@ -10,8 +10,8 @@
 #         simulator, no device, no signing identity, no app window. It takes an ordinary slot of its own name
 #         (`basalt-native-lab-build`), beside whatever holds the class. Two such runs never share a build folder: each
 #         worktree has its own.
-#         It always runs (--again): factory answers a call already green on the same tree without running it, and a later step
-#         reads what a build leaves behind, which may be gone.
+# again   every step runs, --build or not (--again): factory answers a call already green on the same tree without running it,
+#         and what a step built, signed or installed is read later and may be gone.
 # --sim   the command may boot a simulator, which stays up for the next --sim step: every simulator is shut down after
 #         APPLE_SIM_QUIET seconds (default 600) without one, or at the end of the step under memory pressure (level 2 or more).
 #         The late shutdown is a process of its own (own session, no file of this checkout): each --sim step arms one at its
@@ -111,4 +111,4 @@ if (( build )); then exec factory slot run --again --name basalt-native-lab-buil
 
 export LAB_APPLE_SLOT=1
 (( sim )) && set -- "$0" --sim "$@"
-exec env -u FACTORY_SLOT_ACTIVE factory slot run --name "$apple_name" -- "$@"
+exec env -u FACTORY_SLOT_ACTIVE factory slot run --again --name "$apple_name" -- "$@"
