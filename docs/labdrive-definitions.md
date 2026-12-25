@@ -19,7 +19,8 @@ Read before a change to the timing, the gates or the stall control of `harness/l
 - **Extra rounds:** after the last round a lane plays the runs its cells are short of, still one of every arm at a time, and the controls without a verdict,
   at most twice. A cell or control still missing then ends the lane with exit 4, as does an arm that cannot run at all. A scenario whose target the arm file
   does not place is "not run" and short of nothing: the arm says it cannot play it, and no repeat would.
-- **Ten rejected runs in a row** stop the lane (exit 1, naming the last reason). A red session check tries no run and counts none.
+- **Ten rejected runs in a row** stop a lane (exit 1, naming the last reason). A `--resume` lane runs unattended: it counts them per arm, cuts that arm out until the
+  next extra round, and stops only when no arm is left. A red session check tries no run and counts none.
 - **A snapshot** (a tag that is not `campaign-<n>`) keeps a run whose gate failed and writes the gate on its lines (`gate_failed`). The console preflight
   still applies. A `campaign-<n>` tag rejects such a run.
 - **The ballast control** is its own short journey (Photos, 10 s), with and without the ballast.
