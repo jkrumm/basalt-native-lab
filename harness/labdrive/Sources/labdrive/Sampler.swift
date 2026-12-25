@@ -67,7 +67,7 @@ struct LiveHost: CampaignHost {
 
     func keep(_ id: String, _ result: RunResult) throws {
         // only a campaign that may be taken up again: `make measure` leaves no such files in results/
-        guard resume else { return }
+        guard resumable else { return }
         try FileManager.default.createDirectory(at: keptFile(id).deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(result).write(to: keptFile(id), options: .atomic)
     }
