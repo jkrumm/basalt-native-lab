@@ -50,6 +50,14 @@ expo-app-check:
 gate-expo:
 	@scripts/changed.sh expo -- $(MAKE) --no-print-directory expo-app-check
 check check-branch: gate-expo
+.PHONY: gate-expo-testability
+gate-expo-testability:
+	@scripts/changed.sh expo-testability -- $(MAKE) --no-print-directory expo-testability
+check check-branch: gate-expo-testability
+
+expo-testability: ## Every testability command of the Expo arm once (testability/headless.sh), as arm-check runs them
+	set -e; h=$(EXPO_ARM)/testability/headless.sh; $$h prepare; for v in tree a11y input; do $$h $$v >/dev/null; echo "$$v ok"; done
+.PHONY: expo-testability
 
 expo-build: ## Release build of the Expo app for the simulator (compile only: no Apple slot)
 	scripts/apple-slot --build $(EXPO_ARM)/build.sh sim

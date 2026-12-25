@@ -10,6 +10,8 @@ measured floor twin is `expo-ios-hello` (`arm-ios-hello.toml`): `lab/` built wit
 - `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test tests src`, the line-shape test of the
   port's Swift writers, `expo-doctor`. `check-fast` runs only the pins; `check-branch` runs all of it where the branch
   changes what the app reads.
+- `testability/` holds arm-check's commands (spec/arm-toml.md): the app's routes in jest with the bridge and native
+  modules mocked (`make expo-testability`, CI runs it). A new native module or a route that needs one gets its mock there.
 - `make expo-build`: simulator Release build. `make arm-device ARM=expo-ios`: the iPhone build.
 - `expo.install.exclude` in `lab/package.json` keeps the row's exact pins when the SDK publishes newer patches; a bump is a
   decision of its own.

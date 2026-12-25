@@ -43,5 +43,8 @@ edit_to = '>{column.title} ·</Text>'
 clean_dirs = ["arms/expo/build", "arms/expo/lab/ios", "core/target", "core/ffi/rn/cpp", "core/ffi/rn/ios", "core/ffi/rn/src", "core/ffi/rn/LabCoreFramework.xcframework"]
 
 [testability]
-prepare = "scripts/sim-shot.sh prepare expo-ios"
+prepare = "scripts/sim-shot.sh prepare expo-ios && arms/expo/testability/headless.sh prepare"
+tree = "arms/expo/testability/headless.sh tree"
+a11y_json = "arms/expo/testability/headless.sh a11y"
 screenshot = 'scripts/sim-shot.sh shot expo-ios "$LAB_SHOT"'
+input = "arms/expo/testability/headless.sh input"

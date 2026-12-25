@@ -26,4 +26,4 @@ jobs:
         with:
           workspaces: core
       - run: brew install xcodegen
-      - run: make swift-build-mac swift-test swift-test-phone swift-lint
+      - run: make swift-build-mac swift-test swift-test-phone swift-lint swift-testability

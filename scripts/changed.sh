@@ -41,6 +41,10 @@ case "$part" in
     reads="$swift arms/swift/LabMac/ arms/swift/LabMacTests/ arms/swift/arm.toml" ;;
   swift-phone)
     reads="$swift arms/swift/LabPhone/ arms/swift/LabPhoneTests/" ;;
+  swift-testability) # both apps in the test bundles of arms/swift/testability
+    reads="$swift arms/swift/LabMac/ arms/swift/LabPhone/ arms/swift/testability/ arms/swift/arm.toml" ;;
+  expo-testability) # the app's routes in jest; its core and native modules are mocked
+    reads="scripts/changed.sh tokens/out/ arms/expo/testability/ arms/expo/lab/ mk/expo.mk" ;;
   labdrive) # its tests load every arm file, the scenarios and two docs
     reads="scripts/changed.sh scripts/apple-slot scripts/xcode-shim/ scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
   tauri) # the lab-tauri crate; include_str! of actions.json

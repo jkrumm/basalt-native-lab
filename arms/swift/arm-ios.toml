@@ -42,5 +42,8 @@ edit_to = 'Text(column.title + " ·").font(.headline)'
 clean_dirs = ["arms/swift/build", "core/target", "core/ffi/build"]
 
 [testability]
-prepare = "scripts/sim-shot.sh prepare swift-ios"
+prepare = "scripts/sim-shot.sh prepare swift-ios && arms/swift/testability/headless.sh ios prepare"
+tree = "arms/swift/testability/headless.sh ios tree"
+a11y_json = "arms/swift/testability/headless.sh ios a11y"
 screenshot = 'scripts/sim-shot.sh shot swift-ios "$LAB_SHOT"'
+input = "arms/swift/testability/headless.sh ios input"

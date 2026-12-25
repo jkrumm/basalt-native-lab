@@ -14,9 +14,9 @@ SWIFT_SHOTS_LOG := $(SWIFT_DIR)/build/swift-snap-phone.log
 TEST_JOBS ?= 4
 # Without it a red run collects diagnostics for up to ten minutes while it holds the Apple slot.
 NO_DIAG := -collect-test-diagnostics never
-SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
+SWIFT_SOURCES := $(SWIFT_DIR)/LabMac $(SWIFT_DIR)/LabMacTests $(SWIFT_DIR)/LabPhone $(SWIFT_DIR)/LabPhoneTests $(SWIFT_DIR)/testability $(SWIFT_DIR)/Packages/LabKit/Package.swift $(SWIFT_DIR)/Packages/LabKit/Sources/LabKit $(SWIFT_DIR)/Packages/LabKit/Tests
 
-.PHONY: swift-debug-mac swift-build-ios-unsigned swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-snap-test swift-build-phone swift-test-phone swift-snap-phone
+.PHONY: swift-debug-mac swift-build-ios-unsigned swift-generate swift-build-mac swift-build-mac-hello swift-test swift-snap swift-device swift-lint swift-snap-test swift-build-phone swift-test-phone swift-snap-phone swift-testability
 
 swift-generate: ffi-xcframework ## Write arms/swift/BasaltLab.xcodeproj from project.yml
 	cd $(SWIFT_DIR) && xcodegen generate --spec project.yml --quiet
@@ -76,6 +76,11 @@ swift-snap-phone: swift-generate ## Every iPhone screen in light and dark as PNG
 	@! grep -q '^TEST RUN failed' $(SWIFT_SHOTS_LOG) || { echo "swift-snap-phone: the app reported a failed test run" >&2; exit 1; }
 	@n=$$(ls $(SWIFT_SHOTS)/*.png 2>/dev/null | wc -l | tr -d ' '); [ "$$n" = 8 ] || { echo "swift-snap-phone: $$n of 8 PNGs" >&2; exit 1; }
 
+swift-testability: ## Every testability command of both Swift arms once (testability/headless.sh), as arm-check runs them
+	set -e; h=$(SWIFT_DIR)/testability/headless.sh; for p in mac ios; do $$h $$p prepare; \
+	  for v in tree a11y input; do $$h $$p $$v >/dev/null; echo "$$p $$v ok"; done; done; \
+	  LAB_SHOT=$$(mktemp -u).png; export LAB_SHOT; $$h mac screenshot; test -s "$$LAB_SHOT"; rm -f "$$LAB_SHOT"
+
 swift-device: swift-generate ## Development-signed iPhone build of LabPhone (delivery's make arm-device)
 	$(SWIFT_SLOT) $(SWIFT_DIR)/device.sh
 
@@ -100,3 +105,7 @@ check check-branch: gate-swift-mac
 gate-swift-phone:
 	@FFI_KEEP=1 scripts/changed.sh swift-phone -- $(MAKE) --no-print-directory swift-test-phone
 check check-branch: gate-swift-phone
+.PHONY: gate-swift-testability
+gate-swift-testability:
+	@FFI_KEEP=1 scripts/changed.sh swift-testability -- $(MAKE) --no-print-directory swift-testability
+check check-branch: gate-swift-testability

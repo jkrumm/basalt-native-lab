@@ -56,6 +56,13 @@ viewer.image = [0.10, 0.36, 0.80, 0.24]
 viewer.filmstrip.start = [0.10, 0.87]
 viewer.filmstrip.end = [0.90, 0.87]
 
+[testability]
+prepare = "arms/swift/testability/headless.sh mac prepare"
+tree = "arms/swift/testability/headless.sh mac tree"
+a11y_json = "arms/swift/testability/headless.sh mac a11y"
+screenshot = "arms/swift/testability/headless.sh mac screenshot"
+input = "arms/swift/testability/headless.sh mac input"
+
 [kpi_build]
 debug_build = 'FFI_KEEP=1 FFI_TARGETS=aarch64-apple-darwin scripts/apple-slot --build make swift-debug-mac'
 edit_file = "arms/swift/LabMac/Board/ColumnView.swift"

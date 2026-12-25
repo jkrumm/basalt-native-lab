@@ -28,4 +28,4 @@ jobs:
         with:
           workspaces: core
       - run: command -v pod >/dev/null || brew install cocoapods
-      - run: make expo-check expo-build
+      - run: make expo-check expo-testability expo-build

@@ -37,11 +37,16 @@
   },
   "expo": {
     "install": {
-      "exclude": ["expo", "expo-linking", "expo-router", "react-native-reanimated", "react-native-worklets"]
+      "exclude": ["expo", "expo-linking", "expo-router", "jest-expo", "react-native-reanimated", "react-native-worklets"]
     }
   },
   "devDependencies": {
+    "@react-native/jest-preset": "0.88.2",
+    "@testing-library/react-native": "14.1.1",
     "@types/react": "19.3.4",
+    "jest": "30.5.2",
+    "jest-expo": "58.0.17",
+    "test-renderer": "1.3.0",
     "typescript": "6.0.3"
   },
   "trustedDependencies": [

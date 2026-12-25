@@ -175,7 +175,54 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basalt Lab.app/Basalt Lab
         BUNDLE_LOADER: $(TEST_HOST)
 
+  # arm-check's testability commands (testability/headless.sh), in the app's process. Apart from the arm's own tests.
+  LabMacHeadless:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: testability/MacHeadless.swift
+    dependencies:
+      - target: LabMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.mac.headless
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basalt Lab.app/Contents/MacOS/Basalt Lab
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  LabPhoneHeadless:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: testability/PhoneHeadless.swift
+    dependencies:
+      - target: LabPhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jkrumm.basaltlab.swift.ios.headless
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basalt Lab.app/Basalt Lab
+        BUNDLE_LOADER: $(TEST_HOST)
+
 schemes:
+  LabPhoneHeadless:
+    build:
+      targets:
+        LabPhone: all
+        LabPhoneHeadless: [test]
+    test:
+      config: Debug
+      targets: [LabPhoneHeadless]
+  LabMacHeadless:
+    build:
+      targets:
+        LabMac: all
+        LabMacHeadless: [test]
+    test:
+      config: Debug
+      targets: [LabMacHeadless]
+      environmentVariables:
+        BASALT_LAB_HOME: /tmp/basalt-lab-headless
   LabMac:
     build:
       targets:

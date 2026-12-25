@@ -17,8 +17,13 @@ opens its own (`Testing/TestTools.swift`); a snapshot does not draw Liquid Glass
 grid and the Reader (`LabMac/Reader/`, Textual) are also blank in a snapshot below their toolbar. Its `ScrollViewReader` sees the contents list too,
 so a section's scroll id is a string, and a far jump repeats until the section stands still (a lazy row has no height yet). A
 `structuredTextStyle` on a `StructuredText` overrides every single style set outside it (`LabPhone/Reader/` sets none). The
-iPhone's Reader is a `List`: in a `LazyVStack` there, far jumps left the screen blank. On the
-iPhone, `make swift-build-phone swift-test-phone swift-snap-phone` run on the pinned simulator (PNGs in
+iPhone's Reader is a `List`: in a `LazyVStack` there, far jumps left the screen blank.
+
+`testability/` holds arm-check's commands (spec/arm-toml.md): a test bundle of its own per platform that reads and drives
+the Board in the app's process through the accessibility API (`headless.sh`; `make swift-testability`, CI runs it). The
+iPhone's screenshot is `scripts/sim-shot.sh`.
+
+On the iPhone, `make swift-build-phone swift-test-phone swift-snap-phone` run on the pinned simulator (PNGs in
 `/tmp/swift-phone-shots`, never a measured number; the simulator and bundle id are shared by every worktree, so install your own
 build inside the same Apple slot hold as anything that launches it; `swift-snap-phone` fails on a `TEST RUN failed` line from the app); `LabPhone/App/DetailSheet.swift` is how a screen opens a detail (SH5).
 The iPhone arms share the photos in the App Group `group.com.jkrumm.basaltlab` (`LabKit.datasetURL()`, its
