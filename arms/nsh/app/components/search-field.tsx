@@ -1,7 +1,7 @@
 import { cleanup, type InputRef } from "nsh";
 import { Input } from "nsh/base";
 import { searchField } from "../actions";
-import { query } from "../store";
+import { query, react } from "../store";
 
 /** SH2: the one search text; each screen filters by `query`. */
 export function SearchField(props: { class: string }) {
@@ -16,7 +16,7 @@ export function SearchField(props: { class: string }) {
         searchField.set(ref);
       }}
       value={query()}
-      onChange={({ value }) => query.set(value)}
+      onChange={({ value }) => react(() => query.set(value))}
       placeholder="Search"
       accessibilityLabel="Search"
       autoCapitalize="none"

@@ -123,4 +123,20 @@ for arm in $("$root/scripts/arms.sh" ids); do
   KPI_BUILD_CHECK=1 "$root/scripts/kpi-build.sh" "$arm" >"$tmp/arm.log" 2>&1 || fail "kpi-build refuses $arm: $(cat "$tmp/arm.log")"
 done
 
+# hot_reload is what the sampler takes (hot_reload_cell in harness/sampler/src/summary.rs): "none" or seconds above 0. One
+# other value in any arm file makes `make report-data` refuse the whole campaign.
+bad_hot_reload() { # <arm file..>: the lines with another value
+  grep -HnE '^hot_reload[ \t]*=' "$@" |
+    grep -vE '=[ \t]*("none"|"?([1-9][0-9]*(\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)"?)[ \t]*(#.*)?$' || true
+}
+printf 'hot_reload = %s\n' '"none"' 1.4 '"0.8"' '2 # by hand' >"$tmp/hot-good.toml"
+[[ -z "$(bad_hot_reload "$tmp/hot-good.toml")" ]] || fail "a valid hot_reload was refused: $(bad_hot_reload "$tmp/hot-good.toml")"
+printf 'hot_reload = %s\n' '"nsh run"' 0 '""' '"-1"' >"$tmp/hot-bad.toml"
+expect "$(bad_hot_reload "$tmp/hot-bad.toml" | wc -l | tr -d ' ')" 4 "hot_reload values the sampler refuses"
+arm_files=()
+while IFS= read -r f; do arm_files+=("$f"); done < <("$root/scripts/arms.sh" files)
+[[ ${#arm_files[@]} -gt 0 ]] || fail "no arm file to check for hot_reload"
+bad="$(bad_hot_reload "${arm_files[@]}")"
+[[ -z "$bad" ]] || fail "hot_reload is \"none\" or seconds measured by hand (spec/arm-toml.md): $bad"
+
 echo "kpi-test: ok"

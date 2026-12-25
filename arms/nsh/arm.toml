@@ -7,7 +7,7 @@ build = "scripts/nsh-build.sh release nsh-mac"
 app_path = "arms/nsh/app/.nsh/out/mac/Basalt Lab nsh.app"
 photos = "virtualized"
 family = "single"
-hot_reload = "nsh run"
+# No hot_reload yet: it is measured by hand (`nsh run` reloads on save), and until then the cell is pending.
 runner = "labdrive"
 runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "nsh-mac", "--campaign", "{campaign}"]
 pins = { nsh = "0.11.0", rust = "1.99.1" }

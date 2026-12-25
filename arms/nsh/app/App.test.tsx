@@ -81,10 +81,14 @@ test("shell_scheme toggles light and dark", async () => {
   await app.waitUntil(() => canvas() !== light);
 });
 
-test("shell_search takes text", async () => {
-  const app = await open("./App.tsx", { ...MAC, modules: port().modules });
-  await app.type("label:Search", "lake");
-  expect(app.value("label:Search")).toBe("lake");
+test("shell_search takes text and posts presented for a keystroke", async () => {
+  const { posted, modules } = port();
+  const app = await open("./App.tsx", { ...MAC, modules });
+  await app.waitFor("id:page-photos");
+  posted.length = 0;
+  await app.type("label:Search", "l");
+  expect(app.value("label:Search")).toBe("l");
+  expect(posted).toEqual(["before", "presented"]);
 });
 
 test("theme.json is what tokens.ts makes of the tokens (else: make nsh-theme)", () => {
