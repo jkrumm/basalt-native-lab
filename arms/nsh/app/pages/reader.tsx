@@ -65,8 +65,9 @@ export function Reader() {
 
   // The query's first match comes into view as it is typed. After the effect, as showing it writes the target.
   effect(() => {
+    // A query typed on another screen waits for the first row: nothing can scroll before it.
     const first = matches()[0];
-    if (first) queueMicrotask(() => showMatch(first));
+    if (first && drawn()) queueMicrotask(() => showMatch(first));
   });
 
   const step = (by: 1 | -1) => {

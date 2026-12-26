@@ -43,6 +43,14 @@ test("reader_find_counts", async () => {
   expect(count()).toBe(`${total} of ${total}`);
 });
 
+test("reader_find_shows_the_match", async () => {
+  const app = await reader();
+  const shown = () => app.texts("id:reader-body").join(" ");
+  expect(shown()).not.toContain("introduce you to the Cargo tool");
+  await app.type("label:Search", "introduce you to the Cargo");
+  await app.waitUntil(() => shown().includes("introduce you to the Cargo tool"));
+});
+
 test("reader_chart_has_365_points", async () => {
   const app = await reader();
   await app.waitFor("label:Line chart of 365 days");
