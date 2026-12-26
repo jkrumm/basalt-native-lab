@@ -109,7 +109,7 @@
   },
   "fix_commits": [],
   "screen_looks": 2,
-  "screen_looks_note": "two looks: four Mac headless bitmaps (board, Due, reveal, date sheet, through a temporary edit of the headless test) and two simulator screenshots (board, Due)",
+  "screen_looks_note": "counted as sittings, not images: one with four Mac headless bitmaps (board, Due, reveal, date sheet, through a temporary edit of the headless test), one with two simulator screenshots (board, Due)",
   "tree_looks": 2,
   "tree_looks_note": "the failing test summary, and the simulator console for lab.due-pending",
   "human": 0,
@@ -118,6 +118,7 @@
   "lines_removed": 108,
   "lines": 1478,
   "left_out": [],
+  "left_out_note": "left_out counts parts not built, and all four are built on both platforms. The swift-mac app was built, tested and read but never launched in the walk (console locked), so no Mac behaviour of parts 1 to 4 is walked: see not_tried",
   "not_tried": [
     {
       "step": "swift-mac, Part 1: all rows (badges, date control, undo/redo, persistence, themes)",
