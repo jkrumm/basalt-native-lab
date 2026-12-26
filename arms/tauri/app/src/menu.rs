@@ -3,7 +3,7 @@
 
 use tauri::{
     AppHandle, Manager,
-    menu::{Menu, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder},
+    menu::{Menu, MenuItemBuilder, MenuItemKind, PredefinedMenuItem, SubmenuBuilder},
 };
 
 use crate::actions::{Action, Table};
@@ -105,6 +105,26 @@ fn edit_menu(
         .item(&PredefinedMenuItem::paste(app, None)?)
         // No predefined Select All: it would take Cmd-A before the table's `photos.select-all`, which does its job too.
         .build()
+}
+
+/// Enables every item of the table's menus except the `disabled` ids.
+pub fn enable(items: &[MenuItemKind<tauri::DynRuntime>], disabled: &[String]) {
+    for item in items {
+        match item {
+            MenuItemKind::Submenu(sub) => {
+                if let Ok(items) = sub.items() {
+                    enable(&items, disabled);
+                }
+            }
+            MenuItemKind::MenuItem(entry) => {
+                let id = entry.id().as_ref();
+                if crate::actions::table().actions.iter().any(|a| a.id == id) {
+                    let _ = entry.set_enabled(!disabled.iter().any(|d| d == id));
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Looks up the main window, for the menu items that show it.

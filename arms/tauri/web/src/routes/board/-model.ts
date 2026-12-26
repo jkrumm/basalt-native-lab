@@ -2,7 +2,9 @@
  * The board as the page reads it: the core's columns and the changes it can ask for. The core owns the data and the
  * history; every change answers with the whole board (`lab_board`).
  */
-export type BoardCard = { id: number; title: string; label: string; estimate: number | null }
+import type { CardPlace } from '../../lab/actions'
+
+export type BoardCard = { id: number; title: string; label: string; estimate: number | null; due?: string | null }
 export type BoardColumn = { id: number; title: string; cards: BoardCard[] }
 export type Columns = BoardColumn[]
 
@@ -10,6 +12,7 @@ export type Op =
   | { op: 'move'; id: number; column: number; position: number }
   | { op: 'rename'; id: number; title: string }
   | { op: 'setEstimate'; id: number; estimate: number | null }
+  | { op: 'setDue'; id: number; due: string | null }
   | { op: 'duplicate'; id: number }
   | { op: 'delete'; id: number }
   | { op: 'undo' }
@@ -26,6 +29,13 @@ export function placeOf(columns: Columns, id: number): Place | undefined {
     if (index >= 0) return { column, index, card: column.cards[index]! }
   }
   return undefined
+}
+
+/** The card's place as `allowed` reads it. */
+export function cardPlace(columns: Columns, id: number): CardPlace | null {
+  const place = placeOf(columns, id)
+  if (!place) return null
+  return { index: place.index, count: place.column.cards.length, column: columns.indexOf(place.column), columns: columns.length }
 }
 
 /** The move one step up (-1) or down (1) in the card's column; none past an end. */

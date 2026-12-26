@@ -33,7 +33,8 @@ fn the_menus_follow_the_table_order_and_hold_their_actions() {
             "screen.photos",
             "screen.board",
             "screen.reader",
-            "screen.theme"
+            "screen.theme",
+            "screen.due"
         ]
     );
     assert_eq!(
@@ -53,4 +54,31 @@ fn an_action_in_no_listed_menu_would_be_dropped_so_the_table_test_forbids_it() {
         )
         .unwrap();
     assert_eq!(ids(&plan(&bad)), ["a"]);
+}
+
+#[test]
+fn every_card_action_is_in_the_board_menu_with_a_key() {
+    let table = actions::table();
+    let board = plan(table)
+        .into_iter()
+        .find(|g| g.menu == "Board")
+        .map(|g| g.actions)
+        .unwrap_or_default();
+    for id in [
+        "board.rename",
+        "board.duplicate",
+        "board.delete",
+        "board.move-up",
+        "board.move-down",
+        "board.move-left",
+        "board.move-right",
+        "board.sort-estimate",
+        "board.set-estimate",
+        "board.set-due",
+    ] {
+        assert!(
+            board.iter().any(|a| a.id == id && a.accelerator.is_some()),
+            "{id} is not in the Board menu with a key"
+        );
+    }
 }

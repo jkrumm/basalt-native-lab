@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::{
     actions::{self, EVENT},
-    image,
+    image, menu,
     port::{Control, Screen},
     runner,
     signpost::{self, Signpost},
@@ -41,6 +41,25 @@ pub fn lab_port(lab: State<'_, Lab>) -> PortView {
         control: lab.port.control,
         window_glass: lab.engine == Engine::Wry,
     }
+}
+
+/// Greys out the menu items (and with them their keys) whose action is not allowed now.
+#[tauri::command]
+pub fn lab_menu_state(app: AppHandle, disabled: Vec<String>) {
+    if let Some(menu) = app.menu()
+        && let Ok(items) = menu.items()
+    {
+        menu::enable(&items, &disabled);
+    }
+}
+
+/// Whether a due notification was chosen since the page last asked.
+#[tauri::command]
+pub fn lab_due_take() -> bool {
+    #[cfg(target_os = "macos")]
+    return crate::notify::macos::take_chosen();
+    #[cfg(not(target_os = "macos"))]
+    false
 }
 
 /// The photo and card counts.

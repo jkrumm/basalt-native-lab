@@ -20,3 +20,8 @@ void lab_signpost_presented(void) {
 void lab_signpost_stall(void) {
     os_signpost_event_emit(lab_log, OS_SIGNPOST_ID_EXCLUSIVE, "lab.stall");
 }
+
+// A line of the unified log with its text public, which `log stream` reads by predicate.
+void lab_log_line(const char *line) {
+    os_log(lab_log, "%{public}s", line);
+}

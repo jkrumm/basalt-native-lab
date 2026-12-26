@@ -6,6 +6,7 @@ pub mod board;
 pub mod commands;
 pub mod image;
 pub mod menu;
+pub mod notify;
 pub mod photos;
 pub mod port;
 pub mod reader;
@@ -52,6 +53,8 @@ pub fn builder(engine: Engine) -> Builder {
             });
             app.manage(lab);
             tray::build(app.handle(), counts)?;
+            #[cfg(target_os = "macos")]
+            notify::macos::start(app.handle());
             Ok(())
         })
         // CEF leaves a new webview without keyboard focus, so the first keys (Cmd-K) went nowhere until a click.
@@ -80,6 +83,8 @@ pub fn builder(engine: Engine) -> Builder {
             commands::lab_refresh_tray,
             commands::lab_thumb_window,
             commands::lab_run_action,
+            commands::lab_menu_state,
+            commands::lab_due_take,
             photos::photos_index,
             photos::photo_info,
             photos::photo_open_source,
@@ -105,6 +110,8 @@ pub fn run(app: Builder, context: tauri::Context) -> tauri::Result<()> {
             std::process::exit(1);
         }
     }
+    #[cfg(target_os = "macos")]
+    notify::macos::listen();
     app.build(context)?.run(|handle, event| {
         if let RunEvent::Reopen { .. } = event {
             tray::open(handle);

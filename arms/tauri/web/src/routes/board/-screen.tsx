@@ -1,6 +1,8 @@
 /** The board: basalt-ui's `Board` over the core's four columns, windowed, with drag. */
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownUp } from 'lucide-react'
+import { actionLabel } from '../../lab/actions'
+import { run } from '../../lab/commands'
 import { Board } from 'basalt-ui/cards'
 import { EmptyState, Page, PageBar } from 'basalt-ui/page'
 import { drag } from 'basalt-ui/ui/sortable-list'
@@ -10,7 +12,8 @@ import { react, useLabReady } from '../../lab/port'
 import { boardQuery } from '../../queries/board'
 import { board } from './-board'
 import { CardView, type CardItem } from './-card'
-import { type Columns, sortByEstimate } from './-model'
+import { CardDialog } from './-dialogs'
+import { type Columns, cardPlace, sortByEstimate } from './-model'
 import { boardView, useBoardView } from './-store'
 
 /** The height of a card: a title of two lines and its label. */
@@ -22,9 +25,9 @@ function Cards({ columns: core }: { columns: Columns }) {
   // C1: every column's menu holds the one board-wide sort, as `Board`'s `sorted` orders every column.
   const sortItem = {
     id: 'sort-estimate',
-    label: sorted ? 'Stop sorting by estimate' : 'Sort by estimate',
+    label: actionLabel('board.sort-estimate', sorted),
     icon: ArrowDownUp,
-    run: () => react(() => boardView.toggleSort()),
+    run: () => run('board.sort-estimate'),
   }
   const columns = sorted ? sortByEstimate(core) : core
   const reveal = useBoardView((view) => view.reveal)
@@ -48,7 +51,7 @@ function Cards({ columns: core }: { columns: Columns }) {
       onMove={(move) =>
         react(() => board.run({ op: 'move', id: Number(move.id), column: Number(move.to), position: move.index }))
       }
-      card={(card, move) => <CardView key={card.id} card={card} move={move} />}
+      card={(card, move) => <CardView key={card.id} card={card} move={move} place={cardPlace(columns, card.core)} />}
     />
   )
 }
@@ -63,6 +66,7 @@ export function BoardScreen() {
       ) : (
         query.isError && <EmptyState title="No board" cause={query.error.message} />
       )}
+      {query.data ? <CardDialog columns={query.data} /> : null}
     </Page>
   )
 }

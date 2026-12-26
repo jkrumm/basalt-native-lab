@@ -6,7 +6,8 @@
 import { defineCommands } from 'basalt-ui/shell'
 import { useEffect } from 'react'
 import { board } from '../routes/board/-board'
-import { ACTIONS, type ActionRow } from './actions'
+import { ACTIONS, type ActionRow, allowed } from './actions'
+import { situation } from './situation'
 import { invoke, listen } from './native'
 import { boardView } from '../routes/board/-store'
 import { cycleAccent, cycleContrast, cycleDensity, cycleMaterial, cycleScheme } from '../routes/theme/-state'
@@ -40,6 +41,8 @@ const OTHER: Record<string, () => void | Promise<void>> = {
   'theme.glass': cycleMaterial,
   'app.palette': () => host.openPalette(),
   'board.sort-estimate': () => boardView.toggleSort(),
+  'board.set-estimate': () => board.askEstimate(),
+  'board.set-due': () => board.askDue(),
   'board.move-left': () => board.moveLeft(),
   'board.move-right': () => board.moveRight(),
   'edit.undo': () => board.undo(),
@@ -64,11 +67,12 @@ function behaviour(action: ActionRow): () => void | Promise<void> {
   return other
 }
 
-const RUN = new Map(ACTIONS.map((a) => [a.id, behaviour(a)]))
+const RUN = new Map(ACTIONS.map((a) => [a.id, { action: a, behave: behaviour(a) }]))
 
+/** Every surface runs an action through here: one that is not allowed now does nothing. */
 export function run(id: string): void {
-  const behave = RUN.get(id)
-  if (behave) react(behave)
+  const found = RUN.get(id)
+  if (found && (!found.action.when || allowed(found.action, situation()))) react(found.behave)
 }
 
 /**
@@ -104,7 +108,7 @@ type CaretField = Pick<HTMLInputElement, 'value' | 'selectionStart' | 'selection
 
 export const COMMANDS = defineCommands(
   Object.fromEntries(
-    ACTIONS.map((a) => [a.id, { label: a.label, group: a.menu, kind: 'Action', listed: a.id !== 'app.palette', run: () => run(a.id) }]),
+    ACTIONS.map((a) => [a.id, { label: a.label, group: a.menu, kind: 'Action', listed: a.id !== 'app.palette', enabled: () => allowed(a, situation()), run: () => run(a.id) }]),
   ),
 )
 

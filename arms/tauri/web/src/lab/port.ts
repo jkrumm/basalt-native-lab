@@ -6,7 +6,7 @@
 import { useEffect } from 'react'
 import { invoke } from './native'
 
-export type Screen = 'photos' | 'board' | 'reader' | 'theme'
+export type Screen = 'photos' | 'board' | 'reader' | 'theme' | 'due'
 export type Control = 'stall' | 'ballast' | 'input-delay'
 /** `windowGlass`: the window lays the system's Liquid Glass under a transparent page (wry only). */
 export type PortState = { goto: Screen | null; control: Control | null; windowGlass: boolean }

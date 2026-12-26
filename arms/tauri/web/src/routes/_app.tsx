@@ -13,6 +13,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { HELLO, HelloScreen } from '../lab/hello'
 import { COMMANDS, useBindHost, useNativeActions } from '../lab/commands'
+import { useDueNotification, useMenuState } from '../lab/menu-state'
 import { react, reactToClick } from '../lab/port'
 import { SPRING } from '../lab/spring'
 import { NAV } from '../lib/nav'
@@ -55,6 +56,8 @@ function AppLayout() {
     () => setPaletteOpen(true),
   )
   useNativeActions()
+  useMenuState()
+  useDueNotification(() => void navigate({ to: '/due' }))
   const [chrome] = useControl(material)
   // basalt's sidebar has no seam: its links' clicks are heard on the way down, before the router moves.
   useEffect(() => {

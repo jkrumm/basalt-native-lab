@@ -16,7 +16,7 @@ function mockTauri(): void {
   const columns = titles.map((title, c) => ({
     id: c + 1,
     title,
-    cards: Array.from({ length: 5 }, (_, i) => ({ id: c * 5 + i + 1, title: `${title} card ${i + 1}`, label: 'lab', estimate: i + 1 })),
+    cards: Array.from({ length: 5 }, (_, i) => ({ id: c * 5 + i + 1, title: `${title} card ${i + 1}`, label: 'lab', estimate: i + 1, due: null })),
   }))
   const answers: Record<string, (args: any) => unknown> = {
     lab_port: () => ({ goto: 'board', control: null, windowGlass: false }),

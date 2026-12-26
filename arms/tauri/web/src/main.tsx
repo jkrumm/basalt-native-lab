@@ -16,6 +16,7 @@ import { BasaltProvider, routerDefaults } from 'basalt-ui/router'
 import { LucideProvider } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import { RoutePending } from './components/route-pending'
+import { actionLabel, moveToLabel } from './lab/actions'
 import { initImages } from './lab/image'
 import { readPort } from './lab/port'
 import { queryClient } from './lab/query'
@@ -62,7 +63,11 @@ if (port.goto) resetAppearance()
 restoreContrast()
 
 createRoot(document.getElementById('root')!).render(
-  <BasaltProvider link={defaults.link}>
+  // The card's own menu words are basalt's: they take the declared titles, so an action has one.
+  <BasaltProvider
+    link={defaults.link}
+    messages={{ 'common.rename': actionLabel('board.rename'), 'kanban.moveTo': (_format, column) => moveToLabel(column) }}
+  >
     <LucideProvider size={16} strokeWidth={1.5} absoluteStrokeWidth>
       {/* Under the system's reduced motion nothing moves or scales. */}
       <MotionConfig reducedMotion="user">

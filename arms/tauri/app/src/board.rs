@@ -18,6 +18,8 @@ pub struct Card {
     pub label: String,
     /// Estimate 0 to 13, or none.
     pub estimate: Option<u8>,
+    /// Due calendar day `YYYY-MM-DD`, or none.
+    pub due: Option<String>,
 }
 
 /// A column and its cards, top to bottom.
@@ -63,6 +65,13 @@ pub enum Op {
         /// 0 to 13, or none.
         estimate: Option<u8>,
     },
+    /// Sets a card's due day, or clears it with `None`.
+    SetDue {
+        /// The card.
+        id: i64,
+        /// `YYYY-MM-DD`, or none.
+        due: Option<String>,
+    },
     /// Deletes a card.
     Delete {
         /// The card.
@@ -92,6 +101,7 @@ pub fn load(db: &mut Db) -> lab_core::Result<Vec<Column>> {
                         title: c.title,
                         label: c.label,
                         estimate: c.estimate,
+                        due: c.due,
                     })
                     .collect(),
             })
@@ -113,6 +123,7 @@ pub fn apply(db: &mut Db, op: Option<Op>) -> lab_core::Result<Vec<Column>> {
             board::duplicate_card(db, id)?;
         }
         Some(Op::SetEstimate { id, estimate }) => board::set_estimate(db, id, estimate)?,
+        Some(Op::SetDue { id, due }) => board::set_card_due(db, id, due.as_deref())?,
         Some(Op::Delete { id }) => board::delete_card(db, id)?,
         Some(Op::Undo) => {
             board::undo(db)?;
@@ -131,11 +142,19 @@ pub fn lab_board(
     lab: State<'_, Lab>,
     op: Option<Op>,
 ) -> Result<Vec<Column>, String> {
+    let changed = op.is_some();
+    let dated = matches!(&op, Some(Op::SetDue { due: Some(_), .. }));
     let columns = lab
         .with_db_mut(|db| apply(db, op))
         .map_err(|e| e.to_string())?;
     // A read counts too: the first one of an empty database seeds the board the tray counts.
     tray::refresh(&app);
+    #[cfg(target_os = "macos")]
+    if changed {
+        crate::notify::macos::changed(dated);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (changed, dated);
     Ok(columns)
 }
 

@@ -1,5 +1,5 @@
 {
-  "note": "The one action table of the Tauri arm (SH4). src/lab/commands.tsx registers each id with defineCommands; app/src/actions.rs builds the menu bar from it. Accelerators are muda strings: the native menu owns the key equivalents.",
+  "note": "The one action table of the Tauri arm (SH4). src/lab/commands.tsx registers each id with defineCommands; app/src/actions.rs builds the menu bar from it. Accelerators are muda strings: the native menu owns the key equivalents. `when` says when a card action is allowed (src/lab/actions.ts).",
   "menus": [
     "App",
     "Edit",
@@ -10,6 +10,7 @@
     "Board",
     "Lab"
   ],
+  "moveToLabel": "Move to {column}",
   "actions": [
     {
       "id": "screen.photos",
@@ -38,6 +39,13 @@
       "menu": "Go",
       "accelerator": "CmdOrCtrl+4",
       "route": "/theme"
+    },
+    {
+      "id": "screen.due",
+      "label": "Due",
+      "menu": "Go",
+      "accelerator": "CmdOrCtrl+5",
+      "route": "/due"
     },
     {
       "id": "theme.scheme",
@@ -89,51 +97,74 @@
     },
     {
       "id": "board.rename",
+      "when": "card",
       "label": "Rename Card",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+E"
     },
     {
       "id": "board.duplicate",
+      "when": "card",
       "label": "Duplicate Card",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+D"
     },
     {
       "id": "board.delete",
+      "when": "card",
       "label": "Delete Card",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+Shift+Backspace"
     },
     {
       "id": "board.move-up",
+      "when": "card-up",
       "label": "Move Card Up",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+Alt+Up"
     },
     {
       "id": "board.move-down",
+      "when": "card-down",
       "label": "Move Card Down",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+Alt+Down"
     },
     {
       "id": "board.move-left",
+      "when": "card-left",
       "label": "Move Card to Previous Column",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+Alt+Left"
     },
     {
       "id": "board.move-right",
+      "when": "card-right",
       "label": "Move Card to Next Column",
       "menu": "Board",
       "accelerator": "CmdOrCtrl+Alt+Right"
     },
     {
       "id": "board.sort-estimate",
+      "when": "board",
       "label": "Sort by Estimate",
       "menu": "Board",
-      "accelerator": "CmdOrCtrl+Shift+E"
+      "accelerator": "CmdOrCtrl+Shift+E",
+      "activeLabel": "Stop Sorting by Estimate"
+    },
+    {
+      "id": "board.set-estimate",
+      "when": "card",
+      "label": "Set Estimate…",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Shift+M"
+    },
+    {
+      "id": "board.set-due",
+      "when": "card",
+      "label": "Set Due Date…",
+      "menu": "Board",
+      "accelerator": "CmdOrCtrl+Shift+U"
     },
     {
       "id": "lab.run-measurement",

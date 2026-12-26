@@ -41,6 +41,7 @@ fn every_screen_and_control_parses() {
         ("board", Screen::Board),
         ("reader", Screen::Reader),
         ("theme", Screen::Theme),
+        ("due", Screen::Due),
     ] {
         assert_eq!(
             Port::parse(["--lab-goto", name]).map(|p| p.goto),

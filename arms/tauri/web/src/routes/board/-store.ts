@@ -9,11 +9,13 @@ export type View = {
   editing: number | null
   /** The card to scroll to, as `Board`'s `reveal` takes it. */
   reveal: string | undefined
+  /** The card whose date or estimate is being asked for. */
+  dialog: { kind: 'due' | 'estimate'; id: number } | null
   /** The columns shown smallest estimate first; a view over the core's order, which stays as it is. */
   sortByEstimate: boolean
 }
 
-let view: View = { selected: null, editing: null, reveal: undefined, sortByEstimate: false }
+let view: View = { selected: null, editing: null, reveal: undefined, dialog: null, sortByEstimate: false }
 const listeners = new Set<() => void>()
 
 function set(next: Partial<View>): void {
@@ -32,6 +34,8 @@ export const boardView = {
     set({ selected: id, reveal: undefined })
     setTimeout(() => set({ reveal: String(id) }))
   },
+  ask: (kind: 'due' | 'estimate', id: number): void => set({ selected: id, dialog: { kind, id } }),
+  closeDialog: (): void => set({ dialog: null }),
   toggleSort: (): void => set({ sortByEstimate: !view.sortByEstimate }),
   /** Called when the Board unmounts: a reveal it has scrolled to is not held for its next mount. */
   clearReveal: (): void => {
@@ -39,12 +43,14 @@ export const boardView = {
   },
 }
 
+export function subscribeBoardView(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
 export function useBoardView<T>(read: (view: View) => T): T {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
+    subscribeBoardView,
     () => read(view),
   )
 }

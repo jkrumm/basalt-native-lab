@@ -17,6 +17,8 @@ pub enum Screen {
     Reader,
     /// The theme screen.
     Theme,
+    /// The cards with a due date.
+    Due,
 }
 
 /// A positive control (PROTOCOL.md section 3).
@@ -61,7 +63,7 @@ impl fmt::Display for PortError {
             Self::MissingValue(flag) => write!(f, "{flag} needs a value"),
             Self::UnknownScreen(v) => write!(
                 f,
-                "--lab-goto: unknown screen {v:?} (photos, board, reader, theme)"
+                "--lab-goto: unknown screen {v:?} (photos, board, reader, theme, due)"
             ),
             Self::UnknownControl(v) => {
                 write!(
@@ -83,6 +85,7 @@ impl Screen {
             "board" => Ok(Self::Board),
             "reader" => Ok(Self::Reader),
             "theme" => Ok(Self::Theme),
+            "due" => Ok(Self::Due),
             other => Err(PortError::UnknownScreen(other.to_owned())),
         }
     }

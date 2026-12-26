@@ -1,4 +1,4 @@
-//! The signposts of the port. The only FFI of the crate: four calls into the C shim of `signpost.c`.
+//! The signposts and log lines of the port: calls into the C shim of `signpost.c`.
 #![allow(unsafe_code)]
 
 /// A signpost of the port.
@@ -30,6 +30,25 @@ mod ffi {
         pub fn lab_signpost_ready();
         pub fn lab_signpost_presented();
         pub fn lab_signpost_stall();
+        pub fn lab_log_line(line: *const std::ffi::c_char);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn init() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    // SAFETY: the shim's functions only call os_log and os_signpost; init runs once, before any other.
+    INIT.call_once(|| unsafe { ffi::lab_signpost_init() });
+}
+
+/// Writes `line` to the unified log of the lab and to standard output.
+pub fn log_line(line: &str) {
+    println!("{line}");
+    #[cfg(target_os = "macos")]
+    if let Ok(text) = std::ffi::CString::new(line) {
+        init();
+        // SAFETY: `text` is a NUL-terminated string that outlives the call, and the log handle exists.
+        unsafe { ffi::lab_log_line(text.as_ptr()) };
     }
 }
 
@@ -37,9 +56,7 @@ mod ffi {
 pub fn emit(signpost: Signpost) {
     #[cfg(target_os = "macos")]
     {
-        static INIT: std::sync::Once = std::sync::Once::new();
-        // SAFETY: the shim's functions take no arguments and only call os_log and os_signpost; init runs once, before any emit.
-        INIT.call_once(|| unsafe { ffi::lab_signpost_init() });
+        init();
         match signpost {
             // SAFETY: as above, the log handle exists after `INIT`.
             Signpost::Ready => unsafe { ffi::lab_signpost_ready() },

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppBoardRouteImport } from './routes/_app/board'
+import { Route as AppDueRouteImport } from './routes/_app/due'
 import { Route as AppPhotosRouteImport } from './routes/_app/photos'
 import { Route as AppReaderRouteImport } from './routes/_app/reader'
 import { Route as AppThemeRouteImport } from './routes/_app/theme'
@@ -28,6 +29,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppBoardRoute = AppBoardRouteImport.update({
   id: '/board',
   path: '/board',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDueRoute = AppDueRouteImport.update({
+  id: '/due',
+  path: '/due',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPhotosRoute = AppPhotosRouteImport.update({
@@ -49,12 +55,14 @@ const AppThemeRoute = AppThemeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/board': typeof AppBoardRoute
+  '/due': typeof AppDueRoute
   '/photos': typeof AppPhotosRoute
   '/reader': typeof AppReaderRoute
   '/theme': typeof AppThemeRoute
 }
 export interface FileRoutesByTo {
   '/board': typeof AppBoardRoute
+  '/due': typeof AppDueRoute
   '/photos': typeof AppPhotosRoute
   '/reader': typeof AppReaderRoute
   '/theme': typeof AppThemeRoute
@@ -64,6 +72,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_app/board': typeof AppBoardRoute
+  '/_app/due': typeof AppDueRoute
   '/_app/photos': typeof AppPhotosRoute
   '/_app/reader': typeof AppReaderRoute
   '/_app/theme': typeof AppThemeRoute
@@ -71,13 +80,14 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/board' | '/photos' | '/reader' | '/theme'
+  fullPaths: '/' | '/board' | '/due' | '/photos' | '/reader' | '/theme'
   fileRoutesByTo: FileRoutesByTo
-  to: '/board' | '/photos' | '/reader' | '/theme' | '/'
+  to: '/board' | '/due' | '/photos' | '/reader' | '/theme' | '/'
   id:
     | '__root__'
     | '/_app'
     | '/_app/board'
+    | '/_app/due'
     | '/_app/photos'
     | '/_app/reader'
     | '/_app/theme'
@@ -111,6 +121,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBoardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/due': {
+      id: '/_app/due'
+      path: '/due'
+      fullPath: '/due'
+      preLoaderRoute: typeof AppDueRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/photos': {
       id: '/_app/photos'
       path: '/photos'
@@ -137,6 +154,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppBoardRoute: typeof AppBoardRoute
+  AppDueRoute: typeof AppDueRoute
   AppPhotosRoute: typeof AppPhotosRoute
   AppReaderRoute: typeof AppReaderRoute
   AppThemeRoute: typeof AppThemeRoute
@@ -145,6 +163,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppBoardRoute: AppBoardRoute,
+  AppDueRoute: AppDueRoute,
   AppPhotosRoute: AppPhotosRoute,
   AppReaderRoute: AppReaderRoute,
   AppThemeRoute: AppThemeRoute,
