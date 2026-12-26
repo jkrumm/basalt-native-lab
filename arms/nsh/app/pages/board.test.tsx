@@ -65,6 +65,66 @@ test("board_edit_persists a title typed in place, through a remount", async () =
   await app.waitUntil(() => face(app, 1) === before);
 });
 
+/** The system menu button of this label. It has no test id and no label of its own here, only its view id. */
+function nativeMenu(app: App, label: string): string {
+  for (let id = 1; id < 100; id++) {
+    try {
+      const props = app.nativeProps(`view:${id}`)?.props as { accessibilityLabel?: string } | undefined;
+      if (props?.accessibilityLabel === label) return `view:${id}`;
+    } catch (error) {
+      // Any other view of the app throws here: it hosts no native component.
+      if (!String(error).includes("not a native component")) throw error;
+    }
+  }
+  throw new Error(`no menu button ${label}`);
+}
+
+test("estimate_badge_edit_sort", async () => {
+  for (const viewport of [MAC, PHONE]) {
+    const app = await board(viewport);
+    const badge = (id: number) => app.texts(`id:estimate-${id}`)[0];
+    /** Whether the Backlog shows these cards in this order, top to bottom. */
+    const inOrder = (...ids: number[]) => {
+      const tops = ids.map((id) => app.layout(`id:card-${id}`)?.y ?? NaN);
+      return tops.every((top, index) => index === 0 || tops[index - 1] < top);
+    };
+    const set = async (id: number, text: string) => {
+      await app.press(`id:estimate-${id}`);
+      await app.waitFor("id:card-estimate");
+      await app.clear("id:card-estimate");
+      await app.type("id:card-estimate", text);
+      await app.submit("id:card-estimate");
+      await app.waitFor(`id:estimate-${id}`);
+    };
+    const before = [badge(1), badge(2)];
+    await set(1, "13");
+    await app.waitUntil(() => badge(1) === "13");
+    await set(2, "1");
+    await app.waitUntil(() => badge(2) === "1");
+    await set(2, "14");
+    expect(badge(2)).toBe("1");
+
+    // The iPhone's menu is the system's, which a headless run does not draw: its button reports the choice.
+    const sort = async () => {
+      if (viewport === PHONE) return app.nativeEvent(nativeMenu(app, "Backlog column menu"), "select", "sort");
+      await app.press("id:column-menu-1");
+      await app.chooseMenuItem("Sort by estimate");
+    };
+    expect(inOrder(1, 2, 3)).toBe(true);
+    await sort();
+    await app.waitUntil(() => inOrder(2, 1, 3));
+    await sort();
+    await app.waitUntil(() => inOrder(1, 2, 3));
+
+    await set(1, "");
+    await app.waitUntil(() => badge(1) === "–");
+    await set(2, "");
+    await app.waitUntil(() => badge(2) === "–");
+    for (const _ of [1, 2, 3, 4]) await app.keyboard.press("mod+z");
+    await app.waitUntil(() => badge(1) === before[0] && badge(2) === before[1]);
+  }
+});
+
 test("board context menu moves, duplicates and deletes", async () => {
   const app = await board();
   await app.rightClick("id:card-1");
@@ -85,7 +145,7 @@ test("board context menu moves, duplicates and deletes", async () => {
 
 test("board_palette_finds_card and selects it", async () => {
   const app = await board();
-  const title = app.texts()[app.texts().lastIndexOf("Doing") + 2];
+  const title = app.texts()[app.texts().lastIndexOf("Doing") + 3];
   await app.keyboard.press("mod+k");
   await app.type("label:Search cards", title);
   await app.submit("label:Search cards");

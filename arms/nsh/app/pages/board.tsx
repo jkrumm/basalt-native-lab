@@ -1,6 +1,6 @@
 // The Board, B1 to B7; its parts are in ../board.
 import { cleanup, effect, keymap, List, type ListRef, platform, Scroll, type ScrollRef, Text, View, windowSize } from "nsh";
-import { Button } from "nsh/base";
+import { Button, MenuButton } from "nsh/base";
 import { boardPort, inText, paletteOpen } from "../actions";
 import { CardView } from "../board/card";
 import { close as closePalette, Palette } from "../board/palette";
@@ -32,7 +32,18 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
         <Text role="header" class="text-sm font-semibold text-foreground">
           {title}
         </Text>
-        <Text class="text-xs text-muted-foreground">{board.shown(id).length}</Text>
+        <View class="flex-row items-center gap-2">
+          <Text class="text-xs text-muted-foreground">{board.shown(id).length}</Text>
+          <MenuButton
+            testID={`column-menu-${id}`}
+            accessibilityLabel={`${title} column menu`}
+            items={[{ id: "sort", label: "Sort by estimate", checked: board.sorted(id) }]}
+            onSelect={() => board.toggleSort(id)}
+            class="size-7 items-center justify-center rounded-md active:opacity-70"
+          >
+            <Text class="text-sm text-muted-foreground">⋯</Text>
+          </MenuButton>
+        </View>
       </View>
       <List
         ref={(ref: ListRef) => (list = ref)}
