@@ -11,7 +11,7 @@ check-fast: core-fmt harness-fmt ## Lead tier
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "check-fast: ok"
 
 # The checks take their own test slots (project.yaml checks.ownSlots; the test-slot hook reads "slot run" here): every
-# heavy part goes through `factory slot run` by itself (scripts/step.sh), so each is queued and placed on its own, and a
+# heavy part goes through `factory slot run` by itself (scripts/step.sh; Apple ones through scripts/apple-slot), so each is queued and placed on its own, and a
 # new one does too. An outer slot would keep the parts a step host may take on the dev host.
 
 # Make runs this recipe rule's prerequisites first, then those of mk/*.mk (lints, script tests, the web check), then these
