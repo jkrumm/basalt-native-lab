@@ -55,3 +55,20 @@ export function findMatches(texts: readonly string[], query: string): Match[] {
   });
   return matches;
 }
+
+/** The share of a chapter's height above `offset` of its plain text, at `width` points: each line wrapped, plus its gap. */
+export function shareAbove(text: string, offset: number, width: number): number {
+  const perLine = Math.max(20, Math.floor(width / 7));
+  let at = 0;
+  let above = 0;
+  let total = 0;
+  for (const line of text.split("\n")) {
+    const rows = Math.ceil(line.length / perLine);
+    const height = rows * 26 + 8;
+    if (at + line.length < offset) above += height;
+    else if (at <= offset) above += Math.floor((offset - at) / perLine) * 26;
+    total += height;
+    at += line.length + 1;
+  }
+  return total ? above / total : 0;
+}

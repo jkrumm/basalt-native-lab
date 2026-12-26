@@ -303,12 +303,12 @@ the same lines.
 | B5 | done | `Menu.popup`, the system's menu, with Move to, Duplicate and Delete. Seen headless only |
 | B6 | done | Edit > Undo and Redo through the core's history; the text field's own while one has the focus. Seen headless only |
 | B7 | done | Every change is one core board operation; seen headless to survive a reopened app |
-| R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen headless, not yet on screen |
-| R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on screen |
-| R3 | done | `Plot` with `Line` and `PlotAxis` of nsh/base/plot, a pointer reads the day (`onHoverChange`). Axes seen headless, the readout not yet on screen |
-| R4 | done | `selectable` view around the list: a selection runs across blocks and chapters, over the rows that exist (a recycled row leaves it). Not yet tried on screen |
-| R5 | own-drawn | nsh has no system find bar: the shell's text field (native, so an input method composes; kana not tried), an own bar with count and steps, `searchMatches`. A match in a code block is counted and reached but not drawn. Seen headless |
-| R6 | own-drawn | Level 1 and 2 headings in a side list; `scrollToIndex`, then `revealRange` for a later heading. Seen headless |
+| R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen on the Mac: s11 scrolled to the end |
+| R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Seen on the Mac |
+| R3 | done | `Plot` with `Line` and `PlotAxis` of nsh/base/plot, a pointer reads the day (`onHoverChange`). Line, axes and readout seen on the Mac |
+| R4 | done | `selectable` view around the list: a selection runs across blocks and chapters, over the rows that exist (a recycled row leaves it). A drag over one paragraph seen on the Mac (s11); across chapters not tried |
+| R5 | own-drawn | nsh has no system find bar: the shell's text field (native, so an input method composes; kana not tried), an own bar with count and steps, `searchMatches`. `revealRange` does not scroll a `List`, so the row is placed by `scrollToIndex` with an offset estimated from the chapter's text. A match in a code block is counted and reached but not drawn. Count, steps and the highlighted match in view seen on the Mac |
+| R6 | own-drawn | Level 1 and 2 headings in a side list; `scrollToIndex`, with the same estimated offset for a later heading. A jump to a chapter seen on the Mac, to a later heading not |
 | T1 | done | `setColorScheme` with light, dark and system. All three seen on the mini’s display, by click and by Cmd-Shift-L; system followed a dark desktop |
 | T2 | done | On, off or the system’s answer (read by `lab-nsh`, nsh reports none) over the four sets. On and off seen on the mini’s display, Cmd-Shift-C too; the system’s Increase Contrast was not switched |
 | T3 | done | The default brand and the five shipped presets through `setTheme`; the sidebar follows. Default and violet seen on the mini’s display, by click and by Cmd-Shift-A |
@@ -342,12 +342,12 @@ the same lines.
 | B5 | done | `ContextMenu` with `items`, the system's context menu. Built, not opened: a headless run cannot, no simulator or iPhone tried it |
 | B6 | done | The core's history behind the Undo and Redo buttons of the chip row; seen headless |
 | B7 | done | Every change is one core board operation |
-| R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen in the simulator, not on a phone |
+| R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen on an iPhone: s11 scrolled to the end |
 | R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on a device or simulator |
 | R3 | done | `Plot` with `Line` and `PlotAxis`; nsh reports no hover on a touch screen, so a held or sideways-dragged finger reads the day. Chart seen in the simulator, the touch not yet tried |
-| R4 | done | `selectable` view around the list, the system's handles and menu; a selection covers the rows that exist. Not yet tried on a device |
-| R5 | own-drawn | No UIFindInteraction through nsh: the navigation bar's text field, an own bar with count and steps, `searchMatches`. A match in a code block is counted and reached but not drawn. Bar and count seen in the simulator |
-| R6 | own-drawn | Level 1 and 2 headings in the shell's sheet; `scrollToIndex`, then `revealRange` for a later heading. Seen headless |
+| R4 | done | `selectable` view around the list, the system's handles and menu; a selection covers the rows that exist. A selection across two paragraphs with Copy and Select All seen on an iPhone (s11) |
+| R5 | own-drawn | No UIFindInteraction through nsh: the navigation bar's text field, an own bar with count and steps, `searchMatches`. The row is placed as on the Mac (`revealRange` does not scroll a `List`). A match in a code block is counted and reached but not drawn. Bar and count seen in the simulator |
+| R6 | own-drawn | Level 1 and 2 headings in the shell's sheet; `scrollToIndex`, with an estimated offset for a later heading. Seen headless |
 | T1 | done | `setColorScheme` with light, dark and system. Light and dark seen on the iPhone 15, system in the iPhone 17 simulator |
 | T2 | done | On, off or the system’s answer (read by `lab-nsh`, nsh reports none) over the four sets. On and off seen on the iPhone 15; following the system headless only |
 | T3 | done | The default brand and the five shipped presets through `setTheme`; the tab bar follows. Default and violet seen on the iPhone 15 |

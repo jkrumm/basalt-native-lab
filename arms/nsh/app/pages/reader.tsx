@@ -1,12 +1,12 @@
 // SPEC R1 to R6: the chart, then the chapters as the rows of one list; find and contents drive it.
 import { cleanup, computed, effect, linkedSignal, List, type ListRef, platform, signal, Text, View } from "nsh";
-import { Button, TextView, type TextViewRef } from "nsh/base";
+import { Button, TextView } from "nsh/base";
 import { Reader as Corpus, type SeriesPoint } from "lab-nsh";
 import { findStep } from "../actions";
 import { announceReady, detail, launch, query, react } from "../store";
 import { SeriesChart } from "./reader-chart";
 import { FindBar } from "./reader-find";
-import { cutFences, findMatches, type Heading, headings, type Match } from "./reader-text";
+import { cutFences, findMatches, type Heading, headings, type Match, shareAbove } from "./reader-text";
 
 interface Chapter {
   index: number;
@@ -17,7 +17,7 @@ interface Chapter {
 interface Target {
   chapter: number;
   range?: { start: number; end: number };
-  /** Set by the row that revealed it, so a row bound to the chapter later does not scroll there again. */
+  /** Set by the row that scrolled to it, so a row bound to the chapter later does not scroll there again. */
   done?: boolean;
 }
 
@@ -39,6 +39,7 @@ export function Reader() {
   const current = linkedSignal(() => (query(), 0));
   const target = signal<Target | null>(null);
   let list: ListRef | undefined;
+  let viewport = 0;
 
   announceReady("reader", () => drawn() && days().length > 0);
   if (!launch.failure) {
@@ -133,7 +134,7 @@ export function Reader() {
           <Text class="p-4 text-muted-foreground">{failure()}</Text>
         </If>
         {/* R4: one selectable view around the list, so a selection runs from a chapter into the next while both rows exist. */}
-        <View selectable class="flex-1">
+        <View selectable class="flex-1" onLayout={(event) => (viewport = event.bounds.size.height)}>
           <List
             testID="reader-body"
             ref={(ref: ListRef) => (list = ref)}
@@ -145,19 +146,34 @@ export function Reader() {
             class="flex-1"
           >
             {(chapter) => {
-              let view: TextViewRef | undefined;
+              const size = signal({ width: 0, height: 0 });
               const mine = () => (match()?.chapter === chapter().index ? match() : undefined);
               const found = computed(() => matches().filter((m) => m.chapter === chapter().index));
+              // nsh's reveal (TextView.revealRange) leaves a List alone, so the row places the range with the List's offset.
               effect(() => {
                 const next = target();
-                if (!next?.range || next.done || next.chapter !== chapter().index) return;
-                next.done = true;
-                view?.revealRange(next.range);
+                if (!next?.range || next.done || next.chapter !== chapter().index || !size().height) return;
+                const { start } = next.range;
+                // A frame later: a recycled row has its own size by then, and the jump to the chapter is applied.
+                requestAnimationFrame(() => {
+                  if (next.done) return;
+                  next.done = true;
+                  const down = shareAbove(texts()[next.chapter], start, size().width) * size().height;
+                  // Negative: a positive viewOffset pushes the row down, as in React Native.
+                  const viewOffset = -Math.max(0, down - viewport / 2);
+                  list?.scrollToIndex({ index: next.chapter, animated: false, viewOffset });
+                });
               });
               return (
-                <View testID="reader-chapter" class="px-4 py-2" onLayout={() => drawn.set(true)}>
+                <View
+                  testID="reader-chapter"
+                  class="px-4 py-2"
+                  onLayout={(event) => {
+                    size.set(event.bounds.size);
+                    drawn.set(true);
+                  }}
+                >
                   <TextView
-                    ref={(ref: TextViewRef) => (view = ref)}
                     selectable
                     markdown={chapter().markdown}
                     searchMatches={found()}

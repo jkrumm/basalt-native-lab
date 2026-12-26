@@ -14,6 +14,8 @@ change here or to the core's API.
   `lab.presented`. Read `spec/comparability.md` first: those two calls are the measured numbers.
 - The Reader's corpus is not read from the dataset directory in a packaged app: `scripts/nsh-build.sh` copies
   `dataset/reader` into the bundle before it is signed, and `corpus_dir` (`ext/lab-nsh/src/reader.rs`) prefers that copy.
+- `reveal` and `TextView.revealRange` leave a `List` alone: scroll it with `scrollToIndex`, where a positive `viewOffset`
+  pushes the row down.
 - Files an app imports must lie in its own directory; what both share as data is inline (the menu bar icon).
 - Colours: `tokens.ts` maps every role to a class, `surface.card` as `bg-surface-card`. After `make tokens` run `make nsh-theme`.
 - Photos (`app/photos-store.ts`, `thumbs.ts`, `components/photos/`): at most 6 thumbnail calls wait in the core, cells on screen

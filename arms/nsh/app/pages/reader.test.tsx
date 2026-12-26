@@ -49,6 +49,17 @@ test("reader_find_shows_the_match", async () => {
   expect(shown()).not.toContain("introduce you to the Cargo tool");
   await app.type("label:Search", "introduce you to the Cargo");
   await app.waitUntil(() => shown().includes("introduce you to the Cargo tool"));
+  // On screen, not only mounted: the row is taller than the list, so its top alone would not show it.
+  // On screen, not only mounted: the match ends a chapter far taller than the list, so the chapter's top would not show it.
+  const list = app.layout("id:reader-body")!;
+  const rowEnd = () => {
+    for (let i = 0; i < app.count("id:reader-chapter"); i++) {
+      const row = `id:reader-chapter >> nth=${i}`;
+      if (app.texts(row)[0]?.includes("introduce you to the Cargo tool")) return app.layout(row)!.y + app.layout(row)!.height;
+    }
+    return 0;
+  };
+  await app.waitUntil(() => rowEnd() > list.y && rowEnd() < list.y + list.height);
 });
 
 test("reader_chart_has_365_points", async () => {
