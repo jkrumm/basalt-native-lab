@@ -290,12 +290,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | done | `List` with columns from the width (minimum 140 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Headless tests only, not yet seen on a Mac screen |
-| P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double click, the wheel zooms, a drag pans. Not yet seen on a Mac screen |
-| P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Not yet seen on a Mac screen |
-| P4 | done | The arrow keys and Photo › Previous and Next. Not yet seen on a Mac screen |
-| P5 | done | Shift ranges, Cmd toggles. Headless tests only, not yet seen on a Mac screen |
-| P6 | own-drawn | A drawn side panel (Info, Cmd-I) with `Link`s. Not yet seen on a Mac screen |
+| P1 | done | `List` with columns from the width (minimum 140 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on the Mac: seven columns, five beside the info panel, and a fling |
+| P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double click, the wheel zooms, a drag pans. Double click seen on the Mac; pinch, wheel zoom and drag pan not exercised |
+| P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on the Mac |
+| P4 | done | The arrow keys and Photo › Previous and Next. Arrow keys, Return and Escape seen on the Mac; no menu item chosen |
+| P5 | done | Shift ranges, Cmd toggles. Selection by click and arrow keys seen on the Mac; Shift and Cmd clicks in headless tests only |
+| P6 | own-drawn | A drawn side panel (Info, Cmd-I) with `Link`s. Seen on the Mac; no link opened |
 | B1 | done | One `List` per column of 200. Seen headless only: the mini console was locked |
 | B2 | own-drawn | nsh's drag (`dragValue`, `onDrop`, its own preview), within and between columns; Opt-Cmd-arrows. Seen headless only |
 | B3 | done | The platform's `Input` in place of the title, on a double click or Return (Edit Card Title is Cmd-Return in the menu). Seen headless only; kana to kanji not tried |
