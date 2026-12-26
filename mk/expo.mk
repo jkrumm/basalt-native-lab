@@ -1,12 +1,16 @@
 # Expo spike (nl-spike-expo): the hello app on the iPhone through ubrn. Apple steps run through scripts/apple-slot.
 EXPO_HELLO := arms/expo/hello/build.sh
 
-.PHONY: expo-core expo-prebuild expo-ios expo-ios-run expo-all expo-hello-check
+.PHONY: expo-core expo-prebuild expo-ios expo-ios-run expo-all expo-hello-check expo-hello-types
 
-expo-hello-check: ## Expo hello: the build script parses, the SDK pin is exact, TypeScript is clean when installed
+expo-hello-check: ## Expo hello: the build script parses, the SDK pin is exact
 	@bash -n $(EXPO_HELLO)
 	@test "$$(jq -r '.dependencies["react-native"]' arms/expo/hello/package.json | grep -Ec '^[0-9]+\.[0-9]+\.[0-9]+$$')" = 1
+
+# Apart from expo-static, which a step host may run: the install and the generated core it needs exist only in a checkout.
+expo-hello-types: ## Expo hello: TypeScript is clean where it is installed
 	@if [ -d arms/expo/hello/node_modules ] && [ -f arms/expo/hello/modules/hello-core/src/index.tsx ]; then cd arms/expo/hello && ./node_modules/.bin/tsc --noEmit; fi
+check-fast: expo-hello-types
 
 expo-core: ## hello-core at uniffi 0.31 through ubrn: XCFramework, bindings, turbo module
 	$(SLOT) --build $(EXPO_HELLO) core
@@ -31,7 +35,7 @@ EXPO_PORT := $(EXPO_APP)/modules/lab-port
 
 .PHONY: expo-check expo-static expo-app-check gate-expo expo-build expo-device
 
-expo-check: expo-static expo-app-check ## The Expo arm: script and pin checks, TypeScript, tests, expo-doctor
+expo-check: expo-static expo-hello-types expo-app-check ## The Expo arm: script and pin checks, TypeScript, tests, expo-doctor
 
 expo-static: expo-hello-check
 	@bash -n $(EXPO_ARM)/build.sh
