@@ -10,7 +10,7 @@ an arm's change never edits them.
 ## Layout
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
-`dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
+`probes/` (one system or rendering item tried per stack, outside the arms; read `probes/README.md` before adding one) · `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
 a11y.md, evaluation.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
