@@ -14,9 +14,11 @@ nsh-test: ## nsh-check in an ordinary slot of the dev host
 	@scripts/apple-slot --build $(MAKE) --no-print-directory nsh-check
 
 nsh-crate: ## lab-nsh with the core and, as the twin builds it, without
-	. scripts/lab-env.sh; set -e; export CARGO_BUILD_JOBS=$(NSH_JOBS); cargo fmt --manifest-path $(NSH_EXT) --check; \
-	  for f in "" "--features core"; do cargo clippy --locked --manifest-path $(NSH_EXT) --all-targets $$f -- -D warnings; \
-	    cargo test --locked --manifest-path $(NSH_EXT) $$f; done
+	. scripts/lab-env.sh; set -e; export CARGO_BUILD_JOBS=$(NSH_JOBS); \
+	  export CARGO_TARGET_DIR="$${CARGO_TARGET_DIR:-$(CURDIR)/arms/nsh/target}"; \
+	  cargo fmt --manifest-path $(NSH_EXT) --check; \
+	  for f in "" "--features core"; do cargo clippy --config arms/nsh/.cargo/config.toml --locked --manifest-path $(NSH_EXT) --all-targets $$f -- -D warnings; \
+	    cargo test --config arms/nsh/.cargo/config.toml --locked --manifest-path $(NSH_EXT) $$f; done
 
 nsh-app: ## Types and headless UI tests of the app and its twin (LAB_DATASET_DIR: the manifest of this checkout, no photos needed)
 	@test -n "$(NSH_APPS)" || { echo "nsh-check: no app under arms/nsh" >&2; exit 1; }

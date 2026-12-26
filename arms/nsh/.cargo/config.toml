@@ -1,0 +1,8 @@
+# Debug info of the nsh arm's dev builds (checks, tests, `nsh run`), which took about 80 % of their libraries' bytes. nsh's
+# generated manifest keeps line tables for dependencies and full debug info for lab-nsh; a config file overrides both, which
+# an environment variable cannot. `package` builds its release profiles, which this leaves alone.
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.lab-nsh]
+debug = "line-tables-only"

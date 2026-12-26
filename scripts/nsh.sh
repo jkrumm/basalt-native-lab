@@ -38,4 +38,10 @@ if [[ -z "${CARGO_BUILD_JOBS:-}" ]]; then
   if command -v cargo-target-seed >/dev/null 2>&1; then CARGO_BUILD_JOBS="$(cargo-target-seed jobs)"; else CARGO_BUILD_JOBS=4; fi
   export CARGO_BUILD_JOBS
 fi
+# Checks and tests of the app, its twin and the module (mk/nsh.mk) share one target folder per worktree, so what they share
+# is stored once. `package` keeps a target/ beside each app: the measured release builds and their clean_dirs are those,
+# and in one folder the app and the twin would write the same binary.
+if [[ "${1:-}" != package ]]; then
+  export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/arms/nsh/target}"
+fi
 exec "$dir/bin/nsh" "$@"

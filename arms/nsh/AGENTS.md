@@ -27,6 +27,8 @@ change here or to the core's API.
 - `modules` stand-ins are keyed `"Lab.launch"`: a value is returned at once, a function answers with a Promise.
 - The heading role is `header`. The iPhone's tab bar is the system's: headless shows its page, not its items.
 - A crate's first headless build takes minutes; later ones take seconds.
+- Checks and tests build into `arms/nsh/target`, one per worktree (`scripts/nsh.sh`, `nsh-crate`); `.cargo/config.toml` drops the
+  dependencies' debug info there (set it back for a debugger or a backtrace with their lines). `package` keeps `app/target` and `hello/target`, which `[kpi_build]` cleans.
 
 ## The bridge
 
