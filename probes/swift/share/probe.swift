@@ -24,5 +24,6 @@ window.makeKeyAndOrderFront(nil)
 picker.show(relativeTo: .zero, of: window.contentView!, preferredEdge: .minY)
 RunLoop.current.run(until: Date(timeIntervalSinceNow: 3))
 let shown = app.windows.filter(\.isVisible).map { String(describing: type(of: $0)) }
-Probe.say("picker shown; visible windows: \(shown.joined(separator: ", "))")
-Probe.finish(services.isEmpty && names.isEmpty ? 1 : 0)
+let opened = shown.contains { $0.contains("Popover") }
+Probe.say("\(opened ? "picker shown" : "no picker window seen"); visible windows: \(shown.joined(separator: ", "))")
+Probe.finish(opened && !services.isEmpty ? 0 : 1)

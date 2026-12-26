@@ -114,7 +114,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 
 ### Liquid Glass
 
-- **Rune:** `system_material(Glass)` on sidebar, toolbar and controls band. A material shows only what is behind the window, so in-window floating panels are a frosted fill. iPhone: not possible: no system glass (anomalyco/rune#11971).
+- **Rune:** `system_material(Glass)` on sidebar, toolbar and controls band. A material shows only what is behind the window, so in-window floating panels are a frosted fill. iPhone: bridge: the stack has no system glass there (anomalyco/rune#11971); a UIKit glass view of your own was not tried.
 - **Swift:** System glass on sidebar, toolbar and tab bar; `GlassEffectContainer` for own surfaces.
 - **Tauri wry:** Tauri’s own `liquidGlassRegular` window effect behind a transparent page. Window level: in-page panels are CSS glass.
 - **Tauri CEF:** No system material behind the page: the windowed CEF webview is opaque (seen in the arm), so the glass there is a CSS tint and blur. A native glass view of your own above the page was not tried. Settles it: Add an NSGlassEffectView over the webview in a CEF probe.
@@ -287,7 +287,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 - **Swift:** Apple platforms only: SwiftUI and AppKit exist nowhere else.
 - **Tauri wry:** macOS, Windows, Linux, iOS, Android. No web target.
 - **Tauri CEF:** macOS, Windows and Linux only: no iOS, Android or web.
-- **Expo:** iOS, Android, web and tvOS. No Windows or Linux target.
+- **Expo:** iOS, Android, web and tvOS. Expo has no Windows or Linux target; React Native ports outside Expo were not looked at.
 - **Native Shell:** iOS, Android, macOS, Windows, Linux, web and a terminal UI.
 
 ### Entitlements and privacy strings

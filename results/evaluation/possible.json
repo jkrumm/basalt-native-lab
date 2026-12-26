@@ -433,7 +433,7 @@
   "answer": "built in",
   "how": "`system_material(Glass)` on sidebar, toolbar and controls band. A material shows only what is behind the window, so in-window floating panels are a frosted fill.",
   "evidence": "spec/PARITY.md",
-  "iphone": "not possible: no system glass (anomalyco/rune#11971)."
+  "iphone": "bridge: the stack has no system glass there (anomalyco/rune#11971); a UIKit glass view of your own was not tried."
  },
  {
   "item": "liquid-glass",
@@ -1772,7 +1772,7 @@
   "stack": "expo",
   "grade": "docs",
   "answer": "built in",
-  "how": "iOS, Android, web and tvOS. No Windows or Linux target.",
+  "how": "iOS, Android, web and tvOS. Expo has no Windows or Linux target; React Native ports outside Expo were not looked at.",
   "evidence": "https://docs.expo.dev/faq/",
   "note": "The lab built iOS.",
   "read": "2026-12-26"

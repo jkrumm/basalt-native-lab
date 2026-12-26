@@ -59,6 +59,8 @@ fn list(app: &AppHandle) {
         .filter(|w| w.isVisible())
         .map(|w| w.class().name().to_string_lossy().into_owned())
         .collect();
-    probe.say(format!("picker shown; visible windows: {}", windows.join(", ")));
-    probe.finish(app, 0);
+    let opened = windows.iter().any(|class| class.contains("Popover"));
+    let seen = if opened { "picker shown" } else { "no picker window seen" };
+    probe.say(format!("{seen}; visible windows: {}", windows.join(", ")));
+    probe.finish(app, i32::from(!opened));
 }
