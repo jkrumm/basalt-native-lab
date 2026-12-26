@@ -40,6 +40,8 @@ The Report ranks arms only on absolute cells. The agent lane catches regressions
 
 ## 2. KPIs
 
+These are the measured numbers; what else the Report judges, and on which evidence, is in `spec/evaluation.md`.
+
 All times on one clock, `mach_continuous_time`, converted to ms. Every run writes one JSON line (section 7).
 
 | KPI | Start -> end, unit | Instrument |
@@ -119,10 +121,32 @@ All times on one clock, `mach_continuous_time`, converted to ms. Every run write
 
 ## 6. How the Report decides
 
-Written before any data exists. The Report recommends; the owner decides, one call for desktop and one for mobile.
-Order: first the blind rating and the feel KPIs (key-to-screen, scroll) from the owner and phone lanes; then cost (LOC,
-build time, testability, change cost). No composite score. Every "no call" is said as such. The owner's points from his
-session notes are listed numbered in his words with what happened to each.
+Written before any campaign data exists. The Report recommends; the owner decides, one call for desktop and one for
+mobile.
+
+**Speed first, against felt limits.** Each cell below passes or fails on the median over runs, on absolute cells only
+(owner and phone lanes). Two arms that both pass are not told apart by that KPI: the difference is shown and does not
+decide. A p95 over the limit is written beside a passing median. A marked, rejected or missing cell is neither.
+
+| KPI | Passes when | Source of the limit |
+|-|-|-|
+| cold start | 1000 ms or less | Nielsen: up to 1 s the flow of thought is kept ([response times](https://www.nngroup.com/articles/response-times-3-important-limits/)) |
+| warm start | 400 ms or less | Apple's launch goal for the first frame, 400 ms ([WWDC19 session 423](https://developer.apple.com/videos/play/wwdc2019/423/)); held against the first frame with thumbnails |
+| time to interactive, Mac | 250 ms or less | Apple's tools report a hang from 250 ms ([hangs](https://developer.apple.com/documentation/xcode/understanding-hangs-in-your-app)) |
+| key-to-screen, Mac | 100 ms or less | under 100 ms a delay is rarely noticeable (the same page; Nielsen's 0.1 s) |
+| time to interactive and key-to-screen, iPhone | 100 ms or less above the best arm | the phone figures hold the driver's own delay, so only the gap is judged; 0.1 s as above |
+| hitch ratio | 10 ms/s or less | Apple rates this "good" ([hitches](https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app)) |
+| scroll p95 frame interval | 16.8 ms or less | the lab's choice: 95 % of frames at 60 a second or better, on a 120 Hz panel too |
+| idle CPU | 1 % of one core or less | the lab's choice; no platform figure |
+| idle memory | Mac 400 MiB, iPhone 250 MiB or less | the lab's choice; Apple states no figure ([memory](https://developer.apple.com/documentation/xcode/reducing-your-app-s-memory-use)) |
+| memory at 10k | Mac 1024 MiB, iPhone 600 MiB or less | the same |
+| retained memory | 100 MiB or less | the same |
+
+**Then the whole picture.** The Report shows all ten dimensions of `spec/evaluation.md` per stack, each with its verdict,
+evidence and grades, and says for each of the owner's kinds of app which dimensions weigh most (the table there). The
+blind rating sits in its user experience dimension; bundle size, LOC, build time, testability and change cost sit in the
+dimensions that cite them. No composite score. Every "no call" is said as such. The owner's points from his session notes
+are listed numbered in his words with what happened to each.
 
 ## 7. Results
 
