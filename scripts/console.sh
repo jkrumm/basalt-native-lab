@@ -28,7 +28,7 @@ case "${1:-}" in
     echo "$runs" >"$rows/$issue"
     # The command is what joins the Errands. The need key is new each time: the factory refuses a key it saw done in the
     # last 48 h, and the console locks more often than that.
-    exec factory errand raise "$issue" --attempt "$attempt" --need hands --host macbook --cmd 'open vnc://mini' \
+    factory errand raise "$issue" --attempt "$attempt" --need hands --host macbook --cmd 'open vnc://mini' \
       --need-key "mini-console-$(date +%s)-$issue" \
       --summary "Unlock the mini's console and stay connected until every waiting test row runs." \
       --detail "First row on this Errand, issue $issue: $runs. All waiting rows: scripts/console.sh list in the lab checkout." \
@@ -37,7 +37,8 @@ case "${1:-}" in
       --step "Open Screen Sharing to the mini (vnc://mini), unlock the console and click away its dialogs." \
       --step "Stay connected, since ending the session locks the console again. An unlock at the mini's own keyboard stays." \
       --step "Disconnect once the mini notifies you that all waiting rows are done." \
-      --done-when '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight'
+      --done-when '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight' ||
+      { rc=$?; rm -f "$rows/$issue"; exit "$rc"; } # no Errand, so nobody waits
     ;;
   run)
     issue="${2:-}"
@@ -47,6 +48,7 @@ case "${1:-}" in
     # An idle display turns off and locks the console, also while this row still waits for the Apple slot.
     caffeinate -d -w $$ </dev/null >/dev/null 2>&1 &
     [[ -e "$rows/$issue" ]] || echo "$*" >"$rows/$issue"
+    touch "$rows/$issue" # the day the sweep gives a row starts over with its run
     "$drive" preflight || { echo "console.sh: not run, raise again: scripts/console.sh raise $issue <attempt> \"<runs>\"" >&2; exit 3; }
     rc=0
     "$@" || rc=$?

@@ -48,4 +48,12 @@ rc=0; "$c" run 3 -- false || rc=$?
 
 "$c" list || fail "an empty list is not a failure"
 
+# A raise the factory refused leaves no row behind; a row raised long ago survives while its own run goes on.
+stub "$tmp/bin/factory" 'exit 4'
+rc=0; "$c" raise 4 1 "x" || rc=$?
+[[ $rc == 4 && ! -e "$LAB_CONSOLE_DIR/4" ]] || fail "a refused raise keeps no row"
+echo old >"$LAB_CONSOLE_DIR/5"
+touch -t "$(date -v-23H +%Y%m%d%H%M 2>/dev/null || date -d '23 hours ago' +%Y%m%d%H%M)" "$LAB_CONSOLE_DIR/5"
+"$c" run 5 -- sh -c '[ -n "$(find "$LAB_CONSOLE_DIR/5" -mmin -5)" ]' || fail "a run renews its row"
+
 echo "console.test: ok"

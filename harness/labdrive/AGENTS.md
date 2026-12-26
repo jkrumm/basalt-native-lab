@@ -37,6 +37,7 @@ A lead with GUI runs runs `labdrive preflight` first. Blocked (a locked console,
 every row of every lead waits behind one (unlocking and dialogs are the owner's; never change lock or TCC settings):
 
 1. `scripts/console.sh raise <issue> <attempt> "<runs>" [minutes of GUI time]`, then end the turn. The factory joins it to the Errand already open.
+   An answer that the step is already done means the console is clear: go on to 2.
 2. On the note that it is done, at once: `scripts/console.sh run <issue> -- <command>`. It holds the display awake, also while the command
    waits for the Apple slot, so the waiting rows run back to back. Several runs go in one `sh -c`; a bare `labdrive run` goes through `scripts/apple-slot`.
 3. Exit 3: the console closed again (the owner's Screen Sharing session ended); raise again. A row that will not run: `scripts/console.sh drop <issue>`.
