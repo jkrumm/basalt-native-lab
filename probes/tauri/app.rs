@@ -81,9 +81,9 @@ pub fn run(runtime: &'static str, builder: Builder, context: tauri::Context) {
         .setup(|app| {
             let handle = app.handle().clone();
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_secs(90));
+                std::thread::sleep(Duration::from_secs(120));
                 let probe = handle.state::<Probe>();
-                probe.say("timed out after 90 s");
+                probe.say("timed out after 120 s");
                 probe.finish(&handle, 1);
             });
             let name = app.state::<Probe>().item.clone();

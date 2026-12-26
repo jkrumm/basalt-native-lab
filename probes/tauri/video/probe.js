@@ -5,6 +5,12 @@ export async function probe() {
     `canPlayType H.264: ${tester.canPlayType('video/mp4; codecs="avc1.42E01E"') || 'no'}`,
     `canPlayType VP9: ${tester.canPlayType('video/webm; codecs="vp9"') || 'no'}`,
   ]
+  // WebCodecs asks the codec itself, with no element and no window involved.
+  for (const [name, codec] of [['H.264', 'avc1.42E01E'], ['VP9', 'vp09.00.10.08']]) {
+    const answer = await VideoDecoder.isConfigSupported({ codec, codedWidth: 160, codedHeight: 96 })
+    lines.push(`VideoDecoder supports ${name}: ${answer.supported}`)
+  }
+  lines.push(`document.visibilityState: ${document.visibilityState}`)
   let png = null
   let ok = false
   for (const file of ['clip.mp4', 'clip.webm']) {
@@ -28,6 +34,7 @@ export async function probe() {
         }),
         new Promise((resolve) => setTimeout(() => resolve(false), 8000)),
       ])
+      lines.push(`${file}: readyState ${video.readyState}, networkState ${video.networkState}, error ${video.error?.message ?? 'none'}, paused ${video.paused}`)
       lines.push(`${file} did not play: ${error.message}; seek ${decoded && video.videoWidth ? `decoded a ${video.videoWidth}x${video.videoHeight} frame` : 'decoded nothing'}`)
       if (!decoded || !video.videoWidth) continue
       ok = true
