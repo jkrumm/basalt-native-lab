@@ -37,6 +37,8 @@ final class ArmProcess {
     /// Starts a .app's executable (or a bare one) with its output in `log`.
     init(app: URL, arguments: [String], environment: [String: String] = [:], log: URL) throws {
         let executable = try Self.executable(of: app)
+        // Before the stamp, so the launch's time holds none of it.
+        Desktop.leaveFront(launching: true)
         var attr: posix_spawnattr_t?
         posix_spawnattr_init(&attr)
         defer { posix_spawnattr_destroy(&attr) }

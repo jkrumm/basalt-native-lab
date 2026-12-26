@@ -3,6 +3,21 @@ import LabdriveCore
 
 /// One screen in one scheme as a PNG. The port has no scheme argument, so the Theme screen sets it, as a person would.
 enum Snap {
+    /// The rating frames of each arm that `dir/<arm>/<screen>-<scheme>.png` still misses, in the campaign's own process and
+    /// so over its signpost stream. A frame that fails is said and left to a later `snap`.
+    static func all(_ arms: [Arm], host: LiveHost, into dir: URL, sampler: Sampler) {
+        for arm in arms {
+            for screen in Screen.allCases {
+                for scheme in ["light", "dark"] {
+                    let out = dir.appendingPathComponent("\(arm.id)/\(screen.rawValue)-\(scheme).png")
+                    if FileManager.default.fileExists(atPath: out.path) { continue }
+                    do { try run(arm: arm, app: host.appURL(arm), screen: screen, scheme: scheme, out: out, sampler: sampler) }
+                    catch { say("snap: \(arm.id) \(screen.rawValue) \(scheme) failed: \(error)") }
+                }
+            }
+        }
+    }
+
     static func run(arm: Arm, app: URL, screen: Screen, scheme: String, out: URL, sampler: Sampler) throws {
         let name = out.deletingPathExtension().lastPathComponent
         let back = screen == .theme ? "" : #"{"op": "goto", "screen": "\#(screen.rawValue)"}, {"op": "wait_ready"},"#

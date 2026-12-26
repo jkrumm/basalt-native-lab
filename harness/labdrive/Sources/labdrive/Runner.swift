@@ -53,7 +53,7 @@ final class Runner {
         self.app = app
         self.out = out
         self.sampler = sampler
-        posts = try SignpostStream()
+        posts = try SignpostStream.open()
     }
 
     private func finish() {
@@ -61,7 +61,6 @@ final class Runner {
         watcher?.waitUntilExit()
         arm?.quit()
         display.stop()
-        posts.stop()
     }
 
     private func perform(_ step: Step) throws {
@@ -120,6 +119,8 @@ final class Runner {
             guard arm.isRunning else { throw LabError.failed("the arm exited, see \(request.id).arm.log") }
             guard Clock.now() < deadline else { throw LabError.failed("no lab.ready signpost in \(timeoutS) s; \(missedReady(arm.pid))") }
             ready = posts.wait("lab.ready", pid: arm.pid, after: asked, ms: 25)
+            // The starting terminal may take the front back before the arm has a window.
+            Desktop.leaveFront(launching: false)
             if Desktop.mainWindow(of: arm.pid) != nil, !Desktop.isFront(arm.pid) { Desktop.bringToFront(arm.pid) }
         }
         // The capture runs since before the exec, so this is the refresh that showed the ready screen or the one after it.

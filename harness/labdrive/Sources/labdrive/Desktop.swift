@@ -38,6 +38,37 @@ enum Desktop {
         (AXIsProcessTrusted() && CGPreflightPostEventAccess() ? [] : ["Accessibility grant"]) + (CGPreflightScreenCaptureAccess() ? [] : ["Screen Recording grant"])
     }
 
+    /// Holds the main display at the lanes' refresh until this process ends: the change is this app's only, so the
+    /// owner's own setting comes back by itself.
+    static func holdRefresh() throws {
+        let display = CGMainDisplayID()
+        guard let now = CGDisplayCopyDisplayMode(display) else { throw LabError.notRun("the display's mode cannot be read") }
+        if Refresh.allows(now.refreshRate) { return }
+        let options = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
+        let modes = CGDisplayCopyAllDisplayModes(display, options) as? [CGDisplayMode] ?? []
+        let wrong = "the display runs at \(Int(now.refreshRate.rounded())) Hz, PROTOCOL.md section 4 wants \(Int(Refresh.hz))"
+        guard let found = Refresh.pick(current: describe(now), from: modes.map(describe)) else { throw LabError.notRun("\(wrong), and it has no such mode") }
+        var config: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&config) == .success else { throw LabError.notRun("\(wrong), and it cannot be changed") }
+        guard CGConfigureDisplayWithDisplayMode(config, display, modes[found], nil) == .success else {
+            CGCancelDisplayConfiguration(config)
+            throw LabError.notRun("\(wrong), and it refused the mode")
+        }
+        guard CGCompleteDisplayConfiguration(config, .forAppOnly) == .success else { throw LabError.notRun("\(wrong), and it refused the change") }
+        let deadline = Clock.now() + 5000
+        while !Refresh.allows(CGDisplayCopyDisplayMode(display)?.refreshRate ?? 0) {
+            guard Clock.now() < deadline else { throw LabError.notRun("\(wrong), and the change did not take") }
+            Clock.sleep(ms: 100)
+        }
+        // The mode change blanks the panel for a moment.
+        Clock.sleep(ms: 2000)
+        say("display: held at \(Int(Refresh.hz)) Hz for this command (was \(Int(now.refreshRate.rounded())))")
+    }
+
+    private static func describe(_ mode: CGDisplayMode) -> Refresh.Mode {
+        Refresh.Mode(width: mode.width, height: mode.height, pixelWidth: mode.pixelWidth, pixelHeight: mode.pixelHeight, hz: mode.refreshRate)
+    }
+
     /// Puts labdrive.app into both lists of System Settings, so the owner only switches it on.
     static func requestGrants() {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
@@ -70,7 +101,25 @@ enum Desktop {
     }
 
     static func bringToFront(_ pid: pid_t) {
+        leaveFront(launching: false)
         AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+    }
+
+    /// The app that was active when this command started, a terminal as a rule. Read first in main.swift.
+    static let starter = NSWorkspace.shared.frontmostApplication?.processIdentifier
+
+    /// Hands the front to the Finder when `Front` says so, and returns once it has it. `open` does it: macOS lets a
+    /// background process like this one activate nothing by itself.
+    static func leaveFront(launching: Bool) {
+        let active = NSWorkspace.shared.frontmostApplication
+        guard Front.leaves(active: active?.processIdentifier, activeBundleID: active?.bundleIdentifier, starter: starter, launching: launching) else { return }
+        do {
+            let opened = try runTool(URL(fileURLWithPath: "/usr/bin/open"), ["-b", Front.finder])
+            if opened.status != 0 { say("front: open -b \(Front.finder) failed: \(opened.err)") }
+        } catch { say("front: cannot run open: \(error)") }
+        let deadline = Clock.now() + 2000
+        while NSWorkspace.shared.frontmostApplication?.bundleIdentifier != Front.finder, Clock.now() < deadline { Clock.sleep(ms: 20) }
+        Clock.sleep(ms: 300)
     }
 }
 

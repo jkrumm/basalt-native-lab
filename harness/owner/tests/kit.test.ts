@@ -133,6 +133,7 @@ test("lab-owner-run measures, walks and snaps the installed arms, then writes do
   expect([done.arms, done.failures]).toEqual([["x-mac", "x-mac-hello"], ["snap x-mac theme light", "snap x-mac theme dark"]]);
   // the twin is measured, not walked, snapped or listed on the pages
   expect(log).toContain("--arms x-mac,x-mac-hello");
+  expect(log).toContain(`--frames ${join(lab, "results/c1/owner/frames")}`); // over the campaign's own signpost stream
   expect(log).not.toMatch(/(a11y|snap) .*x-mac-hello/);
   expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).not.toContain("hello");
   expect(existsSync(join(lab, "results/c1/owner/frames/x-mac/photos-dark.png"))).toBe(true);
@@ -195,11 +196,24 @@ test("--check prints one line per check, names the failing one and changes nothi
   writeFileSync(join(dir, "sampler"), '#!/bin/sh\necho "sampler: gate load failed: busy (pid 1) 9.0 %" >&2\nexit 3\n');
   const result = await check();
   const lines = result.stdout.toString().trim().split("\n");
-  expect(lines.map((l) => l.split(":")[0])).toEqual(["power", "grants", "gates", "core", "disk"]);
-  expect(lines[2]).toContain("busy (pid 1)");
+  expect(lines.map((l) => l.split(":")[0])).toEqual(["power", "grants", "signposts", "gates", "core", "disk"]);
+  expect(lines[3]).toContain("busy (pid 1)");
   expect(result.exitCode).toBe(1);
   expect(result.stderr.toString()).toContain("not ready: gates");
   expect(existsSync(lab)).toBe(false);
+});
+
+test("--check says whether the signpost stream delivers now", async () => {
+  const { kit: dir, lab, apps } = kit();
+  const line = async () => {
+    const result = await $`/bin/bash ${join(dir, "lab-owner-run")} --check`.env({ ...process.env, BASALT_LAB_HOME: lab, LAB_APPS: apps }).nothrow().quiet();
+    return [result.stdout.toString().split("\n").find((l) => l.startsWith("signposts:")), result.stderr.toString()] as const;
+  };
+  expect((await line())[0]).toStartWith("signposts: ok");
+  writeFileSync(join(dir, "labdrive.app/Contents/MacOS/labdrive"), '#!/bin/sh\n[ "$1" != signposts ] || { echo "not run (signposts: none arrives)"; exit 3; }\n');
+  const [text, error] = await line();
+  expect(text).toStartWith("signposts: fail, not run (signposts: none arrives)");
+  expect(error).toContain("signposts");
 });
 
 test("lab-owner-run keeps a lane that is short of cells and stops on a failed one", async () => {

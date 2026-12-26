@@ -12,6 +12,7 @@ let usage = """
       session-check
       preflight [--needed]
       grants [--request]
+      signposts
       a11y --arm ID|arm.toml | --app APP [--out DIR] [--campaign TAG [--lane agent|owner]]
 
     --root DIR names the checkout (default: the one around the working directory).
@@ -51,7 +52,19 @@ func one(_ positionals: [String], _ what: String) throws -> String {
     return positionals[0]
 }
 
+/// The verbs that drive an app, one at a time on a machine; all but the a11y walk time frames or take them.
+let driving: Set<String> = ["run", "snap", "campaign", "selftest", "session-check", "a11y"]
+let timing: Set<String> = ["run", "snap", "campaign", "selftest"]
+
+/// Held from the first verb that drives until the process ends.
+var runLock: RunLock?
+
 func perform(_ verb: String, _ rest: [String]) throws {
+    if driving.contains(verb) {
+        // The user's home, not BASALT_LAB_HOME: every tree's driver shares the one screen.
+        runLock = try RunLock(file: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/basalt-lab/labdrive.lock"))
+    }
+    if timing.contains(verb) { try Desktop.holdRefresh() }
     switch verb {
     case "validate":
         let a = try Arguments(rest, options: [])
@@ -99,7 +112,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
         try Snap.run(arm: arm, app: app, screen: screen, scheme: scheme, out: URL(fileURLWithPath: a.required("out")), sampler: sampler)
 
     case "campaign":
-        let a = try Arguments(rest, options: ["arms", "lane", "campaign", "rounds", "root"], flags: ["resume"])
+        let a = try Arguments(rest, options: ["arms", "lane", "campaign", "rounds", "root", "frames"], flags: ["resume"])
         let root = try requireRoot(a["root"]), lane = try a.lane()
         let arms = try loadArms(a.required("arms"), root)
         guard !arms.isEmpty else { throw LabError.usage("no Mac arm has an arm.toml") }
@@ -111,9 +124,12 @@ func perform(_ verb: String, _ rest: [String]) throws {
         if !host.resumable { try host.requireFresh(arms, kpis: scenarios.flatMap(\.kpis)) }
         // Before anything is written: a campaign on a blocked console would spend its tag on "not run" cells.
         try Desktop.preflight()
+        // Now, not at the first run: the right to open it may not last (SignpostStream).
+        _ = try SignpostStream.open()
         let snapshot = Campaign.isSnapshot(tag)
         if snapshot { say("campaign: \(tag) is a snapshot: a run with failed gates is kept and marked") }
         let report = try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, snapshot: snapshot, host: host).execute()
+        if let frames = a["frames"] { Snap.all(arms.filter { $0.helloOf == nil }, host: host, into: URL(fileURLWithPath: frames, isDirectory: true), sampler: sampler) }
         let short = report.short.map { "\n  " + $0 }.joined()
         if let why = report.stopped { throw LabError.failed("stopped after too many rejected runs in a row: \(why)\nshort:\(short)") }
         if !report.short.isEmpty { throw LabError.short("short after the extra rounds:\(short)") }
@@ -135,6 +151,11 @@ func perform(_ verb: String, _ rest: [String]) throws {
         let missing = Desktop.missingGrants()
         say("grants: " + (missing.isEmpty ? "ok" : "missing " + missing.joined(separator: ", ")))
         if !missing.isEmpty { throw LabError.notRun("grants") }
+
+    case "signposts":
+        _ = try Arguments(rest, options: [])
+        _ = try SignpostStream.open()
+        say("signposts: ok, the live stream delivers")
 
     case "preflight":
         let a = try Arguments(rest, options: [], flags: ["needed"])
@@ -188,6 +209,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
 }
 
 disclaimSelf()
+_ = Desktop.starter
 let words = Array(CommandLine.arguments.dropFirst())
 guard let verb = words.first else {
     say(usage)

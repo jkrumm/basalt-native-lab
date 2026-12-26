@@ -15,8 +15,7 @@ enum Selftest {
         guard let bin = Bundle.main.executableURL?.deletingLastPathComponent() else { throw LabError.usage("labdrive does not know its own path") }
         let log = FileManager.default.temporaryDirectory.appendingPathComponent("labdrive-selftest-\(UUID().uuidString).log")
         defer { try? FileManager.default.removeItem(at: log) }
-        let posts = try SignpostStream(), display = DisplayStream()
-        defer { posts.stop() }
+        let posts = try SignpostStream.open(), display = DisplayStream()
         try display.start()
         defer { display.stop() }
         let fixture = try ArmProcess(app: bin.appendingPathComponent("StallWindow"), arguments: [], environment: ["LAB_STALL": "1"], log: log)

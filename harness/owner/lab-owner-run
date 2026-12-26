@@ -1,12 +1,13 @@
 #!/bin/bash
 # lab-owner-run <campaign>: the owner lane on the MacBook (docs/PROTOCOL.md section 1), run from the installed kit
 # (tool-owner-kit, ~/BasaltLab/bin/owner-kit/current). Start it for the night and take the hands off.
-# lab-owner-run --check: one line per check (power, grants, gates, core, disk), exit 1 naming the failing ones; changes nothing.
+# lab-owner-run --check: one line per check (power, grants, signposts, gates, core, disk), exit 1 naming the failing ones; changes nothing.
 #   1. ~/BasaltLab/run.lock (the installer defers while it exists)
 #   2. a run root in ~/BasaltLab/runs/<campaign>: the kit's scenarios and arm files, each pointed at the installed app
 #   3. the pages in ~/BasaltLab/owner/<campaign>/
 #   4. sampler gates, labdrive campaign --lane owner --resume, labdrive a11y per arm
-#   5. snap frames of every Mac arm (4 screens, light and dark), last
+#   5. frames of every Mac arm (4 screens, light and dark), last: taken by the campaign itself, then snap for any it missed
+# The signpost stream needs an administrator when it is opened: the campaign opens one at its start and holds it.
 #   results -> ~/BasaltLab/results/<campaign>/owner/ (env/ and frames/ inside), done.json
 # A second start of the same campaign keeps every finished run. Hello twins are measured, not rated or walked.
 # Runs under /bin/bash 3.2. Test seams: BASALT_LAB_HOME, LAB_APPS, LAB_JQ, LAB_ROUNDS.
@@ -65,6 +66,12 @@ check() {
     result power ok "AC power, Low Power Mode off"
   fi
   if out="$("$labdrive" grants 2>&1)"; then result grants ok "${out#grants: }"; else result grants fail "${out#grants: } (System Settings > Privacy & Security)"; fi
+  # macOS gives the live stream to an administrator only, and some Macs lend that right for a while
+  if out="$("$labdrive" signposts 2>&1)"; then
+    result signposts ok "the live stream delivers"
+  else
+    result signposts fail "$(printf '%s' "$out" | tr '\n' ';') (does this user have administrator rights now? request them in the menu bar)"
+  fi
   # the sampler stops at its first failing gate and names it, with the processes over the limit
   if out="$("$LAB_SAMPLER" gates --repo "$kit/root" 2>&1)"; then
     result gates ok "$(printf '%s' "$out" | tr '\n' ';')"
@@ -194,7 +201,7 @@ if [ -n "$todo" ]; then
   try=1
   while :; do
     rc=0
-    "$labdrive" campaign --root "$root" --lane owner --arms "$todo" --campaign "$campaign" --resume ${LAB_ROUNDS:+--rounds "$LAB_ROUNDS"} || rc=$?
+    "$labdrive" campaign --root "$root" --lane owner --arms "$todo" --campaign "$campaign" --resume --frames "$out/frames" ${LAB_ROUNDS:+--rounds "$LAB_ROUNDS"} || rc=$?
     # 4: the lane ran to its end and is short of cells; what it has is worth keeping.
     case "$rc" in
       0) break ;;

@@ -32,8 +32,9 @@ final class DisplayStream: NSObject, SCStreamOutput, SCStreamDelegate {
 
     override init() {
         bounds = CGDisplayBounds(CGMainDisplayID())
-        let hz = NSScreen.screens.first?.maximumFramesPerSecond ?? 0
-        refreshMs = 1000 / Double(hz > 0 ? hz : 60)
+        // The mode in force, not what the panel could do: holdRefresh has set it.
+        let hz = CGDisplayCopyDisplayMode(CGMainDisplayID())?.refreshRate ?? 0
+        refreshMs = 1000 / (hz > 0 ? hz : Refresh.hz)
         region = CGRect(origin: .zero, size: bounds.size)
         super.init()
     }
