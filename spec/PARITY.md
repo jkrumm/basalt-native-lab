@@ -309,12 +309,12 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | `setColorScheme` with light, dark and system. Headless only |
+| T2 | done | On, off or the system's answer (read by `lab-nsh`, nsh reports none) over the four sets. Headless only |
+| T3 | done | The default brand and the five shipped presets through `setTheme`; the sidebar or tab bar follows. Headless only |
+| T4 | done | `glassEffect` or a solid fill on nsh’s drawn sidebar and toolbar and the floating Theme controls. Headless only |
+| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, Theme rows and sidebar items. Headless only |
+| T6 | done | A swatch and name per colour role of the set on show, then the type scale. Headless only |
 | C1 | todo | |
 
 ## nsh-ios
@@ -348,10 +348,10 @@ the same lines.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | `setColorScheme` with light, dark and system. System seen in the iPhone 17 simulator, light and dark headless |
+| T2 | done | On, off or the system's answer (read by `lab-nsh`, nsh reports none) over the four sets. Headless; the control seen in the simulator |
+| T3 | done | The default brand and the five shipped presets through `setTheme`; the sidebar or tab bar follows. Headless; the swatches seen in the simulator |
+| T4 | done | `glassEffect` or a solid fill on the floating Theme controls, a solid header colour when solid. The system’s UITabBar and the header button’s capsule stay glass. Glass seen in the simulator, solid headless |
+| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, Theme rows. Regular seen in the simulator, compact headless |
+| T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen in the simulator |
 | C1 | todo | |
