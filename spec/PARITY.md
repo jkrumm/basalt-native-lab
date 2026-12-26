@@ -309,12 +309,12 @@ the same lines.
 | R4 | done | `selectable` view around the list: a selection runs across blocks and chapters, over the rows that exist (a recycled row leaves it). Not yet tried on screen |
 | R5 | own-drawn | nsh has no system find bar: the shell's text field (native, so an input method composes; kana not tried), an own bar with count and steps, `searchMatches`. A match in a code block is counted and reached but not drawn. Seen headless |
 | R6 | own-drawn | Level 1 and 2 headings in a side list; `scrollToIndex`, then `revealRange` for a later heading. Seen headless |
-| T1 | done | `setColorScheme` with light, dark and system. Headless only |
-| T2 | done | On, off or the system's answer (read by `lab-nsh`, nsh reports none) over the four sets. Headless only |
-| T3 | done | The default brand and the five shipped presets through `setTheme`; the sidebar follows. Headless only |
-| T4 | done | `glassEffect` or a solid fill on nsh’s drawn sidebar and toolbar and the floating Theme controls. Headless only |
-| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, Theme rows and sidebar items. Headless only |
-| T6 | done | A swatch and name per colour role of the set on show, then the type scale. Headless only |
+| T1 | done | `setColorScheme` with light, dark and system. All three seen on the mini’s display, by click and by Cmd-Shift-L; system followed a dark desktop |
+| T2 | done | On, off or the system’s answer (read by `lab-nsh`, nsh reports none) over the four sets. On and off seen on the mini’s display, Cmd-Shift-C too; the system’s Increase Contrast was not switched |
+| T3 | done | The default brand and the five shipped presets through `setTheme`; the sidebar follows. Default and violet seen on the mini’s display, by click and by Cmd-Shift-A |
+| T4 | done | `glassEffect` or a solid fill on nsh’s drawn sidebar and toolbar and the floating Theme controls. Both seen on the mini’s display, the switch by click and by Cmd-Shift-M |
+| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, sidebar items, Theme rows. Both seen on the mini’s display (Cmd-Shift-D) |
+| T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the mini’s display, light and dark |
 | C1 | todo | |
 
 ## nsh-ios
@@ -348,10 +348,10 @@ the same lines.
 | R4 | done | `selectable` view around the list, the system's handles and menu; a selection covers the rows that exist. Not yet tried on a device |
 | R5 | own-drawn | No UIFindInteraction through nsh: the navigation bar's text field, an own bar with count and steps, `searchMatches`. A match in a code block is counted and reached but not drawn. Bar and count seen in the simulator |
 | R6 | own-drawn | Level 1 and 2 headings in the shell's sheet; `scrollToIndex`, then `revealRange` for a later heading. Seen headless |
-| T1 | done | `setColorScheme` with light, dark and system. System seen in the iPhone 17 simulator, light and dark headless |
-| T2 | done | On, off or the system's answer (read by `lab-nsh`, nsh reports none) over the four sets. Headless; the control seen in the simulator |
-| T3 | done | The default brand and the five shipped presets through `setTheme`; the tab bar follows. Headless; the swatches seen in the simulator |
-| T4 | done | `glassEffect` or a solid fill on the floating Theme controls, a solid header colour when solid. The system’s UITabBar and the header button’s capsule stay glass. Glass seen in the simulator, solid headless |
-| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, Theme rows. Regular seen in the simulator, compact headless |
-| T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen in the simulator |
+| T1 | done | `setColorScheme` with light, dark and system. Light and dark seen on the iPhone 15, system in the iPhone 17 simulator |
+| T2 | done | On, off or the system’s answer (read by `lab-nsh`, nsh reports none) over the four sets. On and off seen on the iPhone 15; following the system headless only |
+| T3 | done | The default brand and the five shipped presets through `setTheme`; the tab bar follows. Default and violet seen on the iPhone 15 |
+| T4 | done | `glassEffect` or a solid fill on the floating Theme controls, a solid header colour when solid. The system’s UITabBar and the header button’s capsule stay glass. Both seen on the iPhone 15 |
+| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, Theme rows. Regular seen on the iPhone 15, compact headless only |
+| T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the iPhone 15, light and dark |
 | C1 | todo | |
