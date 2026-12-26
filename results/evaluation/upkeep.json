@@ -1,0 +1,1670 @@
+{
+ "schema": "evaluation/upkeep v1",
+ "read": "2026-12-26",
+ "spec": "spec/evaluation.md dimensions 5, 7 and 8",
+ "host": "dev host (shared, loaded) and GitHub hosted runners",
+ "stacks": {
+  "rune": {
+   "verdicts": {
+    "CI and delivery": {
+     "verdict": "usable",
+     "why": "Nothing of the arm runs on Linux; hosted runs are short and green, delivery is scripted but the iPhone must be in reach."
+    },
+    "Code patterns and maintainability": {
+     "verdict": "weak",
+     "why": "The rule \"workarounds in most screens\" fires. C2 is not run, so \"strong\" is out in any case. The count comes from one code reading per stack."
+    },
+    "Upkeep and risk": {
+     "verdict": "usable",
+     "why": "A revision pin without releases and UR4 not known bar \"strong\"; an organisation behind it and a green bump keep it from \"weak\"."
+    }
+   },
+   "CI and delivery": {
+    "CI1": {
+     "grade": "lab",
+     "answer": "Median of the last 10 green first-attempt runs of arm-rune.yml: 6.4 min wall clock, mostly with a restored cache. 242 run minutes in all. Cold minutes: not known; settled by runs of the workflow with its cache cleared.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-rune.yml"
+    },
+    "CI2": {
+     "grade": "lab",
+     "answer": "0 of 26 hosted runs red for any reason.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-rune.yml"
+    },
+    "CI3": {
+     "grade": "lab",
+     "answer": "Linux: only the shared core (check.yml). The arm: rustfmt in check-fast, clippy, tests and the simulator bundle on a hosted Mac. Dev host: signing, delivery, device.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/.github/workflows/arm-rune.yml"
+    },
+    "CI4": {
+     "grade": "lab",
+     "answer": "Mac: Developer ID signing and a push to the MacBook by make deploy, notarizing by make notarize, all scripted. iPhone: make deploy installs a development-signed build on the paired iPhone with devicectl; the phone must be reachable and unlocked. One-time owner steps were needed for the lab (Apple portal App Group, TCC grants). A lab script assembles the Mac bundle.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/delivery.md"
+    },
+    "CI5": {
+     "grade": "lab",
+     "answer": "Rust 1.99.1 with targets; Xcode comes with the hosted image. Actions cache 1146 MiB. Local target folder 2.0 GB at removal; a cold release build is about 40 min (docs/spikes/rune.md).",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/spikes/rune.md"
+    },
+    "CI6": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "No over-the-air or self-update mechanism found in the file list at the pinned revision or in the arm.",
+     "link": "https://github.com/anomalyco/rune/tree/ff611433f2dd67b660a38bca3655eb675038581e"
+    }
+   },
+   "code patterns and maintainability": {
+    "CM1": {
+     "grade": "lab",
+     "answer": "4376 lines (one crate, Mac and iPhone together) by make kpi-loc; build scripts and make file 215 lines of shell and make. Per screen: shell 1627, Photos 956, Board 968, Reader 482, Theme 343.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    },
+    "CM2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "One documented way in the stack's guide? state: yes (one owned state, handlers mutate it); async: no (Latest, task::spawn or serve by case); navigation: no (no router found, only layout components); lists: yes (virtual_rows for long lists). In the arm: one State struct; four decode threads and a per-frame poll; a Screen enum for navigation; virtual_rows everywhere. A failed board write is only logged with eprintln, then the board reloads, so the user sees nothing.",
+     "link": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/REACT.md",
+     "guides": {
+      "state": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/REACT.md",
+      "async": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/crates/rune/README.md",
+      "navigation": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/crates/rune-kit/README.md",
+      "lists": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/REACT.md"
+     },
+     "code": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/rune/app/src/board.rs"
+    },
+    "CM3": {
+     "grade": "lab",
+     "answer": "10 entries by one code reading, in all four screens: 7 gap (code that exists only because the framework cannot do or breaks something; here also basalt-ui, AppKit or a dependency clash), 3 rule (something a developer has to know). Listed in entries, with the upstream issue where the lab has one.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/rune/AGENTS.md",
+     "gaps": 7,
+     "rules": 3,
+     "entries": [
+      {
+       "what": "cards move by element drag payload: the kit sortable cannot drag between virtualized lists",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "iPhone context menu opens by dropping a card on itself",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "iPhone column chips take drops, since one finger cannot scroll and drag",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "never set_gpu_only: GPU-only pixels never come to rest",
+       "kind": "rule",
+       "upstream": "https://github.com/anomalyco/rune/issues/11717"
+      },
+      {
+       "what": "own double-click pairing: Drag::clicks restarts on a drag-only element",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "system chrome drawn by hand: no UITabBar, sheet or iOS glass",
+       "kind": "gap",
+       "upstream": "https://github.com/anomalyco/rune/issues/11928"
+      },
+      {
+       "what": "own frost blur where the system material cannot sample the app",
+       "kind": "gap",
+       "upstream": "https://github.com/anomalyco/rune/issues/12047"
+      },
+      {
+       "what": "no ancestor of a material may paint a fill",
+       "kind": "rule",
+       "upstream": null
+      },
+      {
+       "what": "chart hover bands are Mac only: they take a finger's press",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "keys_first so a focused field beats AppKit menu chords",
+       "kind": "rule",
+       "upstream": null
+      }
+     ]
+    },
+    "CM4": {
+     "grade": "lab",
+     "answer": "rustfmt, clippy with warnings as errors, nextest with headless view tests. The five planted faults of AL4 were not run here.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/mk/rune.mk"
+    },
+    "CM5": {
+     "grade": "not known",
+     "answer": "C2 has not been run.",
+     "settles": "the C2 record of this arm",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/evaluation.md"
+    },
+    "CM6": {
+     "grade": "lab",
+     "answer": "A fresh agent without the arm notes found all 3 behaviours (Board undo, visible thumbnails first, accent), 2 search or read steps each. It had the root AGENTS.md in context. Time for the three finds was not taken on its own; runs are in record.cm6.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/results/evaluation/upkeep.json"
+    }
+   },
+   "upkeep and risk": {
+    "UR1": {
+     "grade": "lab",
+     "answer": "Pinned to a dev revision (ff61143). Rune has no releases. The repository was created on 2026-10-22.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/rune/Cargo.toml"
+    },
+    "UR2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "No releases to count. The changelog lists only changes that can move an app's output; a rough text match finds 409 of 2530 entries naming a break, removal or rename.",
+     "link": "https://github.com/anomalyco/rune/blob/dev/CHANGELOG.md"
+    },
+    "UR3": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "The anomalyco organisation, MIT. Two people hold most commits.",
+     "link": "https://github.com/anomalyco/rune"
+    },
+    "UR4": {
+     "grade": "not known",
+     "answer": "662 open issues and pull requests. The lab hit four issues (spec/PARITY.md): 11717 was answered by a person after 12.7 h; 11928, 11971 and 12047, filed by the lab 1 to 3 days before the read, have only an automatic reply. Extra, not the spec's figure: of 40 issues opened 2026-10-25 to 11-25, 32 had a person's answer, median 1.3 h. A median over the four is not known.",
+     "link": "https://github.com/anomalyco/rune/issues/11717",
+     "issues": [
+      "https://github.com/anomalyco/rune/issues/11717",
+      "https://github.com/anomalyco/rune/issues/11928",
+      "https://github.com/anomalyco/rune/issues/11971",
+      "https://github.com/anomalyco/rune/issues/12047"
+     ],
+     "settles": "a person's first answer on rune 11928, 11971 and 12047, and the hours to it"
+    },
+    "UR5": {
+     "grade": "probe",
+     "answer": "166 packages in the arm lock file; osv-scanner finds no advisory. Direct against transitive: 10 direct Cargo dependencies, path crates included; the lock counts above include all.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/rune/Cargo.lock"
+    },
+    "UR6": {
+     "grade": "probe",
+     "answer": "Green. 590 commits forward to fe9b5cf: no source change, make rune-check 49 of 49, 15 min (the iPhone bundle was not built). Lines: 3 lines changed outside the lock file; none to reach green.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/commit/9222fd487e5fc81347a3e52112f6622cbc8737d3"
+    },
+    "UR7": {
+     "grade": "lab",
+     "answer": "The core survives. The UI is Rust against Rune, so the 4376 lines of the arm would be rewritten.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    }
+   },
+   "bump": {
+    "from": "ff61143",
+    "to": "fe9b5cf (dev, 590 commits)",
+    "green": true,
+    "minutes": 15.3,
+    "where": "dev host, load about 38",
+    "command": "make rune-check",
+    "broke": "nothing",
+    "commit": "https://github.com/jkrumm/basalt-native-lab/commit/9222fd487e5fc81347a3e52112f6622cbc8737d3"
+   }
+  },
+  "swift": {
+   "verdicts": {
+    "CI and delivery": {
+     "verdict": "usable",
+     "why": "Nothing of the arm runs on Linux and 19 of 52 hosted runs never got a runner; delivery is scripted."
+    },
+    "Code patterns and maintainability": {
+     "verdict": "weak",
+     "why": "The rule \"workarounds in most screens\" fires. C2 is not run, so \"strong\" is out in any case. The count comes from one code reading per stack."
+    },
+    "Upkeep and risk": {
+     "verdict": "usable",
+     "why": "Platform vendor and a green bump, but upstream response and advisories are not known, which rules out \"strong\"."
+    }
+   },
+   "CI and delivery": {
+    "CI1": {
+     "grade": "lab",
+     "answer": "Median of the last 10 green first-attempt runs of arm-swift.yml: 25.4 min wall clock, mostly with a restored cache. 1698 run minutes in all. Cold minutes: not known; settled by runs of the workflow with its cache cleared.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-swift.yml"
+    },
+    "CI2": {
+     "grade": "lab",
+     "answer": "19 of 52 hosted runs never got a runner (re-run once by rerun-unacquired). 5 runs failed in a real step: 4 on one flaky test (a footprint test with a fixed 2.5 s wait, fixed in Issue 9954) and 1 on a simulator app that crashed on start.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-swift.yml"
+    },
+    "CI3": {
+     "grade": "lab",
+     "answer": "Linux: only the shared core. The arm: build, Mac and simulator tests and lint on a hosted Mac. Dev host: signing, delivery, device.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/.github/workflows/arm-swift.yml"
+    },
+    "CI4": {
+     "grade": "lab",
+     "answer": "Mac: Developer ID signing and a push to the MacBook by make deploy, notarizing by make notarize, all scripted. iPhone: make deploy installs a development-signed build on the paired iPhone with devicectl; the phone must be reachable and unlocked. One-time owner steps were needed for the lab (Apple portal App Group, TCC grants). XcodeGen generates the project; signing is Xcode's own.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/delivery.md"
+    },
+    "CI5": {
+     "grade": "lab",
+     "answer": "Rust 1.99.1 with targets; Xcode comes with the hosted image. brew installs xcodegen. Actions cache about 590 MiB (the Rust core).",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-swift.yml"
+    },
+    "CI6": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "iPhone: none, only the store or a new install. Mac: Sparkle, a third-party framework, updates an app outside the store; the arm does not use it.",
+     "link": "https://sparkle-project.org/documentation/"
+    }
+   },
+   "code patterns and maintainability": {
+    "CM1": {
+     "grade": "lab",
+     "answer": "2487 lines Mac, 2120 iPhone, 304 shared (make kpi-loc); project.yml, make files and device script 412 lines. Per screen, Mac: shell 504, Theme 331, Reader 579, Board 583, Photos 490. iPhone: shell 195, Photos 458, Board 581, Theme 289, Reader 597. Shared shell 304.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    },
+    "CM2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "One documented way in the stack's guide? state: yes (@State, @Binding, @Observable, Environment, each with a role); async: yes (the .task modifier for view work; the model layer is not covered); navigation: yes (NavigationStack, NavigationSplitView, TabView by structure); lists: no (List, lazy stacks or grids by need). In the arm: @Observable models plus view @State, owned differently on Mac and iPhone; .task and an actor; NavigationSplitView on Mac, TabView with stacks on iPhone; LazyVGrid, LazyVStack and a List for the iPhone Reader. A failed board write is caught and shown in an alert, not logged. Board model, theme and thumbnail loader are copied between the targets. Apple publishes no versioned guide; these are the current pages. They describe the current SDK, not 27.1; the APIs named here exist in 27.1.",
+     "link": "https://developer.apple.com/documentation/swiftui/model-data",
+     "guides": {
+      "state": "https://developer.apple.com/documentation/swiftui/model-data",
+      "async": "https://developer.apple.com/documentation/swiftui/view/task(name:priority:file:line:_:)",
+      "navigation": "https://developer.apple.com/documentation/swiftui/navigation",
+      "lists": "https://developer.apple.com/documentation/swiftui/picking-container-views-for-your-content"
+     },
+     "code": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/swift/LabMac/Board/BoardModel.swift"
+    },
+    "CM3": {
+     "grade": "lab",
+     "answer": "12 entries by one code reading, in most screens: 10 gap (code that exists only because the framework cannot do or breaks something; here also basalt-ui, AppKit or a dependency clash), 2 rule (something a developer has to know). Listed in entries, with the upstream issue where the lab has one.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/swift/AGENTS.md",
+     "gaps": 10,
+     "rules": 2,
+     "entries": [
+      {
+       "what": "sidebar collapse stopped through AppKit KVO",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "window size, restoration and display link through NSViewRepresentable",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "NSEvent scroll-wheel monitor: no SwiftUI modifier on the Mac",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "one tap handler reading clickCount, so a single click does not wait",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "appearance built from a system bundle",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": ".id rebuild so Textual re-highlights on a theme change",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "repeated far jumps in the Mac Reader",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "repeated far jumps in the iPhone Reader",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "List instead of LazyVStack, where far jumps left a blank screen",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "rows cut around a Find match: Text.Layout gives no position",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "a structuredTextStyle overrides every style set outside it",
+       "kind": "rule",
+       "upstream": null
+      },
+      {
+       "what": "a test run opens its own window under a locked console",
+       "kind": "rule",
+       "upstream": null
+      }
+     ]
+    },
+    "CM4": {
+     "grade": "lab",
+     "answer": "Swift 6 with complete strict concurrency, swift format lint in strict mode, XCTest on Mac and simulator. The five faults of AL4 were not run here.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/mk/swift.mk"
+    },
+    "CM5": {
+     "grade": "not known",
+     "answer": "C2 has not been run.",
+     "settles": "the C2 record of this arm",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/evaluation.md"
+    },
+    "CM6": {
+     "grade": "lab",
+     "answer": "A fresh agent found Board undo and the accent path (2 steps each). It found no explicit visible-first thumbnail order: the arm relies on lazy grid cells whose task is cancelled off screen. Time for the three finds was not taken on its own; runs are in record.cm6.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/results/evaluation/upkeep.json"
+    }
+   },
+   "upkeep and risk": {
+    "UR1": {
+     "grade": "lab",
+     "answer": "Xcode 27.1 (macOS and iOS 27 SDKs), stable. SwiftUI ships since 2019. One UI dependency, Textual 0.5.0, pre-1.0.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/swift/project.yml"
+    },
+    "UR2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Xcode went from 27.0 to 27.3 between September and 2026-12-14. Textual: 8 releases since its first on 2025-12-27, none names a breaking change. SwiftUI API breaks were not counted.",
+     "link": "https://developer.apple.com/news/releases/"
+    },
+    "UR3": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Apple for SwiftUI (closed source, platform vendor). Textual is one person's project, MIT.",
+     "link": "https://github.com/gonzalezreal/textual"
+    },
+    "UR4": {
+     "grade": "not known",
+     "answer": "The lab filed and hit no upstream issue. Apple has no public tracker.",
+     "settles": "an issue the lab files with Apple or Textual, and the hours to an answer",
+     "link": "https://github.com/gonzalezreal/textual/issues"
+    },
+    "UR5": {
+     "grade": "not known",
+     "answer": "3 pinned Swift packages plus the core. No advisory check: osv-scanner was not run on Swift packages. Direct against transitive: 3 direct Swift packages; the lock counts above include all.",
+     "settles": "an advisory check of Package.resolved",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/swift/project.yml"
+    },
+    "UR6": {
+     "grade": "probe",
+     "answer": "Green. Xcode 27.1 to 27.3 (there is no newer SwiftUI without a new Xcode, and 27.3 is not installed on the dev host, so it ran on the hosted runner): one workflow line, no source change, build, Mac and simulator tests, lint and testability, 32 min job time. Textual 0.5.0 is already the newest. Lines: 3 lines added to one workflow; none to reach green.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/runs/51973779915"
+    },
+    "UR7": {
+     "grade": "lab",
+     "answer": "The core survives. SwiftUI code stays on Apple platforms only.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    }
+   },
+   "bump": {
+    "from": "Xcode 27.1",
+    "to": "Xcode 27.3",
+    "green": true,
+    "minutes": 32,
+    "where": "hosted Mac",
+    "command": "make swift-build-mac swift-test swift-test-phone swift-lint swift-testability",
+    "broke": "nothing",
+    "commit": "https://github.com/jkrumm/basalt-native-lab/commit/e47a13a6ff59be0a27fad317cf5ed513140aa90c",
+    "log": "https://github.com/jkrumm/basalt-native-lab/actions/runs/51973779915"
+   }
+  },
+  "tauri-cef": {
+   "verdicts": {
+    "CI and delivery": {
+     "verdict": "usable",
+     "why": "Only the frontend runs on Linux, 16 of 49 hosted runs never got a runner, and CI builds neither bundle."
+    },
+    "Code patterns and maintainability": {
+     "verdict": "weak",
+     "why": "The rule \"workarounds in most screens\" fires. C2 is not run, so \"strong\" is out in any case. The count comes from one code reading per stack."
+    },
+    "Upkeep and risk": {
+     "verdict": "usable",
+     "why": "A pre-release pin with a funded foundation programme behind it and a green bump."
+    }
+   },
+   "CI and delivery": {
+    "CI1": {
+     "grade": "lab",
+     "answer": "Median of the last 10 green first-attempt runs of tauri.yml: 1.3 min wall clock, mostly with a restored cache. 1000 run minutes in all. Cold minutes: not known; settled by runs of the workflow with its cache cleared.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/tauri.yml"
+    },
+    "CI2": {
+     "grade": "lab",
+     "answer": "16 of 49 hosted runs never got a runner; 1 run failed in a real step (on a branch).",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/tauri.yml"
+    },
+    "CI3": {
+     "grade": "lab",
+     "answer": "Linux: the whole web frontend (lint, build, types, tests). Hosted Mac: only the lab-tauri crate. The CEF and wry bundles are built on the dev host alone, so hosted CI never builds either binary.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/.github/workflows/tauri.yml"
+    },
+    "CI4": {
+     "grade": "lab",
+     "answer": "Mac only: Developer ID signing and a push to the MacBook by make deploy, notarizing by make notarize, all scripted. One-time owner steps were needed for the lab (Apple portal App Group, TCC grants). CEF adds entitlements and a helper app to sign; the bundle is 345 MiB.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/delivery.md"
+    },
+    "CI5": {
+     "grade": "lab",
+     "answer": "Rust 1.99.1 with targets; Xcode comes with the hosted image. bun install; Actions cache 717 MiB for the crate job. A build also needs the Chromium Embedded Framework download.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/tauri.yml"
+    },
+    "CI6": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Tauri's updater plugin updates a Mac app; it does not support iOS. Read in the plugin for Tauri 2; not checked for the 3.0 alpha, and not used by the arm.",
+     "link": "https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/updater"
+    }
+   },
+   "code patterns and maintainability": {
+    "CM1": {
+     "grade": "lab",
+     "answer": "3017 lines (frontend and shell together, make kpi-loc); make file and build script 150 lines. Per screen: shell 1402, Theme 161, Photos 692, Reader 320, Board 442.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    },
+    "CM2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "One documented way in the stack's guide? state: no; async: no; navigation: no; lists: no. The README at the pin says any frontend framework can be used, so the four are left to the app. The Tauri 3 alpha has no guide of its own; the v2 guides were not used as evidence. In the arm: SQLite in Rust, TanStack Query, a hand-made board store, persisted settings and html attributes; invoke calls, board writes serialized; TanStack file routes; virtualized Photos and Board, Reader not virtualized. A refused board write shows a toast; TypeScript types and command names are copied by hand from Rust.",
+     "link": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+     "guides": {
+      "state": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+      "async": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+      "navigation": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+      "lists": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md"
+     },
+     "code": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/web/src/routes/board/-controller.ts"
+    },
+    "CM3": {
+     "grade": "lab",
+     "answer": "10 entries by one code reading, in all four screens: 10 gap (code that exists only because the framework cannot do or breaks something; here also basalt-ui, AppKit or a dependency clash), 0 rule (something a developer has to know). Listed in entries, with the upstream issue where the lab has one.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/AGENTS.md",
+     "gaps": 10,
+     "rules": 0,
+     "entries": [
+      {
+       "what": "CEF webview focus set by hand",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "basalt-ui sidebar and appearance rows have no seam, so clicks are heard on the way down",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "wrapper that hears control clicks",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "h-full for Chromium scrolling",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "retry of dropped images",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "new getItemKey each render so row heights are re-read",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "reveal cleared, then set again",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "text-field undo and caret handled for menu keys",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "Select All without a predefined menu item",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "CEF mock keychain, so no keychain prompt",
+       "kind": "gap",
+       "upstream": null
+      }
+     ]
+    },
+    "CM4": {
+     "grade": "lab",
+     "answer": "rustfmt, clippy with warnings as errors, nextest, tsc, basalt-ui lint, bun tests. The five faults of AL4 were not run here.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/mk/tauri.mk"
+    },
+    "CM5": {
+     "grade": "not known",
+     "answer": "C2 has not been run.",
+     "settles": "the C2 record of this arm",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/evaluation.md"
+    },
+    "CM6": {
+     "grade": "lab",
+     "answer": "A fresh agent found all 3 behaviours, 3 steps each (the frontend is shared by both runtimes). Time for the three finds was not taken on its own; runs are in record.cm6.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/results/evaluation/upkeep.json"
+    }
+   },
+   "upkeep and risk": {
+    "UR1": {
+     "grade": "lab",
+     "answer": "Pre-release: tauri 3.0.0-alpha.7 with tauri-runtime-cef alpha.8. The project dates from 2019; this pin is the newest published 3.x.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/cef/Cargo.toml"
+    },
+    "UR2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "29 releases of the tauri crate on crates.io in 12 months; the 3.0 alpha changelog mentions breaking changes 6 times over 8 alphas, and the v3 branch already carries another (refactor!).",
+     "link": "https://github.com/tauri-apps/tauri/blob/v3/crates/tauri/CHANGELOG.md"
+    },
+    "UR3": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "A Programme within the Commons Conservancy, funded through Open Collective; Apache-2.0 or MIT. CEF comes through tauri-apps/cef-rs and ships Chromium inside the app.",
+     "link": "https://github.com/tauri-apps/tauri"
+    },
+    "UR4": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "1526 open issues and pull requests. The lab hit one issue, tauri 15718 (transparent CEF window, spec/PARITY.md): first answer by a person after 23.3 h, still open since 2026-07-15. Extra, not the spec's figure: of 40 issues opened 2026-10-25 to 11-25, 20 had a person's answer, median 10.6 h over those.",
+     "link": "https://github.com/tauri-apps/tauri/issues/15718"
+    },
+    "UR5": {
+     "grade": "probe",
+     "answer": "516 packages in the Rust lock file and 441 in the web one. Advisories: zbus_names and zvariant (3 RustSec ids, Linux code paths) and domutils in the web build. Direct against transitive: 11 direct Cargo and 23 direct web dependencies; the lock counts above include all.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/cef/Cargo.lock"
+    },
+    "UR6": {
+     "grade": "probe",
+     "answer": "Green. To the v3 branch head cb14e64 (no newer release exists): no source change, web check, 46 of 46 crate tests, wry and CEF bundles, 23.5 min together. Lines: 26 patch lines in three manifests (both runtimes); none to reach green.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/commit/a27fe183861930531ab89bca850b69bd7f204cf8"
+    },
+    "UR7": {
+     "grade": "lab",
+     "answer": "The core and most of the React and basalt-ui frontend survive in another webview shell; the Rust shell (menu, port, image scheme, commands) does not.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/AGENTS.md"
+    }
+   },
+   "bump": {
+    "from": "3.0.0-alpha.7",
+    "to": "v3 branch cb14e64",
+    "green": true,
+    "minutes": 23.5,
+    "where": "dev host",
+    "command": "make tauri-web-check tauri-test, tauri-build ARM=wry and ARM=cef (both runtimes in one run)",
+    "broke": "nothing",
+    "commit": "https://github.com/jkrumm/basalt-native-lab/commit/a27fe183861930531ab89bca850b69bd7f204cf8"
+   }
+  },
+  "tauri-wry": {
+   "verdicts": {
+    "CI and delivery": {
+     "verdict": "usable",
+     "why": "Only the frontend runs on Linux, 16 of 49 hosted runs never got a runner, and CI builds neither bundle."
+    },
+    "Code patterns and maintainability": {
+     "verdict": "weak",
+     "why": "The rule \"workarounds in most screens\" fires. C2 is not run, so \"strong\" is out in any case. The count comes from one code reading per stack."
+    },
+    "Upkeep and risk": {
+     "verdict": "usable",
+     "why": "A pre-release pin with a funded foundation programme behind it and a green bump."
+    }
+   },
+   "CI and delivery": {
+    "CI1": {
+     "grade": "lab",
+     "answer": "Median of the last 10 green first-attempt runs of tauri.yml: 1.3 min wall clock, mostly with a restored cache. 1000 run minutes in all. Cold minutes: not known; settled by runs of the workflow with its cache cleared.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/tauri.yml"
+    },
+    "CI2": {
+     "grade": "lab",
+     "answer": "16 of 49 hosted runs never got a runner; 1 run failed in a real step (on a branch).",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/tauri.yml"
+    },
+    "CI3": {
+     "grade": "lab",
+     "answer": "Linux: the whole web frontend (lint, build, types, tests). Hosted Mac: only the lab-tauri crate. The CEF and wry bundles are built on the dev host alone, so hosted CI never builds either binary.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/.github/workflows/tauri.yml"
+    },
+    "CI4": {
+     "grade": "lab",
+     "answer": "Mac only: Developer ID signing and a push to the MacBook by make deploy, notarizing by make notarize, all scripted. One-time owner steps were needed for the lab (Apple portal App Group, TCC grants). The wry bundle signs as an ordinary app.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/delivery.md"
+    },
+    "CI5": {
+     "grade": "lab",
+     "answer": "Rust 1.99.1 with targets; Xcode comes with the hosted image. bun install; Actions cache 717 MiB for the crate job.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/tauri.yml"
+    },
+    "CI6": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Tauri's updater plugin updates a Mac app; it does not support iOS. Read in the plugin for Tauri 2; not checked for the 3.0 alpha, and not used by the arm.",
+     "link": "https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/updater"
+    }
+   },
+   "code patterns and maintainability": {
+    "CM1": {
+     "grade": "lab",
+     "answer": "3017 lines (frontend and shell together, make kpi-loc); make file and build script 150 lines. Per screen: shell 1402, Theme 161, Photos 692, Reader 320, Board 442.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    },
+    "CM2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "One documented way in the stack's guide? state: no; async: no; navigation: no; lists: no. The README at the pin says any frontend framework can be used, so the four are left to the app. The Tauri 3 alpha has no guide of its own; the v2 guides were not used as evidence. In the arm: SQLite in Rust, TanStack Query, a hand-made board store, persisted settings and html attributes; invoke calls, board writes serialized; TanStack file routes; virtualized Photos and Board, Reader not virtualized. A refused board write shows a toast; TypeScript types and command names are copied by hand from Rust.",
+     "link": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+     "guides": {
+      "state": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+      "async": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+      "navigation": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md",
+      "lists": "https://github.com/tauri-apps/tauri/blob/tauri-v3.0.0-alpha.7/README.md"
+     },
+     "code": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/web/src/routes/board/-controller.ts"
+    },
+    "CM3": {
+     "grade": "lab",
+     "answer": "9 entries by one code reading, in all four screens: 8 gap (code that exists only because the framework cannot do or breaks something; here also basalt-ui, AppKit or a dependency clash), 1 rule (something a developer has to know). Listed in entries, with the upstream issue where the lab has one.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/AGENTS.md",
+     "gaps": 8,
+     "rules": 1,
+     "entries": [
+      {
+       "what": "basalt-ui sidebar and appearance rows have no seam, so clicks are heard on the way down",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "wrapper that hears control clicks",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "retry of dropped images",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "new getItemKey each render so row heights are re-read",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "reveal cleared, then set again",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "text-field undo and caret handled for menu keys",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "Select All without a predefined menu item",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "Safari IME key 229",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "nothing may paint behind the page, or the Liquid Glass window effect is hidden",
+       "kind": "rule",
+       "upstream": null
+      }
+     ]
+    },
+    "CM4": {
+     "grade": "lab",
+     "answer": "rustfmt, clippy with warnings as errors, nextest, tsc, basalt-ui lint, bun tests. The five faults of AL4 were not run here.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/mk/tauri.mk"
+    },
+    "CM5": {
+     "grade": "not known",
+     "answer": "C2 has not been run.",
+     "settles": "the C2 record of this arm",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/evaluation.md"
+    },
+    "CM6": {
+     "grade": "lab",
+     "answer": "A fresh agent found all 3 behaviours, 3 steps each (the frontend is shared by both runtimes). Time for the three finds was not taken on its own; runs are in record.cm6.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/results/evaluation/upkeep.json"
+    }
+   },
+   "upkeep and risk": {
+    "UR1": {
+     "grade": "lab",
+     "answer": "Pre-release: tauri 3.0.0-alpha.7 with tauri-runtime-wry alpha.7. The project dates from 2019; this pin is the newest published 3.x.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/wry/Cargo.toml"
+    },
+    "UR2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "29 releases of the tauri crate on crates.io in 12 months; the 3.0 alpha changelog mentions breaking changes 6 times over 8 alphas, and the v3 branch already carries another (refactor!).",
+     "link": "https://github.com/tauri-apps/tauri/blob/v3/crates/tauri/CHANGELOG.md"
+    },
+    "UR3": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "A Programme within the Commons Conservancy, funded through Open Collective; Apache-2.0 or MIT. wry uses the system WebKit, updated by the OS.",
+     "link": "https://github.com/tauri-apps/tauri"
+    },
+    "UR4": {
+     "grade": "not known",
+     "answer": "The lab hit no upstream issue on the wry runtime. The repository has 1526 open issues and pull requests. Extra, not the spec's figure: of 40 Tauri issues opened 2026-10-25 to 11-25, 20 had a person's answer, median 10.6 h over those.",
+     "settles": "the first upstream issue the lab hits on wry, and the hours to an answer",
+     "link": "https://github.com/tauri-apps/tauri/issues"
+    },
+    "UR5": {
+     "grade": "probe",
+     "answer": "455 packages in the Rust lock file and 441 in the web one. Advisories: zbus_names and zvariant (3 RustSec ids, Linux code paths) and domutils in the web build. Direct against transitive: 11 direct Cargo and 23 direct web dependencies; the lock counts above include all.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/wry/Cargo.lock"
+    },
+    "UR6": {
+     "grade": "probe",
+     "answer": "Green. To the v3 branch head cb14e64 (no newer release exists): no source change, web check, 46 of 46 crate tests, wry and CEF bundles, 23.5 min together. Lines: 26 patch lines in three manifests (both runtimes); none to reach green.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/commit/a27fe183861930531ab89bca850b69bd7f204cf8"
+    },
+    "UR7": {
+     "grade": "lab",
+     "answer": "The core and most of the React and basalt-ui frontend survive in another webview shell; the Rust shell (menu, port, image scheme, commands) does not.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/tauri/AGENTS.md"
+    }
+   },
+   "bump": {
+    "from": "3.0.0-alpha.7",
+    "to": "v3 branch cb14e64",
+    "green": true,
+    "minutes": 23.5,
+    "where": "dev host",
+    "command": "make tauri-web-check tauri-test, tauri-build ARM=wry and ARM=cef (both runtimes in one run)",
+    "broke": "nothing",
+    "commit": "https://github.com/jkrumm/basalt-native-lab/commit/a27fe183861930531ab89bca850b69bd7f204cf8"
+   }
+  },
+  "nsh": {
+   "verdicts": {
+    "CI and delivery": {
+     "verdict": "usable",
+     "why": "The check runs on Linux, but the cached hosted Mac run takes 35 min, over the 15 of \"strong\"."
+    },
+    "Code patterns and maintainability": {
+     "verdict": "weak",
+     "why": "The rule \"workarounds in most screens\" fires. C2 is not run, so \"strong\" is out in any case. The count comes from one code reading per stack."
+    },
+    "Upkeep and risk": {
+     "verdict": "usable",
+     "why": "Company behind it and a green bump, but 0.x releases are not the stable releases \"strong\" asks for, and UR4 is not known."
+    }
+   },
+   "CI and delivery": {
+    "CI1": {
+     "grade": "lab",
+     "answer": "Median of the last 10 green first-attempt runs of arm-nsh.yml: 35.5 min wall clock, mostly with a restored cache. 1158 run minutes in all. Cold minutes: not known; settled by runs of the workflow with its cache cleared.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-nsh.yml"
+    },
+    "CI2": {
+     "grade": "lab",
+     "answer": "0 of 25 runs without a runner; 1 failed in a real step (on a branch), 3 cancelled.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/arm-nsh.yml"
+    },
+    "CI3": {
+     "grade": "lab",
+     "answer": "Linux: the whole check (module lints and tests, types, headless UI tests). Hosted Mac: module Mac lints and tests and packaging for Mac and simulator. Dev host: signing and device.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/.github/workflows/arm-nsh.yml"
+    },
+    "CI4": {
+     "grade": "lab",
+     "answer": "Mac: Developer ID signing and a push to the MacBook by make deploy, notarizing by make notarize, all scripted. iPhone: make deploy installs a development-signed build on the paired iPhone with devicectl; the phone must be reachable and unlocked. One-time owner steps were needed for the lab (Apple portal App Group, TCC grants). The nsh CLI packages unsigned or ad hoc and the lab signs afterwards; the iPhone profile comes from a throwaway stub project.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/delivery.md"
+    },
+    "CI5": {
+     "grade": "lab",
+     "answer": "Rust 1.99.1 with targets; Xcode comes with the hosted image. The nsh CLI archive, pinned by sha256. Actions cache 1851 MiB. Local target folders reached 11.8 GB, and a cold build was killed for memory at 4.8 GiB on the step host.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/project.yaml"
+    },
+    "CI6": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Documented at the pin: over-the-air TSX packages on Mac and iPhone, and app self-update on desktop. Not used by the arm.",
+     "link": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/ota-updates.md"
+    }
+   },
+   "code patterns and maintainability": {
+    "CM1": {
+     "grade": "lab",
+     "answer": "3646 lines (TSX and the Rust module lab-nsh, make kpi-loc); make file and nsh scripts 185 lines. Per screen: shell 1337, Photos 923, Board 704, Reader 445, Theme 237.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    },
+    "CM2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "One documented way in the stack's guide? state: yes (signals, domain state in a store); async: yes (event, effect or resource); navigation: yes (NavStack and SplitView; tabs are your own); lists: yes (List for anything that can grow). In the arm: signals split by domain plus handles in actions.ts; promise queues for writes and thumbnails; a screen signal, not NavStack; List in all screens. A failed board write is logged and shown in red, and nothing clears the banner.",
+     "link": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/coding-guides.md",
+     "guides": {
+      "state": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/coding-guides.md",
+      "async": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/coding-guides.md",
+      "navigation": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/navigation.md",
+      "lists": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/coding-guides.md"
+     },
+     "code": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/nsh/app/board/model.ts"
+    },
+    "CM3": {
+     "grade": "lab",
+     "answer": "10 entries by one code reading, in all four screens: 8 gap (code that exists only because the framework cannot do or breaks something; here also basalt-ui, AppKit or a dependency clash), 2 rule (something a developer has to know). Listed in entries, with the upstream issue where the lab has one.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/nsh/AGENTS.md",
+     "gaps": 8,
+     "rules": 2,
+     "entries": [
+      {
+       "what": "List ignores reveal, so the row offset is estimated",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "a view with onPress hides its children: set accessible={false} around a field",
+       "kind": "rule",
+       "upstream": null
+      },
+      {
+       "what": "increased contrast read by the module: nsh does not report it",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "Edit menu roles rebuilt by hand",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "input-delay stall through a main-thread hook",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "own fuzzy filter: the built-in one is substring only",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "image laid out at pixel size to avoid a downscaled decode",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "core calls cannot be cancelled, so TypeScript queues them",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "signal writes are deferred out of effects",
+       "kind": "rule",
+       "upstream": null
+      },
+      {
+       "what": "the core http feature is off because of a ureq version clash",
+       "kind": "gap",
+       "upstream": null
+      }
+     ]
+    },
+    "CM4": {
+     "grade": "lab",
+     "answer": "nsh check (types), headless UI tests, rustfmt and clippy on the module. No linter or formatter for the TSX. The five faults of AL4 were not run here.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/mk/nsh.mk"
+    },
+    "CM5": {
+     "grade": "not known",
+     "answer": "C2 has not been run.",
+     "settles": "the C2 record of this arm",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/evaluation.md"
+    },
+    "CM6": {
+     "grade": "lab",
+     "answer": "A fresh agent found all 3 behaviours in 1 or 2 steps each. Time for the three finds was not taken on its own; runs are in record.cm6.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/results/evaluation/upkeep.json"
+    }
+   },
+   "upkeep and risk": {
+    "UR1": {
+     "grade": "lab",
+     "answer": "Release 0.11.0, pre-1.0. The repository was created on 2026-10-14; first releases within weeks.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/nsh/pin.toml"
+    },
+    "UR2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "19 stable releases since October; 8 minor releases carry a Breaking changes section.",
+     "link": "https://github.com/longbridge/nsh/releases"
+    },
+    "UR3": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Longbridge, a company; Apache-2.0. Two people hold most commits.",
+     "link": "https://github.com/longbridge/nsh"
+    },
+    "UR4": {
+     "grade": "not known",
+     "answer": "The lab hit and filed no nsh issue. The repository has 148 open issues and pull requests. Extra, not the spec's figure: of 40 issues opened 2026-10-25 to 11-25, 23 had a person's answer, median 19.8 h.",
+     "settles": "the first upstream issue the lab hits, and the hours to an answer",
+     "link": "https://github.com/longbridge/nsh/issues"
+    },
+    "UR5": {
+     "grade": "probe",
+     "answer": "198 packages in the module lock file, no advisory. The runtime comes as the pinned CLI archive, whose own dependencies this scan does not see. Direct against transitive: 11 direct Cargo dependencies of the module; the lock counts above include all.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/nsh/ext/lab-nsh/Cargo.lock"
+    },
+    "UR6": {
+     "grade": "probe",
+     "answer": "Green. 0.11.0 to 0.11.1 (released the same day): pins and checksums only, make nsh-test and the Mac and simulator packages, 40 min, much of it queue on a loaded host. Lines: 10 lines of pins and checksums outside the lock file; none to reach green.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/commit/b9763d03473b20eefdd9151ed46f163f7313eefd"
+    },
+    "UR7": {
+     "grade": "lab",
+     "answer": "The core survives. The TSX is written against nsh's own components and signals, so the screens would be rewritten.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/nsh/AGENTS.md"
+    }
+   },
+   "bump": {
+    "from": "0.11.0",
+    "to": "0.11.1",
+    "green": true,
+    "minutes": 40.1,
+    "where": "dev host, load about 30, includes slot queueing",
+    "command": "make nsh-test; make nsh-package NSH_TWINS=",
+    "broke": "nothing",
+    "commit": "https://github.com/jkrumm/basalt-native-lab/commit/b9763d03473b20eefdd9151ed46f163f7313eefd"
+   }
+  },
+  "expo": {
+   "verdicts": {
+    "CI and delivery": {
+     "verdict": "usable",
+     "why": "The arm's tests need a hosted Mac and take 23 min."
+    },
+    "Code patterns and maintainability": {
+     "verdict": "weak",
+     "why": "The rule \"workarounds in most screens\" fires. C2 is not run, so \"strong\" is out in any case. The count comes from one code reading per stack."
+    },
+    "Upkeep and risk": {
+     "verdict": "usable",
+     "why": "Stable releases, a funded owner and a green bump in under an hour, but UR4 is not known, which bars \"strong\"."
+    }
+   },
+   "CI and delivery": {
+    "CI1": {
+     "grade": "lab",
+     "answer": "Median of the last 10 green first-attempt runs of expo.yml: 22.8 min wall clock, mostly with a restored cache. 601 run minutes in all. Cold minutes: not known; settled by runs of the workflow with its cache cleared.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/expo.yml"
+    },
+    "CI2": {
+     "grade": "lab",
+     "answer": "1 of 27 hosted runs never got a runner; 1 failed in a real step (headless test, on a branch).",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/expo.yml"
+    },
+    "CI3": {
+     "grade": "lab",
+     "answer": "Linux: script and pin checks and tokens (factory step statics). Hosted Mac: core package, types, tests, expo-doctor, simulator build. Dev host: signing and device.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/.github/workflows/expo.yml"
+    },
+    "CI4": {
+     "grade": "lab",
+     "answer": "iPhone only: make deploy installs a development-signed build on the paired iPhone with devicectl; the phone must be reachable and unlocked. One-time owner steps were needed for the lab (Apple portal App Group, TCC grants). expo prebuild generates the project; the lab signs the device build with Xcode.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/docs/delivery.md"
+    },
+    "CI5": {
+     "grade": "lab",
+     "answer": "Rust 1.99.1 with targets; Xcode comes with the hosted image. bun install and CocoaPods. Actions cache about 300 MiB for the core. Local node_modules 2.3 GB and build folder 2.5 GB.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/actions/workflows/expo.yml"
+    },
+    "CI6": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "expo-updates with EAS Update ships JavaScript and assets over the air, within store rules; a native change needs a new build. Not used by the arm.",
+     "link": "https://docs.expo.dev/eas-update/introduction/"
+    }
+   },
+   "code patterns and maintainability": {
+    "CM1": {
+     "grade": "lab",
+     "answer": "2744 lines (make kpi-loc), plus the Swift port module counted in loc.toml; make file and build script 150 lines. Per screen: shell 641, Photos 690, Reader 401, Theme 287, Board 725.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    },
+    "CM2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "One documented way in the stack's guide? state: no (useState or a container library); async: no (no single loading or caching pattern found); navigation: yes (Expo Router recommended); lists: no (FlatList, FlashList or Expo UI List). In the arm: external stores with useSyncExternalStore plus useState; synchronous board core calls, a hand-written thumbnail queue; expo-router; FlashList. A failed board write is not caught anywhere, and the types do not force handling. The React Native pages are the 0.88 ones; the Expo navigation guide is unversioned.",
+     "link": "https://reactnative.dev/docs/0.88/state",
+     "guides": {
+      "state": "https://reactnative.dev/docs/0.88/state",
+      "async": "https://reactnative.dev/docs/0.88/network",
+      "navigation": "https://docs.expo.dev/develop/app-navigation.md",
+      "lists": "https://reactnative.dev/docs/0.88/using-a-listview"
+     },
+     "code": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/expo/lab/src/board/model.ts"
+    },
+    "CM3": {
+     "grade": "lab",
+     "answer": "13 entries by one code reading, in all four screens: 12 gap (code that exists only because the framework cannot do or breaks something; here also basalt-ui, AppKit or a dependency clash), 1 rule (something a developer has to know). Listed in entries, with the upstream issue where the lab has one. Two of the gaps serve the harness.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/expo/AGENTS.md",
+     "gaps": 12,
+     "rules": 1,
+     "entries": [
+      {
+       "what": "card menu drawn with ActionSheetIOS: the ContextMenu did not open over a list cell",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "drag built from positions with a fixed row height: the sortable library cannot move across grids",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "separate double-tap recognizer beside the pan",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "native module for shake and Cmd-K",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "native stall and typing hooks for the harness",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "Swift thumbnail path beside the bridge",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "appearance set again after Uniwind",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "own system-scheme listener for the contrast themes",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "reanimated and worklets stay ahead of the SDK, or the shared element is invisible",
+       "kind": "rule",
+       "upstream": null
+      },
+      {
+       "what": "Reader scrolls twice",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "maintainVisibleContentPosition switched off on the board",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "shared-transition boundary waits for the laid-out page",
+       "kind": "gap",
+       "upstream": null
+      },
+      {
+       "what": "grid aspect stands in during the zoom transition",
+       "kind": "gap",
+       "upstream": null
+      }
+     ]
+    },
+    "CM4": {
+     "grade": "lab",
+     "answer": "tsc, bun tests, a jest headless test and expo-doctor. No TypeScript linter or formatter. The five faults of AL4 were not run here.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/mk/expo.mk"
+    },
+    "CM5": {
+     "grade": "not known",
+     "answer": "C2 has not been run.",
+     "settles": "the C2 record of this arm",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/evaluation.md"
+    },
+    "CM6": {
+     "grade": "lab",
+     "answer": "A fresh agent found the thumbnail order and the accent path (3 steps). It found no keyboard or menu undo, because the iPhone has buttons and shake instead. Time for the three finds was not taken on its own; runs are in record.cm6.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/results/evaluation/upkeep.json"
+    }
+   },
+   "upkeep and risk": {
+    "UR1": {
+     "grade": "lab",
+     "answer": "Expo SDK 58 (expo 58.1.4), React Native 0.88.2, stable. Expo dates from 2016.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/expo/lab/package.json"
+    },
+    "UR2": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "SDK 55 to 59 within 12 months. The root changelog lists 8, 47 and 4 breaking entries for SDK 55, 56 and 57; React Native 0.87 lists 30 and 0.89 lists 19.",
+     "link": "https://github.com/expo/expo/blob/main/CHANGELOG.md"
+    },
+    "UR3": {
+     "grade": "docs",
+     "read": "2026-12-26",
+     "answer": "Expo, a company, MIT; React Native under Meta. Uniwind and the uniffi binding generator are smaller projects, the latter one person.",
+     "link": "https://github.com/expo/expo"
+    },
+    "UR4": {
+     "grade": "not known",
+     "answer": "1099 open issues and pull requests on Expo. The issues the lab hit are the binding generator's (docs/spikes/expo.md): uniffi-bindgen-react-native 449 got a first answer after 791 h (33 days), 549 has none after 20 days. The lab hit no Expo or React Native issue. Extra, not the spec's figure: of 40 issues each, opened 2026-10-25 to 11-25, Expo had a person's answer on 20 (median 20.4 h over those), React Native on 11 (121.6 h). With one of two unanswered, the median is not known.",
+     "link": "https://github.com/jhugman/uniffi-bindgen-react-native/issues/449",
+     "issues": [
+      "https://github.com/jhugman/uniffi-bindgen-react-native/issues/449",
+      "https://github.com/jhugman/uniffi-bindgen-react-native/issues/549"
+     ],
+     "settles": "a first answer on uniffi-bindgen-react-native 549, and the hours to it"
+    },
+    "UR5": {
+     "grade": "probe",
+     "answer": "1125 entries in bun.lock. Advisories: parse5 (high), minimatch and glob (medium), all in tooling. Direct against transitive: 32 direct npm dependencies; the lock counts above include all.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/arms/expo/lab/bun.lock"
+    },
+    "UR6": {
+     "grade": "probe",
+     "answer": "Green. SDK 58 to 59.0.7 with React Native 0.89.1: expo install --fix exits 1 because the app config is dynamic and it cannot write three plugin entries; the lab's install exclude list had to go; worklets moved down to 0.14.1. No source change. make expo-check, testability and simulator build green, 29 min. Lines: 19 lines added and 18 removed in package.json; no source line.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/commit/ae699011e89a472fad7da1ac70b56cbcb356b068"
+    },
+    "UR7": {
+     "grade": "lab",
+     "answer": "The core survives. React Native screens would carry over in part to another React Native setup; the Swift modules and Uniwind styling are bound to this one.",
+     "link": "https://github.com/jkrumm/basalt-native-lab/blob/master/spec/loc.toml"
+    }
+   },
+   "bump": {
+    "from": "SDK 58.1.4, React Native 0.88.2",
+    "to": "SDK 59.0.7, React Native 0.89.1",
+    "green": true,
+    "minutes": 29,
+    "where": "dev host, load about 30",
+    "command": "make expo-check expo-testability; make expo-build (simulator)",
+    "broke": "expo install --fix exits 1: it cannot write three plugin entries into the dynamic app.config.js. The install exclude list was removed; worklets went from 0.14.2 to 0.14.1.",
+    "commit": "https://github.com/jkrumm/basalt-native-lab/commit/ae699011e89a472fad7da1ac70b56cbcb356b068"
+   }
+  }
+ },
+ "record": {
+  "caveat": "Arms were started on different days and by different leads; these counts are not a ranking.",
+  "counting": {
+   "fixes": "fix commits that touched the arm in an Issue whose ship held no feat commit for that arm, that is, after the row was called done",
+   "review": "findings of the review ledger by the file they point at (tag/class)",
+   "stalls": "errands and deferrals on the factory's closed Issues"
+  },
+  "stacks": {
+   "rune": {
+    "fixes_after_done": [
+     {
+      "commit": "8dcd150",
+      "issue": 10322,
+      "subject": "the Rune search placeholder sits centred in its field"
+     },
+     {
+      "commit": "ad453c1",
+      "issue": 10420,
+      "subject": "the menu bar extra's card count follows every Board change"
+     },
+     {
+      "commit": "08e443a",
+      "issue": 10968,
+      "subject": "the lab's largest build steps need less memory"
+     },
+     {
+      "commit": "17da97d",
+      "issue": 11415,
+      "subject": "Rune arm display scale, thumbnail order and ready signal as every arm has them"
+     },
+     {
+      "commit": "ebfd042",
+      "issue": 11415,
+      "subject": "Rune lab.ready in a window that shows fewer than 20 thumbnails"
+     },
+     {
+      "commit": "611f02c",
+      "issue": 11415,
+      "subject": "Rune arm frosts the Mac palette, menus and find bar with glass on"
+     },
+     {
+      "commit": "f3ea72d",
+      "issue": 11882,
+      "subject": "the Rune Photos grid comes to rest at 2x, and lab.ready survives a discarded frame"
+     }
+    ],
+    "review_findings": {
+     "nit/bug": 14,
+     "important/intent": 4,
+     "important/bug": 10,
+     "pre-existing/bug": 1,
+     "important/domain": 1,
+     "nit/intent": 4,
+     "nit/domain": 1,
+     "nit/duplication": 1
+    },
+    "stalls": {
+     "errands": 0,
+     "note": "No errand and no deferral was raised on a Rune Issue."
+    },
+    "hosted_run_minutes": 242
+   },
+   "swift": {
+    "fixes_after_done": [
+     {
+      "commit": "0bf3ad0",
+      "issue": 9756,
+      "subject": "the phone lane records iPhone memory from the port's footprint file"
+     },
+     {
+      "commit": "080fbab",
+      "issue": 9871,
+      "subject": "the phone lane derives its timing KPIs from stamps the port writes"
+     },
+     {
+      "commit": "5db7f59",
+      "issue": 9954,
+      "subject": "the footprint test waits for its first line, not a fixed 2.5 seconds"
+     },
+     {
+      "commit": "9adf631",
+      "issue": 10016,
+      "subject": "the stall control expects the arm's lab.stall signposts, and a hitch is over 29 ms"
+     },
+     {
+      "commit": "bc32037",
+      "issue": 10077,
+      "subject": "swift-snap-phone fails when the app's lab failed to open"
+     },
+     {
+      "commit": "e66fd29",
+      "issue": 10063,
+      "subject": "the Swift snapshot run opens its own window when the console is locked"
+     },
+     {
+      "commit": "5b65a28",
+      "issue": 10063,
+      "subject": "one time bound covers the whole Swift test run, stress included"
+     },
+     {
+      "commit": "b18d5f9",
+      "issue": 10071,
+      "subject": "swift-snap fails when the app's lab failed to open"
+     },
+     {
+      "commit": "5bdc7d1",
+      "issue": 10167,
+      "subject": "the Mac filmstrip scrolls to the current photo by its unwrapped id"
+     },
+     {
+      "commit": "85d6382",
+      "issue": 10222,
+      "subject": "the Mac Reader's own text styles apply again, no default structured-text style"
+     }
+    ],
+    "review_findings": {
+     "nit/bug": 18,
+     "important/bug": 19,
+     "nit/intent": 6,
+     "important/intent": 3,
+     "nit/domain": 2,
+     "nit/duplication": 2,
+     "important/domain": 4,
+     "nit/security": 1,
+     "pre-existing/bug": 3,
+     "important/duplication": 3
+    },
+    "stalls": {
+     "errands": 3,
+     "what": [
+      "iPhone App Group missing in the Apple portal (signing)",
+      "iPhone to keep awake or unlock, twice"
+     ],
+     "deferrals": "signing (Issues 9716, 9786), the Apple slot held by another repo (9709)"
+    },
+    "hosted_run_minutes": 1698
+   },
+   "tauri-cef": {
+    "fixes_after_done": [
+     {
+      "commit": "78c82cb",
+      "issue": 9524,
+      "subject": "the tauri viewer strip scrubs through basalt-ui's own drag"
+     },
+     {
+      "commit": "7822c3c",
+      "issue": 9500,
+      "subject": "Contrast off sets data-contrast=\"off\", so it undoes a system request for more"
+     },
+     {
+      "commit": "59a3c7d",
+      "issue": 9610,
+      "subject": "the tauri-wry arm names its family and theme targets, and SH8 says the window was seen"
+     },
+     {
+      "commit": "bc66cbf",
+      "issue": 9438,
+      "subject": "the tauri arms seed an empty catalogue from the lab home and name their process family"
+     },
+     {
+      "commit": "9d581bf",
+      "issue": 9438,
+      "subject": "the tauri arm reads the manifest beside the images, also under LAB_DATASET_DIR"
+     },
+     {
+      "commit": "8ef20cb",
+      "issue": 9438,
+      "subject": "the tauri-wry arm file names its family once"
+     },
+     {
+      "commit": "1a4300a",
+      "issue": 9438,
+      "subject": "the tauri arms place every Mac target, and the CEF window is 1280x800 as the other arms'"
+     },
+     {
+      "commit": "9933702",
+      "issue": 9729,
+      "subject": "the tauri arm files record basalt-ui 3.45.1"
+     },
+     {
+      "commit": "6346ff6",
+      "issue": 9711,
+      "subject": "a harness launch of the Tauri arm starts from the default appearance"
+     },
+     {
+      "commit": "aab50b9",
+      "issue": 9711,
+      "subject": "the Photos grid scrolls and Cmd-K works in the CEF arm"
+     },
+     {
+      "commit": "a74a7b0",
+      "issue": 9831,
+      "subject": "a run without lab.ready says whether the arm posted it"
+     },
+     {
+      "commit": "9adf631",
+      "issue": 10016,
+      "subject": "the stall control expects the arm's lab.stall signposts, and a hitch is over 29 ms"
+     }
+    ],
+    "review_findings": {
+     "important/bug": 15,
+     "important/domain": 5,
+     "nit/bug": 19,
+     "nit/intent": 2,
+     "important/intent": 3,
+     "pre-existing/domain": 1
+    },
+    "stalls": {
+     "errands": 5,
+     "what": [
+      "MacBook asleep, four errands",
+      "a window to close on the console"
+     ],
+     "deferrals": "MacBook away (9210, 9211, 9213, 9216), a basalt-ui release (9093, 9500, 9524, 9563)",
+     "note": "Counted for Tauri as a whole."
+    },
+    "hosted_run_minutes": 1000,
+    "note": "CEF and wry share these counts."
+   },
+   "tauri-wry": {
+    "fixes_after_done": [
+     {
+      "commit": "78c82cb",
+      "issue": 9524,
+      "subject": "the tauri viewer strip scrubs through basalt-ui's own drag"
+     },
+     {
+      "commit": "7822c3c",
+      "issue": 9500,
+      "subject": "Contrast off sets data-contrast=\"off\", so it undoes a system request for more"
+     },
+     {
+      "commit": "59a3c7d",
+      "issue": 9610,
+      "subject": "the tauri-wry arm names its family and theme targets, and SH8 says the window was seen"
+     },
+     {
+      "commit": "bc66cbf",
+      "issue": 9438,
+      "subject": "the tauri arms seed an empty catalogue from the lab home and name their process family"
+     },
+     {
+      "commit": "9d581bf",
+      "issue": 9438,
+      "subject": "the tauri arm reads the manifest beside the images, also under LAB_DATASET_DIR"
+     },
+     {
+      "commit": "8ef20cb",
+      "issue": 9438,
+      "subject": "the tauri-wry arm file names its family once"
+     },
+     {
+      "commit": "1a4300a",
+      "issue": 9438,
+      "subject": "the tauri arms place every Mac target, and the CEF window is 1280x800 as the other arms'"
+     },
+     {
+      "commit": "9933702",
+      "issue": 9729,
+      "subject": "the tauri arm files record basalt-ui 3.45.1"
+     },
+     {
+      "commit": "6346ff6",
+      "issue": 9711,
+      "subject": "a harness launch of the Tauri arm starts from the default appearance"
+     },
+     {
+      "commit": "aab50b9",
+      "issue": 9711,
+      "subject": "the Photos grid scrolls and Cmd-K works in the CEF arm"
+     },
+     {
+      "commit": "a74a7b0",
+      "issue": 9831,
+      "subject": "a run without lab.ready says whether the arm posted it"
+     },
+     {
+      "commit": "9adf631",
+      "issue": 10016,
+      "subject": "the stall control expects the arm's lab.stall signposts, and a hitch is over 29 ms"
+     }
+    ],
+    "review_findings": {
+     "important/bug": 15,
+     "important/domain": 5,
+     "nit/bug": 19,
+     "nit/intent": 2,
+     "important/intent": 3,
+     "pre-existing/domain": 1
+    },
+    "stalls": {
+     "errands": 5,
+     "what": [
+      "MacBook asleep, four errands",
+      "a window to close on the console"
+     ],
+     "deferrals": "MacBook away (9210, 9211, 9213, 9216), a basalt-ui release (9093, 9500, 9524, 9563)",
+     "note": "Counted for Tauri as a whole."
+    },
+    "hosted_run_minutes": 1000,
+    "note": "CEF and wry share these counts."
+   },
+   "nsh": {
+    "fixes_after_done": [],
+    "review_findings": {
+     "nit/bug": 4,
+     "pre-existing/intent": 1,
+     "important/domain": 2,
+     "nit/domain": 2,
+     "important/intent": 2,
+     "important/bug": 8,
+     "pre-existing/bug": 1
+    },
+    "stalls": {
+     "errands": 3,
+     "what": [
+      "iPhone to unlock (10386)",
+      "dev host console locked (11825)",
+      "one on 11827"
+     ],
+     "deferrals": "none"
+    },
+    "hosted_run_minutes": 1158,
+    "note": "Fixes after done: 0 means little here. The arm's screens were only finished on 2026-12-26."
+   },
+   "expo": {
+    "fixes_after_done": [
+     {
+      "commit": "e0d0053",
+      "issue": 10179,
+      "subject": "expo-ios is delivered to the iPhone again, its App ID carries the App Group"
+     },
+     {
+      "commit": "6aa96a7",
+      "issue": 10434,
+      "subject": "expo-ios SH7 moves the photo between the grid and the viewer"
+     },
+     {
+      "commit": "aabbbf8",
+      "issue": 10434,
+      "subject": "expo-ios SH7 opens straight to the photo's frame"
+     },
+     {
+      "commit": "643376d",
+      "issue": 11408,
+      "subject": "the Expo and Rune hello twins sign without the App Group"
+     }
+    ],
+    "review_findings": {
+     "important/bug": 7,
+     "nit/domain": 3,
+     "nit/bug": 9,
+     "nit/duplication": 2
+    },
+    "stalls": {
+     "errands": 3,
+     "what": [
+      "iPhone to unlock and bring in reach (10434 twice, 9075)"
+     ],
+     "deferrals": "none for upstream; owner pause"
+    },
+    "hosted_run_minutes": 601
+   }
+  },
+  "shared": {
+   "review_findings": {
+    "important/intent": 36,
+    "nit/bug": 67,
+    "nit/intent": 31,
+    "important/bug": 35,
+    "important/domain": 10,
+    "important/architecture": 1,
+    "nit/architecture": 1,
+    "pre-existing/bug": 6,
+    "nit/domain": 9,
+    "nit/duplication": 10,
+    "important/duplication": 5,
+    "nit/security": 1
+   },
+   "stalls": {
+    "errands": "about 17",
+    "what": [
+     "dev host console locked (labdrive, 8)",
+     "screen recording and accessibility grants and dialogs (5)",
+     "host load too high for timing gates (2)"
+    ],
+    "deferrals": "MacBook away, iPhone tests not released, an owner pause on 2026-12-25"
+   },
+   "hosted_run_minutes": {
+    "check": 429,
+    "rerun-unacquired": 23
+   }
+  },
+  "cm6": {
+   "brief": "A fresh read-only agent per stack, told to find three behaviours from the screen names alone before reading any arm notes: undo of a Board card move by keyboard or menu, the Photos grid asking for visible thumbnails first, a Theme accent change reaching the UI. The root AGENTS.md was in its context. The same agent then answered the code questions; the three finds were not timed on their own, so seconds are the whole run.",
+   "runs": {
+    "rune": {
+     "seconds": 56,
+     "steps": [
+      2,
+      2,
+      2
+     ],
+     "found": {
+      "undo": "app/src/actions.rs:130, app/src/board.rs:416",
+      "thumbnails": "app/src/thumbs.rs:73, app/src/photos.rs:483",
+      "accent": "app/src/theme.rs:242, :111"
+     }
+    },
+    "swift": {
+     "seconds": 54,
+     "steps": [
+      2,
+      3,
+      2
+     ],
+     "found": {
+      "undo": "LabMac/Board/BoardModel.swift:173",
+      "thumbnails": "no explicit order: lazy cells with cancelled tasks (ThumbnailLoader.swift:34)",
+      "accent": "LabMac/Theme/ThemeView.swift:55"
+     }
+    },
+    "tauri": {
+     "seconds": 52,
+     "steps": [
+      3,
+      3,
+      3
+     ],
+     "found": {
+      "undo": "actions.json:78, web/src/lab/commands.tsx:78",
+      "thumbnails": "web/src/routes/photos/-grid.tsx:29, app/src/image.rs:95",
+      "accent": "web/src/routes/theme/-controls.tsx:15"
+     }
+    },
+    "nsh": {
+     "seconds": 54,
+     "steps": [
+      2,
+      2,
+      2
+     ],
+     "found": {
+      "undo": "app/actions.ts:73",
+      "thumbnails": "app/thumbs.ts:26",
+      "accent": "app/theme.ts:41"
+     }
+    },
+    "expo": {
+     "seconds": 51,
+     "steps": [
+      3,
+      3,
+      3
+     ],
+     "found": {
+      "undo": "no keyboard or menu undo exists: header buttons and shake (src/board/undo.tsx:30)",
+      "thumbnails": "src/photos/thumbs.ts:27",
+      "accent": "src/theme/settings.ts:68"
+     }
+    }
+   }
+  },
+  "board_write_failures": "Rune shows nothing and Expo does not catch a failed board write. Both go to the fault test (factory Issue 11962), not to a fix now: fixing first would bend that test."
+ }
+}
