@@ -166,7 +166,7 @@ photos = [
   "arms/nsh/ext/lab-nsh/src/photos.rs",
   "arms/nsh/ext/lab-nsh/src/library.rs",
 ]
-board = ["arms/nsh/app/pages/board.tsx", "arms/nsh/ext/lab-nsh/src/board.rs"]
+board = ["arms/nsh/app/pages/board.tsx", "arms/nsh/app/board/*.ts", "arms/nsh/app/board/*.tsx", "arms/nsh/ext/lab-nsh/src/board.rs"]
 reader = [
   "arms/nsh/app/pages/reader.tsx",
   "arms/nsh/app/pages/reader-chart.tsx",

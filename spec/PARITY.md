@@ -296,13 +296,13 @@ the same lines.
 | P4 | done | The arrow keys and Photo › Previous and Next. Not yet seen on a Mac screen |
 | P5 | done | Shift ranges, Cmd toggles. Headless tests only, not yet seen on a Mac screen |
 | P6 | own-drawn | A drawn side panel (Info, Cmd-I) with `Link`s. Not yet seen on a Mac screen |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | One `List` per column of 200. Seen headless only: the mini console was locked |
+| B2 | own-drawn | nsh's drag (`dragValue`, `onDrop`, its own preview), within and between columns; Opt-Cmd-arrows. Seen headless only |
+| B3 | done | The platform's `Input` in place of the title, on a double click or Return (Edit Card Title is Cmd-Return in the menu). Seen headless only; kana to kanji not tried |
+| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app's (nsh filters by substring). Seen headless only |
+| B5 | done | `Menu.popup`, the system's menu, with Move to, Duplicate and Delete. Seen headless only |
+| B6 | done | Edit > Undo and Redo through the core's history; the text field's own while one has the focus. Seen headless only |
+| B7 | done | Every change is one core board operation; seen headless to survive a reopened app |
 | R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen headless, not yet on screen |
 | R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on screen |
 | R3 | done | `Plot` with `Line` and `PlotAxis` of nsh/base/plot, a pointer reads the day (`onHoverChange`). Axes seen headless, the readout not yet on screen |
@@ -335,13 +335,13 @@ the same lines.
 | P4 | done | A paging `List`. A swipe to the next photo seen on a phone |
 | P5 | done | A Select button, then taps mark cells. Seen on a phone |
 | P6 | own-drawn | nsh’s drawn `Sheet` with author, licence and source `Link`s. Seen on a phone; no link opened |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | Two columns a page under a chip row, one `List` each. Board seen on the simulator; paging not swiped, no iPhone |
+| B2 | own-drawn | nsh's drag after a long press. Not tried by touch on a simulator or an iPhone |
+| B3 | done | The platform's `Input` on a tap on the selected card or a double tap. Not tried on a simulator or an iPhone; kana to kanji not tried |
+| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list; seen headless only |
+| B5 | done | `ContextMenu` with `items`, the system's context menu. Built, not opened: a headless run cannot, no simulator or iPhone tried it |
+| B6 | done | The core's history behind the Undo and Redo buttons of the chip row; seen headless |
+| B7 | done | Every change is one core board operation |
 | R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen in the simulator, not on a phone |
 | R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on a device or simulator |
 | R3 | done | `Plot` with `Line` and `PlotAxis`; nsh reports no hover on a touch screen, so a held or sideways-dragged finger reads the day. Chart seen in the simulator, the touch not yet tried |

@@ -40,17 +40,17 @@ test("shell_phone finds the four screens at 393x852", async () => {
     const id = title.toLowerCase();
     const app = await open("./App.tsx", { ...PHONE, modules: port({ screen: id }).modules });
     await app.waitFor(`id:page-${id}`);
-    // A placeholder names its screen itself; a built screen leaves that to the navigation bar, which headless does not show.
-    if (id !== "reader") expect(app.texts()).toContain(title);
+    // The navigation bar names the screen and headless does not show it: Board is told by its first column, Reader by its id.
+    if (id !== "reader") expect(app.texts()).toContain(id === "board" ? "Backlog" : title);
   }
 });
 
 test("shell_phone opens the detail sheet and closes it", async () => {
-  const app = await open("./App.tsx", { ...PHONE, modules: port({ screen: "board" }).modules });
-  await app.press("text:Details");
-  await app.waitFor("text:No details yet.");
+  const app = await open("./App.tsx", { ...PHONE, modules: port({ screen: "reader" }).modules });
+  await app.press("id:reader-open-contents");
+  await app.waitFor("id:reader-contents");
   await app.back();
-  await app.waitUntil(() => !app.texts().includes("No details yet."));
+  await app.waitUntil(() => !app.shows("id:reader-contents"));
 });
 
 test("shell_keys go to each screen from the one action table", async () => {
@@ -82,7 +82,7 @@ test("shell_port posts no ready when the lab did not open", async () => {
 test("shell_scheme toggles light and dark", async () => {
   const app = await open("./App.tsx", { ...MAC, modules: port({ screen: "board" }).modules, colorScheme: "light" });
   await app.waitFor("id:page-board");
-  const canvas = () => app.spanStyle("id:page-board >> text:Board")?.color;
+  const canvas = () => app.spanStyle("id:page-board >> text:Backlog")?.color;
   const light = canvas();
   await app.press("id:scheme");
   await app.waitUntil(() => canvas() !== light);

@@ -192,6 +192,16 @@ mod tests {
     }
 
     #[test]
+    fn board_edit_persists() {
+        let (dir, open) = lab();
+        let (from, _, id) = start(&open);
+        board::rename_card(&mut open.db(), id.into(), "Ship the board").unwrap();
+        drop(open);
+        let open = reopen(dir.path());
+        assert_eq!(cards(&open, from).unwrap()[0].title, "Ship the board");
+    }
+
+    #[test]
     fn board_undo_redo() {
         let (_dir, open) = lab();
         let (from, to, id) = start(&open);

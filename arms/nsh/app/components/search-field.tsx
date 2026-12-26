@@ -1,6 +1,6 @@
 import { cleanup, type InputRef } from "nsh";
 import { Input } from "nsh/base";
-import { findStep, searchField } from "../actions";
+import { findStep, searchField, typing } from "../actions";
 import { query, search } from "../store";
 
 /** SH2: the one search text; each screen filters by `query`. */
@@ -8,6 +8,7 @@ export function SearchField(props: { class: string }) {
   let field: InputRef | undefined;
   cleanup(() => {
     if (searchField() === field) searchField.set(undefined);
+    typing.set(false);
   });
   return (
     <Input
@@ -20,6 +21,8 @@ export function SearchField(props: { class: string }) {
       submitBehavior="submit"
       onSubmit={() => findStep()?.(1)}
       placeholder="Search"
+      onFocus={() => typing.set(true)}
+      onBlur={() => typing.set(false)}
       accessibilityLabel="Search"
       autoCapitalize="none"
       autoCorrect={false}
