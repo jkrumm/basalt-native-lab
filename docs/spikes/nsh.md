@@ -55,7 +55,7 @@ AXWindow
 
 nsh's theme input is shadcn/ui's `cssVars` (in `nsh.json` `"theme"`, or `setTheme()` at run time), not CSS. The Tailwind classes name those tokens. The hello imports `tokens/out/themes.json`, maps eight roles to shadcn names and calls `setTheme` (`arms/nsh/hello/theme.ts`).
 
-Light and dark follow the system by themselves. nsh reports no increased contrast, so the nshm reads it from `NSWorkspace` or UIKit and the hello asks once a second. The headless tests force the value through `Storage`; the system setting itself was not switched.
+Light and dark follow the system by themselves. nsh reports no increased contrast, so the nshm reads it from `NSWorkspace` or UIKit and the hello asks once a second. The headless tests stand in `Lab.increasedContrast`; the system setting itself was not switched.
 
 ## Testability
 

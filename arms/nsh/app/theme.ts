@@ -1,7 +1,7 @@
 // T1 to T5: the choices of this launch, and every theme call they make. Surface reads glass, the Theme page the rest.
 import { effect, lifecycle, setColorScheme, setTheme, signal } from "nsh";
 import { Lab } from "lab-nsh";
-import { DEFAULT_ACCENT, type Density, theme } from "./tokens";
+import { ACCENTS, DEFAULT_ACCENT, type Density, theme } from "./tokens";
 
 export type Scheme = "light" | "dark" | "system";
 export type Contrast = "on" | "off" | "system";
@@ -51,6 +51,14 @@ export function setDensity(next: Density): void {
   density.set(next);
   apply();
 }
+
+/** The next value of a list, round. */
+const after = <T>(values: readonly T[], value: T): T => values[(values.indexOf(value) + 1) % values.length];
+
+export const cycleContrast = () => setContrast(after(["on", "off", "system"], contrast()));
+export const nextAccent = () => setAccent(after(ACCENTS, accent()));
+export const toggleGlass = () => setGlass(after(["on", "solid"], glass()));
+export const toggleDensity = () => setDensity(after(["compact", "regular"], density()));
 
 async function readContrast(): Promise<void> {
   systemContrast.set(await Lab.increasedContrast());

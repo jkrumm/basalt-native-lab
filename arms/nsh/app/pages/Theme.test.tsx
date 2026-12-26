@@ -95,6 +95,18 @@ test("theme_glass_fills", async () => {
   expect(fill("id:toolbar")).toBe(role("light", "surface.canvas"));
 });
 
+test("theme_keys run every choice from the action table", async () => {
+  const { app, fill, swatch, shows } = await screen();
+  await app.keyboard.press("mod+shift+a");
+  await shows(() => swatch("brand.brand-fill") === role("light", "accent.violet.brand-fill"));
+  await app.keyboard.press("mod+shift+c");
+  await shows(() => swatch("ink.ink-muted") === role("light-contrast", "ink.ink-muted"));
+  await app.keyboard.press("mod+shift+m");
+  await shows(() => fill("id:theme-controls") === role("light-contrast", "surface.raised"));
+  await app.keyboard.press("mod+shift+d");
+  await shows(() => app.layout("id:theme-scheme-light")?.height === 28);
+});
+
 test("theme_phone shows the preview and every control", async () => {
   const { app } = await screen(PHONE);
   for (const name of ["scheme-system", "contrast-system", "accent-teal", "glass-solid", "density-regular"]) {

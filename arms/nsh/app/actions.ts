@@ -3,6 +3,7 @@ import { type InputRef, keymap, signal } from "nsh";
 import { Menu, type MenuItem } from "nsh/desktop";
 import { Lab } from "lab-nsh";
 import { goto, react, SCREENS, toggleScheme } from "./store";
+import { cycleContrast, nextAccent, toggleDensity, toggleGlass } from "./theme";
 
 export interface Action {
   id: string;
@@ -26,6 +27,10 @@ function runMeasurement(): void {
 export const ACTIONS: readonly Action[] = [
   { id: "find", title: "Find", menu: "Edit", shortcut: "mod+f", run: () => react(() => searchField()?.focus()) },
   { id: "theme.scheme", title: "Toggle Color Scheme", menu: "View", shortcut: "mod+shift+l", run: toggleScheme },
+  { id: "theme.contrast", title: "Cycle Contrast", menu: "View", shortcut: "mod+shift+c", run: () => react(cycleContrast) },
+  { id: "theme.accent", title: "Next Accent", menu: "View", shortcut: "mod+shift+a", run: () => react(nextAccent) },
+  { id: "theme.glass", title: "Toggle Glass", menu: "View", shortcut: "mod+shift+m", run: () => react(toggleGlass) },
+  { id: "theme.density", title: "Toggle Density", menu: "View", shortcut: "mod+shift+d", run: () => react(toggleDensity) },
   ...SCREENS.map(
     ({ id, title }, index): Action => ({
       id: `screen.${id}`,
