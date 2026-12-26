@@ -1,8 +1,9 @@
-import { computed, View } from "nsh";
+import { computed, token, View } from "nsh";
 import { createNavStack, NavPage, NavStack } from "nsh/base";
 import { TabBar } from "nsh/mobile";
 import type { Pages } from "../shell";
 import { goto, screen, type ScreenId, SCREENS, toggleScheme } from "../store";
+import { glass } from "../theme";
 import { DetailSheet } from "./detail-sheet";
 import { SearchField } from "./search-field";
 
@@ -15,6 +16,7 @@ function Tab(props: { title: string; page: Pages[ScreenId] }) {
         <NavPage
           title={props.title}
           headerTitle={<SearchField class="w-64" />}
+          headerStyle={glass() === "solid" ? { backgroundColor: token("background") } : undefined}
           ios={{
             headerRightItems: [
               { key: "scheme", symbol: "circle.lefthalf.filled", label: "Toggle color scheme", onPress: toggleScheme },

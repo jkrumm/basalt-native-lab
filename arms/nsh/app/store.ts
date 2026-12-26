@@ -1,6 +1,7 @@
 // What every screen shares: the launch, the screen on show, the search text, and the port's two signals.
-import { colorScheme, effect, type JSX, setColorScheme, signal, Storage } from "nsh";
+import { colorScheme, effect, type JSX, signal, Storage } from "nsh";
 import { Lab } from "lab-nsh";
+import { setScheme } from "./theme";
 
 export const SCREENS = [
   { id: "photos", title: "Photos", symbol: "photo.on.rectangle" },
@@ -48,5 +49,5 @@ export function goto(id: ScreenId): void {
 }
 
 export function toggleScheme(): void {
-  react(() => setColorScheme(colorScheme() === "dark" ? "light" : "dark"));
+  react(() => setScheme(colorScheme() === "dark" ? "light" : "dark"));
 }

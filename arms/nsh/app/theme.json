@@ -1,5 +1,8 @@
 {
   "cssVars": {
+    "theme": {
+      "control-h": "32px"
+    },
     "light": {
       "surface-canvas": "#efeff3",
       "surface-inset": "#ececf0",

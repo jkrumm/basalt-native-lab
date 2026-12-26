@@ -4,6 +4,7 @@ import { Application, currentWindow, Tray } from "nsh/desktop";
 import type { Pages } from "../shell";
 import { goto, launch, screen, SCREENS, toggleScheme } from "../store";
 import { SearchField } from "./search-field";
+import { Surface } from "./Surface";
 
 const sidebar = createNavStack(["sidebar"]);
 const content = createNavStack(["content"]);
@@ -38,7 +39,7 @@ export function summary(): string {
 
 function Sidebar() {
   return (
-    <View class="flex-1 border-r border-border bg-sidebar">
+    <Surface testID="sidebar" class="flex-1 border-r border-border" fill="bg-sidebar">
       <TitleBar class="h-[52px]" />
       <View role="tablist" accessibilityLabel="Screens" class="gap-0.5 px-2">
         {SCREENS.map(({ id, title }) => (
@@ -48,7 +49,7 @@ function Sidebar() {
             accessibilityLabel={title}
             accessibilityState={{ selected: screen() === id }}
             onPress={() => goto(id)}
-            class="h-8 justify-center rounded-md px-3"
+            class="h-(--control-h) justify-center rounded-md px-3"
             classList={{ "bg-primary": screen() === id }}
           >
             <Text class="text-sm" classList={{ "text-primary-foreground": screen() === id, "text-sidebar-foreground": screen() !== id }}>
@@ -57,28 +58,30 @@ function Sidebar() {
           </Button>
         ))}
       </View>
-    </View>
+    </Surface>
   );
 }
 
 function Bar() {
   return (
-    <TitleBar class="h-[52px] border-b border-border bg-background">
-      <Toolbar accessibilityLabel="Toolbar" class="flex-1 items-center gap-2 px-4">
-        <Text class="flex-1 text-base font-semibold text-foreground">
-          {SCREENS.find(({ id }) => id === screen())?.title}
-        </Text>
-        <Button
-          testID="scheme"
-          accessibilityLabel="Toggle color scheme"
-          onPress={toggleScheme}
-          class="size-8 items-center justify-center rounded-lg hover:bg-muted active:opacity-70"
-        >
-          <Text class="text-base text-foreground">◐</Text>
-        </Button>
-        <SearchField class="w-60" />
-      </Toolbar>
-    </TitleBar>
+    <Surface testID="toolbar" class="h-[52px] border-b border-border" fill="bg-background">
+      <TitleBar class="h-[52px]">
+        <Toolbar accessibilityLabel="Toolbar" class="flex-1 items-center gap-2 px-4">
+          <Text class="flex-1 text-base font-semibold text-foreground">
+            {SCREENS.find(({ id }) => id === screen())?.title}
+          </Text>
+          <Button
+            testID="scheme"
+            accessibilityLabel="Toggle color scheme"
+            onPress={toggleScheme}
+            class="size-(--control-h) items-center justify-center rounded-lg hover:bg-muted active:opacity-70"
+          >
+            <Text class="text-base text-foreground">◐</Text>
+          </Button>
+          <SearchField class="w-60" />
+        </Toolbar>
+      </TitleBar>
+    </Surface>
   );
 }
 

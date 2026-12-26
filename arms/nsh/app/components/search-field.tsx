@@ -22,7 +22,7 @@ export function SearchField(props: { class: string }) {
       autoCapitalize="none"
       autoCorrect={false}
       returnKeyType="search"
-      class={`h-8 rounded-lg bg-surface-field px-3 text-sm text-foreground placeholder:text-muted-foreground ${props.class}`}
+      class={`h-(--control-h) rounded-lg bg-surface-field px-3 text-sm text-foreground placeholder:text-muted-foreground ${props.class}`}
     />
   );
 }
