@@ -19,6 +19,9 @@
 #         as a step of the apple class, so never under another repo's Apple job; it asks again after a wait that ran out, and
 #         leaves once it has run or been replaced. Its state file is under $XDG_STATE_HOME/basalt-lab.
 #         Without `factory` the shutdown is at the end of the step. KEEP_SIM=1 keeps the simulator up.
+#         A simulator is booted inside the --sim step that uses it; an existing one is reused, none is created per run (a first
+#         boot costs the host minutes). A step without --sim that gets the class shuts the simulators of a pending shutdown down
+#         first, so it holds the class alone; KEEP_SIM=1 leaves them as they are.
 # xcodebuild: in every mode the command finds scripts/xcode-shim first on PATH, which adds `-jobs ${APPLE_JOBS:-4}` to a build or
 # test (APPLE_JOBS=0: none) and `-collect-test-diagnostics never` to a test, unless the call names its own.
 # Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare. An Apple step inside
@@ -78,6 +81,14 @@ sim_end() {
   sim_off
 }
 
+# A step without --sim that holds the class: a pending late shutdown is taken over. Its simulators are shut down now and the
+# state file goes, so nothing runs later beside this step. KEEP_SIM=1 leaves them as they are.
+claim_sims() {
+  [[ "${KEEP_SIM:-}" != 1 && -e "$sim_state" ]] || return 0
+  sim_off
+  rm -f "$sim_state"
+}
+
 run() {
   if (( sim )); then
     if [[ "${KEEP_SIM:-}" == 1 ]]; then
@@ -96,6 +107,12 @@ run() {
 }
 
 if [[ -n "${LAB_APPLE_SLOT:-}" ]]; then
+  # LAB_APPLE_SLOT_ENTRY comes only from the re-exec at the end, for the step that first gets the class. A step nested in a
+  # running one does not claim it again, so a --sim step's own simulator stays up.
+  if [[ -n "${LAB_APPLE_SLOT_ENTRY:-}" ]]; then
+    unset LAB_APPLE_SLOT_ENTRY
+    (( sim )) || claim_sims
+  fi
   run "$@"
   exit $?
 fi
@@ -110,5 +127,6 @@ fi
 if (( build )); then exec factory slot run --again --name basalt-native-lab-build -- "$@"; fi
 
 export LAB_APPLE_SLOT=1
-(( sim )) && set -- "$0" --sim "$@"
-exec env -u FACTORY_SLOT_ACTIVE factory slot run --again --name "$apple_name" -- "$@"
+# The class is entered by running this wrapper again, so its first step sees LAB_APPLE_SLOT_ENTRY and claims a pending shutdown.
+if (( sim )); then set -- "$0" --sim "$@"; else set -- "$0" "$@"; fi
+exec env -u FACTORY_SLOT_ACTIVE -u FACTORY_SLOT_OPEN LAB_APPLE_SLOT_ENTRY=1 factory slot run --again --name "$apple_name" -- "$@"
