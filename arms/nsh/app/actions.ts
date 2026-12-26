@@ -16,6 +16,9 @@ export interface Action {
 /** The search field on show; Find puts the caret there. */
 export const searchField = signal<InputRef | undefined>(undefined);
 
+/** The Reader's find, while it is on show: Find Next and Find Previous step through it. */
+export const findStep = signal<((by: 1 | -1) => void) | undefined>(undefined);
+
 function runMeasurement(): void {
   try {
     Lab.runMeasurement();
@@ -26,6 +29,8 @@ function runMeasurement(): void {
 
 export const ACTIONS: readonly Action[] = [
   { id: "find", title: "Find", menu: "Edit", shortcut: "mod+f", run: () => react(() => searchField()?.focus()) },
+  { id: "find.next", title: "Find Next", menu: "Edit", shortcut: "mod+g", run: () => findStep()?.(1) },
+  { id: "find.previous", title: "Find Previous", menu: "Edit", shortcut: "mod+shift+g", run: () => findStep()?.(-1) },
   { id: "theme.scheme", title: "Toggle Color Scheme", menu: "View", shortcut: "mod+shift+l", run: toggleScheme },
   { id: "theme.contrast", title: "Cycle Contrast", menu: "View", shortcut: "mod+shift+c", run: () => react(cycleContrast) },
   { id: "theme.accent", title: "Next Accent", menu: "View", shortcut: "mod+shift+a", run: () => react(nextAccent) },

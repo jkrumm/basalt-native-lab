@@ -17,6 +17,9 @@ function port(launch: object = {}) {
     "Lab.presented": () => void posted.push("presented"),
     "Lab.beforeReaction": () => void posted.push("before"),
     "Lab.increasedContrast": async () => false,
+    "Reader.readerChapters": async () => [{ file: "a.md", title: "One", words: 2 }],
+    "Reader.readerChapter": async () => ({ title: "One", text: "# One\n\ntext" }),
+    "Reader.readerSeries": async () => [{ date: "2026-01-01", value: 1 }],
   };
   return { posted, modules: { "lab-nsh": lab } };
 }

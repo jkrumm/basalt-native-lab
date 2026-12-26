@@ -1,6 +1,6 @@
 import { cleanup, type InputRef } from "nsh";
 import { Input } from "nsh/base";
-import { searchField } from "../actions";
+import { findStep, searchField } from "../actions";
 import { query, react } from "../store";
 
 /** SH2: the one search text; each screen filters by `query`. */
@@ -17,6 +17,7 @@ export function SearchField(props: { class: string }) {
       }}
       value={query()}
       onChange={({ value }) => react(() => query.set(value))}
+      onSubmitEditing={() => findStep()?.(1)}
       placeholder="Search"
       accessibilityLabel="Search"
       autoCapitalize="none"

@@ -160,5 +160,11 @@ shell = [
 ]
 photos = ["arms/nsh/app/pages/photos.tsx", "arms/nsh/ext/lab-nsh/src/photos.rs", "arms/nsh/ext/lab-nsh/src/library.rs"]
 board = ["arms/nsh/app/pages/board.tsx", "arms/nsh/ext/lab-nsh/src/board.rs"]
-reader = ["arms/nsh/app/pages/reader.tsx", "arms/nsh/ext/lab-nsh/src/reader.rs"]
+reader = [
+  "arms/nsh/app/pages/reader.tsx",
+  "arms/nsh/app/pages/reader-chart.tsx",
+  "arms/nsh/app/pages/reader-find.tsx",
+  "arms/nsh/app/pages/reader-text.ts",
+  "arms/nsh/ext/lab-nsh/src/reader.rs",
+]
 theme = ["arms/nsh/app/pages/theme.tsx", "arms/nsh/ext/lab-nsh/src/theme.rs"]
