@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # What the factory's `nsh` step runs: the same image, as an ordinary user.
+  # The factory's `nsh` step off the mini: the same check in its Linux image, as an ordinary user.
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 45

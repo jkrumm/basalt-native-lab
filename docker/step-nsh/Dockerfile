@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# The step image of project.yaml `steps.nsh` (`make nsh-check`), for amd64 and arm64. The factory builds it on the step host
-# from this file alone (no build context) and caches it by content. Rust is not pinned here: rustup installs the toolchain
-# rust-toolchain.toml names when the step runs. The nsh CLI is downloaded by scripts/nsh.sh from arms/nsh/pin.toml.
+# The image of `make nsh-check`, for amd64 and arm64: arm-nsh.yml's hosted Linux job builds it from this file alone (no
+# build context). project.yaml `steps.nsh` names it, but runs on the mini. Rust is not pinned here: rustup installs the
+# toolchain rust-toolchain.toml names when the check runs. The nsh CLI is downloaded by scripts/nsh.sh from arms/nsh/pin.toml.
 FROM ubuntu:24.04
 
 RUN apt-get update \
