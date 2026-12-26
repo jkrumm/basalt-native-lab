@@ -30,7 +30,7 @@ case "$part" in
   core | core-apple) # include_str! of themes.json (core/theme); tests read dataset/
     reads="$rust scripts/step.sh core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;
   harness) # tests hash dataset/manifest.json
-    reads="$rust harness/sampler/ dataset/manifest.json mk/harness.mk" ;;
+    reads="$rust scripts/step.sh harness/sampler/ dataset/manifest.json mk/harness.mk" ;;
   hello)
     reads="$rust spikes/hello-core/ mk/toolchain.mk" ;;
   web) # tests read dataset/reader
@@ -46,13 +46,13 @@ case "$part" in
   swift-testability) # both apps in the test bundles of arms/swift/testability
     reads="$swift arms/swift/LabMac/ arms/swift/LabPhone/ arms/swift/testability/ arms/swift/arm.toml" ;;
   expo-testability) # the app's routes in jest; its core and native modules are mocked
-    reads="scripts/changed.sh tokens/out/ arms/expo/testability/ arms/expo/lab/ mk/expo.mk" ;;
+    reads="scripts/changed.sh scripts/step.sh tokens/out/ arms/expo/testability/ arms/expo/lab/ mk/expo.mk" ;;
   labdrive) # its tests load every arm file, the scenarios and two docs
     reads="scripts/changed.sh scripts/apple-slot scripts/xcode-shim/ scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
   tauri) # the lab-tauri crate; include_str! of actions.json
     reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
   expo) # the app imports the core's generated package and the tokens, and bundles the dataset's manifest and reader
-    reads="$ffi tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/build.sh mk/expo.mk" ;;
+    reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/build.sh mk/expo.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh

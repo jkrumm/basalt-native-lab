@@ -8,10 +8,13 @@ RESULTS ?= $(if $(wildcard results/$(CAMPAIGN)),results,$(SAMPLER_DIR)/tests/fix
 
 harness-check: harness-fmt harness-clippy harness-test ## Sampler: fmt, clippy with warnings as errors, nextest
 
+.PHONY: harness-suite
+harness-suite: harness-clippy harness-test
+
 # macOS only (mach clock, proc_pid_rusage), so check.yml cannot judge it: the dev host's run is the only one.
 .PHONY: gate-harness
 gate-harness:
-	@scripts/changed.sh harness -- $(MAKE) --no-print-directory harness-clippy harness-test
+	@scripts/changed.sh harness -- scripts/step.sh harness harness-suite
 
 harness-fmt:
 	. scripts/lab-env.sh; cd $(SAMPLER_DIR) && cargo fmt --check

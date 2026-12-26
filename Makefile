@@ -10,6 +10,10 @@ doctor: ## Toolchain check for the dev host: runs scripts/doctor.d/*.sh, last li
 check-fast: core-fmt harness-fmt ## Lead tier
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "check-fast: ok"
 
+# The checks take their own test slots (project.yaml checks.ownSlots; the test-slot hook reads "slot run" here): every
+# heavy part goes through `factory slot run` by itself (scripts/step.sh), so each is queued and placed on its own, and a
+# new one does too. An outer slot would keep the parts a step host may take on the dev host.
+
 # Make runs this recipe rule's prerequisites first, then those of mk/*.mk (lints, script tests, the web check), then these
 # cargo builds. A red run stops before the builds it does not need. A gate-* target compiles only what the branch touches.
 check-fast: toolchain-check gate-hello gate-core gate-harness gate-seed

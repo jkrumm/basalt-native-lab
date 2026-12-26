@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# step.sh <step> <target>: `make <target>` as the project.yaml step <step> where there is a factory, so a step host may
-# take it; else (CI, a checkout without it) here. The label and the bare `make <target>` are what make it that step.
+# step.sh <step> <target>: `make <target>` in a test slot of its own where there is a factory, else (CI, a checkout without
+# it) here. Where project.yaml declares <step> with that target, the label and the bare `make <target>` make it that step,
+# which a step host may take; an undeclared one stays on the dev host.
 set -euo pipefail
 step="${1:?usage: step.sh <step> <target>}"
 target="${2:?usage: step.sh <step> <target>}"

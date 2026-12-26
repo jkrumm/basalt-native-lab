@@ -33,7 +33,7 @@ EXPO_ARM := arms/expo
 EXPO_APP := $(EXPO_ARM)/lab
 EXPO_PORT := $(EXPO_APP)/modules/lab-port
 
-.PHONY: expo-check expo-static expo-app-check gate-expo expo-build expo-device
+.PHONY: expo-check expo-static expo-app-check expo-app-suite gate-expo expo-build expo-device
 
 expo-check: expo-static expo-hello-types expo-app-check ## The Expo arm: script and pin checks, TypeScript, tests, expo-doctor
 
@@ -44,6 +44,10 @@ expo-static: expo-hello-check
 
 expo-app-check:
 	$(EXPO_ARM)/build.sh prepare
+	@scripts/step.sh expo-app expo-app-suite
+
+# What follows the prepare, in one test slot; the prepare takes the Apple slots it needs itself, so it stays outside.
+expo-app-suite:
 	cd $(EXPO_APP) && ./node_modules/.bin/tsc --noEmit
 	cd $(EXPO_APP) && bun test tests src
 	@mkdir -p $(EXPO_ARM)/build
@@ -56,7 +60,7 @@ gate-expo:
 check check-branch: gate-expo
 .PHONY: gate-expo-testability
 gate-expo-testability:
-	@scripts/changed.sh expo-testability -- $(MAKE) --no-print-directory expo-testability
+	@scripts/changed.sh expo-testability -- scripts/step.sh expo-testability expo-testability
 check check-branch: gate-expo-testability
 
 expo-testability: ## Every testability command of the Expo arm once (testability/headless.sh), as arm-check runs them
