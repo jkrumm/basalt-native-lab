@@ -64,6 +64,8 @@ labdrive-lint:
 	@sh -n scripts/labdrive-shim.sh
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/labdrive-stamp.sh scripts/labdrive-stamp.test.sh scripts/labdrive-shim.sh || exit 1; fi
 	@scripts/labdrive-stamp.test.sh
+	@for s in scripts/console.sh scripts/console.test.sh; do bash -n "$$s" || exit 1; done
+	@scripts/console.test.sh
 	@for f in spec/scenarios/*.json; do python3 -I -m json.tool "$$f" >/dev/null || { echo "labdrive-lint: $$f" >&2; exit 1; }; done
 	@echo "labdrive-lint: ok"
 

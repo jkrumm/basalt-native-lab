@@ -18,7 +18,7 @@ The installed driver is one for all worktrees, and any tree's build replaces it.
 | `campaign --arms a,b --lane L --campaign TAG [--rounds N] [--resume] [--frames DIR]` | `make measure`: rounds, gates, controls, results; `--frames` then takes missing rating frames; `--resume` keeps a file per finished run in `results/<campaign>/resume/<lane>/` and drives only the runs without one, so an interrupted campaign goes on; pass it from the first start |
 | `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
 | `session-check` | `scripts/session-check.sh` |
-| `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is for an Errand's check: 0 while blocked, 1 once clear |
+| `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is the inverted form for an Errand's `--check`: 0 while blocked, 1 once clear |
 | `a11y --arm ID \| --app APP [--campaign TAG]` | the automatic items of `spec/a11y.md`: verdicts, `a11y.json` and each screen's `<screen>.tree.json` in `--out`; `--campaign` records `voiceover` |
 | `signposts` | opens the live signpost stream and proves it: 0 it delivers, 3 with the reason |
 | `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
@@ -33,14 +33,15 @@ Not needed for `validate`, `grants`, `make labdrive-test`, the phone lane or `ma
 
 A System Settings window is yours to quit, before every run and before any Errand: `killall 'System Settings'`. The driver brings the arm to the front itself and fails when it cannot, so leave nothing in front of it.
 
-A lead with several GUI runs runs `labdrive preflight` first and, if it is still blocked (a locked console, a system dialog, a missing grant), raises **one** Errand that covers all of them. Unlocking and dialogs are the owner's: never change lock or TCC settings.
-The factory has no `mini` host: the command opens the mini's screen from the MacBook, so the host is `macbook`. The summary names every run, and the check runs on the mini:
+A lead with GUI runs runs `labdrive preflight` first. Blocked (a locked console, a system dialog, a missing grant): never raise the Errand by hand,
+every row of every lead waits behind one (unlocking and dialogs are the owner's; never change lock or TCC settings):
 
-```sh
-factory errand raise <issue> --need hands --host macbook --cmd 'open vnc://mini' \
-  --summary "Unlock the mini console and click away its dialogs for labdrive: <runs>" --tried "<the preflight's reason>" \
-  --check '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight --needed'
-```
+1. `scripts/console.sh raise <issue> <attempt> "<runs>" [minutes of GUI time]`, then end the turn. The factory joins it to the Errand already open.
+2. On the note that it is done, at once: `scripts/console.sh run <issue> -- <command>`. It holds the display awake, also while the command
+   waits for the Apple slot, so the waiting rows run back to back. Several runs go in one `sh -c`; a bare `labdrive run` goes through `scripts/apple-slot`.
+3. Exit 3: the console closed again (the owner's Screen Sharing session ended); raise again. A row that will not run: `scripts/console.sh drop <issue>`.
+
+The last waiting row posts the notification the owner waits for before disconnecting. `scripts/console.sh list` shows who waits.
 
 ## How it works
 
