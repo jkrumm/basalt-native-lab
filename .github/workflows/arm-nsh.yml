@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build -t step-nsh - < docker/step-nsh/Dockerfile
-      - run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_BUILD_JOBS=4 -e NSH_JOBS=4 -v "$PWD:/work" -w /work step-nsh make nsh-check
+      - run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work step-nsh make nsh-check
 
   # Only what needs a Mac: nsh-app and nsh-testability are headless and the linux job runs them.
   mac:
