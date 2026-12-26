@@ -83,6 +83,15 @@ impl Db {
             SCHEMA_VERSION => {}
             other => return Err(Error::SchemaVersion(other)),
         }
+        // The due date is an added column under the same version: a build without it still opens this file.
+        let has_due: bool = conn.query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('cards') WHERE name = 'due'",
+            [],
+            |r| r.get(0),
+        )?;
+        if !has_due {
+            conn.execute_batch("ALTER TABLE cards ADD COLUMN due TEXT")?;
+        }
         Ok(Self { conn })
     }
 
@@ -135,6 +144,29 @@ mod tests {
             Db::open(&path).unwrap().meta("k").unwrap().as_deref(),
             Some("v")
         );
+    }
+
+    #[test]
+    fn a_file_without_the_due_column_gains_it_and_stays_version_1() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lab.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(SCHEMA).unwrap();
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO columns VALUES (1, 0, 'Backlog');
+             INSERT INTO cards VALUES (1, 1, 0, 't', 'b', 'bug', 0, NULL);",
+        )
+        .unwrap();
+        drop(conn);
+        let db = Db::open(&path).unwrap();
+        assert_eq!(crate::board::card(&db, 1).unwrap().due, None);
+        let version: i64 = db
+            .conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
     }
 
     #[test]

@@ -17,6 +17,7 @@ let core = try Core.open(dbPath: db.path, datasetDir: dataset.path, cacheDir: th
 let page = try core.cataloguePage(offset: 0, limit: 200)
 let file = try core.thumbPath(id: page[0].id, pixelSize: 320)
 try core.setCardEstimate(id: 1, estimate: 8)
+try core.setCardDue(id: 1, due: "2027-01-05") // a calendar day, or nil to clear it
 core.signpostReady(screen: .photos)
 ```
 

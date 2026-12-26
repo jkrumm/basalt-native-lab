@@ -62,6 +62,20 @@ import Testing
         }
     }
 
+    @Test func aDueDateCrossesTheSurface() throws {
+        let column = try core.columns()[0].id
+        #expect(try core.cards(columnId: column).allSatisfy { ($0.due != nil) == ($0.id % 5 == 0) })
+        try core.setCardDue(id: 1, due: "2027-01-05")
+        #expect(try core.cards(columnId: column)[0].due == "2027-01-05")
+        try core.setCardDue(id: 1, due: nil)
+        #expect(try core.cards(columnId: column)[0].due == nil)
+        #expect(try core.undo())
+        #expect(try core.cards(columnId: column)[0].due == "2027-01-05")
+        #expect(throws: CoreError.InvalidDue(message: #"due date "tomorrow" is not a calendar day (YYYY-MM-DD)"#)) {
+            try core.setCardDue(id: 1, due: "tomorrow")
+        }
+    }
+
     @Test func theReaderListsChaptersAndPoints() throws {
         #expect(try core.readerChapters().map(\.title) == ["One", "Two"])
         #expect(try core.readerChapter(index: 1).text == "# Two\n\nmore\n")

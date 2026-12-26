@@ -34,6 +34,9 @@ pub enum Error {
     /// An estimate outside 0 to 13.
     #[error("estimate {0} is outside 0 to 13")]
     InvalidEstimate(u8),
+    /// A due date that is not a calendar day.
+    #[error("due date {0:?} is not a calendar day (YYYY-MM-DD)")]
+    InvalidDue(String),
     /// The manifest does not say what it holds.
     #[error("manifest: {0}")]
     Manifest(String),

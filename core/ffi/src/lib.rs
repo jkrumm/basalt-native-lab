@@ -172,6 +172,15 @@ impl Core {
         )?)
     }
 
+    /// Sets a card's due date to a calendar day `YYYY-MM-DD`, or clears it.
+    pub fn set_card_due(&self, id: u32, due: Option<String>) -> Result<()> {
+        Ok(board::set_card_due(
+            &mut lock(&self.db),
+            id.into(),
+            due.as_deref(),
+        )?)
+    }
+
     /// Reverts the latest board edit still applied; `false` when there is none. The history survives a restart.
     pub fn undo(&self) -> Result<bool> {
         Ok(board::undo(&mut lock(&self.db))?)

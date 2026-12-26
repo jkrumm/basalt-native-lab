@@ -167,6 +167,23 @@ fn board_edits_undo_and_redo() {
 }
 
 #[test]
+fn a_due_date_crosses_the_surface() {
+    let Lab { core, dir: _dir } = lab();
+    let seeded = core.cards(1).unwrap();
+    assert!(seeded.iter().all(|c| c.due.is_some() == (c.id % 5 == 0)));
+    core.set_card_due(1, Some("2027-01-05".into())).unwrap();
+    assert_eq!(card(&core, 1, 1).due.as_deref(), Some("2027-01-05"));
+    core.set_card_due(1, None).unwrap();
+    assert_eq!(card(&core, 1, 1).due, None);
+    assert!(core.undo().unwrap());
+    assert_eq!(card(&core, 1, 1).due.as_deref(), Some("2027-01-05"));
+    assert!(matches!(
+        core.set_card_due(1, Some("tomorrow".into())),
+        Err(CoreError::InvalidDue(_))
+    ));
+}
+
+#[test]
 fn board_errors_name_their_kind() {
     let Lab { core, dir: _dir } = lab();
     assert!(matches!(

@@ -24,6 +24,10 @@ pub const LABELS: [&str; 6] = ["bug", "feature", "chore", "design", "docs", "res
 pub const HISTORY_DEPTH: i64 = 100;
 /// The highest estimate.
 pub const MAX_ESTIMATE: u8 = 13;
+/// Every this-many-th card is seeded with a due date.
+pub const DUE_EVERY: i64 = 5;
+/// The first and last seeded due date, in days from the seed day.
+pub const DUE_SPREAD: (i64, i64) = (-7, 13);
 
 /// 2026-01-01T00:00:00Z; seeded cards are created within the 365 days after.
 const EPOCH: i64 = 1_767_225_600;
@@ -86,9 +90,11 @@ pub struct Card {
     pub created: i64,
     /// Estimate 0 to 13, or none.
     pub estimate: Option<u8>,
+    /// Due calendar day as `YYYY-MM-DD`, or none.
+    pub due: Option<String>,
 }
 
-const CARD_COLUMNS: &str = "id, column_id, position, title, body, label, created, estimate";
+const CARD_COLUMNS: &str = "id, column_id, position, title, body, label, created, estimate, due";
 
 fn card_from_row(row: &Row<'_>) -> rusqlite::Result<Card> {
     Ok(Card {
@@ -100,6 +106,7 @@ fn card_from_row(row: &Row<'_>) -> rusqlite::Result<Card> {
         label: row.get(5)?,
         created: row.get(6)?,
         estimate: row.get(7)?,
+        due: row.get(8)?,
     })
 }
 
@@ -147,6 +154,7 @@ fn seeded_card(rng: &mut SplitMix64, id: i64, column_id: i64, position: i64) -> 
         label,
         created,
         estimate: None,
+        due: None,
     }
 }
 
@@ -168,6 +176,18 @@ pub(crate) fn seed_in(tx: &Transaction<'_>) -> Result<()> {
             next_id += 1;
         }
     }
+    seed_due(tx)
+}
+
+/// Gives every [`DUE_EVERY`]th card, in id order, the next day of [`DUE_SPREAD`], starting over after the last. The
+/// seed day is today in local time, the day an arm compares a due date with.
+fn seed_due(tx: &Transaction<'_>) -> Result<()> {
+    let (first, last) = DUE_SPREAD;
+    tx.execute(
+        "UPDATE cards SET due = date('now', 'localtime', printf('%+d days', (id / ?1 - 1) % ?2 + ?3))
+         WHERE id % ?1 = 0",
+        params![DUE_EVERY, last - first + 1, first],
+    )?;
     Ok(())
 }
 
@@ -182,7 +202,7 @@ pub fn seed(db: &mut Db) -> Result<()> {
 fn insert_card(conn: &Connection, c: &Card) -> Result<()> {
     conn.execute(
         &format!(
-            "INSERT OR REPLACE INTO cards ({CARD_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+            "INSERT OR REPLACE INTO cards ({CARD_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
         ),
         params![
             c.id,
@@ -192,7 +212,8 @@ fn insert_card(conn: &Connection, c: &Card) -> Result<()> {
             c.body,
             c.label,
             c.created,
-            c.estimate
+            c.estimate,
+            c.due
         ],
     )?;
     Ok(())
@@ -255,21 +276,23 @@ pub fn count_cards(db: &Db) -> Result<u64> {
 /// sha256 over every card in board order (column, position, then the content fields); equal digests mean equal boards.
 pub fn board_digest(db: &Db) -> Result<String> {
     let mut stmt = db.conn.prepare(
-        "SELECT column_id, position, title, body, label, created, estimate FROM cards ORDER BY column_id, position, id",
+        "SELECT column_id, position, title, body, label, created, estimate, due FROM cards ORDER BY column_id, position, id",
     )?;
     let mut rows = stmt.query([])?;
     let mut hasher = Sha256::new();
     while let Some(r) = rows.next()? {
         let estimate: Option<i64> = r.get(6)?;
+        let due: Option<String> = r.get(7)?;
         let line = format!(
-            "{}\x1f{}\x1f{}\x1f{}\x1f{}\x1f{}\x1f{}\n",
+            "{}\x1f{}\x1f{}\x1f{}\x1f{}\x1f{}\x1f{}\x1f{}\n",
             r.get::<_, i64>(0)?,
             r.get::<_, i64>(1)?,
             r.get::<_, String>(2)?,
             r.get::<_, String>(3)?,
             r.get::<_, String>(4)?,
             r.get::<_, i64>(5)?,
-            estimate.map_or_else(String::new, |e| e.to_string())
+            estimate.map_or_else(String::new, |e| e.to_string()),
+            due.unwrap_or_default()
         );
         hasher.update(line.as_bytes());
     }
@@ -490,6 +513,22 @@ pub fn set_estimate(db: &mut Db, id: i64, estimate: Option<u8>) -> Result<()> {
     }
     let mut edit = Edit::begin(db, id, &[])?;
     edit.after.card_mut(id)?.estimate = estimate;
+    edit.finish()
+}
+
+/// Sets a card's due date to a calendar day `YYYY-MM-DD`, or clears it with `None`; anything else is an error.
+pub fn set_card_due(db: &mut Db, id: i64, due: Option<&str>) -> Result<()> {
+    if let Some(day) = due {
+        // SQLite rolls an impossible day over (02-30 is 03-02) and drops a time, so only a plain day reads back.
+        let is_day: bool = db
+            .conn
+            .query_row("SELECT date(?1) IS ?1", [day], |r| r.get(0))?;
+        if !is_day {
+            return Err(Error::InvalidDue(day.to_string()));
+        }
+    }
+    let mut edit = Edit::begin(db, id, &[])?;
+    edit.after.card_mut(id)?.due = due.map(str::to_string);
     edit.finish()
 }
 
@@ -732,6 +771,70 @@ mod tests {
         assert_eq!(card_estimate(&db, 1).unwrap(), Some(13));
         set_estimate(&mut db, 1, None).unwrap();
         assert_eq!(card_estimate(&db, 1).unwrap(), None);
+    }
+
+    fn day(db: &Db, offset: i64) -> String {
+        db.conn
+            .query_row(
+                "SELECT date('now', 'localtime', printf('%+d days', ?1))",
+                [offset],
+                |r| r.get(0),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn every_fifth_card_is_seeded_due_from_7_days_ago_to_13_ahead() {
+        let db = seeded();
+        let due = |id| card(&db, id).unwrap().due;
+        let all: Vec<Card> = (1..=4).flat_map(|c| cards(&db, c).unwrap()).collect();
+        assert!(all.iter().all(|c| c.due.is_some() == (c.id % 5 == 0)));
+        assert_eq!(all.iter().filter(|c| c.due.is_some()).count(), 160);
+        assert_eq!(due(5), Some(day(&db, -7)));
+        assert_eq!(due(40), Some(day(&db, 0)));
+        assert_eq!(due(105), Some(day(&db, 13)));
+        assert_eq!(due(110), Some(day(&db, -7)));
+    }
+
+    #[test]
+    fn a_due_date_is_set_cleared_undone_redone_and_copied() {
+        let mut db = seeded();
+        let due = |db: &Db, id| card(db, id).unwrap().due;
+        set_card_due(&mut db, 1, Some("2028-02-29")).unwrap();
+        let copy = duplicate_card(&mut db, 1).unwrap();
+        assert_eq!(due(&db, copy).as_deref(), Some("2028-02-29"));
+        set_card_due(&mut db, 1, None).unwrap();
+        assert_eq!(due(&db, 1), None);
+
+        assert!(undo(&mut db).unwrap());
+        assert_eq!(due(&db, 1).as_deref(), Some("2028-02-29"));
+        assert!(undo(&mut db).unwrap() && undo(&mut db).unwrap());
+        assert_eq!(due(&db, 1), None);
+        assert!(redo(&mut db).unwrap());
+        assert_eq!(due(&db, 1).as_deref(), Some("2028-02-29"));
+    }
+
+    #[test]
+    fn only_a_calendar_day_is_a_due_date() {
+        let mut db = seeded();
+        for bad in [
+            "",
+            "today",
+            "2027-02-29",
+            "2027-13-01",
+            "2027-1-5",
+            "2027-01-05 09:00",
+        ] {
+            assert!(
+                matches!(set_card_due(&mut db, 1, Some(bad)), Err(Error::InvalidDue(d)) if d == bad),
+                "{bad}"
+            );
+        }
+        assert!(!undo(&mut db).unwrap());
+        assert!(matches!(
+            set_card_due(&mut db, 99_999, None),
+            Err(Error::NotFound(_))
+        ));
     }
 
     #[test]

@@ -56,6 +56,8 @@ pub struct Card {
     pub created: u32,
     /// Estimate 0 to 13, or none.
     pub estimate: Option<u8>,
+    /// Due calendar day as `YYYY-MM-DD`, or none.
+    pub due: Option<String>,
 }
 
 /// A chapter of the reader, without its text.
@@ -136,6 +138,7 @@ impl TryFrom<board::Card> for Card {
             body: c.body,
             label: c.label,
             estimate: c.estimate,
+            due: c.due,
         })
     }
 }

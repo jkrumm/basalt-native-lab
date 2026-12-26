@@ -12,6 +12,9 @@ pub enum CoreError {
     /// An estimate above 13.
     #[error("estimate {0} is outside 0 to 13")]
     InvalidEstimate(u8),
+    /// A due date that is not a calendar day.
+    #[error("due date {0:?} is not a calendar day (YYYY-MM-DD)")]
+    InvalidDue(String),
     /// The dataset directory lacks a file, or one in it cannot be read.
     #[error("dataset: {0}")]
     Dataset(String),
@@ -31,6 +34,7 @@ impl From<lab_core::Error> for CoreError {
         match e {
             E::NotFound(what) => Self::NotFound(what),
             E::InvalidEstimate(value) => Self::InvalidEstimate(value),
+            E::InvalidDue(value) => Self::InvalidDue(value),
             E::Io(_)
             | E::ManifestMismatch { .. }
             | E::Manifest(_)
