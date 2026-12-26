@@ -30,7 +30,7 @@ tauri-parse:
 
 .PHONY: gate-web
 gate-web:
-	@scripts/changed.sh web -- $(MAKE) --no-print-directory tauri-web-check
+	@scripts/changed.sh web -- scripts/step.sh web tauri-web-check
 
 check-fast: gate-web
 .PHONY: gate-tauri

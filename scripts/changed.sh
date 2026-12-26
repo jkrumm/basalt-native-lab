@@ -27,14 +27,16 @@ rust="$all scripts/lab-env.sh scripts/target-seed.sh"
 ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot scripts/xcode-shim/"
 swift="$ffi arms/swift/Packages/ arms/swift/project.yml tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
 case "$part" in
-  core) # include_str! of themes.json (core/theme); tests read dataset/
-    reads="$rust core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;
+  core | core-apple) # include_str! of themes.json (core/theme); tests read dataset/
+    reads="$rust scripts/step.sh core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;
   harness) # tests hash dataset/manifest.json
     reads="$rust harness/sampler/ dataset/manifest.json mk/harness.mk" ;;
   hello)
     reads="$rust spikes/hello-core/ mk/toolchain.mk" ;;
   web) # tests read dataset/reader
-    reads="scripts/changed.sh arms/tauri/ tokens/ dataset/reader/ mk/tauri.mk" ;;
+    reads="scripts/changed.sh scripts/step.sh arms/tauri/ tokens/ dataset/reader/ mk/tauri.mk" ;;
+  statics) # the Expo arm's scripts and pins, the tokens' drift gate and tests
+    reads="scripts/changed.sh scripts/step.sh arms/expo/ tokens/ mk/expo.mk mk/tokens.mk" ;;
   ffi) # core/ffi/swift, every method from Swift
     reads="$ffi" ;;
   swift-mac) # LabKit's tests and LabMacTests (ThemeTests reads tokens/out/themes.json)
@@ -58,7 +60,7 @@ case "$part" in
   seed) # scripts/target-seed.test.sh (make gate-seed): the include_ lines of both workspaces
     reads="$rust scripts/target-seed.test.sh mk/seed.mk core/ arms/tauri/app/" ;;
   gate) # scripts/changed.test.sh
-    reads="scripts/changed.sh scripts/changed.test.sh scripts/lab-env.sh Makefile mk/" ;;
+    reads="scripts/changed.sh scripts/changed.test.sh scripts/step.sh scripts/lab-env.sh Makefile mk/" ;;
   lock) # scripts/apple-slot.test.sh
     reads="$all scripts/apple-slot scripts/apple-slot.test.sh scripts/xcode-shim/ scripts/lab-env.sh mk/toolchain.mk" ;;
   *)

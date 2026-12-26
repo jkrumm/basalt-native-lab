@@ -20,7 +20,7 @@ chmod +x "$HOME"/.cargo/bin/*
 repo="$tmp/repo"
 mkdir -p "$repo/scripts" "$repo/core" "$repo/harness/sampler" "$repo/arms/swift" "$repo/arms/tauri/web/node_modules/.bin"
 cp -R "$root/Makefile" "$root/mk" "$repo/"
-cp "$root/scripts/changed.sh" "$root/scripts/lab-env.sh" "$root/scripts/target-seed.sh" "$repo/scripts/"
+cp "$root/scripts/changed.sh" "$root/scripts/step.sh" "$root/scripts/lab-env.sh" "$root/scripts/target-seed.sh" "$repo/scripts/"
 printf '#!/bin/sh\n' >"$repo/arms/tauri/web/node_modules/.bin/basalt-ui"
 chmod +x "$repo/arms/tauri/web/node_modules/.bin/basalt-ui"
 echo pin >"$repo/rust-toolchain.toml"
@@ -102,11 +102,16 @@ tested labdrive arms/expo/app/arm-ios.toml run
 tested labdrive spec/scenarios/s01.json run
 tested tauri arms/tauri/app/src/lib.rs run
 tested tauri arms/tauri/web/src.ts skip
+tested statics tokens/build.ts run
+tested statics arms/expo/lab/a.tsx run
+tested statics core/lib.rs skip
+tested core-apple core/imageio/src/lib.rs run
+tested core-apple arms/tauri/web/src.ts skip
 # `make check` reaches every suite, `make check-branch` the same ones by the gate.
 rules="$(make -pnq check 2>/dev/null || true)"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
-  for gate in gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo; do
+  for gate in gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo; do
     [[ "$needs" == *" $gate "* ]] || fail "$target does not reach $gate"
   done
 done

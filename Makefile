@@ -7,7 +7,7 @@
 doctor: ## Toolchain check for the dev host: runs scripts/doctor.d/*.sh, last line "doctor: ok"
 	@scripts/lab-doctor.sh
 
-check-fast: core-fmt harness-fmt expo-static ## Lead tier
+check-fast: core-fmt harness-fmt ## Lead tier
 	@test -f docs/PROTOCOL.md && test -f docs/SPEC.md && echo "check-fast: ok"
 
 # Make runs this recipe rule's prerequisites first, then those of mk/*.mk (lints, script tests, the web check), then these

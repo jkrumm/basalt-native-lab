@@ -1,8 +1,14 @@
 # Tokens (nl-tok-builders): basalt-ui's DTCG export in tokens/dtcg becomes Swift, Uniwind and Rust outputs in tokens/out.
 # `make tokens` re-exports from the pinned basalt-ui (tokens/package.json, needs the network) and rebuilds the outputs;
 # `make tokens-check` rebuilds from the committed export into a temp dir and fails on any difference.
-# The lead tier runs the drift gate and the builders' tests; neither needs the network or an install.
-check-fast: tokens-check tokens-test
+# The lead tier runs the drift gate and the builders' tests; neither needs the network or an install. With expo-static
+# (mk/expo.mk) they are the step `statics`.
+.PHONY: statics gate-statics
+statics: expo-static tokens-check tokens-test ## Static checks that need no install: the Expo arm's scripts and pins, the tokens
+
+gate-statics:
+	@scripts/changed.sh statics -- scripts/step.sh statics statics
+check-fast: gate-statics
 
 .PHONY: tokens tokens-export tokens-build tokens-check tokens-export-check tokens-test
 

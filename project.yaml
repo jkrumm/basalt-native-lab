@@ -10,6 +10,9 @@ checks: { fast: make check-fast, full: make check-branch } # both on the dev hos
 steps:
   measure: { make: measure, needs: [mac, apple] } # a campaign lane drives real windows on the dev host's console
   core: { make: ci-core, needs: [network], remote: true, bun: "1.5.0", dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS
+  web: { make: tauri-web-check, needs: [network], remote: true, bun: "1.5.0" } # the Tauri frontend in the factory's step image
+  statics: { make: statics, needs: [network], remote: true, bun: "1.5.0" } # Expo statics and tokens, the same image
+  imageio: { make: core-apple, needs: [mac, apple] } # what the Linux `core` step cannot compile: ImageIO and the Apple signposts
   # nsh stays on the mini: its cold build was OOM-killed at the step host's 4.8 GiB ceiling after over an hour; arm-nsh.yml's hosted Linux job is its place off the mini.
   nsh: { make: nsh-check, needs: [network], dockerfile: docker/step-nsh/Dockerfile } # `factory slot run --name "basalt-native-lab nsh" -- make nsh-check`
 slots:

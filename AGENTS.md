@@ -46,6 +46,11 @@ files it reads, in any worktree of the last 7 days, is not run again, so a rebas
 suite is a part in `scripts/changed.sh` and a `check check-branch: gate-*` line; a file its tests read and the list omits is
 a hole in the gate. `make check`, CI and a checkout without origin/master run every part.
 
+Where `factory` exists the fast tier runs core, the Tauri web check and `statics` (Expo statics, tokens) as the
+project.yaml steps of those names (`scripts/step.sh`), which a Linux step host may take; CI and other checkouts run the same
+targets directly. What only Apple compiles of the core (ImageIO, signposts) is `make core-apple`, part of `check-branch` and
+on the dev host.
+
 `check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
 checked on the dev host alone. `make nsh-check` (`lab-nsh` and every app under `arms/nsh`, no Apple tool) is
 the factory step `nsh` (`docker/step-nsh/Dockerfile`), no part of `make check`; `arm-nsh.yml` runs it in that image on Linux,
