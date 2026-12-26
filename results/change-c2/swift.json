@@ -1,0 +1,176 @@
+{
+  "arm": "swift",
+  "minutes_to_green": {
+    "mac": 33,
+    "ios": 43.2
+  },
+  "red_runs": 4,
+  "red_run_list": [
+    "swift-lint: line length and indentation",
+    "swift-build-mac: actor isolation of a log property",
+    "swift-test: two tests failed, the test let its AppModel go",
+    "swift-test-phone: the iPhone board model lacked toggleSort"
+  ],
+  "faults_after": {
+    "part": [
+      {
+        "part": 1,
+        "arm": "swift-ios",
+        "steps": "set a due date, quit, reopen without --lab-reset, undo",
+        "expected": "the date is still there, and undo removes it",
+        "got": "the date is still there, but Undo and Redo are disabled after the relaunch: the UndoManager holds only this session's steps, although the core history is in the database (same code on the Mac, read only)",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardModel.swift:278 (also LabMac/Board/BoardModel.swift:238)"
+      },
+      {
+        "part": 1,
+        "arm": "swift-ios",
+        "steps": "set Theme > Contrast to On, look at an overdue badge in the dark set",
+        "expected": "the danger colour follows the theme (the high-contrast danger colour, as the status.bad swatch on the Theme screen shows)",
+        "got": "the badge keeps the normal-contrast red (pixel crop identical before and after): it reads BasaltTokens.Status.bad directly, so the in-app contrast override never reaches it (same on the Mac, read only)",
+        "how": "run",
+        "where": "arms/swift/Packages/LabKit/Sources/LabKit/DueViews.swift:4-12,26"
+      },
+      {
+        "part": 2,
+        "arm": "swift-ios",
+        "steps": "launch on Due (Board not yet shown this launch), choose the row of card id 800 (last of Done; its date was moved to 30 days ago to put the row on top)",
+        "expected": "the Board opens with that card selected and in view",
+        "got": "the Board shows Backlog and Todo while the Doing and Done chips are highlighted; the selected card is off screen (x=607 of 402). 2 of 2 tries. Works once the Board has been shown before",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardView.swift:34-36 with BoardModel.swift:209-213 (page is set before the scroll view exists, then set to the same value)"
+      },
+      {
+        "part": 4,
+        "arm": "swift-ios",
+        "steps": "select a card, tap the toolbar search field, type \"Trim native\", press Cmd-D",
+        "expected": "card shortcuts are off while text is being typed, as in the Mac menu bar",
+        "got": "the card is duplicated; the shortcuts only treat the search sheet as typing, not the navigation bar search field",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardView.swift:82-93 (typing: board.search != nil)"
+      },
+      {
+        "part": 4,
+        "arm": "swift-ios",
+        "steps": "select a card, press Cmd-Return; press Cmd-Delete (keys synthesised by XCUITest on the simulator, no physical keyboard)",
+        "expected": "the title field opens; the card is deleted",
+        "got": "neither does anything (repeated after a fresh launch), while Cmd-D, Cmd-E, Cmd-Shift-U and Cmd-Option-arrows on the same card work",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardView.swift:82-95, Packages/LabKit/Sources/LabKit/CardAction.swift:43,48"
+      },
+      {
+        "part": 4,
+        "arm": "swift-mac",
+        "steps": "read where each surface decides whether a card action is allowed (on the iPhone the column menu was seen offering Sort by Estimate with no card selected, which the search sheet does not offer)",
+        "expected": "each action stands once with when it is allowed; no surface keeps a condition of its own",
+        "got": "conditions outside the declaration: the column menu uses only board.editing and offers Sort with no card selected; the Mac menu bar adds paletteOpen and the toolbar search field, which the card context menu ignores; \"not the card's own column\" is repeated in the context menu, menu bar, palette and search sheet",
+        "how": "read",
+        "where": "arms/swift/LabMac/Board/ColumnView.swift:30-31, LabPhone/Board/ColumnView.swift:30-31, LabMac/App/AppModel.swift:146-152, Packages/LabKit/Sources/LabKit/DueViews.swift:110, LabMac/Board/Palette.swift:34, LabPhone/Board/SearchSheet.swift:48"
+      },
+      {
+        "part": 4,
+        "arm": "swift-mac",
+        "steps": "find the one declaration of the card actions",
+        "expected": "no surface keeps a list of its own",
+        "got": "the Mac menu bar, palette and shortcuts go through a second list of card actions in LabAction (cases plus a CardAction mapping); a CardAction added without a LabAction row is missing from the palette and is drawn in the Card menu as a column submenu under its title",
+        "how": "read",
+        "where": "arms/swift/LabMac/App/Actions.swift:10-33,183-196"
+      }
+    ],
+    "other": [
+      {
+        "part": null,
+        "arm": "swift-ios",
+        "steps": "select a card, page the Board to Doing/Done by the chip, switch to Reader and back to Board",
+        "expected": "the Board keeps the page you left, as at the base commit",
+        "got": "the Board jumps back to the page of the selected card (the new .task runs on every appearance; the Mac has the same .task for its column, read only)",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardView.swift:34-36 (also LabMac/Board/BoardView.swift:29-31)"
+      },
+      {
+        "part": null,
+        "arm": "swift-mac",
+        "steps": "read the tests for \"every action is offered where the task says\"",
+        "expected": "a test fails when a surface stops offering an action",
+        "got": "no test covers the context menu or the keyboard shortcuts on either platform, or the Mac Card menu items other than the Move to submenu; that submenu assertion ends in \"|| move.items.count == 4\", so wrong titles pass",
+        "how": "read",
+        "where": "arms/swift/LabMacTests/DueTests.swift:99-126, LabPhoneTests/DueTests.swift:99"
+      },
+      {
+        "part": null,
+        "arm": "swift-ios",
+        "steps": "set the device calendar to a non-Gregorian one (for example Buddhist) and date a card ahead",
+        "expected": "one pending notification at 09:00 of that Gregorian day",
+        "got": "the Gregorian year, month and day are handed to UNCalendarNotificationTrigger with no calendar set, so the system reads them in the user's calendar (both arms)",
+        "how": "read",
+        "where": "arms/swift/Packages/LabKit/Sources/LabKit/DueReminders.swift:18-23,114"
+      }
+    ]
+  },
+  "fix_commits": [],
+  "screen_looks": 2,
+  "screen_looks_note": "two looks: four Mac headless bitmaps (board, Due, reveal, date sheet, through a temporary edit of the headless test) and two simulator screenshots (board, Due)",
+  "tree_looks": 2,
+  "tree_looks_note": "the failing test summary, and the simulator console for lab.due-pending",
+  "human": 0,
+  "files": 29,
+  "lines_added": 1370,
+  "lines_removed": 108,
+  "lines": 1478,
+  "left_out": [],
+  "not_tried": [
+    {
+      "step": "swift-mac, Part 1: all rows (badges, date control, undo/redo, persistence, themes)",
+      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
+    },
+    {
+      "step": "swift-mac, Part 2: sidebar, menu item, Cmd-5, --lab-goto due, groups, order, row choice, empty state",
+      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
+    },
+    {
+      "step": "swift-mac, Part 3: permission question, lab.due-pending after each change, refusal, notification tap with the app running and quit",
+      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched; LabMacTests (green) cover the pending list only against a fake ReminderCenter"
+    },
+    {
+      "step": "swift-mac, Part 4: context menu, menu bar, palette and shortcuts, no selection / other screen / while editing, old behaviour",
+      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
+    },
+    {
+      "step": "Part 3, both arms: a real 09:00 local notification",
+      "reason": "the walk ran after 09:00; the tap route was tried on the simulator with simctl push only (opened Due with the app running and quit)"
+    },
+    {
+      "step": "Part 3, swift-ios: that the 64 pending ones are the earliest days",
+      "reason": "the app logs only the count (64 read back with 96 expected); ordering is covered by a LabKit test and read, the system list was not read"
+    },
+    {
+      "step": "Part 4: change one action title in the declaration, rebuild, look at every surface, undo",
+      "reason": "needed another build and simulator hold on a shared, loaded slot; read only: context menu, search sheet, Mac menu, palette and column menu take CardAction.title"
+    },
+    {
+      "step": "Part 4, swift-ios: card actions while a title is being edited, and on a screen other than the Board",
+      "reason": "not driven; read: the context menu and shortcuts are off through BoardModel.allows, the shortcuts exist only on the Board"
+    },
+    {
+      "step": "Part 4, swift-ios: the effect of Sort by Estimate",
+      "reason": "invoked from the sheet, column menu and shortcut, but the resulting order was not verified"
+    },
+    {
+      "step": "Arm check: make swift-testability (not among the targets arms/swift/AGENTS.md names for the check, but part of make check)",
+      "reason": "it queues the shared Apple slot once per verb; make swift-test, swift-lint and swift-test-phone ran and were green"
+    }
+  ],
+  "run": {
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "base": "69da49b15add8078a42472ef70b774e6413d4915",
+    "head": "b122e0622871aa6fc2200a59a6e4b935e79e7113",
+    "branch": "c2-swift",
+    "started": "2026-12-26T17:54:24Z",
+    "green_mac": "2026-12-26T18:27:26Z",
+    "green_ios": "2026-12-26T18:37:37Z",
+    "check": "make swift-lint swift-test swift-test-phone; make swift-testability also green, at 65 minutes",
+    "host_load": "1-minute load on 4 to 6 samples: 38.5 at the start (ceiling 36), 22 to 34 while building, 34.5 after the walk; builds queued for factory slots",
+    "walk": "a fresh agent, same model and effort; swift-ios walked in the simulator, swift-mac only built and read (console locked)"
+  }
+}
