@@ -67,7 +67,7 @@ export function Reader() {
   effect(() => {
     // A query typed on another screen waits for the first row: nothing can scroll before it.
     const first = matches()[0];
-    if (first && drawn()) queueMicrotask(() => showMatch(first));
+    if (first && drawn()) queueMicrotask(() => react(() => showMatch(first)));
   });
 
   const step = (by: 1 | -1) => {
