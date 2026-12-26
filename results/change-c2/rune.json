@@ -125,6 +125,26 @@
     {
       "step": "rune-ios, Part 4, Change one action's title in the declaration, rebuild, look at every surface, undo the edit",
       "reason": "not tried; it needed a new build on an overloaded host."
+    },
+    {
+      "step": "rune-ios, Part 1: the badge after quit and reopen, before the undo",
+      "reason": "the database and the counts were checked, the badge on screen was not captured"
+    },
+    {
+      "step": "rune-ios, Part 2: order inside a group beyond the visible rows",
+      "reason": "only the visible rows were read"
+    },
+    {
+      "step": "rune-ios, Part 3: the count query on a refused install",
+      "reason": "lab.due-pending 0 was read, the query was not run"
+    },
+    {
+      "step": "rune-ios, Part 3: the count query at the 64 limit, and that the 64 are the earliest days",
+      "reason": "no query was run in the delivered-notification step (the app ran with TZ=Australia/Adelaide) and only the count was read"
+    },
+    {
+      "step": "rune-ios, Part 3: a plain tap on a delivered notification",
+      "reason": "inconclusive, not judged a fault by the second agent: one tap on a single notification did nothing visible, a right swipe on the same one opened Due; no tap on any single notification was shown to work in that list, so it may be how the list was driven"
     }
   ],
   "run": {
@@ -176,7 +196,7 @@
       "arm": "rune-ios",
       "part": 2,
       "step": "Choose a row whose card is far down its column (the last card of Done, id 800)",
-      "observed": "Card 800, dated by SQL while the app was quit, was chosen in Due. The Board opened on Doing and Done with card 800 selected and in view."
+      "observed": "Card 800, dated by SQL while the app was quit, was chosen in Due. The Board opened on Doing and Done with card 800 selected and in view. The Board had not been shown in that launch: the app was launched with --lab-goto due."
     },
     {
       "arm": "rune-ios",
@@ -224,7 +244,7 @@
       "arm": "rune-ios",
       "part": 3,
       "step": "Choose a delivered notification",
-      "observed": "The app was launched with TZ=Australia/Adelaide so that 09:00 fell within the walk; permission allowed, lab.due-pending 64 (the iOS limit). Nine real local notifications \"Due today\" arrived. With the app quit, a tap in the expanded list did nothing visible and a right swipe on a notification opened Due. With the app running on the Board, a right swipe on another opened Due."
+      "observed": "The app was launched with TZ=Australia/Adelaide so that 09:00 fell within the walk; permission allowed, lab.due-pending 64 (the iOS limit). Nine real local notifications \"Due today\" arrived. With the app quit, a right swipe on a notification opened Due; with the app running on the Board, a right swipe on another opened Due. A plain tap is under not_tried"
     },
     {
       "arm": "rune-ios",
