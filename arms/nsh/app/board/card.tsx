@@ -124,7 +124,7 @@ export function CardView(props: { card: () => Card }) {
             keyboardType="numbers-and-punctuation"
             maxLength={2}
             returnKeyType="done"
-            class="h-4 w-8 p-0 text-right text-xs text-foreground"
+            class="h-4 w-8 rounded-full bg-muted px-1.5 py-0 text-right text-xs text-foreground"
           />
         </If>
         <If when={!isScoring()}>

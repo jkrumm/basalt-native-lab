@@ -318,7 +318,7 @@ seen with the earlier query, `review native grid`.
 | T4 | done | `glassEffect` or a solid fill on nsh’s drawn sidebar and toolbar and the floating Theme controls. Both seen on the mini’s display, the switch by click and by Cmd-Shift-M |
 | T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, sidebar items, Theme rows. Both seen on the mini’s display (Cmd-Shift-D) |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the mini’s display, light and dark |
-| C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on screen |
+| C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Badge and open field seen in the macOS host's own picture, the menu headless only; not yet seen on screen |
 
 ## nsh-ios
 
