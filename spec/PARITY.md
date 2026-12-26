@@ -299,7 +299,7 @@ the same lines.
 | B1 | done | One `List` per column of 200. Seen on the mini’s screen |
 | B2 | own-drawn | nsh’s drag (`dragValue`, `onDrop`, its own preview). On the mini’s screen: 20 drags between columns (s08) and Opt-Cmd-Right. A drop within a column headless only |
 | B3 | done | The platform’s `Input` in place of the title, on a double click or Return (Edit Card Title is Cmd-Return in the menu). Double click, 50 typed characters (s09) and Return seen on the mini’s screen; the Return key that opens it headless only; kana to kanji not tried |
-| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app’s: each word matches as a subsequence, any word of the query counting (`board/search.ts`). Opened and typed on the mini’s screen (s10, with the old two-word query); the pick with the one-word s10 query is not yet seen |
+| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app’s: each word matches as a subsequence, any word of the query counting (`board/search.ts`). Opened, typed and picked on the mini’s screen (s10, then with its three-word query); not yet seen with the one-word query |
 | B5 | done | `Menu.popup`, the system’s menu, with Move to, Duplicate and Delete. Headless only: the Mac driver has no right click |
 | B6 | done | Edit > Undo and Redo through the core’s history; the text field’s own while one has the focus. Cmd-Z and Cmd-Shift-Z on a renamed card seen on the mini’s screen |
 | B7 | done | Every change is one core board operation; a renamed and moved card seen again after a relaunch on the mini |
