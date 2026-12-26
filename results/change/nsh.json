@@ -1,0 +1,14 @@
+{
+  "arm": "nsh",
+  "base": "fd58deda6929cc497375c132d343ae88624ec243",
+  "started": "2026-12-26T17:49:56Z",
+  "green": "2026-12-26T18:27:31Z",
+  "head": "d8078e1a1782d8c23954d1915a2103b4e1987030",
+  "minutes": 37.6,
+  "files": 4,
+  "lines_added": 150,
+  "lines_removed": 22,
+  "lines": 172,
+  "spec_correct_at_green": true,
+  "fixes": []
+}

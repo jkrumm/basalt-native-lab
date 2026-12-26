@@ -31,6 +31,8 @@ change here or to the core's API.
 
 - Headless decodes no image (no `onLoad`, `Image.getSize` rejects), so a photo's `lab.ready` is only seen on a device.
 - `modules` stand-ins are keyed `"Lab.launch"`: a value is returned at once, a function answers with a Promise.
+- On the iPhone a `MenuButton`'s menu is the system's and a headless press does not open it: send its native view the
+  `select` event with the item's id as a string (`nativeMenu` in `app/pages/board.test.tsx`).
 - The heading role is `header`. The iPhone's tab bar is the system's: headless shows its page, not its items.
 - A crate's first headless build takes minutes; later ones take seconds.
 - Checks and tests build into `arms/nsh/target`, one per worktree (`scripts/nsh.sh`, `nsh-crate`); `.cargo/config.toml` drops the
