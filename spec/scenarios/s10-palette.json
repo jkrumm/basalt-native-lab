@@ -7,7 +7,7 @@
     { "op": "settle", "seconds": 1 },
     { "op": "key", "key": "cmd+k", "expect": "change" },
     { "op": "settle", "seconds": 0.5 },
-    { "op": "type", "text": "review native grid", "interval_ms": 150 },
+    { "op": "type", "text": "refactor", "interval_ms": 150 },
     { "op": "settle", "seconds": 0.5 },
     { "op": "snap", "name": "results" },
     { "op": "key", "key": "return", "expect": "change" }
