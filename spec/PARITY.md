@@ -5,6 +5,9 @@ One section per arm, one line per SPEC item (PROTOCOL.md section 3). Marks: `tod
 platform). A row flips only the lines of its own arm's section, in the commit that builds the item, so arms never touch
 the same lines.
 
+s10 types `refactor`, and that query has not yet been seen on a screen in any arm. What a line below says about s10 was
+seen with the earlier query, `review native grid`.
+
 ## rune-mac
 
 | Item | Mark | Note |
