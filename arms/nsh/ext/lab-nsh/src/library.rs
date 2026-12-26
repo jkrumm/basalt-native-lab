@@ -56,7 +56,7 @@ impl Open {
         Ok(Self {
             db: Mutex::new(db),
             images: paths.images.clone(),
-            reader: paths.dataset.join("reader"),
+            reader: crate::reader::corpus_dir(&paths.dataset),
             cache,
             chapters: OnceLock::new(),
         })

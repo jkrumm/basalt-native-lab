@@ -1,5 +1,7 @@
 //! The reader's corpus: the chapters of the book and the series of its chart.
 
+use std::path::{Path, PathBuf};
+
 use lab_core::reader;
 use nsh_core::prelude::*;
 
@@ -32,6 +34,23 @@ pub struct SeriesPoint {
     pub date: String,
     /// The day's value.
     pub value: f64,
+}
+
+/// The corpus the packaged app ships (scripts/nsh-build.sh puts it into the bundle), else the dataset directory's.
+pub(crate) fn corpus_dir(dataset: &Path) -> PathBuf {
+    let bundled = std::env::current_exe().ok().and_then(|exe| {
+        let dir = exe.parent()?;
+        let resources = if cfg!(target_os = "macos") {
+            dir.parent()?.join("Resources")
+        } else {
+            dir.to_path_buf()
+        };
+        Some(resources.join("reader"))
+    });
+    match bundled {
+        Some(reader) if reader.is_dir() => reader,
+        _ => dataset.join("reader"),
+    }
 }
 
 fn corpus(open: &Open) -> Result<&[reader::Chapter], String> {
@@ -101,7 +120,6 @@ impl Reader {
 mod tests {
     use super::*;
     use crate::library::fixture::{reopen, write_dataset};
-    use std::path::Path;
 
     #[test]
     fn reader_has_30_chapters() {

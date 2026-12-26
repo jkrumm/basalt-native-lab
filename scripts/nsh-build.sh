@@ -24,6 +24,13 @@ package() { # <macos|ios> [flags..]
   scripts/apple-slot --build sh -c 'cd "$1" && shift && exec "$@"' sh "$dir" \
     "$root/scripts/nsh.sh" package --target "$target" --id "$id" -o "$out" "$@"
   [[ -d "$app" ]] || { echo "nsh-build: nsh left no $app" >&2; exit 1; }
+  # The Reader's corpus ships in the app, as in every arm; the twins have no pages. Before any signature.
+  if [[ "$dir" == arms/nsh/app ]]; then
+    local resources="$app"
+    [[ "$target" != macos ]] || resources="$app/Contents/Resources"
+    cp -R dataset/reader "$resources/reader"
+    [[ "$target" != macos ]] || codesign --force --sign - --preserve-metadata=entitlements,flags "$app"
+  fi
 }
 
 # Runs inside the Apple slot: profile, identity, stamp, signature.

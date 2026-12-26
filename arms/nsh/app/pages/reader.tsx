@@ -138,6 +138,8 @@ export function Reader() {
             ref={(ref: ListRef) => (list = ref)}
             each={chapters()}
             estimatedItemSize={6000}
+            // The iPhone's tab bar floats over the page's end.
+            contentStyle={{ paddingBottom: platform.desktop ? 0 : 90 }}
             header={<SeriesChart days={days()} />}
             class="flex-1"
           >

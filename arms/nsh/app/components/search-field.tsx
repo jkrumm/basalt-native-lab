@@ -17,7 +17,8 @@ export function SearchField(props: { class: string }) {
       }}
       value={query()}
       onChange={({ value }) => react(() => query.set(value))}
-      onSubmitEditing={() => findStep()?.(1)}
+      submitBehavior="submit"
+      onSubmit={() => findStep()?.(1)}
       placeholder="Search"
       accessibilityLabel="Search"
       autoCapitalize="none"
