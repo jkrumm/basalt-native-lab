@@ -8,7 +8,6 @@ app_path = "arms/nsh/app/.nsh/out/ios/Basalt Lab nsh.app"
 photos = "virtualized"
 family = "single"
 pins = { nsh = "0.11.0", rust = "1.99.1" }
-hold = "the App Group on com.jkrumm.basaltlab.nsh.ios is a step in the developer portal"
 
 # Fractions of the screen. Headless nsh gives the system's tab bar no size, so these are the Expo arm's for the same UITabBar with
 # the same four items; a simulator shot of this app shows its items there. The screen rows add their own.
