@@ -20,5 +20,9 @@ RUN base="https://static.rust-lang.org/rustup/dist/$(uname -m)-unknown-linux-gnu
 
 ENV RUSTUP_HOME=/tmp/rustup CARGO_HOME=/tmp/cargo BASALT_LAB_HOME=/tmp/BasaltLab PATH=/opt/cargo/bin:/usr/local/bin:/usr/bin:/bin
 
+# One rustc at a time: nsh-base takes about 3 GiB and nsh-testing 1.7 GiB, and four jobs were killed at a step host's 4.8 GiB
+# ceiling. NSH_JOBS is mk/nsh.mk's cap, CARGO_BUILD_JOBS the one of scripts/nsh.sh. A host with more memory overrides both.
+ENV CARGO_BUILD_JOBS=1 NSH_JOBS=1
+
 # The factory runs a step as the host's user; on its own the image is nobody, never root.
 USER nobody
