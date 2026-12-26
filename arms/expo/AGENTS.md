@@ -8,7 +8,7 @@ measured floor twin is `expo-ios-hello` (`arm-ios-hello.toml`): `lab/` built wit
 ## Checks and builds
 
 - `make expo-check`: pins, then the core's React Native package (Apple slot), `tsc`, `bun test tests src`, the line-shape test of the
-  port's Swift writers, `expo-doctor`. `check-fast` runs only the pins; `check-branch` runs all of it where the branch
+  port's Swift writers, `expo-doctor`. `check-fast` runs only the script checks, the pins and the hello `tsc` where it is installed; `check-branch` runs all of it where the branch
   changes what the app reads.
 - `testability/` holds arm-check's commands (spec/arm-toml.md): the app's routes in jest with the bridge and native
   modules mocked (`make expo-testability`, CI runs it). A new native module or a route that needs one gets its mock there.
