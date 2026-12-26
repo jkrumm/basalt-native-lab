@@ -14,7 +14,7 @@ core = ["dep:imageio", "dep:lab-core", "dep:theme", "dep:tokio"]
 imageio = { path = "../../../../core/imageio", optional = true }
 # Without `http`: nsh 0.11.0 requires ureq ~3.5.2, the core's fetch pins =3.6.0.
 lab-core = { path = "../../../../core/lab-core", default-features = false, optional = true }
-nsh-core = "=0.11.0"
+nsh-core = "=0.11.1"
 theme = { path = "../../../../core/theme", optional = true }
 # nsh's own runtime: the semaphore that caps the decodes.
 tokio = { version = "=1.55.0", features = ["sync"], optional = true }

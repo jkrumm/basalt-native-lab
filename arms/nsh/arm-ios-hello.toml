@@ -9,7 +9,7 @@ build = "scripts/nsh-build.sh unsigned nsh-ios-hello"
 app_path = "arms/nsh/hello/.nsh/out/ios/Basalt Lab Hello nsh.app"
 photos = "virtualized"
 family = "single"
-pins = { nsh = "0.11.0", rust = "1.99.1" }
+pins = { nsh = "0.11.1", rust = "1.99.1" }
 
 [kpi_build]
 debug_build = "scripts/nsh-build.sh unsigned nsh-ios-hello"

@@ -10,7 +10,7 @@ family = "single"
 # No hot_reload yet: it is measured by hand (`nsh run` reloads on save), and until then the cell is pending.
 runner = "labdrive"
 runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "nsh-mac", "--campaign", "{campaign}"]
-pins = { nsh = "0.11.0", rust = "1.99.1" }
+pins = { nsh = "0.11.1", rust = "1.99.1" }
 
 # Window fractions, read off the headless layout of the 1280 x 800 shell. The screen rows add their own.
 [targets]

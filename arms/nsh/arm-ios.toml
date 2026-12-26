@@ -7,7 +7,7 @@ build = "scripts/nsh-build.sh unsigned nsh-ios"
 app_path = "arms/nsh/app/.nsh/out/ios/Basalt Lab nsh.app"
 photos = "virtualized"
 family = "single"
-pins = { nsh = "0.11.0", rust = "1.99.1" }
+pins = { nsh = "0.11.1", rust = "1.99.1" }
 
 # Fractions of the screen. Headless nsh gives the system's tab bar no size, so these are the Expo arm's for the same UITabBar with
 # the same four items; a simulator shot of this app shows its items there. The screen rows add their own.
