@@ -1,0 +1,120 @@
+{
+  "arm": "rune",
+  "minutes_to_green": {
+    "mac": 10.3,
+    "ios": 13.7
+  },
+  "red_runs": 4,
+  "red_run_list": [
+    "clippy --locked: Cargo.lock had no entry for the new rune-notify dependency",
+    "clippy: two compile errors (Shortcut::matches does not exist, the board's sync borrowed the database)",
+    "clippy: menu_items unused outside tests",
+    "nextest: the Due row did not bring its card into view (the scroll waited in a poll the headless runtime never runs)"
+  ],
+  "faults_after": {
+    "part": [
+      {
+        "part": 1,
+        "arm": "rune-ios",
+        "steps": "Theme: Scheme Dark (system appearance light), then Board, context menu on a card, Set Due Date…",
+        "expected": "the platform date control is readable in the app's dark set",
+        "got": "the inline date picker keeps the light system appearance: black day numbers on the dark dialog, weekday row nearly invisible",
+        "how": "run",
+        "where": "arms/rune/app/src/due.m:58-64 (no overrideUserInterfaceStyle); arms/rune/app/src/theme.rs:119 (iOS takes no scheme override)"
+      },
+      {
+        "part": 4,
+        "arm": "rune-ios",
+        "steps": "select a card on the Board, hardware keyboard: Cmd-Alt-Up/Down/Left/Right, Cmd-Delete, Cmd-Return",
+        "expected": "the declared move, delete and edit-title shortcuts act, as Cmd-D, Cmd-Ctrl-3 and Cmd-Shift-U do",
+        "got": "nothing happens (plain arrows still move the selection). The new phone key handler matches through Shortcut::matches_key, which handles letters and digits only; the phone shortcut test presses only Cmd-D",
+        "how": "run",
+        "where": "arms/rune/app/src/shell.rs:185-189; arms/rune/app/src/tests/due.rs:381"
+      }
+    ],
+    "other": [
+      {
+        "part": null,
+        "arm": "rune-mac",
+        "steps": "open the date control on a card, then Cmd-K and pick a card command (e.g. Delete Card)",
+        "expected": "card commands are absent or off while the date control is open, on every surface",
+        "got": "the palette or search sheet still lists them (it checks only the card's own `allowed`), and picking one does nothing because `perform` refuses while the picker is open; the menu bar shows them off",
+        "how": "read",
+        "where": "arms/rune/app/src/board.rs:150, arms/rune/app/src/board.rs:377, arms/rune/app/src/board.rs:427"
+      },
+      {
+        "part": null,
+        "arm": "rune-mac",
+        "steps": "read the diff of mac.rs",
+        "expected": "the comment on the window material stays on its own lines",
+        "got": "its first line was merged onto `let counts = state.counts;`, splitting the sentence",
+        "how": "read",
+        "where": "arms/rune/app/src/mac.rs:35"
+      }
+    ]
+  },
+  "fix_commits": [],
+  "screen_looks": 2,
+  "screen_looks_note": "counted as sittings, not images: one with two Mac headless bitmaps (Board, the iPhone layout of Due), one simulator screenshot (Due)",
+  "tree_looks": 2,
+  "tree_looks_note": "the failing nextest summary, and the simulator log for lab.due-pending",
+  "human": 0,
+  "files": 18,
+  "lines_added": 1667,
+  "lines_removed": 133,
+  "lines": 1800,
+  "left_out": [],
+  "left_out_note": "left_out counts parts not built, and all four are built on both platforms. The rune-mac app was built and its code read but never launched in the walk (console locked), so no Mac behaviour of parts 1 to 4 is walked: see not_tried. The lead saw neither the native date control nor a permission dialog before the walk",
+  "not_tried": [
+    {
+      "step": "rune-mac, Part 1 (badges, date control, set/change/clear, undo/redo, quit and reopen, dark and high-contrast)",
+      "reason": "console locked; code read only"
+    },
+    {
+      "step": "rune-mac, Part 2 (sidebar row, menu item, Cmd-5, --lab-goto due, groups, order, row opens the Board, empty states)",
+      "reason": "console locked; code read and headless tests only"
+    },
+    {
+      "step": "rune-mac, Part 3 (permission, lab.due-pending after each change, refusal, notification choice, the pending limit on macOS)",
+      "reason": "console locked; code read only"
+    },
+    {
+      "step": "rune-mac, Part 4 (context menu, menu bar, palette, shortcuts, off states, old behaviour, title change)",
+      "reason": "console locked; code read and headless tests only"
+    },
+    {
+      "step": "rune-ios, Part 2",
+      "reason": "the group counts 56/8/54/42 were not counted on screen (order, boundaries, empty group and empty screen were run)"
+    },
+    {
+      "step": "rune-ios, Part 2",
+      "reason": "five cards were not dated by hand; the same boundaries (yesterday, today, +1, +7, +8) were seen on seeded dates"
+    },
+    {
+      "step": "rune-ios, Part 4",
+      "reason": "from the context menu only Set Due Date, Duplicate and Delete were run; Edit Title, Edit Estimate, Move to, Move Card and Sort were seen listed but not run there, nor the column menu Sort; the host was at high load and the simulator had been shut down"
+    },
+    {
+      "step": "rune-ios, Part 4",
+      "reason": "Move Card Up/Down/Left/Right were seen in the search sheet but not run from it"
+    },
+    {
+      "step": "rune-ios, Part 4",
+      "reason": "change one title in the declaration and rebuild: not run, it needs a new build on an overloaded host; read only (each card title stands once in actions.rs, and context menu, column menu, menu bar, palette and search sheet read it)"
+    }
+  ],
+  "run": {
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "base": "69da49b15add8078a42472ef70b774e6413d4915",
+    "head": "a25a935e9a11b43f2341997c680234a974ddc6cc",
+    "branch": "c2-rune",
+    "started": "2026-12-26T21:25:14Z",
+    "green_mac": "2026-12-26T21:35:31Z",
+    "green_ios": "2026-12-26T21:38:54Z",
+    "check": "mac: make rune-check (59 tests, the iPhone layout included); ios: make rune-ios-build (simulator release, which the arm has as its only iPhone compile check)",
+    "host_load": "1-minute load on 12 cores: 28.9 at the start, 31.8 at the iPhone build (15-minute 50.7), 26.4 before the walk, 515.8 and 427.2 during the walk (swapping)",
+    "target": "target/debug, target/release and target/aarch64-apple-ios-sim cloned from the main checkout, so no cold build is in the minutes",
+    "walk": "a fresh agent, same model and effort; rune-ios walked in the simulator, rune-mac only built and read (console locked)"
+  }
+}
