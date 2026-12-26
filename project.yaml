@@ -9,8 +9,8 @@ ciWorkflow: check.yml # the CI run `factory land` waits for and the merge guard 
 checks: { fast: make check-fast, full: make check-branch } # both on the dev host; `make check` runs every part whatever the branch touches; check.yml runs `make ci-core hello-core-test` on ubuntu and the merge guard demands its green run
 steps:
   measure: { make: measure, needs: [mac, apple] } # a campaign lane drives real windows on the dev host's console
-  core: { make: ci-core, needs: [network], remote: true, dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS
-  nsh: { make: nsh-check, needs: [network], remote: true, dockerfile: docker/step-nsh/Dockerfile } # `factory slot run --name "basalt-native-lab nsh" -- make nsh-check`
+  core: { make: ci-core, needs: [network], remote: true, bun: "1.5.0", dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS
+  nsh: { make: nsh-check, needs: [network], remote: true, bun: "1.5.0", dockerfile: docker/step-nsh/Dockerfile } # `factory slot run --name "basalt-native-lab nsh" -- make nsh-check`
 slots:
   run: 3h # a cold Rune build on the loaded host ran 30 to 50 min; a whole campaign lane is longer (about 4 h) and sets its own FACTORY_SLOT_RUN_MS (scripts/campaign.sh)
 lanes:
