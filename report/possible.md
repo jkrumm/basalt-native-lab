@@ -5,7 +5,7 @@ What a real product hits next separates the six stacks more than the fixed lab a
 Media has its own limits. Tauri on CEF's stock build plays no H.264 video, so an app needs its own CEF build with proprietary codecs, and carries the patent licence, or a native player. VP9 did not play behind the locked screen, and that is not settled. Expo's `expo-image`, the image package the lab uses, clips Display P3 red to sRGB, while React Native's own `Image` keeps it. Evidence is graded as tried (run as a probe with a proof), lab (seen in the lab app) or docs (read at the pinned version on 2026-12-26). On the Mac, ten items were run as small probes on each stack that can do them. The screen was locked, so no share sheet or window was seen on it.
 
 Each cell is the answer and its grade: **built in**, **bridge** (a package, a plugin or own native code), **no** (not
-possible) or **?** (not known; the note says what settles it). Of 174 answers, 64 are tried, 23 come from the lab arms and 87 from
+possible) or **?** (not known; the note says what settles it). Of 174 answers, 64 are tried, 24 come from the lab arms and 86 from
 documentation or pinned source. **tried** is the grade `spec/evaluation.md` calls *probe*. The evidence path or link of
 every answer is in `results/evaluation/possible.json`; the probes and how to run them are in `probes/`.
 
@@ -24,7 +24,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 | Large text sizes | built in · docs | built in · docs | ? · docs | ? · docs | built in · docs | built in · docs |
 | PDF and Quick Look | bridge · tried | built in · tried | built in · tried | built in · tried | bridge · tried | bridge · tried |
 | Liquid Glass | built in · lab | built in · lab | built in · lab | no · lab | built in · lab | built in · lab |
-| Shared-element transitions | built in · lab | built in · lab | bridge · lab | bridge · lab | bridge · lab | built in · docs |
+| Shared-element transitions | built in · lab | built in · lab | bridge · lab | bridge · lab | bridge · lab | built in · lab |
 | basalt token reach | built in · lab | built in · lab | built in · lab | built in · lab | built in · lab | built in · lab |
 
 ## System APIs and platform reach
@@ -126,7 +126,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 - **Swift:** `matchedGeometryEffect` on the Mac, the zoom navigation transition on the iPhone.
 - **Tauri wry, Tauri CEF:** motion `layoutId` shared element in the DOM.
 - **Expo:** reanimated 4.8.1 `sharedTransitionTag`, ahead of the SDK’s pinned 4.7.1.
-- **Native Shell:** Shared element keys and view transitions are documented; the arm’s SH6 and SH7 are not built yet.
+- **Native Shell:** `sharedElement` with `sharedTransition` flies the grid thumbnail into the viewer and back, on one spring. Seen in `nsh test --trace`, not on a screen.
 
 ### basalt token reach
 

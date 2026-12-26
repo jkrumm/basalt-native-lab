@@ -543,11 +543,10 @@
   "dimension": "rendering",
   "ref": "RD4",
   "stack": "nsh",
-  "grade": "docs",
+  "grade": "lab",
   "answer": "built in",
-  "how": "Shared element keys and view transitions are documented; the arm’s SH6 and SH7 are not built yet.",
-  "evidence": "https://github.com/longbridge/nsh/blob/v0.11.0/docs/dev/animation.md",
-  "read": "2026-12-26"
+  "how": "`sharedElement` with `sharedTransition` flies the grid thumbnail into the viewer and back, on one spring. Seen in `nsh test --trace`, not on a screen.",
+  "evidence": "spec/PARITY.md"
  },
  {
   "item": "token-reach",
