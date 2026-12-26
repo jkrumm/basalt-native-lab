@@ -1,1 +1,4 @@
-failed: SecurityError: The operation is insecure.
+canPlayType H.264: probably
+canPlayType VP9: probably
+clip.mp4 played to 0.50 s; frame 160x96
+clip.webm played to 0.36 s; frame 160x96

@@ -12,20 +12,34 @@ export async function probe() {
     video.src = URL.createObjectURL(await (await fetch(file)).blob())
     document.body.append(video)
     try {
-      await video.play()
-      await new Promise((resolve, reject) => {
-        video.ontimeupdate = () => video.currentTime > 0.3 && resolve()
-        setTimeout(() => reject(new Error('no playback within 8 s')), 8000)
-      })
+      // play() itself can stay pending for a source the engine cannot decode, so one deadline covers both.
+      await Promise.race([
+        video.play().then(() => new Promise((resolve) => (video.ontimeupdate = () => video.currentTime > 0.3 && resolve()))),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('no playback within 8 s')), 8000)),
+      ])
+      ok = true
+      lines.push(`${file} played to ${video.currentTime.toFixed(2)} s; frame ${video.videoWidth}x${video.videoHeight}`)
     } catch (error) {
-      lines.push(`${file} did not play: ${error.message}`)
-      continue
+      // Playback needs a running compositor, which a locked console may not give; a seek only needs the decoder.
+      const decoded = await Promise.race([
+        new Promise((resolve) => {
+          video.onseeked = () => resolve(true)
+          video.currentTime = 0.5
+        }),
+        new Promise((resolve) => setTimeout(() => resolve(false), 8000)),
+      ])
+      lines.push(`${file} did not play: ${error.message}; seek ${decoded && video.videoWidth ? `decoded a ${video.videoWidth}x${video.videoHeight} frame` : 'decoded nothing'}`)
+      if (!decoded || !video.videoWidth) continue
+      ok = true
     }
+    video.pause()
     const canvas = Object.assign(document.createElement('canvas'), { width: video.videoWidth, height: video.videoHeight })
-    canvas.getContext('2d').drawImage(video, 0, 0)
-    png = canvas.toDataURL()
-    ok = true
-    lines.push(`${file} played to ${video.currentTime.toFixed(2)} s; frame ${canvas.width}x${canvas.height}`)
+    try {
+      canvas.getContext('2d').drawImage(video, 0, 0)
+      png ??= canvas.toDataURL()
+    } catch (error) {
+      lines.push(`${file}: the frame cannot be read back from a canvas (${error.name})`)
+    }
   }
   return { lines, png, ok }
 }

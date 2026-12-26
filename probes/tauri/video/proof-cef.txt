@@ -1,1 +1,4 @@
-timed out after 40 s
+canPlayType H.264: no
+canPlayType VP9: probably
+clip.mp4 did not play: Failed to load because no supported source was found.; seek decoded nothing
+clip.webm did not play: no playback within 8 s; seek decoded nothing
