@@ -101,6 +101,8 @@ export function nudge(direction: Direction): Promise<void> {
     if (!card) return;
     const index = columns().findIndex(({ id }) => id === card.columnId);
     const side = direction === "left" ? -1 : direction === "right" ? 1 : 0;
+    // The sorted view would not show a step up or down in the core's order.
+    if (side === 0 && sorted(card.columnId)) return;
     const column = columns()[index + side];
     if (!column) return;
     const at = direction === "up" ? card.position - 1 : direction === "down" ? card.position + 2 : card.position;

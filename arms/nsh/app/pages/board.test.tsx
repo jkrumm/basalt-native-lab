@@ -113,6 +113,9 @@ test("estimate_badge_edit_sort", async () => {
     expect(inOrder(1, 2, 3)).toBe(true);
     await sort();
     await app.waitUntil(() => inOrder(2, 1, 3));
+    // A step down in a sorted column is none: unsorted, the order is as seeded.
+    await app.press("id:card-1");
+    await app.keyboard.press("mod+alt+down");
     await sort();
     await app.waitUntil(() => inOrder(1, 2, 3));
 
