@@ -82,6 +82,11 @@ impl Probe {
         off_thread(move || render_pdf(&path)).await
     }
 
+    /// Where the P3 fixture's red ends up in the app's layer tree, read in extended sRGB (macOS).
+    pub async fn red_pixels() -> Result<String, String> {
+        platform_red_pixels().await
+    }
+
     /// The titles of the app's visible windows, as AppKit lists them.
     pub async fn windows() -> Result<String, String> {
         platform_windows().await
@@ -141,6 +146,67 @@ fn render_pdf(path: &str) -> Result<String, String> {
 
 #[cfg(not(target_os = "macos"))]
 fn render_pdf(_: &str) -> Result<String, String> {
+    Err("bound for macOS only in this probe".into())
+}
+
+#[cfg(target_os = "macos")]
+async fn platform_red_pixels() -> Result<String, String> {
+    let (send, receive) = mpsc::channel();
+    nsh_core::prelude::run_on_main_thread(move || {
+        if send.send(read_layers()).is_err() {
+            eprintln!("PROOF the layer read had no receiver");
+        }
+    });
+    off_thread(move || receive.recv_timeout(Duration::from_secs(5)).map_err(|e| e.to_string())?).await
+}
+
+/// Renders the largest window's layer tree into extended sRGB, where a Display P3 red lies above 1.0. It reads what
+/// the app hands to Core Animation, not the panel.
+#[cfg(target_os = "macos")]
+fn read_layers() -> Result<String, String> {
+    use objc2_core_graphics::{
+        CGBitmapContextCreate, CGBitmapContextGetData, CGBitmapInfo, CGColorSpace, CGImageAlphaInfo,
+        kCGColorSpaceExtendedSRGB,
+    };
+
+    let main = objc2::MainThreadMarker::new().ok_or("not on the main thread")?;
+    let view = objc2_app_kit::NSApplication::sharedApplication(main)
+        .windows()
+        .iter()
+        .filter_map(|window| window.contentView())
+        .max_by(|a, b| a.bounds().size.width.total_cmp(&b.bounds().size.width))
+        .ok_or("no window")?;
+    let layer = view.layer().ok_or("the view has no layer")?;
+    let (width, height) = (view.bounds().size.width as usize, view.bounds().size.height as usize);
+    // SAFETY: a constant colour space name.
+    let space = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceExtendedSRGB })).ok_or("no colour space")?;
+    let info = CGImageAlphaInfo::PremultipliedLast.0 | CGBitmapInfo::FloatComponents.0 | CGBitmapInfo::ByteOrder32Little.0;
+    // SAFETY: a null buffer lets Core Graphics allocate width*height RGBA floats and own them with the context.
+    let context = unsafe {
+        CGBitmapContextCreate(std::ptr::null_mut(), width, height, 32, width * 16, Some(&space), info)
+    }
+    .ok_or("no extended range context")?;
+    layer.renderInContext(&context);
+    let data = CGBitmapContextGetData(Some(&context)).cast::<f32>();
+    if data.is_null() {
+        return Err("the context has no data".into());
+    }
+    // SAFETY: the context above holds exactly width*height*4 floats and outlives the slice.
+    let floats = unsafe { std::slice::from_raw_parts(data, width * height * 4) };
+    let (mut wide, mut plain) = (0, 0);
+    for pixel in floats.chunks_exact(4) {
+        if pixel[0] > 1.05 && pixel[1] < 0.0 {
+            wide += 1;
+        }
+        if (pixel[0] - 1.0).abs() < 0.02 && pixel[1].abs() < 0.02 && pixel[2].abs() < 0.02 {
+            plain += 1;
+        }
+    }
+    Ok(format!("P3 red pixels outside sRGB: {wide}, sRGB red pixels: {plain}"))
+}
+
+#[cfg(not(target_os = "macos"))]
+async fn platform_red_pixels() -> Result<String, String> {
     Err("bound for macOS only in this probe".into())
 }
 

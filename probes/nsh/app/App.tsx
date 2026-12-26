@@ -55,7 +55,7 @@ function App() {
       ) : item() === "video" ? (
         <VideoItem say={say} />
       ) : item() === "wide-colour" ? (
-        <WideColour />
+        <WideColour say={say} />
       ) : item() === "pdf-quicklook" ? (
         <PdfQuicklook say={say} />
       ) : item() === "text" ? (
