@@ -29,7 +29,10 @@ final class AppModel {
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let paths: LabPaths
 
-    init(paths: LabPaths = LabPaths(arm: "swift-mac")) {
+    /// Opens the main window when the app has none; the views hand it over, only they hold `openWindow`.
+    @ObservationIgnored var openMainWindow: () -> Void = {}
+
+    init(paths: LabPaths = LabPaths(arm: "swift-mac"), reminders: (any ReminderCenter)? = nil) {
         self.paths = paths
         do {
             port = try LabPort(arguments: Array(CommandLine.arguments.dropFirst()))
@@ -53,6 +56,7 @@ final class AppModel {
             // The cards are read here only: an arm that cannot read them has not opened, and posts no `lab.ready`.
             failure = failure ?? board.failure
             board.react = { [weak self] reaction in self?.react(reaction) }
+            if let reminders { board.scheduler = DueScheduler(center: reminders) }
             if port.control == .stall, let core = library?.core {
                 clock.everyFrame = { if core.stallTick() { Signposts.stall() } }
             }
@@ -92,6 +96,7 @@ final class AppModel {
         case .board: react { screen = .board }
         case .reader: react { screen = .reader }
         case .theme: react { screen = .theme }
+        case .due: react { screen = .due }
         case .openPhoto: react { photos.open() }
         case .closePhoto: react { photos.close() }
         case .previousPhoto: react { photos.step(-1) }
@@ -117,29 +122,57 @@ final class AppModel {
                 screen = .board
                 board.paletteOpen.toggle()
             }
-        case .editCard: react { board.selection.map(board.edit) }
-        case .editEstimate: react { board.selection.map(board.editEstimate) }
-        case .sortByEstimate: react { board.card(board.selection).map { board.toggleSort($0.columnId) } }
-        case .duplicateCard: react { board.selection.map(board.duplicate) }
-        case .deleteCard: react { board.selection.map(board.delete) }
-        case .moveCardUp: react { board.moveSelection(columns: 0, rows: -1) }
-        case .moveCardDown: react { board.moveSelection(columns: 0, rows: 1) }
-        case .moveCardLeft: react { board.moveSelection(columns: -1, rows: 0) }
-        case .moveCardRight: react { board.moveSelection(columns: 1, rows: 0) }
+        case .editCard, .editEstimate, .setDue, .sortByEstimate, .duplicateCard, .deleteCard, .moveCardUp,
+            .moveCardDown, .moveCardLeft, .moveCardRight:
+            guard let cardAction = action.cardAction, let id = board.selection else { return }
+            react { board.perform(cardAction, on: id) }
         }
     }
 
-    /// Whether the action has what it acts on: the card actions need a selected card on the board and no open text field.
+    /// Whether the action has what it acts on; a card action asks its declaration.
     func isAvailable(_ action: LabAction) -> Bool {
+        if let cardAction = action.cardAction { return allows(cardAction) }
         if action.isForPhotos && (screen != .photos || searching) { return false }
         if [.closePhoto, .actualSize].contains(action) && !photos.viewing { return false }
-        guard action.actsOnCard else { return true }
-        return screen == .board && board.selection != nil && board.editing == nil && !searching
+        return true
+    }
+
+    /// The card action on the selected card.
+    func allows(_ action: CardAction) -> Bool {
+        board.allows(action, on: board.selection, onBoard: screen == .board, typing: searching)
     }
 
     /// The menu's state: the open palette keeps the card shortcuts for its own field, but still lists the actions.
     func isEnabled(_ action: LabAction) -> Bool {
-        isAvailable(action) && !(action.actsOnCard && board.paletteOpen)
+        isAvailable(action) && !(action.cardAction != nil && board.paletteOpen)
+    }
+
+    func canMoveSelectedCard(to column: UInt32) -> Bool {
+        allows(.move) && !board.paletteOpen && board.card(board.selection)?.columnId != column
+    }
+
+    func moveSelectedCard(to column: UInt32) {
+        guard let id = board.selection else { return }
+        react { board.move(id, toColumn: column) }
+    }
+
+    /// A row of "Due": the board, with the card selected and in view.
+    func showOnBoard(_ id: UInt32) {
+        react {
+            searchText = ""
+            screen = .board
+            board.open(id)
+        }
+    }
+
+    /// A chosen notification.
+    func openDue() {
+        openMainWindow()
+        NSApp.activate()
+        react {
+            board.duePicking = nil
+            screen = .due
+        }
     }
 
     private func runMeasurement() {

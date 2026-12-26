@@ -1,5 +1,6 @@
 import AppKit
 import LabCore
+import LabKit
 import Observation
 
 /// The board over the core: every change is one core operation (B7) with one inverse registered for Edit > Undo (B6).
@@ -19,6 +20,12 @@ final class BoardModel {
     /// The columns shown by estimate, highest first (C1).
     var sortedColumns: Set<UInt32> = []
     var paletteOpen = false
+    /// The card whose date control is open.
+    var duePicking: UInt32?
+    /// Keeps the pending notifications in step; setting it syncs them once.
+    @ObservationIgnored var scheduler: DueScheduler? {
+        didSet { remind() }
+    }
     /// The card a column is asked to scroll to; the column clears it.
     var reveal: UInt32?
     /// The last core error, shown until it is dismissed.
@@ -168,6 +175,55 @@ final class BoardModel {
         reveal = id
     }
 
+    /// Sets, changes or clears a card's due date; the first date set asks for notifications.
+    func setDue(_ id: UInt32, to day: String?) {
+        guard let card = card(id), card.due != day else { return }
+        if day != nil { scheduler?.askPermission() }
+        change(day == nil ? "Clear Due Date" : "Set Due Date") { try $0.setCardDue(id: id, due: day) }
+    }
+
+    private func remind() {
+        scheduler?.sync(allCards)
+    }
+
+    // MARK: Actions
+
+    /// Whether a card action is allowed for this card; `typing` covers the fields outside the board.
+    func allows(_ action: CardAction, on id: UInt32?, onBoard: Bool = true, typing: Bool = false) -> Bool {
+        action.isAllowed(
+            in: CardActionContext(
+                onBoard: onBoard, hasCard: card(id) != nil, typing: typing || editing != nil || duePicking != nil))
+    }
+
+    /// What every surface does when an action is chosen. `move` is the submenu, run by `move(_:toColumn:)`.
+    func perform(_ action: CardAction, on id: UInt32) {
+        switch action {
+        case .rename: edit(id)
+        case .setEstimate: editEstimate(id)
+        case .setDue:
+            guard card(id) != nil else { return }
+            selection = id
+            duePicking = id
+        case .sort: card(id).map { toggleSort($0.columnId) }
+        case .duplicate: duplicate(id)
+        case .delete: delete(id)
+        case .move: break
+        case .moveUp: step(id, columns: 0, rows: -1)
+        case .moveDown: step(id, columns: 0, rows: 1)
+        case .moveLeft: step(id, columns: -1, rows: 0)
+        case .moveRight: step(id, columns: 1, rows: 0)
+        }
+    }
+
+    func move(_ id: UInt32, toColumn column: UInt32) {
+        move(id, to: column, at: cards[column]?.count ?? 0)
+    }
+
+    private func step(_ id: UInt32, columns: Int, rows: Int) {
+        selection = id
+        moveSelection(columns: columns, rows: rows)
+    }
+
     // MARK: Undo
 
     /// Runs one core change that adds one entry to the core's history, and registers its inverse.
@@ -176,6 +232,7 @@ final class BoardModel {
         guard attempt({ try body(core) }) else { return }
         register(name, undoing: true)
         reload()
+        remind()
     }
 
     private func register(_ name: String, undoing: Bool) {
@@ -201,6 +258,7 @@ final class BoardModel {
         }
         register(name, undoing: !undo)
         reload()
+        remind()
     }
 
     @discardableResult

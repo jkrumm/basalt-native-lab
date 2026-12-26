@@ -1,3 +1,4 @@
+import LabCore
 import LabKit
 import SwiftUI
 
@@ -8,6 +9,28 @@ enum LabAction: String, CaseIterable, Identifiable {
         toggleGlass, cycleDensity, showWindow, runMeasurement, quit
     case palette, editCard, editEstimate, sortByEstimate, duplicateCard, deleteCard, moveCardUp, moveCardDown,
         moveCardLeft, moveCardRight
+    case due, setDue
+
+    /// The card action this row is: its title, shortcut and condition are that declaration's.
+    var cardAction: CardAction? {
+        switch self {
+        case .editCard: .rename
+        case .editEstimate: .setEstimate
+        case .setDue: .setDue
+        case .sortByEstimate: .sort
+        case .duplicateCard: .duplicate
+        case .deleteCard: .delete
+        case .moveCardUp: .moveUp
+        case .moveCardDown: .moveDown
+        case .moveCardLeft: .moveLeft
+        case .moveCardRight: .moveRight
+        default: nil
+        }
+    }
+
+    static func of(_ action: CardAction) -> LabAction? {
+        allCases.first { $0.cardAction == action }
+    }
 
     var id: String { rawValue }
 
@@ -17,11 +40,13 @@ enum LabAction: String, CaseIterable, Identifiable {
     }
 
     var title: String {
-        switch self {
+        if let cardAction { return cardAction.title }
+        return switch self {
         case .photos: LabScreen.photos.title
         case .board: LabScreen.board.title
         case .reader: LabScreen.reader.title
         case .theme: LabScreen.theme.title
+        case .due: LabScreen.due.title
         case .openPhoto: "Open Photo"
         case .closePhoto: "Close Photo"
         case .previousPhoto: "Previous Photo"
@@ -40,34 +65,20 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .runMeasurement: "Run Measurement"
         case .quit: "Quit Basalt Lab"
         case .palette: "Command Palette"
-        case .editCard: "Edit Card Title"
-        case .editEstimate: "Edit Estimate"
-        case .sortByEstimate: "Sort by Estimate"
-        case .duplicateCard: "Duplicate Card"
-        case .deleteCard: "Delete Card"
-        case .moveCardUp: "Move Card Up"
-        case .moveCardDown: "Move Card Down"
-        case .moveCardLeft: "Move Card Left"
-        case .moveCardRight: "Move Card Right"
-        }
-    }
-
-    /// Whether the action needs a selected card.
-    var actsOnCard: Bool {
-        switch self {
-        case .editCard, .editEstimate, .sortByEstimate, .duplicateCard, .deleteCard, .moveCardUp, .moveCardDown,
-            .moveCardLeft, .moveCardRight:
-            true
-        default: false
+        case .editCard, .editEstimate, .setDue, .sortByEstimate, .duplicateCard, .deleteCard, .moveCardUp,
+            .moveCardDown, .moveCardLeft, .moveCardRight:
+            rawValue  // a card action has returned above
         }
     }
 
     var key: Character {
-        switch self {
+        if let shortcut = cardAction?.shortcut { return shortcut.key }
+        return switch self {
         case .photos: "1"
         case .board: "2"
         case .reader: "3"
         case .theme: "4"
+        case .due: "5"
         case .openPhoto: KeyEquivalent.downArrow.character
         case .closePhoto: KeyEquivalent.upArrow.character
         case .previousPhoto: KeyEquivalent.leftArrow.character
@@ -85,23 +96,17 @@ enum LabAction: String, CaseIterable, Identifiable {
         case .runMeasurement: "r"
         case .quit: "q"
         case .palette: "k"
-        case .editCard: KeyEquivalent.return.character
-        case .editEstimate, .sortByEstimate: "e"
-        case .duplicateCard: "d"
-        case .deleteCard: KeyEquivalent.delete.character
-        case .moveCardUp: KeyEquivalent.upArrow.character
-        case .moveCardDown: KeyEquivalent.downArrow.character
-        case .moveCardLeft: KeyEquivalent.leftArrow.character
-        case .moveCardRight: KeyEquivalent.rightArrow.character
+        case .editCard, .editEstimate, .setDue, .sortByEstimate, .duplicateCard, .deleteCard, .moveCardUp,
+            .moveCardDown, .moveCardLeft, .moveCardRight:
+            " "  // a card action has returned above
         }
     }
 
     var modifiers: EventModifiers {
-        switch self {
+        if let shortcut = cardAction?.shortcut { return shortcut.modifiers }
+        return switch self {
         case .toggleScheme, .toggleGlass: [.command, .option]
-        case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement, .sortByEstimate:
-            [.command, .shift]
-        case .moveCardUp, .moveCardDown, .moveCardLeft, .moveCardRight: [.command, .option]
+        case .findPrevious, .cycleContrast, .nextAccent, .cycleDensity, .runMeasurement: [.command, .shift]
         default: .command
         }
     }
@@ -147,18 +152,7 @@ struct LabCommands: Commands {
             item(.cycleDensity)
         }
         CommandGroup(before: .windowList) { item(.showWindow) }
-        CommandMenu("Card") {
-            item(.editCard)
-            item(.editEstimate)
-            item(.sortByEstimate)
-            item(.duplicateCard)
-            item(.deleteCard)
-            Divider()
-            item(.moveCardUp)
-            item(.moveCardDown)
-            item(.moveCardLeft)
-            item(.moveCardRight)
-        }
+        CommandMenu("Card") { CardCommands(model: model) }
         CommandMenu("Go") {
             item(.palette)
             Divider()
@@ -166,6 +160,7 @@ struct LabCommands: Commands {
             item(.board)
             item(.reader)
             item(.theme)
+            item(.due)
         }
         CommandMenu("Photo") {
             item(.openPhoto)
@@ -180,5 +175,25 @@ struct LabCommands: Commands {
 
     private func item(_ action: LabAction) -> ActionButton {
         ActionButton(model: model, action: action)
+    }
+}
+
+/// The Card menu: every card action of the declaration, in its order.
+private struct CardCommands: View {
+    let model: AppModel
+
+    var body: some View {
+        ForEach(CardAction.allCases) { action in
+            if let row = LabAction.of(action) {
+                ActionButton(model: model, action: row)
+            } else {
+                Menu(action.title) {
+                    ForEach(model.board.columns, id: \.id) { column in
+                        Button(column.title) { model.moveSelectedCard(to: column.id) }
+                            .disabled(!model.canMoveSelectedCard(to: column.id))
+                    }
+                }
+            }
+        }
     }
 }

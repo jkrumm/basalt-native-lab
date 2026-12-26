@@ -2,14 +2,15 @@ import AppKit
 import LabKit
 import SwiftUI
 
-/// SH1 and SH2: the sidebar of the four screens, the toolbar's search field and scheme toggle.
+/// SH1 and SH2: the sidebar of the screens, the toolbar's search field and scheme toggle.
 struct Shell: View {
     @Bindable var model: AppModel
     @FocusState private var searching: Bool
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NavigationSplitView {
-            List(LabScreen.allCases, selection: selection) { screen in
+            List(LabScreen.sidebar, selection: selection) { screen in
                 Label(screen.title, systemImage: screen.symbol)
             }
             .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 220)
@@ -48,6 +49,7 @@ struct Shell: View {
             .sharedBackgroundVisibility(model.theme.glass == .solid ? .hidden : .automatic)
         }
         .background(WindowSetup(clock: model.clock))
+        .onAppear { model.openMainWindow = { openWindow(id: "main") } }
         .themed(model.theme)
     }
 
@@ -73,6 +75,7 @@ struct Shell: View {
                 case .board: BoardView(model: model)
                 case .reader: ReaderView(model: model)
                 case .theme: ThemeView(model: model)
+                case .due: DueView(model: model)
                 }
             }
         #endif

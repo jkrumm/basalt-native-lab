@@ -27,7 +27,8 @@ struct ColumnView: View {
                 Spacer()
                 Text(LabLibrary.grouped(cards.count)).font(.subheadline).foregroundStyle(.secondary)
                 Menu {
-                    Toggle("Sort by estimate", isOn: sorted)
+                    Toggle(CardAction.sort.title, isOn: sorted)
+                        .disabled(board.editing != nil)
                 } label: {
                     Label("Column Menu", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
                 }
@@ -56,8 +57,13 @@ struct ColumnView: View {
                 }
                 .onChange(of: board.reveal, initial: true) {
                     guard let id = board.reveal, cards.contains(where: { $0.id == id }) else { return }
-                    proxy.scrollTo(id)
                     board.reveal = nil
+                    proxy.scrollTo(id, anchor: .center)
+                    // A board that has just appeared lays its rows out a frame later: scroll again once it has.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(100))
+                        proxy.scrollTo(id, anchor: .center)
+                    }
                 }
             }
         }

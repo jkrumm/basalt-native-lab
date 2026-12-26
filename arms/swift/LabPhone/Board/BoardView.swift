@@ -30,6 +30,10 @@ struct BoardView: View {
         }
         .padding(.top, 8)
         .background(Color(uiColor: BasaltTokens.Surface.canvas))
+        // A board that appears with a card to show (a row of "Due") pages to its column once it has laid out.
+        .task {
+            if let card = board.card(board.selection) { board.show(column: card.columnId) }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarLeading) {
                 Button("Undo", systemImage: "arrow.uturn.backward") { board.undoManager?.undo() }
@@ -50,13 +54,58 @@ struct BoardView: View {
         .detailSheet(item: search) { _ in
             SearchSheet(model: model)
         }
+        .detailSheet(item: duePicking) { target in
+            if let card = board.card(target.id) {
+                ScrollView {
+                    DueSheet(
+                        title: card.title, due: card.due,
+                        set: { day in close { board.setDue(card.id, to: day) } },
+                        clear: { close { board.setDue(card.id, to: nil) } },
+                        cancel: { close {} })
+                }
+            }
+        }
+        .background { shortcuts }
         .alert("Board Change Failed", isPresented: failed) {
         } message: {
             Text(board.failure ?? "")
         }
         .onAppear { board.undoManager = undoManager }
         .onChange(of: undoManager) { board.undoManager = undoManager }
-        .onDisappear { board.commitEdit() }
+        .onDisappear {
+            board.commitEdit()
+            board.duePicking = nil
+        }
+    }
+
+    /// The shortcuts of a hardware keyboard, from the one declaration.
+    private var shortcuts: some View {
+        ForEach(CardAction.allCases) { action in
+            if let shortcut = action.shortcut {
+                Button(action.title) {
+                    if let id = board.selection { model.react { board.perform(action, on: id) } }
+                }
+                .keyboardShortcut(KeyEquivalent(shortcut.key), modifiers: shortcut.modifiers)
+                .disabled(!board.allows(action, on: board.selection, typing: board.search != nil))
+            }
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+
+    private var duePicking: Binding<DueTarget?> {
+        Binding {
+            board.duePicking.map(DueTarget.init)
+        } set: { target in
+            board.duePicking = target?.id
+        }
+    }
+
+    private func close(_ change: () -> Void) {
+        model.react {
+            board.duePicking = nil
+            change()
+        }
     }
 
     private var chips: some View {

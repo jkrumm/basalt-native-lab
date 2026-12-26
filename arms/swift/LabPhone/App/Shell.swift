@@ -1,13 +1,13 @@
 import LabKit
 import SwiftUI
 
-/// SH1 and SH2: the tab bar of the four screens, each with its navigation bar, search field and scheme toggle.
+/// SH1 and SH2: the tab bar of the screens, each with its navigation bar, search field and scheme toggle.
 struct Shell: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
         TabView(selection: selection) {
-            ForEach(LabScreen.allCases) { screen in
+            ForEach(LabScreen.sidebar) { screen in
                 Tab(screen.title, systemImage: screen.symbol, value: screen) {
                     NavigationStack {
                         ScreenPage(model: model, screen: screen)
@@ -72,6 +72,7 @@ private struct ScreenPage: View {
                 case .board: BoardView(model: model)
                 case .reader: ReaderView(model: model)
                 case .theme: ThemeView(model: model)
+                case .due: DueView(model: model)
                 }
             }
         #endif

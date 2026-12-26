@@ -34,7 +34,7 @@ public struct LabPort: Equatable, Sendable {
                 let name = try value()
                 guard goto == nil else { throw Failure(description: "--lab-goto given twice") }
                 guard let screen = LabScreen(rawValue: name) else {
-                    throw Failure(description: "--lab-goto: unknown screen \(name) (photos, board, reader, theme)")
+                    throw Failure(description: "--lab-goto: unknown screen \(name) (photos, board, reader, theme, due)")
                 }
                 goto = screen
             case "--lab-control":

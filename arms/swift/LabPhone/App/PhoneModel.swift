@@ -21,7 +21,7 @@ final class PhoneModel {
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let footprint = Footprint.sample()
 
-    init() {
+    init(reminders: (any ReminderCenter)? = nil) {
         Stamps.start()
         do {
             port = try LabPort(arguments: Array(CommandLine.arguments.dropFirst()))
@@ -46,6 +46,7 @@ final class PhoneModel {
             // The cards are read here only: an arm that cannot read them has not opened, and posts no `lab.ready`.
             failure = failure ?? board.failure
             board.react = { [weak self] reaction in self?.react(reaction) }
+            if let reminders { board.scheduler = DueScheduler(center: reminders) }
             if port.control == .stall, let core = library?.core {
                 clock.everyFrame = { if core.stallTick() { Signposts.stall() } }
             }
@@ -84,6 +85,24 @@ final class PhoneModel {
             } catch {
                 FileHandle.standardError.write(Data("lab: footprint: \(error)\n".utf8))
             }
+        }
+    }
+
+    /// A row of "Due": the board, with the card selected and in view.
+    func showOnBoard(_ id: UInt32) {
+        react {
+            searchText = ""
+            screen = .board
+            board.open(id)
+        }
+    }
+
+    /// A chosen notification.
+    func openDue() {
+        react {
+            board.duePicking = nil
+            board.search = nil
+            screen = .due
         }
     }
 

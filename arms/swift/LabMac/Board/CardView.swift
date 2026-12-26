@@ -45,6 +45,8 @@ struct CardView: View {
                     .background(.quaternary, in: .rect(cornerRadius: BasaltTokens.radiusChip))
                 Spacer()
                 estimate
+                // After the estimate: activating the card stays the estimate's action.
+                due
             }
         }
         .padding(10)
@@ -65,16 +67,11 @@ struct CardView: View {
         )
         .draggable(CardDrag(id: card.id))
         .contextMenu {
-            Menu("Move to") {
-                ForEach(board.columns, id: \.id) { column in
-                    Button(column.title) {
-                        model.react { board.move(card.id, to: column.id, at: board.cards[column.id]?.count ?? 0) }
-                    }
-                    .disabled(column.id == card.columnId)
-                }
-            }
-            Button("Duplicate") { model.react { board.duplicate(card.id) } }
-            Button("Delete", role: .destructive) { model.react { board.delete(card.id) } }
+            CardActionMenu(
+                columns: board.columns, cardColumn: card.columnId,
+                isAllowed: { board.allows($0, on: card.id) },
+                perform: { action in model.react { board.perform(action, on: card.id) } },
+                moveTo: { column in model.react { board.move(card.id, toColumn: column) } })
         }
         .accessibilityElement(children: editing ? .contain : .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
@@ -101,6 +98,23 @@ struct CardView: View {
                 .font(.body.weight(.medium))
                 .lineLimit(1)
         }
+    }
+
+    private var due: some View {
+        Button {
+            model.react { board.perform(.setDue, on: card.id) }
+        } label: {
+            if let day = card.due {
+                DueBadge(day: day)
+            } else {
+                Image(systemName: "calendar.badge.plus")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .contentShape(.rect)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(card.due.map { "Due \(DueDay.label($0))" } ?? "No due date")
     }
 
     /// C1: the badge; a click turns it into a field.

@@ -24,6 +24,11 @@ struct BoardView: View {
             .onChange(of: board.reveal) {
                 if let card = board.card(board.reveal) { proxy.scrollTo(card.columnId) }
             }
+            // A board that appears with a card to show (a row of "Due") has its column scrolled here, its card in the
+            // column.
+            .task {
+                if let card = board.card(board.selection) { proxy.scrollTo(card.columnId) }
+            }
         }
         .background(Color(nsColor: BasaltTokens.Surface.canvas))
         .focusable()
@@ -45,9 +50,34 @@ struct BoardView: View {
         }
         .onAppear { board.undoManager = undoManager }
         .onChange(of: undoManager) { board.undoManager = undoManager }
+        .sheet(item: duePicking) { target in
+            if let card = board.card(target.id) {
+                DueSheet(
+                    title: card.title, due: card.due,
+                    set: { day in close { board.setDue(card.id, to: day) } },
+                    clear: { close { board.setDue(card.id, to: nil) } },
+                    cancel: { close {} })
+            }
+        }
         .onDisappear {
             board.commitEdit()
             board.paletteOpen = false
+            board.duePicking = nil
+        }
+    }
+
+    private var duePicking: Binding<DueTarget?> {
+        Binding {
+            board.duePicking.map(DueTarget.init)
+        } set: { target in
+            board.duePicking = target?.id
+        }
+    }
+
+    private func close(_ change: () -> Void) {
+        model.react {
+            board.duePicking = nil
+            change()
         }
     }
 

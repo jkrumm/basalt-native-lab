@@ -5,11 +5,13 @@ import SwiftUI
 /// One row of the palette.
 enum PaletteItem: Identifiable {
     case command(LabAction)
+    case move(to: Column)
     case card(Card, column: String)
 
     var id: String {
         switch self {
         case .command(let action): "command-\(action.rawValue)"
+        case .move(let column): "move-\(column.id)"
         case .card(let card, _): "card-\(card.id)"
         }
     }
@@ -17,8 +19,19 @@ enum PaletteItem: Identifiable {
     var title: String {
         switch self {
         case .command(let action): action.title
+        case .move(let column): "\(CardAction.move.title) \(column.title)"
         case .card(let card, _): card.title
         }
+    }
+
+    /// The commands the palette offers now.
+    static func commands(_ model: AppModel) -> [PaletteItem] {
+        let actions = LabAction.allCases
+            .filter { $0 != .palette && $0 != .showWindow && model.isAvailable($0) }
+            .map(PaletteItem.command)
+        guard model.allows(.move) else { return actions }
+        let selected = model.board.card(model.board.selection)?.columnId
+        return actions + model.board.columns.filter { $0.id != selected }.map { .move(to: $0) }
     }
 }
 
@@ -105,7 +118,7 @@ struct Palette: View {
             Text(item.title).lineLimit(1)
             Spacer()
             switch item {
-            case .command: Text("Command").foregroundStyle(.secondary)
+            case .command, .move: Text("Command").foregroundStyle(.secondary)
             case .card(_, let column): Text(column).foregroundStyle(.secondary)
             }
         }
@@ -113,9 +126,7 @@ struct Palette: View {
     }
 
     private var results: [PaletteItem] {
-        let commands = LabAction.allCases
-            .filter { $0 != .palette && $0 != .showWindow && model.isAvailable($0) }
-            .map(PaletteItem.command)
+        let commands = PaletteItem.commands(model)
         guard !query.isEmpty else { return commands }
         let names = Dictionary(uniqueKeysWithValues: board.columns.map { ($0.id, $0.title) })
         let cards = board.allCards.map { PaletteItem.card($0, column: names[$0.columnId] ?? "") }
@@ -155,6 +166,7 @@ struct Palette: View {
         close()
         switch item {
         case .command(let action): model.perform(action)
+        case .move(let column): model.moveSelectedCard(to: column.id)
         case .card(let card, _):
             model.react {
                 model.searchText = ""

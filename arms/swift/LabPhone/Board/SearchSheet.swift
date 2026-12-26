@@ -1,4 +1,5 @@
 import LabCore
+import LabKit
 import SwiftUI
 
 /// The fuzzy match of B4: a word of the query matches as a run of letters or in order with gaps.
@@ -28,7 +29,32 @@ enum FuzzyMatch {
     }
 }
 
-/// B4: a field and the best matching cards, in a sheet (SH5). Return picks the first one.
+/// A card action on the selected card, as the sheet offers it.
+struct SearchCommand: Identifiable {
+    let action: CardAction
+    /// The column of `move`.
+    var column: Column?
+
+    var id: String { "\(action.id)-\(column?.id ?? 0)" }
+    var title: String { column.map { "\(action.title) \($0.title)" } ?? action.title }
+
+    /// The actions allowed now, `move` once for every other column.
+    static func allowed(on board: BoardModel) -> [SearchCommand] {
+        let selected = board.card(board.selection)
+        return CardAction.allCases
+            .filter { board.allows($0, on: selected?.id) }
+            .flatMap { action in
+                action == .move
+                    ? board.columns.filter { $0.id != selected?.columnId }.map {
+                        SearchCommand(action: action, column: $0)
+                    }
+                    : [SearchCommand(action: action)]
+            }
+    }
+}
+
+/// B4: a field, the actions of the selected card and the best matching cards, in a sheet (SH5). Return picks the first
+/// matching card.
 struct SearchSheet: View {
     static let limit = 20
 
@@ -49,17 +75,29 @@ struct SearchSheet: View {
                 .focused($typing)
                 .onSubmit { if let first = cards.first { pick(first) } }
                 .padding()
-            List(cards, id: \.id) { card in
-                Button {
-                    pick(card)
-                } label: {
-                    LabeledContent(card.title, value: names[card.columnId] ?? "")
+            let commands = self.commands
+            List {
+                if !commands.isEmpty {
+                    Section("Commands") {
+                        ForEach(commands) { command in
+                            Button(command.title) { run(command) }
+                        }
+                    }
                 }
-                .tint(.primary)
+                Section("Cards") {
+                    ForEach(cards, id: \.id) { card in
+                        Button {
+                            pick(card)
+                        } label: {
+                            LabeledContent(card.title, value: names[card.columnId] ?? "")
+                        }
+                        .tint(.primary)
+                    }
+                }
             }
             .listStyle(.plain)
             .overlay {
-                if cards.isEmpty && !query.isEmpty { ContentUnavailableView.search(text: query) }
+                if cards.isEmpty && commands.isEmpty && !query.isEmpty { ContentUnavailableView.search(text: query) }
             }
         }
         .onAppear { typing = true }
@@ -75,6 +113,28 @@ struct SearchSheet: View {
             .sorted { ($1.score, $0.order) < ($0.score, $1.order) }
             .prefix(Self.limit)
             .map(\.card)
+    }
+
+    private var commands: [SearchCommand] {
+        let allowed = SearchCommand.allowed(on: board)
+        guard !query.isEmpty else { return allowed }
+        return allowed.filter { FuzzyMatch.score(query, in: $0.title) != nil }
+    }
+
+    private func run(_ command: SearchCommand) {
+        model.react {
+            board.search = nil
+            guard let id = board.selection else { return }
+            if let column = command.column {
+                board.move(id, toColumn: column.id)
+                return
+            }
+            // A sheet or a field opened by the action waits for this sheet to go.
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                model.react { board.perform(command.action, on: id) }
+            }
+        }
     }
 
     private var typed: Binding<String> {

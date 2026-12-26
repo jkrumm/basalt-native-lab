@@ -1,5 +1,6 @@
 import Foundation
 import LabCore
+import LabKit
 import Observation
 
 /// The sheet of B4; one at a time, so the id never changes.
@@ -30,6 +31,12 @@ final class BoardModel {
     /// What the toolbar pair can still step through.
     private(set) var undoSteps = 0
     private(set) var redoSteps = 0
+    /// The card whose date control is open.
+    var duePicking: UInt32?
+    /// Keeps the pending notifications in step; setting it syncs them once.
+    @ObservationIgnored var scheduler: DueScheduler? {
+        didSet { remind() }
+    }
     /// The card a column is asked to scroll to; the column clears it.
     var reveal: UInt32?
     /// The last core error, shown until it is dismissed.
@@ -64,6 +71,10 @@ final class BoardModel {
     }
 
     var allCards: [Card] { columns.flatMap { cards[$0.id] ?? [] } }
+
+    func toggleSort(_ column: UInt32) {
+        sortedColumns.formSymmetricDifference([column])
+    }
 
     /// A column's cards as shown: the core's order, or by estimate with ties and unestimated cards in that order.
     func ordered(_ column: UInt32) -> [Card] {
@@ -114,6 +125,17 @@ final class BoardModel {
     func drop(_ id: UInt32, on column: Column) {
         move(id, to: column.id, at: cards[column.id]?.count ?? 0)
         selection = id
+    }
+
+    /// One step up or down, or to the neighbouring column at the same height.
+    func moveSelection(columns step: Int, rows: Int) {
+        guard let card = card(selection), let index = columns.firstIndex(where: { $0.id == card.columnId }) else {
+            return
+        }
+        let column = columns[max(0, min(index + step, columns.count - 1))].id
+        move(card.id, to: column, at: Int(card.position) + rows)
+        if step != 0 { show(column: column) }
+        reveal = card.id
     }
 
     func duplicate(_ id: UInt32) {
@@ -191,6 +213,55 @@ final class BoardModel {
         reveal = id
     }
 
+    /// Sets, changes or clears a card's due date; the first date set asks for notifications.
+    func setDue(_ id: UInt32, to day: String?) {
+        guard let card = card(id), card.due != day else { return }
+        if day != nil { scheduler?.askPermission() }
+        change(day == nil ? "Clear Due Date" : "Set Due Date") { try $0.setCardDue(id: id, due: day) }
+    }
+
+    private func remind() {
+        scheduler?.sync(allCards)
+    }
+
+    // MARK: Actions
+
+    /// Whether a card action is allowed for this card; `typing` covers the fields outside the board.
+    func allows(_ action: CardAction, on id: UInt32?, onBoard: Bool = true, typing: Bool = false) -> Bool {
+        action.isAllowed(
+            in: CardActionContext(
+                onBoard: onBoard, hasCard: card(id) != nil, typing: typing || editing != nil || duePicking != nil))
+    }
+
+    /// What every surface does when an action is chosen. `move` is the submenu, run by `move(_:toColumn:)`.
+    func perform(_ action: CardAction, on id: UInt32) {
+        switch action {
+        case .rename: edit(id)
+        case .setEstimate: editEstimate(id)
+        case .setDue:
+            guard card(id) != nil else { return }
+            selection = id
+            duePicking = id
+        case .sort: card(id).map { toggleSort($0.columnId) }
+        case .duplicate: duplicate(id)
+        case .delete: delete(id)
+        case .move: break
+        case .moveUp: step(id, columns: 0, rows: -1)
+        case .moveDown: step(id, columns: 0, rows: 1)
+        case .moveLeft: step(id, columns: -1, rows: 0)
+        case .moveRight: step(id, columns: 1, rows: 0)
+        }
+    }
+
+    func move(_ id: UInt32, toColumn column: UInt32) {
+        move(id, to: column, at: cards[column]?.count ?? 0)
+    }
+
+    private func step(_ id: UInt32, columns: Int, rows: Int) {
+        selection = id
+        moveSelection(columns: columns, rows: rows)
+    }
+
     // MARK: Undo
 
     /// Runs one core change that adds one entry to the core's history, and registers its inverse.
@@ -201,6 +272,7 @@ final class BoardModel {
         undoSteps = min(undoSteps + 1, Self.historyDepth)
         redoSteps = 0
         reload()
+        remind()
     }
 
     private func register(_ name: String, undoing: Bool) {
@@ -230,6 +302,7 @@ final class BoardModel {
         undoSteps += undo ? -1 : 1
         redoSteps += undo ? 1 : -1
         reload()
+        remind()
     }
 
     @discardableResult

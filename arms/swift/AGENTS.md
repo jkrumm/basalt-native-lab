@@ -22,6 +22,11 @@ iPhone's Reader is a `List`: in a `LazyVStack` there, far jumps left the screen 
 into rows around the block that holds the match (`ReaderFind.mark`, `ReaderRows`) and scrolls with the match's fraction of that
 block as the anchor: `Text.Layout` tells no one where a run of attributed text sits.
 
+A card's due date (C2): the card actions are declared once in `LabKit/CardAction.swift`, which the context menu, the Mac
+menu bar, the palette, the search sheet and the shortcuts read; `LabKit/Due*.swift` holds the grouping, the reminders
+(`DueScheduler` over a `ReminderCenter`, so tests never touch the system's) and the shared date sheet; the "Due" screens are
+`LabMac/Due/` and `LabPhone/Due/`. `LabScreen.allCases` stays the four screens of the fixed spec; `sidebar` adds Due.
+
 `testability/` holds arm-check's commands (spec/arm-toml.md): a test bundle of its own per platform that reads and drives
 the Board in the app's process through the accessibility API (`headless.sh`; `make swift-testability`, CI runs it). The
 iPhone's screenshot is `scripts/sim-shot.sh`.
