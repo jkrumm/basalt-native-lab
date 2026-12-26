@@ -44,20 +44,9 @@ every row of every lead waits behind one (unlocking and dialogs are the owner's;
 
 The last waiting row posts the notification the owner waits for before disconnecting. `scripts/console.sh list` shows who waits.
 
-## How it works
+## Design and a11y
 
-- **Grants.** Accessibility and Screen Recording belong to the bundle at its stable path with an identifier-only requirement. macOS judges a shell's child by
-  the terminal, so `main.swift` first re-executes itself disclaimed (`Processes.swift`); then the command works from any terminal. Arms start disclaimed too.
-- **Layers.** `LabdriveCore` decides (files, frame analysis, the campaign loop behind the `CampaignHost` port) and has the tests; `labdrive` holds the adapters.
-- **Clock.** Everything is ms of `mach_continuous_time`. Frames carry the display time of the capture, signposts their own stamp, events the time of the post.
-- **No lab.ready:** the run's error says which signposts of the arm the tap delivered, and `<id>-no-ready.png` holds the window, if there is one. A Tauri arm also writes
-  `lab: lab.ready posted` to `<id>.arm.log`: the line without the signpost means the tap lost it, no line means the page never got there.
-- **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
-- **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
-  switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run". Opening it needs an administrator, a right some Macs only lend: each command keeps one (`Held`), which outlives the right.
-- **The display stays on** while a command runs (`main.swift`): an idle display turns off and locks the console. It does not unlock a locked one.
-- **Coming forward.** A terminal that started the run keeps the arm behind it, so the driver gives the Finder the front at each launch (`Front`).
-- **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails and names who was.
+Before a change to the grants, the clock, the signposts, the display or the front window, Read `docs/labdrive-how.md`.
 
 - **a11y.** `LabdriveCore/A11y.swift` judges, `AXTree.swift` reads; the ios-runner compiles the same judge, so it imports only what both platforms have. The walk needs the Accessibility grant and an
   unlocked console (a locked one answers with no window), not Screen Recording. An arm without `family` is walked as it opens; `--app` reads the arm file in the directory of the app's name.
