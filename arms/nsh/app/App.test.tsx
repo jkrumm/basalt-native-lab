@@ -20,6 +20,8 @@ function port(launch: object = {}) {
     "Reader.readerChapters": async () => [{ file: "a.md", title: "One", words: 2 }],
     "Reader.readerChapter": async () => ({ title: "One", text: "# One\n\ntext" }),
     "Reader.readerSeries": async () => [{ date: "2026-01-01", value: 1 }],
+    "Photos.catalogueCount": async () => 0,
+    "Photos.cataloguePage": async () => [],
   };
   return { posted, modules: { "lab-nsh": lab } };
 }
@@ -44,7 +46,7 @@ test("shell_phone finds the four screens at 393x852", async () => {
 });
 
 test("shell_phone opens the detail sheet and closes it", async () => {
-  const app = await open("./App.tsx", { ...PHONE, modules: port().modules });
+  const app = await open("./App.tsx", { ...PHONE, modules: port({ screen: "board" }).modules });
   await app.press("text:Details");
   await app.waitFor("text:No details yet.");
   await app.back();
@@ -78,8 +80,9 @@ test("shell_port posts no ready when the lab did not open", async () => {
 });
 
 test("shell_scheme toggles light and dark", async () => {
-  const app = await open("./App.tsx", { ...MAC, modules: port().modules, colorScheme: "light" });
-  const canvas = () => app.spanStyle("id:page-photos >> text:Photos")?.color;
+  const app = await open("./App.tsx", { ...MAC, modules: port({ screen: "board" }).modules, colorScheme: "light" });
+  await app.waitFor("id:page-board");
+  const canvas = () => app.spanStyle("id:page-board >> text:Board")?.color;
   const light = canvas();
   await app.press("id:scheme");
   await app.waitUntil(() => canvas() !== light);
@@ -88,7 +91,7 @@ test("shell_scheme toggles light and dark", async () => {
 test("shell_search takes text and posts presented for a keystroke", async () => {
   const { posted, modules } = port();
   const app = await open("./App.tsx", { ...MAC, modules });
-  await app.waitFor("id:page-photos");
+  await app.waitUntil(() => posted.includes("ready photos"));
   posted.length = 0;
   await app.type("label:Search", "l");
   expect(app.value("label:Search")).toBe("l");

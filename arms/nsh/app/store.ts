@@ -20,6 +20,19 @@ if (launch.reset) Storage.clear().catch((error: Error) => console.error("--lab-r
 export const screen = signal<ScreenId>(SCREENS.find(({ id }) => id === launch.screen)?.id ?? "photos");
 export const query = signal("");
 
+const searched: (() => void)[] = [];
+/** Calls `listener` after every change of the search text, in the same reaction. */
+export function onSearch(listener: () => void): void {
+  searched.push(listener);
+}
+
+export function search(text: string): void {
+  react(() => {
+    query.set(text);
+    for (const listener of searched) listener();
+  });
+}
+
 /** A screen's detail on the iPhone, shown in the one sheet of the shell. */
 export interface Detail {
   title: string;

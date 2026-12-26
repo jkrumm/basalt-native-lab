@@ -5,10 +5,20 @@ import { Lab } from "lab-nsh";
 import { goto, react, SCREENS, toggleScheme } from "./store";
 import { cycleContrast, nextAccent, toggleDensity, toggleGlass } from "./theme";
 
+/** What the Photos screen on show does for the Photo menu. Kept as a handle, so this table links no core. */
+export interface PhotoCommands {
+  open: () => void;
+  close: () => void;
+  step: (delta: number) => void;
+  actualSize: () => void;
+  info: () => void;
+}
+export const photoCommands: { current?: PhotoCommands } = {};
+
 export interface Action {
   id: string;
   title: string;
-  menu: "Edit" | "View" | "Go" | "Lab";
+  menu: "Edit" | "View" | "Go" | "Photo" | "Lab";
   shortcut: string;
   run: () => void;
 }
@@ -45,6 +55,12 @@ export const ACTIONS: readonly Action[] = [
       run: () => goto(id),
     }),
   ),
+  { id: "photo.open", title: "Open Photo", menu: "Photo", shortcut: "mod+down", run: () => photoCommands.current?.open() },
+  { id: "photo.close", title: "Close Photo", menu: "Photo", shortcut: "mod+up", run: () => photoCommands.current?.close() },
+  { id: "photo.previous", title: "Previous Photo", menu: "Photo", shortcut: "mod+left", run: () => photoCommands.current?.step(-1) },
+  { id: "photo.next", title: "Next Photo", menu: "Photo", shortcut: "mod+right", run: () => photoCommands.current?.step(1) },
+  { id: "photo.size", title: "Toggle Actual Size", menu: "Photo", shortcut: "mod+9", run: () => photoCommands.current?.actualSize() },
+  { id: "photo.info", title: "Photo Info", menu: "Photo", shortcut: "mod+i", run: () => photoCommands.current?.info() },
   { id: "lab.run", title: "Run Measurement", menu: "Lab", shortcut: "mod+shift+r", run: runMeasurement },
 ];
 
@@ -61,7 +77,7 @@ const EDIT_ROLES: MenuItem[] = [
 ];
 
 export function applicationMenu(): MenuItem[] {
-  return (["Edit", "View", "Go", "Lab"] as const).map((menu) => ({
+  return (["Edit", "View", "Go", "Photo", "Lab"] as const).map((menu) => ({
     label: menu,
     submenu: [
       ...(menu === "Edit" ? EDIT_ROLES : []),

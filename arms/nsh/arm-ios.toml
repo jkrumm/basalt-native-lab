@@ -27,6 +27,11 @@ theme.glass.solid = [0.7748, 0.2958]
 reader.body = [0.0, 0.163, 1.0, 0.74]
 reader.paragraph.start = [0.06, 0.783]
 reader.paragraph.end = [0.6, 0.87]
+photos.grid = [0.05, 0.22, 0.90, 0.65]
+photos.cell = [0.1234, 0.2295]
+viewer.image = [0.05, 0.22, 0.90, 0.55]
+viewer.filmstrip.start = [0.0814, 0.865]
+viewer.filmstrip.end = [0.92, 0.865]
 
 [kpi_build]
 debug_build = "scripts/nsh-build.sh unsigned nsh-ios"

@@ -290,12 +290,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | `List` with columns from the width (minimum 140 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Headless tests only, not yet seen on a Mac screen |
+| P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double click, the wheel zooms, a drag pans. Not yet seen on a Mac screen |
+| P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Not yet seen on a Mac screen |
+| P4 | done | The arrow keys and Photo › Previous and Next. Not yet seen on a Mac screen |
+| P5 | done | Shift ranges, Cmd toggles. Headless tests only, not yet seen on a Mac screen |
+| P6 | own-drawn | A drawn side panel (Info, Cmd-I) with `Link`s. Not yet seen on a Mac screen |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |
@@ -329,12 +329,12 @@ the same lines.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | `List` with columns from the width (minimum 96 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on a phone: four columns, flung for several seconds |
+| P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double tap. Double tap seen on a phone; pinch not exercised |
+| P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on a phone |
+| P4 | done | A paging `List`. A swipe to the next photo seen on a phone |
+| P5 | done | A Select button, then taps mark cells. Seen on a phone |
+| P6 | own-drawn | nsh’s drawn `Sheet` with author, licence and source `Link`s. Seen on a phone; no link opened |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |

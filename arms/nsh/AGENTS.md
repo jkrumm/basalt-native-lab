@@ -16,9 +16,12 @@ change here or to the core's API.
   `dataset/reader` into the bundle before it is signed, and `corpus_dir` (`ext/lab-nsh/src/reader.rs`) prefers that copy.
 - Files an app imports must lie in its own directory; what both share as data is inline (the menu bar icon).
 - Colours: `tokens.ts` maps every role to a class, `surface.card` as `bg-surface-card`. After `make tokens` run `make nsh-theme`.
+- Photos (`app/photos-store.ts`, `thumbs.ts`, `components/photos/`): at most 6 thumbnail calls wait in the core, cells on screen
+  first. The viewer lays its image out at its pixels and zooms out to fit, else it would be decoded at the fitted size.
 
 ## Tests
 
+- Headless decodes no image (no `onLoad`, `Image.getSize` rejects), so a photo's `lab.ready` is only seen on a device.
 - `modules` stand-ins are keyed `"Lab.launch"`: a value is returned at once, a function answers with a Promise.
 - The heading role is `header`. The iPhone's tab bar is the system's: headless shows its page, not its items.
 - A crate's first headless build takes minutes; later ones take seconds.

@@ -158,7 +158,14 @@ shell = [
   "arms/nsh/ext/lab-nsh/src/port.rs",
   "arms/nsh/ext/lab-nsh/src/port.c",
 ]
-photos = ["arms/nsh/app/pages/photos.tsx", "arms/nsh/ext/lab-nsh/src/photos.rs", "arms/nsh/ext/lab-nsh/src/library.rs"]
+photos = [
+  "arms/nsh/app/pages/photos.tsx",
+  "arms/nsh/app/components/photos/*.tsx",
+  "arms/nsh/app/photos-store.ts",
+  "arms/nsh/app/thumbs.ts",
+  "arms/nsh/ext/lab-nsh/src/photos.rs",
+  "arms/nsh/ext/lab-nsh/src/library.rs",
+]
 board = ["arms/nsh/app/pages/board.tsx", "arms/nsh/ext/lab-nsh/src/board.rs"]
 reader = [
   "arms/nsh/app/pages/reader.tsx",
