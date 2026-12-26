@@ -16,3 +16,5 @@ arms/swift/hello/Generated/
 harness/sampler/tests/fixtures/*/summary.json
 arms/tauri/*/gen/
 probes/*/*/gen/
+probes/nsh/app/.nsh/
+probes/nsh/app/.build/
