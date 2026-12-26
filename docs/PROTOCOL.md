@@ -124,9 +124,12 @@ All times on one clock, `mach_continuous_time`, converted to ms. Every run write
 Written before any campaign data exists. The Report recommends; the owner decides, one call for desktop and one for
 mobile.
 
-**Speed first, against felt limits.** Each cell below passes or fails on the median over runs, on absolute cells only
-(owner and phone lanes). Two arms that both pass are not told apart by that KPI: the difference is shown and does not
-decide. A p95 over the limit is written beside a passing median. A marked, rejected or missing cell is neither.
+**Speed first, against felt limits.** Each cell below is judged on the 95 % confidence interval of its median over runs
+(section 3), on absolute cells only (owner and phone lanes). It passes or fails only when the whole interval lies on one
+side of the limit; else it reads "borderline" and decides nothing. For an iPhone gap row the limit is the best arm's
+median plus 100 ms. Two arms that both pass are not told apart by that KPI: the difference is shown and does not decide.
+A p95 over the limit is written beside a passing median. A marked, rejected or missing cell is neither. Snapshots of
+2026-12-26 existed when these limits were written, and no limit was taken from them.
 
 | KPI | Passes when | Source of the limit |
 |-|-|-|
