@@ -1,12 +1,28 @@
-//! No keychain API in Rune: the `security-framework` crate binds it.
+//! Keychain: `rune::credentials`, the platform store (the Keychain on macOS). Not a headless run, which would get an
+//! in-memory store: `is_persistent` is checked.
 
-use security_framework::passwords::{delete_generic_password, get_generic_password, set_generic_password};
+use rune::credentials::{CredentialError, Credentials};
 
 pub fn run() -> ! {
-    let service = "basalt-probe-rune";
-    let set = set_generic_password(service, "probe", b"round-trip");
-    let got = get_generic_password(service, "probe").map(|v| String::from_utf8_lossy(&v).into_owned());
-    let del = delete_generic_password(service, "probe");
-    crate::say(&format!("set {set:?}, get {got:?}, delete {del:?}"));
-    crate::finish(i32::from(got.as_deref().ok() != Some("round-trip")))
+    let store = Credentials::system();
+    let service = "dev.basaltlab.probe.rune";
+    let outcome = round_trip(&store, service);
+    let code = match outcome {
+        Ok(line) => {
+            crate::say(&line);
+            0
+        }
+        Err(error) => {
+            crate::say(&format!("Credentials failed: {error:?}"));
+            1
+        }
+    };
+    crate::finish(code)
+}
+
+fn round_trip(store: &Credentials, service: &str) -> Result<String, CredentialError> {
+    store.write(service, "probe", b"round-trip")?;
+    let got = store.read(service)?.map(|found| String::from_utf8_lossy(found.secret()).into_owned());
+    let deleted = store.delete(service)?;
+    Ok(format!("persistent {}, read {got:?}, deleted {deleted}", store.is_persistent()))
 }

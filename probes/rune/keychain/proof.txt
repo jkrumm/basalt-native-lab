@@ -1,1 +1,1 @@
-set Ok(()), get Ok("round-trip"), delete Ok(())
+persistent true, read Some("round-trip"), deleted true
