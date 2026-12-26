@@ -1,0 +1,1 @@
+visible windows: Probe 1 320x232, Probe 2 340x232, Probe 3 360x232
