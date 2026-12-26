@@ -107,6 +107,8 @@ def translate(scenario, targets):
             press = {"op": "key", "key": key}
             if modifiers:
                 press["modifiers"] = modifiers
+            if step.get("expect") == "dismiss":
+                press["expect"] = "dismiss"
             ops += times(step.get("count", 1), [press])
         elif op == "click":
             taps = []

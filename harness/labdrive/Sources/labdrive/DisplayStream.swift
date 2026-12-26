@@ -96,6 +96,29 @@ final class DisplayStream: NSObject, SCStreamOutput, SCStreamDelegate {
         return latest.map { Self.hash($0.buffer, region).uniform } ?? true
     }
 
+    /// The watched region's pixels as last shown. Only from inside `wait`, or through `pixels`: both hold the lock.
+    func shownPixels() -> [UInt32] {
+        guard let buffer = latest?.buffer else { return [] }
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        let area = region.integral.intersection(CGRect(x: 0, y: 0, width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer)))
+        guard let base = CVPixelBufferGetBaseAddress(buffer), !area.isEmpty else { return [] }
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        var pixels: [UInt32] = []
+        pixels.reserveCapacity(Int(area.width) * Int(area.height))
+        for y in Int(area.minY)..<Int(area.maxY) {
+            let row = base + y * stride + Int(area.minX) * 4
+            for x in 0..<Int(area.width) { pixels.append(row.loadUnaligned(fromByteOffset: x * 4, as: UInt32.self)) }
+        }
+        return pixels
+    }
+
+    func pixels() -> [UInt32] {
+        condition.lock()
+        defer { condition.unlock() }
+        return shownPixels()
+    }
+
     /// Looks at the ticks after every refresh until `find` answers or `ms` pass.
     func wait<T>(ms: Double, _ find: ([FrameTick]) -> T?) -> T? {
         let deadline = Date().addingTimeInterval(ms / 1000)

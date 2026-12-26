@@ -119,6 +119,7 @@ for f in s05-full-pass s11-reader; do
   expect_eq "$(jq -c '[.ops[] | select(.until == "end") | .seconds] | unique' "$tmp/t-$f.json")" '[1500]' "$f: a finger gets longer to the end"
 done
 expect_eq "$(jq -c '[.ops[] | select(.op == "key") | [.key, .modifiers]]' "$tmp/t-s09-type-title.json")" '[["a",["cmd"]],["return",null]]' "key steps"
+expect_eq "$(jq -c '[.ops[] | select(.op == "key") | [.key, .expect]]' "$tmp/t-s10-palette.json")" '[["k",null],["return","dismiss"]]' "the pick has to close the sheet"
 
 # The phone lane itself, in a copy of the tree with one arm that lacks photos.cell and stand-ins for the runner and the sampler.
 tree="$tmp/tree"

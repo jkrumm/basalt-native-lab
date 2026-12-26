@@ -116,3 +116,6 @@ KPIs it times.
 
 `key`, `click` and `drag` take `expect: "change"` with `watch` (a target; default the window) and `timeout_ms` (2000): the step fails when nothing
 changes there.
+A `key` also takes `expect: "dismiss"`: what covers the window (a palette, a search sheet) has to leave it, so 2 % of the watched pixels differ;
+a blinking caret does not pass. Return in s10 carries it: every arm closes its palette or sheet when it picks a row and leaves it open when there is
+none, and the s10 query names no command, so the row is a card.

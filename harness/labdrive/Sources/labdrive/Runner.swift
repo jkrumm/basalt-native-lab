@@ -210,7 +210,18 @@ final class Runner {
             return
         }
         try watch(reaction.watch)
+        let before = reaction.dismisses ? display.pixels() : []
         let posted = try post()
+        if reaction.dismisses {
+            var share = 0.0
+            let left: Bool? = display.wait(ms: reaction.timeoutMs) { _ in
+                share = Frames.changedShare(before, display.shownPixels())
+                return share >= Frames.dismissShare ? true : nil
+            }
+            guard left != nil else {
+                throw LabError.failed("\(what) left the palette or sheet on screen: \(String(format: "%.2f", share * 100)) % of the watched pixels changed in \(Int(reaction.timeoutMs)) ms")
+            }
+        }
         guard let changed = display.wait(ms: reaction.timeoutMs, { Frames.firstChange($0, after: posted) }) else {
             throw LabError.failed("no change on screen in \(Int(reaction.timeoutMs)) ms after \(what)")
         }

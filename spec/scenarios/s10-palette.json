@@ -10,6 +10,6 @@
     { "op": "type", "text": "refactor", "interval_ms": 150 },
     { "op": "settle", "seconds": 0.5 },
     { "op": "snap", "name": "results" },
-    { "op": "key", "key": "return", "expect": "change" }
+    { "op": "key", "key": "return", "expect": "dismiss" }
   ]
 }

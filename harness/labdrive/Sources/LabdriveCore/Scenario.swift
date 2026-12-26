@@ -8,6 +8,9 @@ public struct Reaction: Equatable, Sendable {
     public let timeoutMs: Double
     /// False: the op does not look at the screen.
     public let expected: Bool
+    /// `expect: "dismiss"`: what covers the window leaves it, so `Frames.dismissShare` of the watched pixels differ; a
+    /// blinking caret or a moved highlight is no answer. A key only.
+    public var dismisses = false
 }
 
 public struct Wheel: Equatable, Sendable {
@@ -169,6 +172,11 @@ public struct Scenario: Equatable, Sendable {
         case "snap": op = .snap(try f.string("name"))
         case let other: throw LabError.usage("unknown op \(other)")
         }
+        switch op {
+        case .click(_, _, _, let r), .drag(_, _, _, let r), .type(_, _, let r):
+            guard !r.dismisses else { throw LabError.usage("only a key expects \"dismiss\"") }
+        default: break
+        }
         let kpis = try f.strings("kpi")
         if let wrong = kpis.first(where: { !op.kpis.contains($0) }) { throw LabError.usage("\(op.name) does not time \(wrong)") }
         if kpis.contains("tti") {
@@ -288,11 +296,13 @@ private final class Fields {
     /// `expect: "change"` with `watch` and `timeout_ms`.
     func reaction(required: Bool) throws -> Reaction {
         let expect = try optionalString("expect")
-        guard expect == nil || expect == "change" else { throw LabError.usage("expect is \"change\"") }
+        guard expect == nil || expect == "change" || expect == "dismiss" else { throw LabError.usage("expect is \"change\" or \"dismiss\"") }
         let expected = required || expect != nil
         if !expected, left["watch"] != nil || left["timeout_ms"] != nil { throw LabError.usage("watch and timeout_ms need expect") }
         let watch = left["watch"] == nil ? Location.fixed(.window) : try location("watch")
-        return Reaction(watch: watch, timeoutMs: try number("timeout_ms", 50...60_000, default: 2000), expected: expected)
+        return Reaction(
+            watch: watch, timeoutMs: try number("timeout_ms", 50...60_000, default: 2000), expected: expected,
+            dismisses: expect == "dismiss")
     }
 
     private static func location(_ raw: Any) throws -> Location {

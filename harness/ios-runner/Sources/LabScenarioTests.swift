@@ -44,6 +44,7 @@ struct Op: Decodable {
     var interval_ms: Int?
     var key: String?
     var modifiers: [String]?
+    var expect: String?
 }
 
 func nowMs() -> Double {
@@ -117,6 +118,35 @@ final class LabScenarioTests: XCTestCase {
         let middle = CGRect(x: 0, y: 170, width: image.width, height: image.height - 340)
         let cropped = try XCTUnwrap(image.cropping(to: middle), "the screenshot is too small to crop")
         return try XCTUnwrap(UIImage(cgImage: cropped).pngData(), "the screenshot does not encode")
+    }
+
+    /// The upper half of the app below the clock, four bytes a pixel: a search sheet's field and results, and clear of
+    /// the keyboard, which may leave without the sheet.
+    private func upperPixels() throws -> [UInt32] {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage, "the screenshot has no image")
+        let upper = CGRect(x: 0, y: 170, width: image.width, height: image.height / 2 - 170)
+        let cropped = try XCTUnwrap(image.cropping(to: upper), "the screenshot is too small to crop")
+        var pixels = [UInt32](repeating: 0, count: cropped.width * cropped.height)
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(
+                data: bytes.baseAddress, width: cropped.width, height: cropped.height, bitsPerComponent: 8,
+                bytesPerRow: cropped.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), "no bitmap")
+            context.draw(cropped, in: CGRect(x: 0, y: 0, width: cropped.width, height: cropped.height))
+        }
+        return pixels
+    }
+
+    /// `expect: "dismiss"`, as the Mac driver judges it (`Frames.dismissShare`): 2 % of the watched pixels differ.
+    private func expectDismiss(from before: [UInt32]) throws {
+        let deadline = nowMs() + 3000
+        repeat {
+            let now = try upperPixels()
+            let changed = zip(before, now).reduce(0) { $0 + ($1.0 == $1.1 ? 0 : 1) }
+            if now.count != before.count || changed * 50 >= before.count { return }
+            Thread.sleep(forTimeInterval: 0.2)
+        } while nowMs() < deadline
+        XCTFail("the key left the search sheet on screen")
     }
 
     /// The phone's `wait_ready`: the bundle can read neither signposts nor the app's files, so ready is a screen that
@@ -226,7 +256,9 @@ final class LabScenarioTests: XCTestCase {
         case "tap":
             if op.clicks == 2 { point(op.x, op.y).doubleTap() } else { point(op.x, op.y).tap() }
         case "key":
+            let before = op.expect == "dismiss" ? try upperPixels() : nil
             try press(op)
+            if let before { try expectDismiss(from: before) }
         case "wheel":
             try wheel(op)
         case "press":

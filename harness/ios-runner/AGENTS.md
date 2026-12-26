@@ -33,7 +33,7 @@ steps it plays (`translate.py --kpis`): no run, mark or control for the others, 
 | `wait_ready` | waits until the screen stands still for 0.5 s (the bundle reads no signpost and none of the app's files) |
 | `goto`, `click` | a tap, or a double tap for `clicks` 2; `watch` and `expect` are not checked |
 | `wheel` | upward swipes over the target, each at the speed of the `pulse_s` swing from `velocity` to `floor` as it starts, for `seconds` or to the end (looked for on every fifth swipe), between `scroll-start` and `scroll-end`. With `until` the limit is 1500 s, not the scenario's, and a pass that hits it fails the test (`run.sh play` exits 5, no retry, the cells "not run") |
-| `key` | the same key on a hardware keyboard: an iPhone arm answers `cmd+k`, `cmd+a` and `return` |
+| `key` | the same key on a hardware keyboard: an iPhone arm answers `cmd+k`, `cmd+a` and `return`. `expect: "dismiss"` is checked, over the upper half of the screen (clear of the keyboard), and fails the test |
 | `drag` | a 600 ms long press, then the drag |
 | `settle`, `type`, `snap` | `wait`, one character each `interval_ms`, a PNG |
 
