@@ -1,0 +1,2 @@
+WebGL2 fragment shader compiled and drawn
+WebGPU: adapter present

@@ -3,11 +3,9 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 build="$here/.build"
-mkdir -p "$build/fixtures"
-if [[ ! -f "$build/fixtures/clip.mp4" ]]; then
-  swiftc -O "$here/../fixtures/make.swift" -o "$build/make-fixtures"
-  "$build/make-fixtures" "$build/fixtures"
-fi
+mkdir -p "$build"
+# The fixtures are committed, so every stack reads the same bytes: swiftc fixtures/make.swift writes them anew.
+fixtures="$here/../fixtures/files"
 items=("$@")
 [[ ${#items[@]} -gt 0 ]] || items=(shaders video wide-colour pdf-quicklook text share keychain windows menu-bar deep-links)
 for item in "${items[@]}"; do
@@ -15,9 +13,9 @@ for item in "${items[@]}"; do
   cp "$here/$item/probe.swift" "$build/main.swift"
   swiftc -swift-version 5 "$here/common.swift" "$build/main.swift" -o "$build/$item"
   if [[ "$item" == deep-links ]]; then
-    "$here/../deep-link.sh" "$build/$item" basaltprobe-swift "$here/$item" "$build/fixtures"
+    "$here/../deep-link.sh" "$build/$item" basaltprobe-swift "$here/$item" "$fixtures"
     cat "$here/$item/proof.txt"
   else
-    "$build/$item" "$here/$item" "$build/fixtures" || echo "$item: FAILED"
+    "$build/$item" "$here/$item" "$fixtures" || echo "$item: FAILED"
   fi
 done

@@ -1,0 +1,3 @@
+navigator.pdfViewerEnabled: true
+pdf.js 6.5.438: 1 page, text: Basalt probe PDF
+Quick Look thumbnail of clip.mp4: 160x96
