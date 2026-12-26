@@ -303,12 +303,12 @@ the same lines.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen headless, not yet on screen |
+| R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on screen |
+| R3 | done | `Plot` with `Line` and `PlotAxis` of nsh/base/plot, a pointer reads the day (`onHoverChange`). Axes seen headless, the readout not yet on screen |
+| R4 | done | `selectable` view around the list: a selection runs across blocks and chapters, over the rows that exist (a recycled row leaves it). Not yet tried on screen |
+| R5 | own-drawn | nsh has no system find bar: the shell's text field (native, so an input method composes; kana not tried), an own bar with count and steps, `searchMatches`. A match in a code block is counted and reached but not drawn. Seen headless |
+| R6 | own-drawn | Level 1 and 2 headings in a side list; `scrollToIndex`, then `revealRange` for a later heading. Seen headless |
 | T1 | done | `setColorScheme` with light, dark and system. Headless only |
 | T2 | done | On, off or the system's answer (read by `lab-nsh`, nsh reports none) over the four sets. Headless only |
 | T3 | done | The default brand and the five shipped presets through `setTheme`; the sidebar follows. Headless only |
@@ -342,12 +342,12 @@ the same lines.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen in the simulator, not on a phone |
+| R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on a device or simulator |
+| R3 | done | `Plot` with `Line` and `PlotAxis`; nsh reports no hover on a touch screen, so a held or sideways-dragged finger reads the day. Chart seen in the simulator, the touch not yet tried |
+| R4 | done | `selectable` view around the list, the system's handles and menu; a selection covers the rows that exist. Not yet tried on a device |
+| R5 | own-drawn | No UIFindInteraction through nsh: the navigation bar's text field, an own bar with count and steps, `searchMatches`. A match in a code block is counted and reached but not drawn. Bar and count seen in the simulator |
+| R6 | own-drawn | Level 1 and 2 headings in the shell's sheet; `scrollToIndex`, then `revealRange` for a later heading. Seen headless |
 | T1 | done | `setColorScheme` with light, dark and system. System seen in the iPhone 17 simulator, light and dark headless |
 | T2 | done | On, off or the system's answer (read by `lab-nsh`, nsh reports none) over the four sets. Headless; the control seen in the simulator |
 | T3 | done | The default brand and the five shipped presets through `setTheme`; the tab bar follows. Headless; the swatches seen in the simulator |

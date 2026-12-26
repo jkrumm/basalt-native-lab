@@ -26,6 +26,9 @@ theme.accent.1 = [0.2570, 0.2063]
 theme.accent.2 = [0.2914, 0.2063]
 theme.glass.on = [0.2789, 0.2513]
 theme.glass.solid = [0.3570, 0.2513]
+reader.body = [0.331, 0.065, 0.669, 0.935]
+reader.paragraph.start = [0.352, 0.942]
+reader.paragraph.end = [0.461, 0.974]
 
 # nsh packages release builds only, so the edit is timed through the same command: it bundles again and keeps the runner.
 [kpi_build]

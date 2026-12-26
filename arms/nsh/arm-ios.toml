@@ -24,6 +24,9 @@ theme.accent.1 = [0.3282, 0.2535]
 theme.accent.2 = [0.4402, 0.2535]
 theme.glass.on = [0.4402, 0.2958]
 theme.glass.solid = [0.7748, 0.2958]
+reader.body = [0.0, 0.163, 1.0, 0.74]
+reader.paragraph.start = [0.06, 0.783]
+reader.paragraph.end = [0.6, 0.87]
 
 [kpi_build]
 debug_build = "scripts/nsh-build.sh unsigned nsh-ios"
