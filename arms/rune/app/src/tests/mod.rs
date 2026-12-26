@@ -249,3 +249,27 @@ fn reader_cuts_fence_attributes_in_quoted_blocks_too() {
         .expect("a quoted Rust listing");
     assert!(!quoted.source.contains("rust,"), "{}", quoted.source);
 }
+
+/// The Mac posts `lab.ready` for a frame the display has shown: a discarded one is asked for again on a later frame.
+#[cfg(target_os = "macos")]
+#[test]
+fn ready_waits_for_a_shown_frame() {
+    let file = std::env::temp_dir().join(format!("lab-rune-ready-{}", std::process::id()));
+    let mut s = State {
+        stamps: Some(Stamps::start(file.clone(), None).expect("stamps")),
+        ..State::default()
+    };
+    let ready = || {
+        std::fs::read_to_string(&file)
+            .expect("stamps")
+            .matches("lab.ready")
+            .count()
+    };
+    assert!(s.ready.due(1.0));
+    s.answer_ready(false);
+    assert_eq!(ready(), 0);
+    assert!(s.ready.due(2.0), "a discarded frame is not the last one");
+    s.answer_ready(true);
+    assert_eq!(ready(), 1);
+    assert!(!s.ready.due(3.0));
+}

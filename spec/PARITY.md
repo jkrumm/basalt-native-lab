@@ -17,7 +17,7 @@ the same lines.
 | SH6 | own-drawn | One `Spring::from_response(0.35, 0.85)` (`app/src/motion.rs`) on the sidebar selection, screen changes (fade in), sheet detent snaps and card and photo selection; Rune’s drawn controls, so no system selection animation |
 | SH7 | done | `El::matched` from the grid cell to the viewer image and back on the same spring, the grid thumbnail standing in until the photo is decoded. Seen headless (`scripts/open-viewer.json`), not yet on screen |
 | SH8 | own-drawn | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so the palette, menus and find bar take a frosted fill (`backdrop_blur`), not system glass (anomalyco/rune#12047) |
-| P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers |
+| P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers; the pixels stay on the CPU (`set`), since GPU-only ones never come to rest (anomalyco/rune#11717) |
 | P2 | own-drawn | `on_magnify`, scroll and double-click on an own stage between fit and 1:1; the kit's ImageZoom pans on scroll. Pinch not exercised on a trackpad |
 | P3 | done | No system filmstrip to use: `virtual_cols` in a horizontal scroll, the current photo in its middle, a drag scrubs |
 | P4 | done | The app's `on_key` (also Photo › Previous and Next) |

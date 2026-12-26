@@ -52,6 +52,9 @@ fn sheet_state() -> SheetState {
     )
 }
 
+/// How long after a discarded frame `lab.ready` asks for another: slow enough to cost nothing behind another window.
+const RETRY: Duration = Duration::from_millis(100);
+
 /// A signpost that waits for the frame that shows its cause. The Mac posts when the display has shown it
 /// (`Tx::after_presented`), so it is due at once; elsewhere it is due in the poll after the one that armed it.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -60,13 +63,15 @@ enum Pending {
     No,
     Asked,
     Since(f64),
+    /// The display discarded the frame (the window was not in front yet): due again on a later one.
+    Lost,
 }
 
 impl Pending {
     /// True once, when the signpost is to be sent.
     fn due(&mut self, t: f64) -> bool {
         match *self {
-            Pending::Asked if cfg!(target_os = "macos") => {
+            Pending::Asked | Pending::Lost if cfg!(target_os = "macos") => {
                 *self = Pending::No;
                 return true;
             }
@@ -195,6 +200,22 @@ impl State {
         }
     }
 
+    /// `lab.ready`'s frame was shown, or the display discarded it: then a later frame carries the signpost.
+    fn answer_ready(&mut self, shown: bool) {
+        if shown {
+            self.post_ready();
+        } else {
+            self.ready = Pending::Lost;
+        }
+    }
+
+    /// A discarded reaction is not stamped: no later frame is the one that showed it.
+    fn answer_presented(&mut self, shown: bool) {
+        if shown {
+            self.post_presented();
+        }
+    }
+
     fn post_ready(&self) {
         sys::signpost_ready();
         self.mark("lab.ready");
@@ -247,31 +268,34 @@ fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
         s.ready = Pending::No;
     }
     if s.built.get() == Some(s.screen) && shown == Some(true) && s.ready.due(t) {
-        post(s, tx, State::post_ready);
+        post(s, tx, State::answer_ready);
     }
     if s.presented.due(t) {
-        post(s, tx, State::post_presented);
+        post(s, tx, State::answer_presented);
     }
     let awaiting = s.screen == Screen::Photos && s.photos.awaits_photo();
     let landed = s.awaiting_photo && !awaiting;
     s.awaiting_photo = awaiting;
-    if awaiting || s.ready != Pending::No || s.presented != Pending::No {
+    if awaiting || !matches!(s.ready, Pending::No | Pending::Lost) || s.presented != Pending::No {
         tx.wake_after(Duration::from_millis(4));
+    } else if s.ready == Pending::Lost {
+        tx.wake_after(RETRY);
     }
     landed
 }
 
-/// Sends a signpost for the frame that is being drawn: on the Mac once the display has shown it, not at all if it
-/// never does; on the iPhone at once.
-fn post(s: &State, tx: &mut Tx, send: fn(&State)) {
+/// Answers a signpost for the frame that is being drawn: on the Mac once the display has shown or discarded it; on the
+/// iPhone at once.
+fn post(s: &mut State, tx: &mut Tx, answer: fn(&mut State, bool)) {
     if cfg!(target_os = "macos") {
-        tx.after_presented(move |s: &mut State, outcome, _| {
-            if matches!(outcome, PresentedOutcome::Presented(_)) {
-                send(s);
+        tx.after_presented(move |s: &mut State, outcome, tx| {
+            answer(s, matches!(outcome, PresentedOutcome::Presented(_)));
+            if s.ready == Pending::Lost {
+                tx.wake_after(RETRY);
             }
         });
     } else {
-        send(s);
+        answer(s, true);
     }
 }
 

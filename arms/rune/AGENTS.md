@@ -15,6 +15,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   since the last frame, not a timestamp: a flight sampled after a long step has already settled.
 - `photos.rs` the Photos screen, `thumbs.rs` its decode workers and image cache; headless runs decode in place. Four
   workers take visible cells first and in order, then overscan; no disk cache (docs/SPEC.md lets Rune take RGBA).
+  Decodes go in with `Pixels::set`, never `set_gpu_only`: Rune re-asks for GPU-only bytes when its atlas rests, and on a
+  2x display those decodes never ended.
 - `Drag::clicks` restarts between two presses on an element that only drags: pair double-clicks yourself there.
 - `theme.rs`: the Theme settings and screen. Every bar takes its fill through `theme::surface`; a Mac material shows what is
   behind the window, so no ancestor of one may paint a fill, and a surface over content (palette, menus, find bar) takes
@@ -24,7 +26,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   (both bundle scripts copy it), else from `dataset/reader`.
 - The layout follows `State::phone`, not the target, so headless trees and tests cover both (scenes `shell`, `shell-phone`).
 - A signpost goes out once its frame is shown: on the Mac from `Tx::after_presented`, on the iPhone in the poll after
-  the one that armed it (`Pending`).
+  the one that armed it (`Pending`). A discarded frame
+  (window not in front yet) sends none; `lab.ready` asks again for a later one.
 - Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,
   `rune-ios-build [TARGET=device] [PKG=lab-rune-hello]`. For a fast loop on a warm tree:
   `factory slot run --quick -- cargo nextest run --locked` in `arms/rune`. A new worktree's `target/debug` cloned

@@ -2,7 +2,10 @@
 
 use crate::thumbs::Thumbs;
 use lab_rune::{Screen, State, photos::Photos, view};
-use rune::{ElementInfo, Env, Key, KeyEvent, Runtime};
+use rune::{
+    ElementInfo, Env, Key, KeyEvent, Runtime,
+    image::pixels::{Backing, ImageAtlas, Pixels},
+};
 
 fn runtime(count: usize, size: (f32, f32)) -> Runtime<State> {
     let mut state = State::default();
@@ -278,4 +281,46 @@ fn photos_select_range() {
     assert_eq!(p.selected.len(), 4);
     p.select(2, false, true);
     assert_eq!(p.selected.iter().copied().collect::<Vec<_>>(), [1, 3, 5]);
+}
+
+/// One frame as the GPU renderer draws it: the images in `shown` placed, their pages uploaded, the frame closed.
+fn gpu_frame(atlas: &mut ImageAtlas, shown: &[Pixels]) {
+    for pixels in shown {
+        let (w, h) = pixels.size();
+        atlas.place(pixels, [w as f32, h as f32]);
+    }
+    for page in 0..64 {
+        atlas.drain_page_uploads(page, false, |_, _, _, _, _| {});
+    }
+    atlas.end_frame();
+}
+
+/// The GPU keeps the thumbnails of a resting grid: what Rune does to its atlas at rest asks the app for no decode.
+#[test]
+fn photos_grid_at_rest_decodes_nothing() {
+    let (photos, dir) = dataset("rest", 63);
+    let thumbs = Thumbs::queued(&dir);
+    let images: Vec<Pixels> = photos
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, p)| thumbs.get(&p.id, 298, Some(i)))
+        .collect();
+    while thumbs.work_one().is_some() {}
+    let mut atlas = ImageAtlas::default();
+    atlas.set_backing(Backing::Gpu);
+    // All rows with the overscan, then the rows on screen alone: then the window rests.
+    gpu_frame(&mut atlas, &images);
+    gpu_frame(&mut atlas, &images[..35]);
+    for _ in 0..3 {
+        atlas.rest();
+        assert_eq!(thumbs.work_one(), None, "a decode was asked for at rest");
+        gpu_frame(&mut atlas, &images[..35]);
+        assert_eq!(thumbs.work_one(), None, "a decode was asked for after rest");
+    }
+    // Bytes Rune would have to ask for again are GPU-only ones, with or without a hook that answers.
+    assert!(
+        !images.iter().any(Pixels::needs_reload),
+        "Rune asks for bytes it no longer has"
+    );
 }

@@ -1,5 +1,5 @@
 //! Thumbnails from the core's RGBA entry at the pixel size they are drawn at (SPEC: Rune takes RGBA, not paths): decoded
-//! on workers, visible cells first and in order, overscan after, the newest view before older ones, uploaded once per
+//! on workers, visible cells first and in order, overscan after, the newest view before older ones, decoded once per
 //! photo and size. A headless run decodes where it is asked, so trees and snapshots are complete on their first frame.
 
 use std::{
@@ -10,7 +10,7 @@ use std::{
     ops::Range,
     path::{Path, PathBuf},
     sync::{
-        Arc, Condvar, Mutex, PoisonError, Weak,
+        Arc, Condvar, Mutex, PoisonError,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
 };
@@ -42,16 +42,16 @@ struct Slot {
 }
 
 impl Slot {
-    /// Reads and decodes the file into the handle; `keep` leaves the CPU copy (headless rendering reads it).
-    fn decode(&self, keep: bool) {
+    /// Reads and decodes the file into the handle, which keeps the CPU copy. Never `set_gpu_only`: Rune asks for such
+    /// bytes again when its atlas rests or compacts, and at 2x those re-decodes kept each other going without end.
+    fn decode(&self) {
         let image = fs::read(&self.file)
             .map_err(|e| e.to_string())
             .and_then(|bytes| {
                 imageio::thumbnail_rgba(&bytes, self.edge).map_err(|e| e.to_string())
             });
         match image {
-            Ok(i) if keep => self.pixels.set(i.width, i.height, i.rgba),
-            Ok(i) => self.pixels.set_gpu_only(i.width, i.height, i.rgba),
+            Ok(i) => self.pixels.set(i.width, i.height, i.rgba),
             Err(e) => {
                 eprintln!("lab: {}: {e}", self.file.display());
                 self.failed.store(true, Ordering::Release);
@@ -126,7 +126,7 @@ impl Queue {
                         .unwrap_or_else(PoisonError::into_inner);
                 }
             };
-            slot.decode(false);
+            slot.decode();
         }
     }
 }
@@ -176,11 +176,11 @@ impl Thumbs {
         thumbs
     }
 
-    /// Decodes the next job here and names its grid cell, `None` once the queue is empty.
+    /// Decodes the next job here as a worker does and names its grid cell, `None` once the queue is empty.
     #[cfg(test)]
     pub fn work_one(&self) -> Option<Option<usize>> {
         let slot = self.queue.as_ref()?.jobs.lock().expect("jobs").take()?;
-        slot.decode(true);
+        slot.decode();
         let cell = slot.cell.load(Ordering::Relaxed);
         Some((cell != NO_CELL).then_some(cell))
     }
@@ -238,7 +238,7 @@ impl Thumbs {
         if slot.pixels.size() == (0, 0) && !slot.failed.load(Ordering::Acquire) {
             match &self.queue {
                 Some(queue) => queue.push(slot.clone()),
-                None => slot.decode(true),
+                None => slot.decode(),
             }
         }
         slot.pixels.clone()
@@ -261,7 +261,7 @@ impl Thumbs {
     }
 
     fn slot(&self, id: &str, edge: u32) -> Arc<Slot> {
-        let slot = Arc::new(Slot {
+        Arc::new(Slot {
             pixels: Pixels::new(),
             file: lab_core::dataset::local_path(&self.images, id),
             edge,
@@ -269,18 +269,7 @@ impl Thumbs {
             failed: AtomicBool::new(false),
             cell: AtomicUsize::new(NO_CELL),
             build: AtomicU64::new(0),
-        });
-        if let Some(queue) = &self.queue {
-            let (queue, weak): (Weak<Queue>, Weak<Slot>) =
-                (Arc::downgrade(queue), Arc::downgrade(&slot));
-            // The GPU gave up the image (an eviction, a hidden window): decode it again.
-            slot.pixels.on_reload(move |_| {
-                if let (Some(queue), Some(slot)) = (queue.upgrade(), weak.upgrade()) {
-                    queue.push(slot);
-                }
-            });
-        }
-        slot
+        })
     }
 }
 
