@@ -898,7 +898,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1266,7 +1266,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2734,7 +2734,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3271,8 +3271,7 @@ dependencies = [
 [[package]]
 name = "tauri"
 version = "3.0.0-alpha.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4104989823da7b2b452b7f12d5e0d538c21290c44696b534423fd1ecc3a9b51"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "anyhow",
  "bytes",
@@ -3318,8 +3317,7 @@ dependencies = [
 [[package]]
 name = "tauri-build"
 version = "3.0.0-alpha.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c829d52addd969fe92e2d76eb80c730c37b5688a7051351419ed1a754be08bf3"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "anyhow",
  "cargo_toml",
@@ -3338,8 +3336,7 @@ dependencies = [
 [[package]]
 name = "tauri-codegen"
 version = "3.0.0-alpha.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89a511fc499a23bd7e50c3c3ca7ba120adc4b2a99b2028dfbae60fecf6883951"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "base64 0.23.1",
  "brotli",
@@ -3362,8 +3359,7 @@ dependencies = [
 [[package]]
 name = "tauri-macros"
 version = "3.0.0-alpha.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e10183c8e0eeef4f0855d310fa5f9716a15f9ea2ec8ee37d75d18de47f9768a1"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -3376,8 +3372,7 @@ dependencies = [
 [[package]]
 name = "tauri-runtime"
 version = "3.0.0-alpha.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f7449d96d05979c9aacff3bdcd0d3d66ada127e0e424d5d2bd220f6f6353169"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "cookie",
  "dpi",
@@ -3397,8 +3392,7 @@ dependencies = [
 [[package]]
 name = "tauri-runtime-wry"
 version = "3.0.0-alpha.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2b5fc2b353eb6a21f1a4776d4a94a2c0d2c615e50ec7e522bde3a8dc1e29b99"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "gtk",
  "http",
@@ -3423,8 +3417,7 @@ dependencies = [
 [[package]]
 name = "tauri-utils"
 version = "3.0.0-alpha.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f8e7055b5a57f70da31658b012015407266900746689760b239a5270a03f0ac"
+source = "git+https://github.com/tauri-apps/tauri?rev=cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0#cb14e64e6fc3ecbfa5a76d60fd888baa9bd055a0"
 dependencies = [
  "anyhow",
  "brotli",
@@ -3477,7 +3470,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4142,7 +4135,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
