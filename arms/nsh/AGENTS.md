@@ -12,6 +12,8 @@ change here or to the core's API.
 - Every action is one row of `app/actions.ts`; the menu bar and the shortcuts read that table.
 - A screen calls `announceReady` when its first rows are laid out, and changes state through `react`, which posts
   `lab.presented`. Read `spec/comparability.md` first: those two calls are the measured numbers.
+- The Reader's corpus is not read from the dataset directory in a packaged app: `scripts/nsh-build.sh` copies
+  `dataset/reader` into the bundle before it is signed, and `corpus_dir` (`ext/lab-nsh/src/reader.rs`) prefers that copy.
 - Files an app imports must lie in its own directory; what both share as data is inline (the menu bar icon).
 - Colours: `tokens.ts` maps every role to a class, `surface.card` as `bg-surface-card`. After `make tokens` run `make nsh-theme`.
 

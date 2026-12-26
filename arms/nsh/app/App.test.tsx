@@ -38,7 +38,8 @@ test("shell_phone finds the four screens at 393x852", async () => {
     const id = title.toLowerCase();
     const app = await open("./App.tsx", { ...PHONE, modules: port({ screen: id }).modules });
     await app.waitFor(`id:page-${id}`);
-    expect(app.texts()).toContain(title);
+    // A placeholder names its screen itself; a built screen leaves that to the navigation bar, which headless does not show.
+    if (id !== "reader") expect(app.texts()).toContain(title);
   }
 });
 
