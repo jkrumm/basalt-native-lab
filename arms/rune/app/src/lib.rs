@@ -3,6 +3,8 @@
 
 mod actions;
 mod board;
+pub mod due;
+mod due_view;
 mod kit;
 pub mod motion;
 pub mod photos;
@@ -99,6 +101,7 @@ pub struct State {
     pub reader: reader::Reader,
     pub counts: Counts,
     pub board: board::BoardState,
+    pub due: due_view::DueState,
     db: Option<Db>,
     /// The database, the manifest or the dataset did not open: no `lab.ready`.
     broken: bool,
@@ -134,6 +137,7 @@ impl Default for State {
             reader: reader::Reader::default(),
             counts: Counts::default(),
             board: board::BoardState::default(),
+            due: due_view::DueState::default(),
             db: None,
             broken: false,
             width: Cell::new(393.0),
@@ -168,6 +172,7 @@ impl State {
     pub(crate) fn navigate(&mut self, screen: Screen, tx: &mut Tx) {
         self.react(tx);
         if self.screen != screen {
+            self.due.picker = None;
             self.screen = screen;
             self.ready = Pending::Asked;
         }
@@ -276,6 +281,9 @@ fn poll(s: &mut State, t: f64, tx: &mut Tx) -> bool {
     let awaiting = s.screen == Screen::Photos && s.photos.awaits_photo();
     let landed = s.awaiting_photo && !awaiting;
     s.awaiting_photo = awaiting;
+    s.poll_due(tx);
+    #[cfg(target_os = "macos")]
+    mac::sync_menu(s);
     if awaiting || !matches!(s.ready, Pending::No | Pending::Lost) || s.presented != Pending::No {
         tx.wake_after(Duration::from_millis(4));
     } else if s.ready == Pending::Lost {
@@ -347,6 +355,16 @@ fn spec() -> AppSpec<State> {
             ("board-phone", |s| {
                 s.phone = true;
                 board::demo(s);
+            }),
+            ("due", |s| {
+                s.phone = false;
+                board::demo(s);
+                s.screen = Screen::Due;
+            }),
+            ("due-phone", |s| {
+                s.phone = true;
+                board::demo(s);
+                s.screen = Screen::Due;
             }),
             ("photos", |s| scene(s, false)),
             ("photos-phone", |s| scene(s, true)),
@@ -449,6 +467,7 @@ fn launch(variant: Variant, args: Args) -> State {
         });
         s.footprint = Some(file);
     }
+    s.due.notifier = Some(Box::new(port::SystemNotifier));
     if variant == Variant::Lab {
         let paths = paths(&home, arm);
         s.broken = !paths.manifest.is_file() || !paths.images.is_dir();
@@ -492,7 +511,21 @@ pub fn start(variant: Variant) {
     #[cfg(target_os = "macos")]
     mac::run(state);
     #[cfg(not(target_os = "macos"))]
-    App::new(spec()).with_state(state).run();
+    {
+        let app = App::new(spec()).with_state(state);
+        open_due_on_click(app.handle());
+        app.run();
+    }
+}
+
+/// A chosen notification opens "Due". Set before the app runs, so the click that launched it arrives too.
+fn open_due_on_click(handle: rune::AppHandle<State>) {
+    rune_notify::on_click(move |click| {
+        if click.id.starts_with(due::ID_PREFIX) {
+            handle.update(|s, tx| s.navigate(Screen::Due, tx));
+            handle.open();
+        }
+    });
 }
 
 #[cfg(target_os = "macos")]

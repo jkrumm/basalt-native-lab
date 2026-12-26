@@ -3,12 +3,15 @@
 
 use std::borrow::Cow;
 
-use rune::{Anim, Cx, El, GrowthSpec, Tx, col, el, row, text, text_input};
+use rune::{Anim, Cx, El, GrowthSpec, Shortcut, Tx, col, el, row, text, text_input};
 use rune_kit_core::{
     Kit, Sheet, SheetDesktopPresentation, SheetDetent, Sidebar, SidebarRow, Toolbar,
 };
 
-use crate::{Screen, State, board, kit, motion, motion::SELECTION_SPRING, photos, reader, theme};
+use crate::{
+    Screen, State, actions, board, due_view, kit, motion, motion::SELECTION_SPRING, photos, reader,
+    theme,
+};
 
 pub const SIDEBAR_WIDTH: f32 = 200.0;
 /// Room for the traffic lights above the first sidebar row, the toolbar's height.
@@ -172,11 +175,26 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .key("window")
         // A hardware keyboard: the iPhone has no menu, so Cmd-K is read here (harness/ios-runner plays s10 with it).
         .on_key_preview(|s: &mut State, ev, tx: &mut Tx| {
-            let search = !s.hello && ev.is_command('k');
-            if search {
-                s.open_search(tx);
+            if s.hello {
+                return false;
             }
-            search
+            if ev.is_command('k') {
+                s.open_search(tx);
+                return true;
+            }
+            // The card shortcuts of the action table; without one allowed, the key stays with the view under it.
+            let action = actions::card_actions().map(|(a, _)| a).find(|a| {
+                a.shortcut
+                    .parse::<Shortcut>()
+                    .is_ok_and(|k| k.matches_key(ev))
+            });
+            match action {
+                Some(action) if action.enabled(s) => {
+                    (action.run)(s, tx);
+                    true
+                }
+                _ => false,
+            }
         })
         .w_full()
         .h_full()
@@ -329,12 +347,16 @@ fn screen_content(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     if screen == Screen::Theme && !s.hello {
         return theme::screen(s, k, cx);
     }
+    if screen == Screen::Due && !s.hello {
+        return due_view::screen(s, k, cx);
+    }
     let mut body = col()
         .key(match screen {
             Screen::Photos => "screen-photos",
             Screen::Board => "screen-board",
             Screen::Reader => "screen-reader",
             Screen::Theme => "screen-theme",
+            Screen::Due => "screen-due",
         })
         .w_full()
         .grow(1.0)

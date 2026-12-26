@@ -17,10 +17,17 @@ pub enum Screen {
     Board,
     Reader,
     Theme,
+    Due,
 }
 
 impl Screen {
-    pub const ALL: [Screen; 4] = [Screen::Photos, Screen::Board, Screen::Reader, Screen::Theme];
+    pub const ALL: [Screen; 5] = [
+        Screen::Photos,
+        Screen::Board,
+        Screen::Reader,
+        Screen::Theme,
+        Screen::Due,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -28,6 +35,7 @@ impl Screen {
             Screen::Board => "board",
             Screen::Reader => "reader",
             Screen::Theme => "theme",
+            Screen::Due => "due",
         }
     }
 
@@ -37,6 +45,7 @@ impl Screen {
             Screen::Board => "Board",
             Screen::Reader => "Reader",
             Screen::Theme => "Theme",
+            Screen::Due => "Due",
         }
     }
 
@@ -47,6 +56,7 @@ impl Screen {
             Screen::Board => "nav-board",
             Screen::Reader => "nav-reader",
             Screen::Theme => "nav-theme",
+            Screen::Due => "nav-due",
         }
     }
 }
@@ -302,9 +312,31 @@ impl Runner {
     }
 }
 
-/// The calls into `lab.c`; no-ops off Apple platforms.
+/// The system's pending notifications through `due.m`.
+pub struct SystemNotifier;
+
+impl crate::due::Notifier for SystemNotifier {
+    fn sync(&mut self, pending: &[crate::due::Reminder], ask: bool) {
+        let list: String = pending
+            .iter()
+            .map(|r| {
+                let title = r.title.replace(['\t', '\n', '\0'], " ");
+                let day = r.day;
+                format!(
+                    "{}\t{}\t{}\t{}\t{title}\n",
+                    r.card, day.year, day.month, day.day
+                )
+            })
+            .collect();
+        sys::due_sync(&list, ask);
+    }
+}
+
+/// The calls into `lab.c` and `due.m`; no-ops off Apple platforms.
 pub mod sys {
     #![allow(unsafe_code)]
+
+    use crate::due::{Day, Now};
 
     #[cfg(target_vendor = "apple")]
     mod ffi {
@@ -316,7 +348,88 @@ pub mod sys {
             #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
             pub safe fn lab_process_start_ms() -> f64;
             pub safe fn lab_footprint_mib() -> f64;
+            pub safe fn lab_local_now() -> i64;
+            pub unsafe fn lab_picker_attach(
+                host: *mut std::ffi::c_void,
+                year: i32,
+                month: i32,
+                day: i32,
+            );
+            pub unsafe fn lab_picker_value(host: *mut std::ffi::c_void) -> i32;
+            pub unsafe fn lab_due_sync(list: *const std::ffi::c_char, ask: i32);
         }
+    }
+
+    /// The local date and hour.
+    pub fn local_now() -> Now {
+        #[cfg(target_vendor = "apple")]
+        let packed = ffi::lab_local_now();
+        #[cfg(not(target_vendor = "apple"))]
+        let packed: i64 = 1970_01_01_00;
+        Now {
+            day: Day {
+                year: (packed / 1_000_000) as i32,
+                month: (packed / 10_000 % 100) as u32,
+                day: (packed / 100 % 100) as u32,
+            },
+            hour: (packed % 100) as u32,
+        }
+    }
+
+    pub fn due_sync(list: &str, ask: bool) {
+        #[cfg(target_vendor = "apple")]
+        if let Ok(list) = std::ffi::CString::new(list) {
+            // SAFETY: a NUL-terminated string that due.m copies before it returns.
+            unsafe { ffi::lab_due_sync(list.as_ptr(), i32::from(ask)) };
+        }
+        #[cfg(not(target_vendor = "apple"))]
+        let _ = (list, ask);
+    }
+
+    /// The `NSView` or `UIView` of a hosted view, once it is in a window. Main thread only.
+    #[cfg(target_vendor = "apple")]
+    fn host(view: &rune::NativeView) -> Option<*mut std::ffi::c_void> {
+        use rune::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        if !view.in_window() {
+            return None;
+        }
+        match view.window_handle().ok()?.as_raw() {
+            #[cfg(target_os = "macos")]
+            RawWindowHandle::AppKit(h) => Some(h.ns_view.as_ptr()),
+            #[cfg(target_os = "ios")]
+            RawWindowHandle::UiKit(h) => Some(h.ui_view.as_ptr()),
+            _ => None,
+        }
+    }
+
+    /// Puts the platform's date control into `view`; false while the view is in no window yet.
+    pub fn attach_picker(view: &rune::NativeView, day: Day) -> bool {
+        #[cfg(target_vendor = "apple")]
+        if let Some(host) = host(view) {
+            // SAFETY: `host` is the live view of the slot, used on the main thread that owns it.
+            unsafe {
+                ffi::lab_picker_attach(host, day.year, day.month as i32, day.day as i32);
+            }
+            return true;
+        }
+        let _ = (view, day);
+        false
+    }
+
+    /// The day the control in `view` shows.
+    pub fn picked(view: &rune::NativeView) -> Option<Day> {
+        #[cfg(target_vendor = "apple")]
+        if let Some(host) = host(view) {
+            // SAFETY: as in `attach_picker`.
+            let packed = unsafe { ffi::lab_picker_value(host) };
+            return (packed > 0).then_some(Day {
+                year: packed / 10_000,
+                month: (packed / 100 % 100) as u32,
+                day: (packed % 100) as u32,
+            });
+        }
+        let _ = view;
+        None
     }
 
     pub fn signpost_ready() {

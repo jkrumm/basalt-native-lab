@@ -15,7 +15,7 @@ use rune_kit_core::{
     Kit, Menu, MenuItem, Sheet, SheetDesktopPresentation, SheetDetent, SheetState,
 };
 
-use crate::{Screen, State, actions, motion::SELECTION_SPRING, theme};
+use crate::{Screen, State, actions, due::Day, motion::SELECTION_SPRING, theme};
 
 /// A card with its gap, fixed so a column virtualises without measuring.
 pub const ROW: f32 = 64.0;
@@ -139,12 +139,17 @@ fn word_score(word: &str, text: &[char]) -> Option<i32> {
         .max()
 }
 
-/// The palette's rows for the query: commands and cards, best first.
+/// The palette's rows for the query: commands and cards, best first. A card action is listed where it is allowed on the
+/// selected card; the iPhone's search sheet lists those alone.
 pub fn results(s: &State) -> Vec<(Pick, String)> {
     let query = s.board.query.text.as_str();
     let commands = actions::ACTIONS
         .iter()
-        .filter(|a| !s.phone && a.id != "board.palette")
+        .filter(|a| match &a.card {
+            // The search field has the keyboard, so `board_keys` does not apply: picking closes it first.
+            Some(card) => s.board.selected.is_some_and(|id| (card.allowed)(s, id)),
+            None => !s.phone && a.id != "board.palette",
+        })
         .map(|a| (Pick::Command(a.id), a.title.to_owned()));
     let cards = s
         .board
@@ -198,10 +203,11 @@ impl State {
             }
             Err(e) => eprintln!("lab: board: {e}"),
         }
+        self.sync_due();
     }
 
     /// One core operation, then the columns again (B7).
-    fn board_change<T>(
+    pub(crate) fn board_change<T>(
         &mut self,
         tx: &mut Tx,
         change: impl FnOnce(&mut Db) -> lab_core::Result<T>,
@@ -274,6 +280,13 @@ impl State {
         }
     }
 
+    /// Sorts, or unsorts, the card's column.
+    pub(crate) fn sort_column_of(&mut self, id: i64, tx: &mut Tx) {
+        if let Some((c, _)) = self.board.locate(id) {
+            self.toggle_sort(c, tx);
+        }
+    }
+
     fn toggle_sort(&mut self, c: usize, tx: &mut Tx) {
         self.commit_edit(tx);
         if !self.board.sorted.remove(&c) {
@@ -323,7 +336,7 @@ impl State {
         self.board_change(tx, |db| board::move_card(db, id, column, row));
     }
 
-    fn move_to_end(&mut self, id: i64, to: usize, tx: &mut Tx) {
+    pub(crate) fn move_to_end(&mut self, id: i64, to: usize, tx: &mut Tx) {
         let end = self.board.cards.get(to).map_or(0, Vec::len);
         self.move_card(id, to, end, tx);
     }
@@ -361,11 +374,18 @@ impl State {
             && self.board.editing.is_none()
             && !self.board.searching()
             && !self.search_focused
+            && self.due.picker.is_none()
     }
 
-    pub(crate) fn edit_selected(&mut self, tx: &mut Tx) {
-        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
-            self.begin_edit(id, tx);
+    /// A card action on the selected card, where the declaration allows it.
+    pub(crate) fn perform(&mut self, action: &str, tx: &mut Tx) {
+        let Some(card) = actions::find(action).and_then(|a| a.card.as_ref()) else {
+            return;
+        };
+        if let Some(id) = self.board.selected.filter(|_| self.board_keys())
+            && (card.allowed)(self, id)
+        {
+            (card.apply)(self, id, tx);
         }
     }
 
@@ -383,34 +403,6 @@ impl State {
             let cards = &self.board.cards[c];
             cards.get(r).or_else(|| cards.last()).map(|x| x.id)
         });
-    }
-
-    pub(crate) fn estimate_selected(&mut self, tx: &mut Tx) {
-        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
-            self.begin_estimate(id, tx);
-        }
-    }
-
-    /// The menu's "Sort by Estimate" is the column menu's, on the selected card's column.
-    pub(crate) fn sort_selected(&mut self, tx: &mut Tx) {
-        let Some(id) = self.board.selected.filter(|_| self.board_keys()) else {
-            return;
-        };
-        if let Some((c, _)) = self.board.locate(id) {
-            self.toggle_sort(c, tx);
-        }
-    }
-
-    pub(crate) fn duplicate_selected(&mut self, tx: &mut Tx) {
-        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
-            self.duplicate(id, tx);
-        }
-    }
-
-    pub(crate) fn delete_selected(&mut self, tx: &mut Tx) {
-        if let Some(id) = self.board.selected.filter(|_| self.board_keys()) {
-            self.delete(id, tx);
-        }
     }
 
     pub(crate) fn undo(&mut self, tx: &mut Tx) {
@@ -491,7 +483,7 @@ impl State {
         );
     }
 
-    fn show_page(&mut self, page: usize, tx: &mut Tx) {
+    pub(crate) fn show_page(&mut self, page: usize, tx: &mut Tx) {
         self.react(tx);
         self.board.page = page;
         // A page is two columns, one window wide.
@@ -524,11 +516,11 @@ fn board_key(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     }
     let step = match ev.key {
         Key::Enter => {
-            s.edit_selected(tx);
+            s.perform("card.edit", tx);
             return true;
         }
         Key::Backspace | Key::Delete => {
-            s.delete_selected(tx);
+            s.perform("card.delete", tx);
             return true;
         }
         Key::Up => (0, -1),
@@ -687,6 +679,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
         muted: k.c.text_muted,
         page: k.c.page,
         accent: k.c.text_accent,
+        danger: k.c.danger.fg,
     };
     let (title_style, label_style) = (k.ty.body, k.ty.small);
     let list = col().w_full().growth(GrowthSpec::default()).virtual_rows(
@@ -720,9 +713,15 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                 .fill(colors.fill)
                 .child(
                     col().grow(1.0).min_w(0.0).child(title).child(
-                        text(card.label.clone())
-                            .font(label_style)
-                            .color(colors.muted),
+                        row()
+                            .gap(8.0)
+                            .center_y()
+                            .child(
+                                text(card.label.clone())
+                                    .font(label_style)
+                                    .color(colors.muted),
+                            )
+                            .children(due_badge(s, card, label_style, colors)),
                     ),
                 )
                 .child(badge(s, card, editing, label_style, colors));
@@ -889,6 +888,30 @@ struct Colors {
     muted: rune::Color,
     page: rune::Color,
     accent: rune::Color,
+    danger: rune::Color,
+}
+
+/// The due date on a card, day and short month; a past one in the danger colour.
+fn due_badge(s: &State, card: &Card, style: TextStyle, colors: Colors) -> Option<El> {
+    let due = Day::parse(card.due.as_deref()?)?;
+    let overdue = due < s.now().day;
+    Some(
+        row()
+            .key(format!("due-{}", card.id))
+            .label(format!(
+                "Due {}{}",
+                due.short(),
+                if overdue { ", overdue" } else { "" }
+            ))
+            .px(6.0)
+            .radius(8.0)
+            .fill(colors.page)
+            .child(text(due.short()).font(style).color(if overdue {
+                colors.danger
+            } else {
+                colors.muted
+            })),
+    )
 }
 
 fn search_input(s: &State, k: &Kit) -> El {
@@ -962,48 +985,28 @@ fn result_list(s: &State, k: &Kit) -> El {
 
 /// The context menu, the palette and the search sheet, above the screen.
 pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
+    crate::due_view::overlay(s, k, layer);
     if let Some((id, at)) = s.board.menu {
         let mut menu = Menu::new("card-menu")
             .label("Card")
             .open(true)
             .at(at.x, at.y)
             .on_close(|s: &mut State| s.board.menu = None);
-        let from = s.board.locate(id).map(|(c, _)| c);
-        for (c, column) in s
-            .board
-            .columns
-            .iter()
-            .enumerate()
-            .filter(|(c, _)| Some(*c) != from)
-        {
-            menu = menu.item(
-                MenuItem::new(format!("Move to {}", column.title))
-                    .key(format!("menu-move-{c}"))
-                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
-                        s.board.menu = None;
-                        s.move_to_end(id, c, tx);
-                    }),
-            );
+        let column = s.board.locate(id).map(|(c, _)| c);
+        for (action, card) in actions::card_actions().filter(|(_, a)| (a.allowed)(s, id)) {
+            let apply = card.apply;
+            let mut item = MenuItem::new(action.title)
+                .key(card.key)
+                .danger(action.id == "card.delete")
+                .on_select_tx(move |s: &mut State, tx: &mut Tx| {
+                    s.board.menu = None;
+                    apply(s, id, tx);
+                });
+            if action.id == "board.sort" {
+                item = item.checked(column.is_some_and(|c| s.board.sorted.contains(&c)));
+            }
+            menu = menu.item(item);
         }
-        menu = menu
-            .separator()
-            .item(
-                MenuItem::new("Duplicate")
-                    .key("menu-duplicate")
-                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
-                        s.board.menu = None;
-                        s.duplicate(id, tx);
-                    }),
-            )
-            .item(
-                MenuItem::new("Delete")
-                    .key("menu-delete")
-                    .danger(true)
-                    .on_select_tx(move |s: &mut State, tx: &mut Tx| {
-                        s.board.menu = None;
-                        s.delete(id, tx);
-                    }),
-            );
         theme::frosted_menu(s, k, menu).build_overlay(k, layer);
     }
     if let Some(c) = s.board.column_menu
@@ -1013,7 +1016,7 @@ pub fn overlays(s: &State, k: &Kit, cx: &mut Cx<State>, layer: &mut Vec<El>) {
             .open(true)
             .on_close(|s: &mut State| s.board.column_menu = None)
             .item(
-                MenuItem::new("Sort by estimate")
+                MenuItem::new(actions::find("board.sort").map_or("", |a| a.title))
                     .key("menu-sort-estimate")
                     .checked(s.board.sorted.contains(&c))
                     .on_select_tx(move |s: &mut State, tx: &mut Tx| {

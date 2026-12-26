@@ -2,18 +2,37 @@
 
 use std::cell::RefCell;
 
-use rune::{App, Chrome, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec};
+use rune::{App, AppHandle, Chrome, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec};
 
 use crate::{State, actions, headless, port::Counts, spec};
 
 thread_local! {
     /// The menu bar extra, owned by the main thread that built it; `sync_tray` keeps its label current.
     static TRAY: RefCell<Option<Tray>> = const { RefCell::new(None) };
+    /// The app and the card actions its menu bar shows as allowed.
+    static MENU: RefCell<Option<(AppHandle<State>, Vec<bool>)>> = const { RefCell::new(None) };
+}
+
+/// Sets the menu bar again when what the card actions allow has changed.
+pub(crate) fn sync_menu(s: &State) {
+    MENU.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        let Some((handle, shown)) = slot.as_mut() else {
+            return;
+        };
+        let enabled: Vec<bool> = actions::card_actions().map(|(a, _)| a.enabled(s)).collect();
+        if *shown == enabled {
+            return;
+        }
+        match handle.set_menu(actions::menu_items_for(s)) {
+            Ok(()) => *shown = enabled,
+            Err(e) => eprintln!("lab: menu: {e}"),
+        }
+    });
 }
 
 pub fn run(state: State) {
-    let counts = state.counts;
-    // A native material sits under the drawn layer only in a transparent window (docs/spikes/rune.md), which the
+    let counts = state.counts; // A native material sits under the drawn layer only in a transparent window (docs/spikes/rune.md), which the
     // Liquid Glass of SH8 and T4 needs later; the content panes paint their own fill.
     let mut app = App::new(spec())
         .with_state(state)
@@ -23,6 +42,7 @@ pub fn run(state: State) {
             traffic_lights: Some((18.0, 17.0)),
             drag_regions: true,
         });
+    // All on until the first frame: `sync_menu` then turns off what is not allowed.
     for item in actions::menu_items() {
         app = app.menu_item(item);
     }
@@ -31,6 +51,8 @@ pub fn run(state: State) {
     }
     app = app.keep_running();
     let handle = app.handle();
+    crate::open_due_on_click(handle.clone());
+    MENU.with(|slot| *slot.borrow_mut() = Some((handle.clone(), Vec::new())));
     let spec = TraySpec::new("com.jkrumm.basaltlab.rune.mac", "Basalt Lab", icon())
         .tooltip(tray_label(counts))
         .menu_on_primary_click(true)

@@ -10,10 +10,11 @@ family = "single"
 
 # Fractions of the screen (spec/arm-toml.md), read off the headless tree of the 393 x 852 shell. The screen rows add their own.
 [targets]
-nav.photos = [0.125, 0.93]
-nav.board = [0.375, 0.93]
-nav.reader = [0.625, 0.93]
-nav.theme = [0.875, 0.93]
+nav.photos = [0.1, 0.93]
+nav.board = [0.3, 0.93]
+nav.reader = [0.5, 0.93]
+nav.theme = [0.7, 0.93]
+nav.due = [0.9, 0.93]
 photos.grid = [0.0, 0.2, 1.0, 0.6]
 board.card = [0.0102, 0.2864, 0.4796, 0.0657]
 board.column2 = [0.5102, 0.2864, 0.4796, 0.5422]

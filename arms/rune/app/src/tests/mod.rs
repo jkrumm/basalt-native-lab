@@ -1,5 +1,6 @@
 // Every headless test is one binary: each test binary links the whole of Rune (about 1.2 GiB) and cargo links one per job.
 mod board;
+mod due;
 // The four screen modules were integration tests, outside the crate, where this lint does not fire on `State`.
 #[expect(
     clippy::field_reassign_with_default,

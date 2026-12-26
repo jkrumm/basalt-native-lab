@@ -88,6 +88,7 @@ fn kit(set: &ThemeSet, density: Density) -> Kit {
     k.c.icon_muted = role("ink.ink-muted");
     k.c.bg_accent = role("brand.brand-fill");
     k.c.icon_accent = role("brand.brand");
+    k.c.danger.fg = role("status.bad");
     // T5: the control height and the padding of the density.
     let (height, padding) = match density {
         Density::Compact => (points(set, "size.ctl-h"), points(set, "space") * 2.0),

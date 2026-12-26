@@ -7,6 +7,11 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
 - `app/src/lib.rs` state and the per-frame `poll`; `shell.rs` the Mac and iPhone layouts; `mac.rs` window, menu and menu bar
   extra; `actions.rs` the one table of actions (a new action goes there, SH4); `port.rs` + `lab.c` the port
   (PROTOCOL.md section 4); `kit.rs` the basalt tokens on Rune's Kit.
+- `due.rs` the pure due-date rules and the notification port, `due_view.rs` the date control and the "Due" screen,
+  `due.m` the system date picker and pending notifications (Rune only posts at once). A test hands `State::due` a clock
+  and a recording notifier; the headless runtime runs no `poll`.
+- A card action is one entry of `actions.rs` with `card` set: the context menu, menu bar, palette, search sheet and
+  shortcuts read it from there.
 - `board.rs` the Board. Its cards move by Rune's element drag payload, not the kit's `sortable`: that one cannot drag
   between several virtualised lists. A held touch lifts the payload, so the iPhone's context menu opens when a card is let
   go on itself.

@@ -21,6 +21,7 @@ tooling = ["rune/tooling"]
 rune = { workspace = true }
 rune-kit-core = { workspace = true }
 rune-markdown = { workspace = true }
+rune-notify = { workspace = true }
 lab-core = { workspace = true }
 imageio = { workspace = true }
 theme = { workspace = true }
