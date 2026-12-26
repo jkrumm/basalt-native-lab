@@ -5,7 +5,7 @@
 #   unsigned  the iPhone app at app_path, unsigned
 #   sim       the iPhone app for the simulator, in sim/ beside app_path's directory
 #   device    the same, stamped with LAB_VERSION and LAB_SHA and development signed. Its profile comes from a throwaway stub
-#             build, and with it the entitlements: the App Group is in them once the App ID has it
+#             build, and with it the entitlements: the stub asks for the App Group, so the App ID has to hold it
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
@@ -40,6 +40,14 @@ sign_ios() {
   mkdir "$work/stub"
   cp arms/nsh/ios-stub/Stub.swift "$work/stub/"
   sed "s/__BUNDLE_ID__/$id/" arms/nsh/ios-stub/project.yml >"$work/stub/project.yml"
+  # Xcode signs a stub that asks for no entitlement with the wildcard profile, which carries no App Group. The twin reads
+  # no photos, so its App ID has no group.
+  local group=""
+  if [[ "$arm" != *-hello ]]; then
+    group=group.com.jkrumm.basaltlab
+    printf '    entitlements:\n      path: Stub.entitlements\n      properties:\n        com.apple.security.application-groups: [%s]\n' \
+      "$group" >>"$work/stub/project.yml"
+  fi
   (cd "$work/stub" && xcodegen generate --quiet)
   xcodebuild -project "$work/stub/profilestub.xcodeproj" -scheme profilestub -derivedDataPath "$work/dd" \
     -destination generic/platform=iOS "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" build >"$work/stub.log" 2>&1 ||
@@ -47,6 +55,10 @@ sign_ios() {
   stub="$work/dd/Build/Products/Debug-iphoneos/profilestub.app"
   security cms -D -i "$stub/embedded.mobileprovision" >"$work/profile.plist"
   plutil -extract Entitlements xml1 -o "$work/ent.plist" "$work/profile.plist"
+  if [[ -n "$group" ]] && ! grep -qF "<string>$group</string>" "$work/ent.plist"; then
+    echo "nsh-build: the profile of $id does not carry $group (the App ID needs it in the developer portal)" >&2
+    exit 1
+  fi
   identity="$(codesign -dvv "$stub" 2>&1 | sed -nE 's/^Authority=(Apple Development: .*)$/\1/p' | head -n 1)"
   [[ -n "$identity" ]] || { echo "nsh-build: no Apple Development identity on the stub" >&2; exit 1; }
   cp "$stub/embedded.mobileprovision" "$app/embedded.mobileprovision"
