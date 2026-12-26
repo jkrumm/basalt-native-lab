@@ -16,6 +16,8 @@ change here or to the core's API.
   `dataset/reader` into the bundle before it is signed, and `corpus_dir` (`ext/lab-nsh/src/reader.rs`) prefers that copy.
 - `reveal` and `TextView.revealRange` leave a `List` alone: scroll it with `scrollToIndex`, where a positive `viewOffset`
   pushes the row down.
+- A view with `onPress` is one accessibility element and hides its children: set `accessible={false}` while a field is
+  inside it.
 - Files an app imports must lie in its own directory; what both share as data is inline (the menu bar icon).
 - Colours: `tokens.ts` maps every role to a class, `surface.card` as `bg-surface-card`. After `make tokens` run `make nsh-theme`.
 - Photos (`app/photos-store.ts`, `thumbs.ts`, `components/photos/`): at most 6 thumbnail calls wait in the core, cells on screen

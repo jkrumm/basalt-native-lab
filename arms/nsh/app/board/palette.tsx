@@ -114,9 +114,9 @@ export function Palette() {
         returnKeyType="go"
         class="mx-4 h-10 rounded-lg bg-surface-field px-3 text-base text-foreground placeholder:text-muted-foreground"
       />
-      <List each={results()} keyExtractor={(row) => row.id} estimatedItemSize={44} class="flex-1 px-4">
+      <List each={results()} keyExtractor={(row) => row.id} estimatedItemSize={44} class="flex-1">
         {(row) => (
-          <View role="button" accessibilityLabel={row().label} onPress={() => pick(row().id)} class="h-11 flex-row active:opacity-70">
+          <View role="button" accessibilityLabel={row().label} onPress={() => pick(row().id)} class="h-11 flex-row px-4 active:opacity-70">
             <Line row={row()} />
           </View>
         )}

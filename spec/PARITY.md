@@ -296,13 +296,13 @@ the same lines.
 | P4 | done | The arrow keys and Photo › Previous and Next. Arrow keys, Return and Escape seen on the Mac; no menu item chosen |
 | P5 | done | Shift ranges, Cmd toggles. Selection by click and arrow keys seen on the Mac; Shift and Cmd clicks in headless tests only |
 | P6 | own-drawn | A drawn side panel (Info, Cmd-I) with `Link`s. Seen on the Mac; no link opened |
-| B1 | done | One `List` per column of 200. Seen headless only: the mini console was locked |
-| B2 | own-drawn | nsh's drag (`dragValue`, `onDrop`, its own preview), within and between columns; Opt-Cmd-arrows. Seen headless only |
-| B3 | done | The platform's `Input` in place of the title, on a double click or Return (Edit Card Title is Cmd-Return in the menu). Seen headless only; kana to kanji not tried |
-| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app's (nsh filters by substring). Seen headless only |
-| B5 | done | `Menu.popup`, the system's menu, with Move to, Duplicate and Delete. Seen headless only |
-| B6 | done | Edit > Undo and Redo through the core's history; the text field's own while one has the focus. Seen headless only |
-| B7 | done | Every change is one core board operation; seen headless to survive a reopened app |
+| B1 | done | One `List` per column of 200. Seen on the mini’s screen |
+| B2 | own-drawn | nsh’s drag (`dragValue`, `onDrop`, its own preview). On the mini’s screen: 20 drags between columns (s08) and Opt-Cmd-Right. A drop within a column headless only |
+| B3 | done | The platform’s `Input` in place of the title, on a double click or Return (Edit Card Title is Cmd-Return in the menu). Double click, 50 typed characters (s09) and Return seen on the mini’s screen; the Return key that opens it headless only; kana to kanji not tried |
+| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app’s (nsh filters by substring). Opened, typed and picked on the mini’s screen (s10) |
+| B5 | done | `Menu.popup`, the system’s menu, with Move to, Duplicate and Delete. Headless only: the Mac driver has no right click |
+| B6 | done | Edit > Undo and Redo through the core’s history; the text field’s own while one has the focus. Cmd-Z and Cmd-Shift-Z on a renamed card seen on the mini’s screen |
+| B7 | done | Every change is one core board operation; a renamed and moved card seen again after a relaunch on the mini |
 | R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen on the Mac: s11 scrolled to the end |
 | R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Seen on the Mac |
 | R3 | done | `Plot` with `Line` and `PlotAxis` of nsh/base/plot, a pointer reads the day (`onHoverChange`). Line, axes and readout seen on the Mac |
@@ -335,13 +335,13 @@ the same lines.
 | P4 | done | A paging `List`. A swipe to the next photo seen on a phone |
 | P5 | done | A Select button, then taps mark cells. Seen on a phone |
 | P6 | own-drawn | nsh’s drawn `Sheet` with author, licence and source `Link`s. Seen on a phone; no link opened |
-| B1 | done | Two columns a page under a chip row, one `List` each. Board seen on the simulator; paging not swiped, no iPhone |
-| B2 | own-drawn | nsh's drag after a long press. Not tried by touch on a simulator or an iPhone |
-| B3 | done | The platform's `Input` on a tap on the selected card or a double tap. Not tried on a simulator or an iPhone; kana to kanji not tried |
-| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list; seen headless only |
-| B5 | done | `ContextMenu` with `items`, the system's context menu. Built, not opened: a headless run cannot, no simulator or iPhone tried it |
-| B6 | done | The core's history behind the Undo and Redo buttons of the chip row; seen headless |
-| B7 | done | Every change is one core board operation |
+| B1 | done | Two columns a page under a chip row, one `List` each. Seen on the iPhone, a swipe to the second page included |
+| B2 | own-drawn | nsh’s drag after a long press. 20 drags between columns seen on the iPhone (s08) |
+| B3 | done | The platform’s `Input` on a tap on the selected card or a double tap. On the iPhone a double tap opened it, selected, with the keyboard up. Typing not seen: the driver found no focused element, which the card’s own accessibility element is the likely cause of; the fix is not yet seen on a device. Kana to kanji not tried |
+| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list. Opened from the search button and typed into on the iPhone; Return from the driver picked nothing, and Cmd-K with nothing focused opened nothing (s10 does not run yet) |
+| B5 | done | `ContextMenu` with `items`, the system’s context menu. Seen opened on the iPhone after a long press |
+| B6 | done | The core’s history behind the Undo and Redo buttons of the chip row; headless only |
+| B7 | done | Every change is one core board operation; the dragged cards’ counts seen on the iPhone, a relaunch not tried there |
 | R1 | done | `TextView` of nsh/base, one per chapter as a row of a `List`. Seen on an iPhone: s11 scrolled to the end |
 | R2 | done | `TextView`'s own highlighting; mdBook's fence attributes are cut to the language. Not yet seen on a device or simulator |
 | R3 | done | `Plot` with `Line` and `PlotAxis`; nsh reports no hover on a touch screen, so a held or sideways-dragged finger reads the day. Chart seen in the simulator, the touch not yet tried |

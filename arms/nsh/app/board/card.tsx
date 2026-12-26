@@ -57,6 +57,8 @@ export function CardView(props: { card: () => Card }) {
   const face = () => (
     <View
       testID={`card-${card().id}`}
+      // While edited the card is no element of its own, else it hides its field from VoiceOver and the drivers.
+      accessible={!isEditing()}
       accessibilityLabel={card().title}
       accessibilityState={{ selected: isSelected() }}
       dragValue={isEditing() ? undefined : card().id}
