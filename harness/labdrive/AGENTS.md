@@ -49,7 +49,8 @@ factory errand raise <issue> --need hands --host macbook --cmd 'open vnc://mini'
 - **Layers.** `LabdriveCore` decides (files, frame analysis, the campaign loop behind the `CampaignHost` port) and has the tests; `labdrive` holds the adapters.
 - **Clock.** Everything is ms of `mach_continuous_time`. Frames carry the display time of the capture, signposts their own stamp, events the time of the post.
 - **No lab.ready:** the run's error says which signposts of the arm the tap delivered, and `<id>-no-ready.png` holds the window, if there is one. A Tauri arm also writes
-  `lab: lab.ready posted` to `<id>.arm.log`: the line without the signpost means the tap lost it, no line means the page never got there.- **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
+  `lab: lab.ready posted` to `<id>.arm.log`: the line without the signpost means the tap lost it, no line means the page never got there.
+- **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
 - **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
   switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run". Opening it needs an administrator, a right some Macs only lend: each command keeps one (`Held`), which outlives the right.
 - **The display stays on** while a command runs (`main.swift`): an idle display turns off and locks the console. It does not unlock a locked one.
