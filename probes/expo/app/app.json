@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Basalt Probe Expo",
+    "slug": "basalt-probe-expo",
+    "version": "0.0.1",
+    "scheme": "basaltprobe-expo",
+    "ios": {
+      "bundleIdentifier": "dev.basaltlab.probe.expo",
+      "supportsTablet": false
+    },
+    "platforms": [
+      "ios"
+    ]
+  }
+}

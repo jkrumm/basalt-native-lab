@@ -1,0 +1,26 @@
+{
+  "name": "basalt-probe-expo",
+  "version": "0.0.1",
+  "private": true,
+  "packageManager": "bun@1.5.0",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "58.1.4",
+    "expo-image": "58.0.19",
+    "expo-linking": "58.0.17",
+    "expo-secure-store": "58.0.4",
+    "expo-sharing": "58.0.24",
+    "expo-video": "58.0.14",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-skia": "2.15.7",
+    "react-native-webview": "14.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "6.0.3"
+  }
+}
