@@ -102,6 +102,8 @@ tested labdrive arms/expo/app/arm-ios.toml run
 tested labdrive spec/scenarios/s01.json run
 tested tauri arms/tauri/app/src/lib.rs run
 tested tauri arms/tauri/web/src.ts skip
+tested tauri-testability arms/tauri/wry/arm.toml run
+tested tauri-testability arms/swift/a.swift skip
 tested statics tokens/build.ts run
 tested statics arms/expo/lab/a.tsx run
 tested statics core/lib.rs skip

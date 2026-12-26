@@ -49,6 +49,8 @@ case "$part" in
     reads="scripts/changed.sh scripts/step.sh tokens/out/ arms/expo/testability/ arms/expo/lab/ mk/expo.mk" ;;
   labdrive) # its tests load every arm file, the scenarios and two docs
     reads="scripts/changed.sh scripts/apple-slot scripts/xcode-shim/ scripts/lab-env.sh harness/labdrive/ spec/ docs/SPEC.md arms/*/arm*.toml mk/harness.mk" ;;
+  tauri-testability) # the built page in headless Chrome; reads the Board targets of both arm files
+    reads="scripts/changed.sh arms/tauri/testability/ arms/tauri/web/ arms/tauri/cef/arm.toml arms/tauri/wry/arm.toml tokens/ mk/tauri.mk" ;;
   tauri) # the lab-tauri crate; include_str! of actions.json
     reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
   expo) # the app imports the core's generated package and the tokens, and bundles the dataset's manifest and reader

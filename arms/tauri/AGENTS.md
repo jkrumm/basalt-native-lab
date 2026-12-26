@@ -14,7 +14,7 @@ transport. Its requests wait in one queue (`app/src/image.rs`, up to 8 workers):
 its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is `web/src/routes/board/` (the `-` prefix keeps the router off) over one command, `lab_board`
 (`app/src/board.rs`): an `Op` in, the whole board out, undo and redo being the core's history. Reader is `web/src/routes/_app/reader.tsx` over `routes/reader/`; its corpus is
 `dataset/reader`, shipped as the bundle resource `reader/` (both `tauri.conf.json`; `LAB_READER` overrides) and read by `app/src/reader.rs`. CEF's configured height is the content's, wry's the window's: CEF has 768 and wry 800, both a 1280 x 800 window. Before you edit the app, read [web/AGENTS.md](web/AGENTS.md) and
-[web/DESIGN.md](web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-test`; builds:
+[web/DESIGN.md](web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-testability` (the arm files' Board targets against the built page), `make tauri-test`; builds:
 `scripts/apple-slot --build make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins; the measured
 floor twins are `tauri-*-hello` (`arm-hello.toml`): this app built with `LAB_HELLO=1`, every screen `web/src/lab/hello.tsx`, an
 empty database. `testability/headless.ts` is the arm's `[testability]`: the built page in headless

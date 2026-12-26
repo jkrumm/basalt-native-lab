@@ -1,6 +1,6 @@
 # Tauri arm (nl-spike-tauri, nl-tauri-shell). The two binaries share arms/tauri/web (React and basalt-ui) and arms/tauri/app
 # (the lab-tauri crate); arms/tauri/cef and arms/tauri/wry each add one runtime. Apple builds run through scripts/apple-slot.
-.PHONY: tauri-spike tauri-web-check tauri-test tauri-build tauri-parse
+.PHONY: tauri-spike tauri-web-check tauri-testability tauri-test tauri-build tauri-parse
 
 TAURI_WEB := arms/tauri/web
 TAURI_APP := arms/tauri/app
@@ -11,6 +11,10 @@ tauri-spike: ## Build, sign and probe both Tauri hello twins (slow: CEF compiles
 
 tauri-web-check: ## The frontend: bun check (basalt-ui lint, build, types), basalt-ui doctor, bun test
 	cd $(TAURI_WEB) && bun install --frozen-lockfile && bun run check && ./node_modules/.bin/basalt-ui doctor && bun test --isolate src
+
+tauri-testability: ## The arms' testability input on the built page: needs a local Chrome; fails when a Board target is off its card
+	cd $(TAURI_WEB) && bun install --frozen-lockfile && bun run build
+	bun arms/tauri/testability/headless.ts input
 
 tauri-test: ## The lab-tauri crate: rustfmt, clippy with warnings as errors, nextest (under a factory slot where there is one)
 	@scripts/target-seed.sh clone tauri
@@ -37,3 +41,7 @@ check-fast: gate-web
 gate-tauri:
 	@scripts/changed.sh tauri -- $(MAKE) --no-print-directory tauri-test
 check check-branch: gate-tauri
+.PHONY: gate-tauri-testability
+gate-tauri-testability:
+	@scripts/changed.sh tauri-testability -- $(MAKE) --no-print-directory tauri-testability
+check check-branch: gate-tauri-testability
