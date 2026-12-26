@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nsh-build.sh release|device|unsigned|sim <arm id>: an app of the Native Shell arm (arms/nsh), packaged by the pinned CLI. A
-# `-hello` id is the floor twin: the same shell from arms/nsh/hello, with empty pages and no core.
+# `-hello` id is the floor twin: the same shell from arms/nsh/twin, with empty pages and no core.
 #   release   the ad-hoc signed Mac app at app_path; delivery stamps and signs it
 #   unsigned  the iPhone app at app_path, unsigned
 #   sim       the iPhone app for the simulator, in sim/ beside app_path's directory
@@ -14,7 +14,7 @@ usage() { echo "usage: scripts/nsh-build.sh release|device|unsigned|sim <arm id>
 verb="$1" arm="$2"
 app="$(scripts/arms.sh app "$arm")"
 id="$(scripts/arms.sh bundle "$arm")"
-case "$arm" in *-hello) dir=arms/nsh/hello ;; *) dir=arms/nsh/app ;; esac
+case "$arm" in *-hello) dir=arms/nsh/twin ;; *) dir=arms/nsh/app ;; esac
 
 package() { # <macos|ios> [flags..]
   local target="$1" out

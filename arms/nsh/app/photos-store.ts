@@ -38,6 +38,10 @@ export const selection = signal<ReadonlySet<string>>(new Set<string>());
 /** The photo the viewer, the keys and the info panel are about. */
 export const current = signal<string | null>(null);
 export const viewing = signal(false);
+/** The photo the viewer was opened on: while it is up, this photo's cell has given its thumbnail to the stage. */
+export const opened = signal<string | null>(null);
+/** The grid's thumbnail size in device pixels, which the stage asks for again to fly with. */
+export const cellPx = signal(0);
 /** P5 on the iPhone: a tap toggles a photo instead of opening it. */
 export const selecting = signal(false);
 export const showsInfo = signal(false);
@@ -48,10 +52,25 @@ export const currentPhoto = computed((): Photo | undefined => {
   return at === undefined ? undefined : visible()[at];
 });
 
+/** Photos selected by the last change and not yet marked: their ring springs in, a scrolled-back one does not. */
+const fresh = new Set<string>();
+
+function select(next: ReadonlySet<string>): void {
+  fresh.clear();
+  const before = selection();
+  for (const id of next) if (!before.has(id)) fresh.add(id);
+  selection.set(next);
+}
+
+/** Whether `id` became selected just now. Answers once. */
+export function takeFresh(id: string): boolean {
+  return fresh.delete(id);
+}
+
 // A search keeps only what it shows selected or open, as arms/swift does.
 onSearch(() => {
   const shown = positions();
-  selection.set(new Set([...selection()].filter((id) => shown.has(id))));
+  select(new Set([...selection()].filter((id) => shown.has(id))));
   const id = current();
   if (id !== null && !shown.has(id)) {
     current.set(null);
@@ -66,14 +85,14 @@ export function click(id: string, keys: { shift: boolean; platform: boolean }): 
   const from = anchor === null ? undefined : positions().get(anchor);
   const to = positions().get(id);
   if (keys.shift && from !== undefined && to !== undefined) {
-    selection.set(new Set(visible().slice(Math.min(from, to), Math.max(from, to) + 1).map((photo) => photo.id)));
+    select(new Set(visible().slice(Math.min(from, to), Math.max(from, to) + 1).map((photo) => photo.id)));
   } else if (keys.platform) {
     const next = new Set(selection());
     if (!next.delete(id)) next.add(id);
-    selection.set(next);
+    select(next);
     anchor = id;
   } else {
-    selection.set(new Set([id]));
+    select(new Set([id]));
     anchor = id;
   }
   current.set(id);
@@ -88,12 +107,12 @@ function focus(id: string): void {
 export function toggleSelected(id: string): void {
   const next = new Set(selection());
   if (!next.delete(id)) next.add(id);
-  selection.set(next);
+  select(next);
 }
 
 export function toggleSelecting(): void {
   selecting.set(!selecting());
-  selection.set(new Set<string>());
+  select(new Set<string>());
 }
 
 export function open(id: string | null = currentPhoto()?.id ?? visible()[0]?.id ?? null): void {
@@ -101,6 +120,7 @@ export function open(id: string | null = currentPhoto()?.id ?? visible()[0]?.id 
   // A photo that is part of a selection keeps it.
   if (selection().has(id)) current.set(id);
   else focus(id);
+  opened.set(id);
   viewing.set(true);
 }
 

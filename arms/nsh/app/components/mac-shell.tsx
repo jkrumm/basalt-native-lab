@@ -1,8 +1,10 @@
 import { cleanup, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, SplitView, TitleBar, Toolbar } from "nsh/base";
 import { Application, currentWindow, Tray } from "nsh/desktop";
+import { RECOLOUR } from "../motion";
 import type { Pages } from "../shell";
 import { goto, launch, screen, SCREENS, toggleScheme } from "../store";
+import { Arrival } from "./arrival";
 import { SearchField } from "./search-field";
 import { Surface } from "./Surface";
 
@@ -51,6 +53,7 @@ function Sidebar() {
             onPress={() => goto(id)}
             class="h-(--control-h) justify-center rounded-md px-3"
             classList={{ "bg-primary": screen() === id }}
+            style={RECOLOUR}
           >
             <Text class="text-sm" classList={{ "text-primary-foreground": screen() === id, "text-sidebar-foreground": screen() !== id }}>
               {title}
@@ -100,7 +103,9 @@ export function MacShell(props: { pages: Pages }) {
             <NavPage header={<Bar />}>
               <View class="flex-1 bg-background">
                 {SCREENS.map(({ id }) => (
-                  <If when={screen() === id}>{props.pages[id]()}</If>
+                  <If when={screen() === id}>
+                    <Arrival id={id}>{props.pages[id]()}</Arrival>
+                  </If>
                 ))}
               </View>
             </NavPage>

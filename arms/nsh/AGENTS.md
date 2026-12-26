@@ -7,7 +7,7 @@ change here or to the core's API.
 
 ## The app
 
-- `app/` is nsh-mac and nsh-ios. `hello/` is their twin: `app/shell.tsx` with empty pages and `lab-nsh` without its feature
+- `app/` is nsh-mac and nsh-ios. `twin/` is their hello twin: `app/shell.tsx` with empty pages and `lab-nsh` without its feature
   `core`. A page belongs in `app/pages/`, never in the shell, else the twin carries it and is no floor.
 - Every action is one row of `app/actions.ts`; the menu bar and the shortcuts read that table.
 - A screen calls `announceReady` when its first rows are laid out, and changes state through `react`, which posts
@@ -22,6 +22,10 @@ change here or to the core's API.
 - Colours: `tokens.ts` maps every role to a class, `surface.card` as `bg-surface-card`. After `make tokens` run `make nsh-theme`.
 - Photos (`app/photos-store.ts`, `thumbs.ts`, `components/photos/`): at most 6 thumbnail calls wait in the core, cells on screen
   first. The viewer lays its image out at its pixels and zooms out to fit, else it would be decoded at the fitted size.
+- Motion (`app/motion.ts`): every spring is `SPRING`. A shared element flies only when a keyed view is removed and another
+  takes its key in the same commit: `cellKey` drops and regains the cells' keys around the viewer, and the other end wraps
+  the viewer's stage, because a TSX `List` renders its rows a commit later. Only `nsh test --trace` shows a flight
+  headless (a `LayoutAnimation` with `update: Some`); layout queries report where it ends.
 
 ## Tests
 
@@ -30,7 +34,7 @@ change here or to the core's API.
 - The heading role is `header`. The iPhone's tab bar is the system's: headless shows its page, not its items.
 - A crate's first headless build takes minutes; later ones take seconds.
 - Checks and tests build into `arms/nsh/target`, one per worktree (`scripts/nsh.sh`, `nsh-crate`); `.cargo/config.toml` drops the
-  dependencies' debug info there (set it back for a debugger or a backtrace with their lines). `package` keeps `app/target` and `hello/target`, which `[kpi_build]` cleans.
+  dependencies' debug info there (set it back for a debugger or a backtrace with their lines). `package` keeps `app/target` and `twin/target`, which `[kpi_build]` cleans.
 
 ## The bridge
 

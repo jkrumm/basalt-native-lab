@@ -290,9 +290,9 @@ seen with the earlier query, `review native grid`.
 | SH3 | done | NSStatusItem with the counts, Open and Quit (`Tray`). Built, not yet seen on screen |
 | SH4 | done | Native menu items with key equivalents from one table (`app/actions.ts`); screen rows add theirs |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | the one spring of `app/motion.ts` (stiffness 322, damping 30.5, mass 1): screens arrive on it, sidebar and card selection recolour on it, a photo’s selection ring springs in. Reduced motion lands motions at once. Headless only, not yet seen on screen |
+| SH7 | done | `sharedElement` with `sharedTransition` between the grid cell’s thumbnail and the viewer’s stage, back into the current photo’s cell. Seen in `nsh test --trace`, not yet on screen |
+| SH8 | done | `glassEffect` (or the solid fill of T4) on the sidebar, toolbar, viewer bar, filmstrip and Theme controls, never on content. The viewer’s two not yet seen on screen |
 | P1 | done | `List` with columns from the width (minimum 140 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on the Mac: seven columns, five beside the info panel, and a fling |
 | P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double click, the wheel zooms, a drag pans. Double click seen on the Mac; pinch, wheel zoom and drag pan not exercised |
 | P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on the Mac |
@@ -329,9 +329,9 @@ seen with the earlier query, `review native grid`.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | own-drawn | nsh's drawn `Sheet` with medium and large detents (`app/components/detail-sheet.tsx`); its system sheet takes no detents |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | the one spring of `app/motion.ts` (stiffness 322, damping 30.5, mass 1): screens arrive on it, card selection recolours on it, a photo’s selection ring springs in; tab selection is UITabBar’s own. Headless only, not yet seen on a device |
+| SH7 | done | As on the Mac: the flying view wraps the pager, because a TSX list renders its rows a commit after the thumbnail has left. Seen in `nsh test --trace`, not yet on a device |
+| SH8 | done | The system’s UITabBar and navigation bar; `glassEffect` (or solid) on the floating viewer bar, filmstrip and Theme controls. The viewer’s two not yet seen on a device |
 | P1 | done | `List` with columns from the width (minimum 96 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on a phone: four columns, flung for several seconds |
 | P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double tap. Double tap seen on a phone; pinch not exercised |
 | P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on a phone |

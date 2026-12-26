@@ -25,7 +25,7 @@ Plan row `nl-spike-nsh`. One pinned release, a hello on the Mac and the iPhone i
 
 ## lab-core bridge
 
-A direct Rust link. TSX imports `lab-nsh`, an nshm in `arms/nsh/ext/lab-nsh` (under `hello/` at the spike, whose hello and `make nsh-mac`, `nsh-ios` and `nsh-device` the arm has replaced) that depends on `core/lab-core` by path, so it is the lab's core at the same commit. `core/ffi` is not used.
+A direct Rust link. TSX imports `lab-nsh`, an nshm in `arms/nsh/ext/lab-nsh` (under `hello/` at the spike, whose hello and `make nsh-mac`, `nsh-ios` and `nsh-device` the arm has replaced; `arms/nsh/hello` is gone, and the hello twin of `docs/PROTOCOL.md` is `arms/nsh/twin`) that depends on `core/lab-core` by path, so it is the lab's core at the same commit. `core/ffi` is not used.
 
 It needed one change to the core. `lab-core` pinned `ureq =3.6.0` for `lab dataset fetch`, and nsh 0.11.0 requires `ureq ~3.5.2`, so Cargo found no version. The fetch is now behind the feature `http`, on by default; only nsh turns it off.
 
@@ -53,7 +53,7 @@ AXWindow
 
 ## Theme
 
-nsh's theme input is shadcn/ui's `cssVars` (in `nsh.json` `"theme"`, or `setTheme()` at run time), not CSS. The Tailwind classes name those tokens. The hello imports `tokens/out/themes.json`, maps eight roles to shadcn names and calls `setTheme` (`arms/nsh/hello/theme.ts`).
+nsh's theme input is shadcn/ui's `cssVars` (in `nsh.json` `"theme"`, or `setTheme()` at run time), not CSS. The Tailwind classes name those tokens. The hello imports `tokens/out/themes.json`, maps eight roles to shadcn names and calls `setTheme` (today `arms/nsh/app/theme.ts`).
 
 Light and dark follow the system by themselves. nsh reports no increased contrast, so the nshm reads it from `NSWorkspace` or UIKit and the hello asks once a second. The headless tests stand in `Lab.increasedContrast`; the system setting itself was not switched.
 
@@ -92,7 +92,7 @@ SH3 can (Mac) [read]. `Tray.set` from `nsh/desktop`, an `NSStatusItem` with an N
 SH4 can (Mac) [read]. `Menu.setApplicationMenu` with `shortcut` per item, plus `keymap`.
 SH5 own-drawn (iPhone) [read]. `Sheet` with `detents` is drawn by nsh. The system sheet is `Dialog presentation="pageSheet"`, without the app's detents.
 SH6 can [read]. Springs take stiffness, damping and mass; 0.35 s and 0.85 convert to about 322 and 30.5.
-SH7 can [read]. `sharedElement` and `sharedBounds` with `sharedTransition`. Not tried from a list cell.
+SH7 can [read]. `sharedElement` and `sharedBounds` with `sharedTransition`. Used from a grid cell by the arm: seen headless under `nsh test --trace`, not yet on a screen.
 SH8 can [ran]. `glassEffect` mounts `NSGlassEffectView` on macOS 26 and `UIVisualEffectView` on the iPhone, per element.
 P1 can [ran a list; grid read]. `List` mounted only the near rows of 10000; `numColumns` makes the grid, the count computed from the width by the app.
 P2 can [read]. `Scroll` with `maximumZoomScale` and `zoomTo`; double press is app code.

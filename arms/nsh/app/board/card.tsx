@@ -1,6 +1,7 @@
 import { computed, platform, type PressEvent, signal, Text, View } from "nsh";
 import { ContextMenu, Input } from "nsh/base";
 import { Menu } from "nsh/desktop";
+import { RECOLOUR } from "../motion";
 import { react } from "../store";
 import { type Card, columns, commit, draft, drop, duplicate, edit, editing, find, moveTo, remove, select, selected } from "./model";
 
@@ -73,6 +74,7 @@ export function CardView(props: { card: () => Card }) {
         drop(value as number, card().columnId, card().id, y > height / 2);
       }}
       onPress={press}
+      style={RECOLOUR}
       onContextMenu={platform.desktop ? ({ pagePosition }) => popup(card(), pagePosition) : undefined}
       class="mx-2 mb-2 gap-1 rounded-lg border border-border bg-card px-3 py-2 data-dragging:opacity-40"
       classList={{ "border-ring": isSelected(), "border-t-2 border-t-ring": line() === "before", "border-b-2 border-b-ring": line() === "after" }}

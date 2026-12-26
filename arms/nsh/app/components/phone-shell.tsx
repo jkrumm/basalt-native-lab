@@ -5,10 +5,11 @@ import type { Pages } from "../shell";
 import { goto, screen, type ScreenId, SCREENS, toggleScheme } from "../store";
 import { glass } from "../theme";
 import { DetailSheet } from "./detail-sheet";
+import { Arrival } from "./arrival";
 import { SearchField } from "./search-field";
 
 /** One tab: a system navigation bar with the search field and the scheme toggle over its page. */
-function Tab(props: { title: string; page: Pages[ScreenId] }) {
+function Tab(props: { id: ScreenId; title: string; page: Pages[ScreenId] }) {
   const stack = createNavStack(["root"]);
   return (
     <NavStack state={stack} class="flex-1">
@@ -23,7 +24,9 @@ function Tab(props: { title: string; page: Pages[ScreenId] }) {
             ],
           }}
         >
-          <View class="flex-1 bg-background">{props.page()}</View>
+          <View class="flex-1 bg-background">
+            <Arrival id={props.id}>{props.page()}</Arrival>
+          </View>
         </NavPage>
       )}
     </NavStack>
@@ -39,7 +42,7 @@ export function PhoneShell(props: { pages: Pages }) {
       {SCREENS.map(({ id, title }) => (
         <If when={visited().includes(id)}>
           <View class="absolute inset-0" style={{ display: screen() === id ? "flex" : "none" }}>
-            <Tab title={title} page={props.pages[id]} />
+            <Tab id={id} title={title} page={props.pages[id]} />
           </View>
         </If>
       ))}
