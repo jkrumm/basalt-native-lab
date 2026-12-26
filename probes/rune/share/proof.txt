@@ -1,0 +1,2 @@
+Tx::share called with page.pdf
+no answer yet; windows: NSKVONotifying_RuneWindow, NSKVONotifying__NSPopoverWindow

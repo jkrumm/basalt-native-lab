@@ -1,1 +1,1 @@
-no URL arrived
+received basaltprobe-swift://probe/42

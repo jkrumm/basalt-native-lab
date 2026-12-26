@@ -1,0 +1,21 @@
+[package]
+name = "probe-rune"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# its own workspace, pinned to the rev of arms/rune
+[workspace]
+
+[[bin]]
+name = "probe-rune"
+path = "app.rs"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "ff611433f2dd67b660a38bca3655eb675038581e" }
+block2 = "=0.6.2"
+objc2 = "=0.6.5"
+objc2-app-kit = "=0.3.2"
+objc2-foundation = "=0.3.2"
+objc2-pdf-kit = "=0.3.2"
+security-framework = "=3.5.1"

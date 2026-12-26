@@ -1,0 +1,1 @@
+tray built with title "Lab 3" and a two-item menu; rect Some([1558, 4, 79, 22])

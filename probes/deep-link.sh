@@ -8,7 +8,10 @@ shift 2
 work="$(mktemp -d "$(dirname "$bin")/bundle.XXXXXX")"
 app="$work/Probe.app"
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+opened=""
 cleanup() {
+  # The bundle's app gives up by itself after a while; wait for it, or it writes its proof over a later run's.
+  if [[ -n "$opened" ]]; then wait "$opened" || true; fi
   "$lsregister" -u "$app" || echo "deep-link: could not unregister $app" >&2
   rm -rf "$work"
 }
@@ -36,3 +39,4 @@ opened=$!
 sleep 2
 open -g "$scheme://probe/42"
 wait "$opened"
+opened=""
