@@ -1,4 +1,4 @@
-// The system's share menu for one file: what the picker would offer.
+// The system's share picker for one file: the services it would offer, and the picker opened.
 import AppKit
 
 _ = NSApplication.shared
@@ -15,4 +15,14 @@ Probe.say(names.isEmpty ? "services in the standard share item: none listed (it 
 // The query AppKit deprecated in macOS 13 still answers without opening a menu.
 let services = NSSharingService.sharingServices(forItems: [url]).map(\.title)
 Probe.say("services for page.pdf: \(services.isEmpty ? "none" : services.joined(separator: ", "))")
+// Then open the picker itself from a window and list what AppKit put up: a locked console shows nothing to look at.
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 320, height: 200), styleMask: [.titled],
+                      backing: .buffered, defer: false)
+window.makeKeyAndOrderFront(nil)
+picker.show(relativeTo: .zero, of: window.contentView!, preferredEdge: .minY)
+RunLoop.current.run(until: Date(timeIntervalSinceNow: 3))
+let shown = app.windows.filter(\.isVisible).map { String(describing: type(of: $0)) }
+Probe.say("picker shown; visible windows: \(shown.joined(separator: ", "))")
 Probe.finish(services.isEmpty && names.isEmpty ? 1 : 0)

@@ -1,1 +1,2 @@
 services for page.pdf: AirDrop, Messages, Notes, Freeform
+picker shown; visible windows: NSKVONotifying_TaoWindow, NSKVONotifying__NSPopoverWindow

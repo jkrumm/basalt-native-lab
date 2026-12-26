@@ -8,13 +8,18 @@ pub fn setup(state: &mut crate::State, waker: Waker) {
     let pixels = image.pixels();
     crate::say(&format!("decode: {}", if waited.is_ok() { "ok" } else { "failed" }));
     crate::say(&format!("stored gamut: {:?}", pixels.gamut()));
-    pixels.with_rgba(|width, _, rgba| {
-        let at = |x: u32| {
-            let i = ((16 * width + x) * 4) as usize;
-            format!("{} {} {}", rgba[i], rgba[i + 1], rgba[i + 2])
-        };
-        crate::say(&format!("stored P3 red: {}; stored sRGB red: {}", at(width / 4), at(width * 3 / 4)));
-    });
+    // `frame_rgba` reads in the stored gamut; `to_rgba` clamps to sRGB and `with_rgba` reads no mip chain.
+    match image.frame_rgba(0) {
+        Some(frame) => {
+            let at = |x: u32| {
+                let i = ((frame.height / 2 * frame.width + x) * 4) as usize;
+                format!("{} {} {}", frame.rgba[i], frame.rgba[i + 1], frame.rgba[i + 2])
+            };
+            let (left, right) = (at(frame.width / 4), at(frame.width * 3 / 4));
+            crate::say(&format!("read in {:?}: P3 red {left}; sRGB red {right}", frame.gamut));
+        }
+        None => crate::say("stored pixels: not readable"),
+    }
     state.image = Some(image);
 }
 

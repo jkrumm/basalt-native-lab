@@ -1,13 +1,14 @@
 # What each stack can render and reach
 
-What a real product hits next separates the six stacks more than the fixed lab app does, and app extensions are the dividing line. Widgets and Live Activities are built in for SwiftUI and Expo and need a Swift extension with Tauri on wry and Native Shell. Rune's pinned source supports neither, and CEF has no iOS at all. SwiftUI reaches almost every item with Apple's own frameworks, but it targets only Apple platforms.
+What a real product hits next separates the six stacks more than the fixed lab app does, and app extensions are the dividing line. SwiftUI and Expo build widgets and Live Activities in, Expo through its first-party `expo-widgets`. Native Shell's packager lists and signs extensions, but the extension is your own Swift. With Tauri and Rune it is all by hand: your own Swift target, embedding and signing, helped at most by a community plugin for Tauri. CEF has no iOS, so no Live Activities. SwiftUI reaches almost every item with Apple's own frameworks, but it targets only Apple platforms.
 
 Media has its own limits. Tauri on CEF's stock build plays no H.264 video, so an app needs its own CEF build with proprietary codecs, and carries the patent licence, or a native player. VP9 did not play behind the locked screen, and that is not settled. Expo's `expo-image`, the image package the lab uses, clips Display P3 red to sRGB, while React Native's own `Image` keeps it. Evidence is graded as tried (run as a probe with a proof), lab (seen in the lab app) or docs (read at the pinned version on 2026-12-26). On the Mac, ten items were run as small probes on each stack that can do them. The screen was locked, so no share sheet or window was seen on it.
 
 Each cell is the answer and its grade: **built in**, **bridge** (a package, a plugin or own native code), **no** (not
-possible) or **?** (not known; the note says what settles it). Of 174 answers, 64 are tried, 24 come from the lab arms and 86 from
-documentation or pinned source. **tried** is the grade `spec/evaluation.md` calls *probe*. The evidence path or link of
-every answer is in `results/evaluation/possible.json`; the probes and how to run them are in `probes/`.
+possible) or **?** (not known; the note says what settles it). "Bridge" covers very different amounts of work; the notes
+say whether the stack's packager helps or it is all by hand. Of 174 answers, 64 are tried, 24 come from the lab arms
+and 86 from documentation or pinned source. **tried** is the grade `spec/evaluation.md` calls *probe*. The evidence
+path or link of every answer is in `results/evaluation/possible.json`; the probes and how to run them are in `probes/`.
 
 The answers are for the pinned versions: Rune `ff611433`, Xcode 27.1, Tauri 3.0.0-alpha.7 (CEF runtime alpha.8), Expo
 SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for the iPhone unless a note says otherwise.
@@ -23,7 +24,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 | Emoji and right-to-left text | built in · tried | built in · tried | built in · tried | built in · tried | built in · tried | built in · tried |
 | Large text sizes | built in · docs | built in · docs | ? · docs | ? · docs | built in · docs | built in · docs |
 | PDF and Quick Look | bridge · tried | built in · tried | built in · tried | built in · tried | bridge · tried | bridge · tried |
-| Liquid Glass | built in · lab | built in · lab | built in · lab | no · lab | built in · lab | built in · lab |
+| Liquid Glass | built in · lab | built in · lab | built in · lab | ? · lab | built in · lab | built in · lab |
 | Shared-element transitions | built in · lab | built in · lab | bridge · lab | bridge · lab | bridge · lab | built in · lab |
 | basalt token reach | built in · lab | built in · lab | built in · lab | built in · lab | built in · lab | built in · lab |
 
@@ -37,14 +38,14 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 | Menus, context menus, shortcuts | built in · lab | built in · lab | built in · lab | built in · lab | bridge · lab | built in · lab |
 | Drag and drop with other apps | built in · docs | built in · docs | bridge · docs | bridge · docs | bridge · docs | ? · docs |
 | Notifications | built in · docs | built in · docs | built in · docs | built in · docs | built in · docs | built in · docs |
-| Widgets | no · docs | built in · docs | bridge · docs | bridge · docs | built in · docs | bridge · docs |
-| Live Activities | no · docs | built in · docs | bridge · docs | no · docs | built in · docs | bridge · docs |
+| Widgets | bridge · docs | built in · docs | bridge · docs | bridge · docs | built in · docs | bridge · docs |
+| Live Activities | bridge · docs | built in · docs | bridge · docs | no · docs | built in · docs | bridge · docs |
 | App Intents and Shortcuts | ? · docs | built in · docs | ? · docs | ? · docs | built in · docs | ? · docs |
 | Background work | built in · docs | built in · docs | bridge · docs | bridge · docs | built in · docs | built in · docs |
 | Keychain | built in · tried | built in · tried | bridge · tried | bridge · tried | built in · tried | bridge · tried |
 | File access | built in · docs | built in · docs | built in · docs | built in · docs | built in · docs | built in · docs |
 | Deep links | built in · tried | built in · tried | built in · tried | built in · tried | built in · tried | built in · tried |
-| Haptics | built in · docs | built in · docs | built in · docs | no · docs | built in · docs | built in · docs |
+| Haptics | built in · docs | built in · docs | built in · docs | bridge · docs | built in · docs | built in · docs |
 | Camera | built in · docs | built in · docs | ? · docs | ? · docs | built in · docs | built in · docs |
 | In-app purchase | bridge · docs | built in · docs | bridge · docs | bridge · docs | bridge · docs | ? · docs |
 | Cost of binding a missing API | bridge · tried | built in · tried | bridge · tried | bridge · tried | bridge · tried | bridge · tried |
@@ -72,7 +73,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 
 ### Wide colour
 
-- **Rune:** A Display P3 PNG is decoded and stored in the P3 gamut with the red kept. The headless picture is sRGB, so the output to a P3 screen is not proven.
+- **Rune:** A Display P3 PNG is stored in the P3 gamut and reads back with its red apart from sRGB red (255 0 0 against 234 51 35). The headless picture is sRGB, so the output to a P3 screen is not proven.
 - **Swift:** P3 red reads 1.093 -0.227 -0.150 in extended sRGB after decode. iPhone: Same frameworks; not probed on iOS.
 - **Tauri wry, Tauri CEF:** A `display-p3` canvas keeps the P3 red apart from sRGB red. `(color-gamut: p3)` is false on the mini’s virtual display.
 - **Expo:** React Native’s own `Image` and a `UIImageView` keep the P3 red in the layer tree. `expo-image` 58.0.19, the package the lab uses, clips it to sRGB with downscaling on and off. Read from the layer tree in the simulator, not from a panel. A simulator screenshot is sRGB and cannot show it.
@@ -90,7 +91,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 
 - **Rune:** Emoji sequence, Hebrew, Arabic and Japanese drawn in one line. IME composition was not exercised.
 - **Swift:** `NSTextField` draws the mixed line and reports it to accessibility. IME composition was not exercised.
-- **Tauri wry, Tauri CEF:** DOM text draws the mixed line. IME composition was not exercised.
+- **Tauri wry, Tauri CEF:** Canvas 2D text in the webview draws the mixed line. DOM text and IME composition were not exercised.
 - **Expo:** Native `Text` draws the mixed line. IME composition was not exercised.
 - **Native Shell:** Native text draws the mixed line. IME composition was not exercised.
 
@@ -116,7 +117,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 - **Rune:** `system_material(Glass)` on sidebar, toolbar and controls band. A material shows only what is behind the window, so in-window floating panels are a frosted fill. iPhone: not possible: no system glass (anomalyco/rune#11971).
 - **Swift:** System glass on sidebar, toolbar and tab bar; `GlassEffectContainer` for own surfaces.
 - **Tauri wry:** Tauri’s own `liquidGlassRegular` window effect behind a transparent page. Window level: in-page panels are CSS glass.
-- **Tauri CEF:** No system material: a windowed CEF webview cannot be transparent. The glass is a CSS tint and blur.
+- **Tauri CEF:** No system material behind the page: the windowed CEF webview is opaque (seen in the arm), so the glass there is a CSS tint and blur. A native glass view of your own above the page was not tried. Settles it: Add an NSGlassEffectView over the webview in a CEF probe.
 - **Expo:** `NativeTabs` and native headers are system glass; `expo-glass-effect` for own panels. The system glass cannot be switched off.
 - **Native Shell:** `glassEffect` mounts `NSGlassEffectView` on macOS and `UIVisualEffectView` on the iPhone, per element.
 
@@ -139,8 +140,8 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 ### Share sheet
 
 - **Rune:** `Tx::share` opened the system popover. Locked console: the sheet could not be seen or answered.
-- **Swift:** `NSSharingService` lists AirDrop, Messages, Notes, Freeform for the file. Locked console: the sheet could not be seen or answered.
-- **Tauri wry, Tauri CEF:** No core API or first-party desktop plugin: `NSSharingService` through objc2 (21 lines) lists the services. Locked console: the sheet could not be seen or answered.
+- **Swift:** `NSSharingService` lists AirDrop, Messages, Notes, Freeform for the file, and `NSSharingServicePicker` opened its popover. Locked console: the sheet could not be seen or answered.
+- **Tauri wry, Tauri CEF:** No core API or first-party desktop plugin: `NSSharingService` and `NSSharingServicePicker` through objc2 list the services and open the picker popover. Locked console: the sheet could not be seen or answered.
 - **Expo:** First-party `expo-sharing`: the sheet is up in the simulator screenshot.
 - **Native Shell:** First-party module `nsh-extra` Share: sheet seen in the iPhone simulator. The file must lie in a path the app’s capabilities grant. Mac: Share.show stayed open; the sheet could not be seen behind the locked console.
 
@@ -149,7 +150,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 - **Rune:** `Tx::open_shared_window`: three windows. iPhone: not possible as desktop windows. Listed by AppKit, not seen on the locked screen.
 - **Swift:** Three windows; SwiftUI `WindowGroup` and `openWindow`. Listed by AppKit, not seen on the locked screen.
 - **Tauri wry, Tauri CEF:** Core window API: three windows.
-- **Expo:** An iPhone app has no desktop windows, and Expo has no macOS target; iPad multi-window was not looked at.
+- **Expo:** An iPhone has no desktop windows, which is what rules it out; iPad multi-window was not looked at.
 - **Native Shell:** `Window.open` from `nsh/desktop`: three windows. iPhone: not possible as desktop windows.
 
 ### Menu bar item
@@ -157,7 +158,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 - **Rune:** `rune::Tray`, built with a title and menu. Frame reported; not seen on the locked screen.
 - **Swift:** `NSStatusItem` or `MenuBarExtra`. Frame reported; not seen on the locked screen.
 - **Tauri wry, Tauri CEF:** Core tray behind the `tray-icon` feature.
-- **Expo:** An iPhone has no menu bar and Expo has no macOS target.
+- **Expo:** An iPhone has no menu bar, which is what rules it out.
 - **Native Shell:** `Tray.set` from `nsh/desktop`.
 
 ### Menus, context menus, shortcuts
@@ -186,21 +187,21 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 
 ### Widgets
 
-- **Rune:** No widget or app-extension support in the pinned source; a widget would be a separate Swift target the stack’s bundler does not build.
-- **Swift:** WidgetKit, a target in the same project.
-- **Tauri wry:** A WidgetKit extension in Swift added to the Xcode project; community plugin `tauri-plugin-widgets`. Mac: Same extension; not built here.
-- **Tauri CEF:** A WidgetKit extension in Swift, packaged into the Mac bundle by own build steps. CEF has no iOS.
-- **Expo:** First-party `expo-widgets`.
-- **Native Shell:** Built as an app extension in Swift and listed under `ios.extensions`/`macos.extensions`; nsh copies and signs it.
+- **Rune:** All by hand: your own Swift widget target, embedded and signed by your own build steps. No help from the stack; not tried.
+- **Swift:** Built in: WidgetKit, a target in the same project.
+- **Tauri wry:** All by hand: your own Swift widget target, added to the generated Xcode project (iOS) or embedded and signed yourself (Mac); community plugin `tauri-plugin-widgets`.
+- **Tauri CEF:** All by hand: your own Swift widget target, embedded in the Mac bundle and signed yourself. CEF has no iOS.
+- **Expo:** Built in: first-party `expo-widgets`.
+- **Native Shell:** Packager support: the extension is your own Swift; `ios.extensions`/`macos.extensions` lists it and nsh copies and signs it.
 
 ### Live Activities
 
-- **Rune:** No ActivityKit or extension support in the pinned source.
-- **Swift:** ActivityKit with a widget extension.
-- **Tauri wry:** Swift widget extension; community plugin `tauri-plugin-live-activity` (Tauri 2).
-- **Tauri CEF:** CEF does not run on iOS.
-- **Expo:** First-party `expo-widgets` covers Live Activities.
-- **Native Shell:** Swift app extension listed under `ios.extensions`.
+- **Rune:** All by hand: your own Swift extension plus Swift code in the app to start the activity (ActivityKit is Swift only), embedded and signed by your own build steps. No help from the stack; not tried.
+- **Swift:** Built in: ActivityKit with a widget extension.
+- **Tauri wry:** All by hand: your own Swift widget extension in the generated Xcode project; community plugin `tauri-plugin-live-activity` (Tauri 2).
+- **Tauri CEF:** CEF does not run on iOS, where Live Activities start.
+- **Expo:** Built in: first-party `expo-widgets` covers Live Activities.
+- **Native Shell:** Packager support: the extension is your own Swift, listed under `ios.extensions`; nsh copies and signs it.
 
 ### App Intents and Shortcuts
 
@@ -248,8 +249,8 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 
 - **Rune:** Semantic `Haptic` values mapped onto UIKit feedback generators.
 - **Swift:** `sensoryFeedback`.
-- **Tauri wry:** Official `tauri-plugin-haptics` (iOS, Android).
-- **Tauri CEF:** Desktop only; the haptics plugin is for mobile.
+- **Tauri wry:** Official `tauri-plugin-haptics` (iOS, Android). Mac: No plugin: `NSHapticFeedbackManager` by hand.
+- **Tauri CEF:** No plugin for the desktop: `NSHapticFeedbackManager` through objc2 by hand. CEF has no iOS.
 - **Expo:** First-party `expo-haptics`.
 - **Native Shell:** `Haptics` from `nsh/mobile` (iOS, Android, macOS).
 
@@ -275,15 +276,15 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 
 - **Rune:** Rust only, through `objc2` crates: PDFKit about 50 lines. A cargo rebuild.
 - **Swift:** Nothing to bind: the app calls Apple’s frameworks.
-- **Tauri wry:** Rust through `objc2` or a crate (share 21 lines, keychain 14, Quick Look 47) plus a command to JavaScript. A cargo rebuild.
-- **Tauri CEF:** Same Rust code as wry: share 21 lines, keychain 14, Quick Look 47.
+- **Tauri wry:** Rust through `objc2` or a crate (share sheet about 60 lines, keychain 14, Quick Look 47) plus a command to JavaScript. A cargo rebuild.
+- **Tauri CEF:** Same Rust code as wry: share sheet about 60 lines, keychain 14, Quick Look 47.
 - **Expo:** A local Swift module (71 lines of Swift for the whole probe module, plus TypeScript types and a podspec). A new native module needs prebuild and an Xcode build.
 - **Native Shell:** An `ext/` Rust module called from TSX (about 250 lines for five bindings and the proof plumbing). A Rust rebuild of the host.
 
 ### Other platforms
 
 - **Rune:** macOS, iOS, Android, Windows, Linux, web.
-- **Swift:** Apple platforms only.
+- **Swift:** Apple platforms only: SwiftUI and AppKit exist nowhere else.
 - **Tauri wry:** macOS, Windows, Linux, iOS, Android. No web target.
 - **Tauri CEF:** macOS, Windows and Linux only: no iOS, Android or web.
 - **Expo:** iOS, Android, web and tvOS. No Windows or Linux target.

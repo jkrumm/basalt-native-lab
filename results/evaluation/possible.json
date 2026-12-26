@@ -124,7 +124,7 @@
   "stack": "rune",
   "grade": "tried",
   "answer": "built in",
-  "how": "A Display P3 PNG is decoded and stored in the P3 gamut with the red kept. The headless picture is sRGB, so the output to a P3 screen is not proven.",
+  "how": "A Display P3 PNG is stored in the P3 gamut and reads back with its red apart from sRGB red (255 0 0 against 234 51 35). The headless picture is sRGB, so the output to a P3 screen is not proven.",
   "evidence": "probes/rune/wide-colour"
  },
  {
@@ -268,7 +268,7 @@
   "stack": "tauri-wry",
   "grade": "tried",
   "answer": "built in",
-  "how": "DOM text draws the mixed line. IME composition was not exercised.",
+  "how": "Canvas 2D text in the webview draws the mixed line. DOM text and IME composition were not exercised.",
   "evidence": "probes/tauri/text/proof-wry.txt"
  },
  {
@@ -278,7 +278,7 @@
   "stack": "tauri-cef",
   "grade": "tried",
   "answer": "built in",
-  "how": "DOM text draws the mixed line. IME composition was not exercised.",
+  "how": "Canvas 2D text in the webview draws the mixed line. DOM text and IME composition were not exercised.",
   "evidence": "probes/tauri/text/proof-cef.txt"
  },
  {
@@ -461,9 +461,10 @@
   "ref": "RD2",
   "stack": "tauri-cef",
   "grade": "lab",
-  "answer": "not possible",
-  "how": "No system material: a windowed CEF webview cannot be transparent. The glass is a CSS tint and blur.",
-  "evidence": "spec/PARITY.md"
+  "answer": "not known",
+  "how": "No system material behind the page: the windowed CEF webview is opaque (seen in the arm), so the glass there is a CSS tint and blur. A native glass view of your own above the page was not tried.",
+  "evidence": "spec/PARITY.md",
+  "settles": "Add an NSGlassEffectView over the webview in a CEF probe."
  },
  {
   "item": "liquid-glass",
@@ -626,7 +627,7 @@
   "stack": "swift",
   "grade": "tried",
   "answer": "built in",
-  "how": "`NSSharingService` lists AirDrop, Messages, Notes, Freeform for the file.",
+  "how": "`NSSharingService` lists AirDrop, Messages, Notes, Freeform for the file, and `NSSharingServicePicker` opened its popover.",
   "evidence": "probes/swift/share",
   "remark": "Locked console: the sheet could not be seen or answered."
  },
@@ -637,7 +638,7 @@
   "stack": "tauri-wry",
   "grade": "tried",
   "answer": "bridge",
-  "how": "No core API or first-party desktop plugin: `NSSharingService` through objc2 (21 lines) lists the services.",
+  "how": "No core API or first-party desktop plugin: `NSSharingService` and `NSSharingServicePicker` through objc2 list the services and open the picker popover.",
   "evidence": "probes/tauri/share/proof-wry.txt",
   "bridge": "Rust with objc2",
   "remark": "Locked console: the sheet could not be seen or answered."
@@ -649,7 +650,7 @@
   "stack": "tauri-cef",
   "grade": "tried",
   "answer": "bridge",
-  "how": "No core API or first-party desktop plugin: `NSSharingService` through objc2 (21 lines) lists the services.",
+  "how": "No core API or first-party desktop plugin: `NSSharingService` and `NSSharingServicePicker` through objc2 list the services and open the picker popover.",
   "evidence": "probes/tauri/share/proof-cef.txt",
   "bridge": "Rust with objc2",
   "remark": "Locked console: the sheet could not be seen or answered."
@@ -720,7 +721,7 @@
   "stack": "expo",
   "grade": "docs",
   "answer": "not possible",
-  "how": "An iPhone app has no desktop windows, and Expo has no macOS target; iPad multi-window was not looked at.",
+  "how": "An iPhone has no desktop windows, which is what rules it out; iPad multi-window was not looked at.",
   "evidence": "https://docs.expo.dev/faq/",
   "read": "2026-12-26"
  },
@@ -787,7 +788,7 @@
   "stack": "expo",
   "grade": "docs",
   "answer": "not possible",
-  "how": "An iPhone has no menu bar and Expo has no macOS target.",
+  "how": "An iPhone has no menu bar, which is what rules it out.",
   "evidence": "https://docs.expo.dev/faq/",
   "read": "2026-12-26"
  },
@@ -1005,10 +1006,11 @@
   "ref": "SA3",
   "stack": "rune",
   "grade": "docs",
-  "answer": "not possible",
-  "how": "No widget or app-extension support in the pinned source; a widget would be a separate Swift target the stack’s bundler does not build.",
+  "answer": "bridge",
+  "how": "All by hand: your own Swift widget target, embedded and signed by your own build steps. No help from the stack; not tried.",
   "evidence": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/IOS.md",
-  "read": "2026-12-26"
+  "read": "2026-12-26",
+  "bridge": "own Swift target"
  },
  {
   "item": "widgets",
@@ -1017,7 +1019,7 @@
   "stack": "swift",
   "grade": "docs",
   "answer": "built in",
-  "how": "WidgetKit, a target in the same project.",
+  "how": "Built in: WidgetKit, a target in the same project.",
   "evidence": "https://developer.apple.com/documentation/widgetkit",
   "read": "2026-12-26"
  },
@@ -1028,10 +1030,9 @@
   "stack": "tauri-wry",
   "grade": "docs",
   "answer": "bridge",
-  "how": "A WidgetKit extension in Swift added to the Xcode project; community plugin `tauri-plugin-widgets`.",
+  "how": "All by hand: your own Swift widget target, added to the generated Xcode project (iOS) or embedded and signed yourself (Mac); community plugin `tauri-plugin-widgets`.",
   "evidence": "https://v3.tauri.app/plugin/",
-  "bridge": "Swift extension, community plugin",
-  "mac": "Same extension; not built here.",
+  "bridge": "own Swift target, community plugin",
   "read": "2026-12-26"
  },
  {
@@ -1041,9 +1042,9 @@
   "stack": "tauri-cef",
   "grade": "docs",
   "answer": "bridge",
-  "how": "A WidgetKit extension in Swift, packaged into the Mac bundle by own build steps. CEF has no iOS.",
+  "how": "All by hand: your own Swift widget target, embedded in the Mac bundle and signed yourself. CEF has no iOS.",
   "evidence": "https://v3.tauri.app/develop/cef/",
-  "bridge": "Swift extension",
+  "bridge": "own Swift target",
   "read": "2026-12-26"
  },
  {
@@ -1053,7 +1054,7 @@
   "stack": "expo",
   "grade": "docs",
   "answer": "built in",
-  "how": "First-party `expo-widgets`.",
+  "how": "Built in: first-party `expo-widgets`.",
   "evidence": "https://docs.expo.dev/versions/v58.0.0/sdk/widgets/",
   "read": "2026-12-26"
  },
@@ -1064,7 +1065,7 @@
   "stack": "nsh",
   "grade": "docs",
   "answer": "bridge",
-  "how": "Built as an app extension in Swift and listed under `ios.extensions`/`macos.extensions`; nsh copies and signs it.",
+  "how": "Packager support: the extension is your own Swift; `ios.extensions`/`macos.extensions` lists it and nsh copies and signs it.",
   "evidence": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/packaging.md",
   "bridge": "Swift extension",
   "read": "2026-12-26"
@@ -1074,10 +1075,11 @@
   "dimension": "system",
   "stack": "rune",
   "grade": "docs",
-  "answer": "not possible",
-  "how": "No ActivityKit or extension support in the pinned source.",
+  "answer": "bridge",
+  "how": "All by hand: your own Swift extension plus Swift code in the app to start the activity (ActivityKit is Swift only), embedded and signed by your own build steps. No help from the stack; not tried.",
   "evidence": "https://github.com/anomalyco/rune/blob/ff611433f2dd67b660a38bca3655eb675038581e/IOS.md",
-  "read": "2026-12-26"
+  "read": "2026-12-26",
+  "bridge": "own Swift target"
  },
  {
   "item": "live-activities",
@@ -1085,7 +1087,7 @@
   "stack": "swift",
   "grade": "docs",
   "answer": "built in",
-  "how": "ActivityKit with a widget extension.",
+  "how": "Built in: ActivityKit with a widget extension.",
   "evidence": "https://developer.apple.com/documentation/activitykit",
   "read": "2026-12-26"
  },
@@ -1095,7 +1097,7 @@
   "stack": "tauri-wry",
   "grade": "docs",
   "answer": "bridge",
-  "how": "Swift widget extension; community plugin `tauri-plugin-live-activity` (Tauri 2).",
+  "how": "All by hand: your own Swift widget extension in the generated Xcode project; community plugin `tauri-plugin-live-activity` (Tauri 2).",
   "evidence": "https://github.com/1eedaegon/tauri-plugin-live-activity",
   "bridge": "Swift extension, community plugin",
   "read": "2026-12-26"
@@ -1106,7 +1108,7 @@
   "stack": "tauri-cef",
   "grade": "docs",
   "answer": "not possible",
-  "how": "CEF does not run on iOS.",
+  "how": "CEF does not run on iOS, where Live Activities start.",
   "evidence": "https://v3.tauri.app/develop/cef/",
   "read": "2026-12-26"
  },
@@ -1116,7 +1118,7 @@
   "stack": "expo",
   "grade": "docs",
   "answer": "built in",
-  "how": "First-party `expo-widgets` covers Live Activities.",
+  "how": "Built in: first-party `expo-widgets` covers Live Activities.",
   "evidence": "https://docs.expo.dev/versions/v58.0.0/sdk/widgets/",
   "read": "2026-12-26"
  },
@@ -1126,7 +1128,7 @@
   "stack": "nsh",
   "grade": "docs",
   "answer": "bridge",
-  "how": "Swift app extension listed under `ios.extensions`.",
+  "how": "Packager support: the extension is your own Swift, listed under `ios.extensions`; nsh copies and signs it.",
   "evidence": "https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/packaging.md",
   "bridge": "Swift extension",
   "read": "2026-12-26"
@@ -1483,17 +1485,19 @@
   "answer": "built in",
   "how": "Official `tauri-plugin-haptics` (iOS, Android).",
   "evidence": "https://v3.tauri.app/plugin/",
-  "read": "2026-12-26"
+  "read": "2026-12-26",
+  "mac": "No plugin: `NSHapticFeedbackManager` by hand."
  },
  {
   "item": "haptics",
   "dimension": "system",
   "stack": "tauri-cef",
   "grade": "docs",
-  "answer": "not possible",
-  "how": "Desktop only; the haptics plugin is for mobile.",
-  "evidence": "https://v3.tauri.app/develop/cef/",
-  "read": "2026-12-26"
+  "answer": "bridge",
+  "how": "No plugin for the desktop: `NSHapticFeedbackManager` through objc2 by hand. CEF has no iOS.",
+  "evidence": "https://developer.apple.com/documentation/appkit/nshapticfeedbackmanager",
+  "read": "2026-12-26",
+  "bridge": "Rust with objc2"
  },
  {
   "item": "haptics",
@@ -1677,7 +1681,7 @@
   "stack": "tauri-wry",
   "grade": "tried",
   "answer": "bridge",
-  "how": "Rust through `objc2` or a crate (share 21 lines, keychain 14, Quick Look 47) plus a command to JavaScript. A cargo rebuild.",
+  "how": "Rust through `objc2` or a crate (share sheet about 60 lines, keychain 14, Quick Look 47) plus a command to JavaScript. A cargo rebuild.",
   "evidence": "probes/tauri/share/probe.rs",
   "bridge": "Rust"
  },
@@ -1688,7 +1692,7 @@
   "stack": "tauri-cef",
   "grade": "tried",
   "answer": "bridge",
-  "how": "Same Rust code as wry: share 21 lines, keychain 14, Quick Look 47.",
+  "how": "Same Rust code as wry: share sheet about 60 lines, keychain 14, Quick Look 47.",
   "evidence": "probes/tauri/share/probe.rs",
   "bridge": "Rust"
  },
@@ -1733,7 +1737,7 @@
   "stack": "swift",
   "grade": "docs",
   "answer": "not possible",
-  "how": "Apple platforms only.",
+  "how": "Apple platforms only: SwiftUI and AppKit exist nowhere else.",
   "evidence": "https://developer.apple.com/documentation/swiftui",
   "note": "No Windows, Linux, Android or web.",
   "read": "2026-12-26"
