@@ -11,28 +11,29 @@ enum WalkRun {
             throw LabError.notRun("\(bundleID) is not running")
         }
         let pid = running.processIdentifier
-        let app = AXUIElementCreateApplication(pid)
-        // Chromium builds its tree only for a client that asks.
-        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        AXUIElementSetMessagingTimeout(app, 5)
+        let app = AXTree.application(pid)
         switch step {
         case .tree:
             // Windows, sheets, popovers and an open context menu; the menu bar is `menu`.
             var budget = 4000
-            for child in elements(app, kAXChildrenAttribute) where string(child, kAXRoleAttribute) != "AXMenuBar" {
+            for child in AXTree.elements(app, kAXChildrenAttribute) where AXTree.string(child, kAXRoleAttribute) != "AXMenuBar" {
                 dump(child, depth: 0, budget: &budget)
             }
             return
         case .menu:
             var budget = 4000
-            guard let bar = attribute(app, kAXMenuBarAttribute) else { throw LabError.failed("\(bundleID) shows no menu bar") }
+            guard let bar = AXTree.attribute(app, kAXMenuBarAttribute) else { throw LabError.failed("\(bundleID) shows no menu bar") }
             // The first item is the system's Apple menu.
-            for item in elements(bar as! AXUIElement, kAXChildrenAttribute).dropFirst() { dump(item, depth: 0, budget: &budget) }
+            for item in AXTree.elements(bar as! AXUIElement, kAXChildrenAttribute).dropFirst() { dump(item, depth: 0, budget: &budget) }
             return
         default: break
         }
-        // Events go to whatever is in front, so the app has to be. The Notification Center never is: its banners float.
-        if bundleID != Walk.notificationCenter {
+        // Events go to whatever is in front, so the app has to be. The Notification Center never is: its banners float,
+        // so it takes a click alone, and only on a point that is its own.
+        if bundleID == Walk.notificationCenter {
+            guard case let .click(x, y, _, _) = step else { throw LabError.usage("the Notification Center takes tree and click only") }
+            guard owner(x: x, y: y) == pid else { throw LabError.failed("the point is not on the Notification Center") }
+        } else {
             if !Desktop.isFront(pid) {
                 Desktop.bringToFront(pid)
                 Clock.sleep(ms: 300)
@@ -70,45 +71,37 @@ enum WalkRun {
         }
     }
 
-    private static func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
-        var value: AnyObject?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
-    }
-
-    private static func elements(_ element: AXUIElement, _ name: String) -> [AXUIElement] {
-        attribute(element, name) as? [AXUIElement] ?? []
-    }
-
-    private static func string(_ element: AXUIElement, _ name: String) -> String {
-        (attribute(element, name) as? String)?.replacingOccurrences(of: "\n", with: " ") ?? ""
+    /// The process whose element is at a screen point.
+    private static func owner(x: Double, y: Double) -> pid_t? {
+        var element: AXUIElement?
+        var pid: pid_t = 0
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(x), Float(y), &element) == .success,
+              let element, AXUIElementGetPid(element, &pid) == .success else { return nil }
+        return pid
     }
 
     /// One line per element: role, names, value, state, key equivalent and the centre to click.
     private static func dump(_ element: AXUIElement, depth: Int, budget: inout Int) {
         guard budget > 0, depth < 60 else { return }
         budget -= 1
-        var line = String(repeating: "  ", count: depth) + string(element, kAXRoleAttribute)
+        var line = String(repeating: "  ", count: depth) + AXTree.string(element, kAXRoleAttribute)
         for name in [kAXTitleAttribute, kAXDescriptionAttribute] {
-            let text = string(element, name)
+            let text = AXTree.string(element, name).replacingOccurrences(of: "\n", with: " ")
             if !text.isEmpty { line += " \"\(text.prefix(80))\"" }
         }
-        if let value = attribute(element, kAXValueAttribute), !"\(value)".isEmpty { line += " =\("\(value)".prefix(80))" }
-        if (attribute(element, kAXEnabledAttribute) as? Bool) == false { line += " disabled" }
-        if (attribute(element, kAXSelectedAttribute) as? Bool) == true { line += " selected" }
-        if (attribute(element, kAXFocusedAttribute) as? Bool) == true { line += " focused" }
-        if let char = attribute(element, kAXMenuItemCmdCharAttribute) as? String, !char.isEmpty {
+        if let value = AXTree.attribute(element, kAXValueAttribute), !"\(value)".isEmpty { line += " =\("\(value)".prefix(80))" }
+        if (AXTree.attribute(element, kAXEnabledAttribute) as? Bool) == false { line += " disabled" }
+        if (AXTree.attribute(element, kAXSelectedAttribute) as? Bool) == true { line += " selected" }
+        if (AXTree.attribute(element, kAXFocusedAttribute) as? Bool) == true { line += " focused" }
+        if let char = AXTree.attribute(element, kAXMenuItemCmdCharAttribute) as? String, !char.isEmpty {
             // The mask of the Carbon menu: 1 shift, 2 option, 4 control, 8 no command.
-            let mask = attribute(element, kAXMenuItemCmdModifiersAttribute) as? Int ?? 0
+            let mask = AXTree.attribute(element, kAXMenuItemCmdModifiersAttribute) as? Int ?? 0
             let held = [mask & 8 == 0 ? "cmd+" : "", mask & 4 != 0 ? "ctrl+" : "", mask & 2 != 0 ? "alt+" : "", mask & 1 != 0 ? "shift+" : ""]
             line += " key=\(held.joined())\(char)"
         }
-        var origin = CGPoint.zero, size = CGSize.zero
-        if let p = attribute(element, kAXPositionAttribute) { AXValueGetValue(p as! AXValue, .cgPoint, &origin) }
-        if let s = attribute(element, kAXSizeAttribute) { AXValueGetValue(s as! AXValue, .cgSize, &size) }
-        if size.width > 0, size.height > 0 {
-            line += " @\(Int(origin.x + size.width / 2)),\(Int(origin.y + size.height / 2)) \(Int(size.width))x\(Int(size.height))"
-        }
+        let frame = AXTree.frame(element)
+        if frame.width > 0, frame.height > 0 { line += " @\(Int(frame.midX)),\(Int(frame.midY)) \(Int(frame.width))x\(Int(frame.height))" }
         say(line)
-        for child in elements(element, kAXChildrenAttribute) { dump(child, depth: depth + 1, budget: &budget) }
+        for child in AXTree.elements(element, kAXChildrenAttribute) { dump(child, depth: depth + 1, budget: &budget) }
     }
 }

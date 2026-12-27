@@ -8,11 +8,7 @@ enum AXTree {
 
     /// The main window, or nil while the app exposes none.
     static func window(of pid: pid_t) -> A11yNode? {
-        let app = AXUIElementCreateApplication(pid)
-        // Chromium builds its tree only for a client that asks; WebKit and AppKit answer anyway.
-        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-        AXUIElementSetMessagingTimeout(app, 5)
+        let app = application(pid)
         // A locked console answers with the application element in place of its windows.
         let windows = elements(app, kAXWindowsAttribute).filter { string($0, kAXRoleAttribute) == "AXWindow" }
         guard let main = windows.max(by: { area($0) < area($1) }) else { return nil }
@@ -20,20 +16,30 @@ enum AXTree {
         return node(main, depth: 0, budget: &budget)
     }
 
-    private static func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
+    /// An app's element, asked for its whole tree.
+    static func application(_ pid: pid_t) -> AXUIElement {
+        let app = AXUIElementCreateApplication(pid)
+        // Chromium builds its tree only for a client that asks; WebKit and AppKit answer anyway.
+        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+        AXUIElementSetMessagingTimeout(app, 5)
+        return app
+    }
+
+    static func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
-    private static func elements(_ element: AXUIElement, _ name: String) -> [AXUIElement] {
+    static func elements(_ element: AXUIElement, _ name: String) -> [AXUIElement] {
         attribute(element, name) as? [AXUIElement] ?? []
     }
 
-    private static func string(_ element: AXUIElement, _ name: String) -> String {
+    static func string(_ element: AXUIElement, _ name: String) -> String {
         (attribute(element, name) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
-    private static func frame(_ element: AXUIElement) -> CGRect {
+    static func frame(_ element: AXUIElement) -> CGRect {
         var origin = CGPoint.zero, size = CGSize.zero
         if let p = attribute(element, kAXPositionAttribute) { AXValueGetValue(p as! AXValue, .cgPoint, &origin) }
         if let s = attribute(element, kAXSizeAttribute) { AXValueGetValue(s as! AXValue, .cgSize, &size) }
