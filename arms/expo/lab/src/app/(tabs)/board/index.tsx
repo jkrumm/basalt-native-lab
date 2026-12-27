@@ -8,18 +8,20 @@ import type { SearchBarCommands } from 'react-native-screens';
 
 import { Columns } from '../../../board/columns';
 import { useDrag } from '../../../board/drag';
-import { byEstimate, type Board } from '../../../board/model';
+import { byEstimate, NOT_READ, type Board } from '../../../board/model';
 import { boardDrawn } from '../../../board/ready';
 import { board, useBoard } from '../../../board/store';
 import { HeaderButton, UndoButtons, useShakeToUndo } from '../../../board/undo';
 import { HelloScreen } from '../../../lab/hello';
-import { HELLO, onPortEvent, react } from '../../../port';
+import { HELLO, onPortEvent, port, react } from '../../../port';
 import { ScreenPage, useScreenSignals } from '../../../screen-page';
 import { SEARCH, SchemeToggle } from '../../../screen-stack';
 
 export default function BoardRoute() {
   if (HELLO) return <HelloScreen screen="board" />;
-  return board ? <BoardScreen board={board} /> : <ScreenPage screen="board" />;
+  if (board) return <BoardScreen board={board} />;
+  // A lab that opened but whose board could not be read says so; a lab that did not open says why (port.failure).
+  return <ScreenPage screen="board" failure={port.lab ? NOT_READ : undefined} />;
 }
 
 function BoardScreen({ board }: { board: Board }) {

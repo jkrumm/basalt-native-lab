@@ -17,9 +17,9 @@ export function useScreenSignals(screen: LabScreen, drawn = true) {
   );
 }
 
-export function ScreenPage({ screen }: { screen: LabScreen }) {
-  const [text] = useState(() => (port.lab ? SCREEN[screen].summary(port.lab) : `Can’t open the lab: ${port.failure}`));
-  useScreenSignals(screen);
+export function ScreenPage({ screen, failure }: { screen: LabScreen; failure?: string }) {
+  const [text] = useState(() => failure ?? (port.lab ? SCREEN[screen].summary(port.lab) : `Can’t open the lab: ${port.failure}`));
+  useScreenSignals(screen, failure === undefined);
 
   return (
     <ScrollView

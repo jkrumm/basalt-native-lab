@@ -28,7 +28,7 @@ export interface BoardState {
   byEstimate: readonly number[];
 }
 
-export type Board = ReturnType<typeof createBoard>;
+export type Board = NonNullable<ReturnType<typeof createBoard>>;
 
 /** A column by estimate, unestimated last; the sort is stable, so the core's order holds within one value. */
 export function byEstimate(cards: readonly Card[]): Card[] {
@@ -36,13 +36,18 @@ export function byEstimate(cards: readonly Card[]): Card[] {
   return [...cards].sort((a, b) => rank(a) - rank(b));
 }
 
+/** Undefined when the core cannot be read at launch: the screen then shows the failure, and the error stays here. */
 export function createBoard(core: BoardCore) {
-  const columns = core.columns();
-  let state: BoardState = {
-    columns,
-    cards: Object.fromEntries(columns.map((c) => [c.id, core.cards(c.id)])),
-    byEstimate: [],
-  };
+  let columns: Column[];
+  let cards: Record<number, Card[]>;
+  try {
+    columns = core.columns();
+    cards = Object.fromEntries(columns.map((c) => [c.id, core.cards(c.id)]));
+  } catch (error) {
+    console.error(`board: ${String(error)}`);
+    return undefined;
+  }
+  let state: BoardState = { columns, cards, byEstimate: [] };
   // An entry is missing for a change from before this launch: a step over it reads every column again.
   let undone: (number[] | undefined)[] = [];
   let redone: (number[] | undefined)[] = [];
