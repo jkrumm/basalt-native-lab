@@ -11,8 +11,10 @@ mkdir -p "$tmp/bin"
 # a name ending -apple has one holder at a time, and a wait that runs out is exit 75.
 cat >"$tmp/bin/factory" <<SH
 #!/usr/bin/env bash
+mac=""; if [[ \$3 == --mac ]]; then mac=1; set -- "\$1" "\$2" "\${@:4}"; fi
 again=""; if [[ \$3 == --again ]]; then again=1; set -- "\$1" "\$2" "\${@:4}"; fi
 name=\$4; shift 5
+[[ -z "\$mac" ]] || echo "\$name" >>"$tmp/mac"
 [[ -z "\$again" ]] || echo "\$name" >>"$tmp/again"
 [[ "\${FACTORY_SLOT_ACTIVE:-}" != 1 ]] || exec "\$@"
 echo "\$name" >>"$tmp/names"
@@ -62,6 +64,7 @@ rc=0; FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" touch "$tmp/ran" || rc=$?
 [[ $rc == 75 && ! -e "$tmp/ran" ]] || fail "a step beside a held class: exit $rc"
 rc=0; "$here/apple-slot" --build sh -c 'touch "$1/built"; exit 9' b "$tmp" || rc=$?
 [[ $rc == 9 && -e "$tmp/built" ]] || fail "a build beside a held class: exit $rc"
+[[ "$(cat "$tmp/mac" 2>/dev/null)" == basalt-native-lab-build ]] || fail "a build did not ask for macOS (--mac): $(cat "$tmp/mac" 2>/dev/null)"
 rc=0; FACTORY_SLOT_WAIT_MS=1000 "$here/apple-slot" --build "$here/apple-slot" touch "$tmp/nested" || rc=$?
 [[ $rc == 75 && ! -e "$tmp/nested" ]] || fail "an Apple step inside a build went past the held class: exit $rc"
 # A build and an Apple step both run again on a green tree: a later step reads what they leave behind.

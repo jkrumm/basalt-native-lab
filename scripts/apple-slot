@@ -8,8 +8,8 @@
 #
 # --build the command only compiles, or runs tests that touch nothing outside this checkout and its temporary folders: no
 #         simulator, no device, no signing identity, no app window. It takes an ordinary slot of its own name
-#         (`basalt-native-lab-build`), beside whatever holds the class. Two such runs never share a build folder: each
-#         worktree has its own.
+#         (`basalt-native-lab-build`), passed with --mac: it needs macOS, so it stays on the mini and takes no apple class.
+#         Two such runs never share a build folder: each worktree has its own.
 # again   every step runs, --build or not (--again): factory answers a call already green on the same tree without running it,
 #         and what a step built, signed or installed is read later and may be gone.
 # --sim   the command may use a simulator, which stays up for the next --sim step. Before the command the simulator named by
@@ -151,7 +151,7 @@ if ! command -v factory >/dev/null 2>&1; then
 fi
 
 # LAB_APPLE_SLOT stays unset: what the command itself puts in the Apple slot still takes the class.
-if (( build )); then exec factory slot run --again --name basalt-native-lab-build -- "$@"; fi
+if (( build )); then exec factory slot run --mac --again --name basalt-native-lab-build -- "$@"; fi
 
 export LAB_APPLE_SLOT=1
 # The class is entered by running this wrapper again, so its first step sees LAB_APPLE_SLOT_ENTRY and claims a pending shutdown.
