@@ -24,12 +24,19 @@ export function loadCatalogue(): void {
     });
 }
 
+/** Case and accents aside, as the localizedStandardContains of arms/swift compares. */
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Each photo's title and author, folded once for all searches; the search field takes no line break. */
+const folded = computed(() => (catalogue() ?? []).map((photo) => fold(`${photo.title}\n${photo.author}`)));
+
 /** The photos the search field leaves, in catalogue order. */
 export const visible = computed((): Photo[] => {
   const all = catalogue() ?? [];
-  const text = query().toLowerCase();
+  const text = fold(query());
   if (!text) return all;
-  return all.filter((photo) => photo.title.toLowerCase().includes(text) || photo.author.toLowerCase().includes(text));
+  const hay = folded();
+  return all.filter((_, index) => hay[index].includes(text));
 });
 
 export const positions = computed(() => new Map(visible().map((photo, index) => [photo.id, index])));
