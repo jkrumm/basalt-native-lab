@@ -61,6 +61,8 @@ pub struct BoardState {
     pub highlight: usize,
     /// The iPhone's page: two columns each.
     pub page: usize,
+    /// Why the last Board change was not saved; it stays until a change is saved.
+    pub error: Option<String>,
 }
 
 impl Default for BoardState {
@@ -80,6 +82,7 @@ impl Default for BoardState {
             query: TextEdit::default(),
             highlight: 0,
             page: 0,
+            error: None,
         }
     }
 }
@@ -207,9 +210,17 @@ impl State {
         change: impl FnOnce(&mut Db) -> lab_core::Result<T>,
     ) -> Option<T> {
         self.react(tx);
-        let done = change(self.db.as_mut()?)
-            .map_err(|e| eprintln!("lab: board: {e}"))
-            .ok();
+        let done = match change(self.db.as_mut()?) {
+            Ok(done) => {
+                self.board.error = None;
+                Some(done)
+            }
+            Err(e) => {
+                eprintln!("lab: board: {e}");
+                self.board.error = Some(format!("The Board could not save the change: {e}"));
+                None
+            }
+        };
         self.load_board();
         done
     }
@@ -320,6 +331,15 @@ impl State {
             _ => row,
         };
         self.board.selected = Some(id);
+        // A move onto its own place saves nothing, so a refused write's message stays.
+        if self
+            .board
+            .card(id)
+            .is_some_and(|x| x.column_id == column && x.position as usize == row)
+        {
+            self.react(tx);
+            return;
+        }
         self.board_change(tx, |db| board::move_card(db, id, column, row));
     }
 
@@ -415,13 +435,21 @@ impl State {
 
     pub(crate) fn undo(&mut self, tx: &mut Tx) {
         if self.board_keys() {
-            self.board_change(tx, board::undo);
+            self.history_step(tx, board::undo);
         }
     }
 
     pub(crate) fn redo(&mut self, tx: &mut Tx) {
         if self.board_keys() {
-            self.board_change(tx, board::redo);
+            self.history_step(tx, board::redo);
+        }
+    }
+
+    /// Undo and redo with no history save nothing, so a refused write's message stays.
+    fn history_step(&mut self, tx: &mut Tx, step: fn(&mut Db) -> lab_core::Result<bool>) {
+        let shown = self.board.error.clone();
+        if self.board_change(tx, step) == Some(false) {
+            self.board.error = shown;
         }
     }
 
@@ -569,6 +597,19 @@ pub fn body(s: &State, k: &Kit) -> El {
         .grow(1.0)
         .min_h(0.0);
     let columns = (0..s.board.columns.len()).map(|c| column(s, k, c));
+    // A change the core refused: the Board says why, as the Reader says why its corpus did not load.
+    let root = match &s.board.error {
+        Some(error) => root.child(
+            text(error.clone())
+                .key("board-error")
+                .w_full()
+                .px(16.0)
+                .py(8.0)
+                .font(k.ty.body)
+                .color(k.c.text_muted),
+        ),
+        None => root,
+    };
     if s.phone {
         let chips = (0..s.board.columns.len()).map(|c| chip(s, k, c));
         root.child(

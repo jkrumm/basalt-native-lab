@@ -28,7 +28,20 @@ impl File {
 
 impl Drop for File {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{suffix}", self.0.display()));
+        }
+    }
+}
+
+/// Sets the mode of the database and the WAL files a read-only connection left beside it.
+fn set_mode(file: &File, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    for suffix in ["", "-wal", "-shm"] {
+        let path = format!("{}{suffix}", file.0.display());
+        if std::path::Path::new(&path).exists() {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).expect("mode");
+        }
     }
 }
 
@@ -307,6 +320,90 @@ fn board_change_reloads_the_card_count_the_state_holds() {
     board::duplicate_card(state.db.as_mut().expect("db"), id).expect("duplicate");
     state.load_board();
     assert_eq!(state.counts.cards, before + 1);
+}
+
+fn shown_error(rt: &mut Runtime<State>) -> Option<String> {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("board-error"))
+        .and_then(|e| e.text)
+}
+
+/// A card's title typed over its editor, committed with Enter.
+fn retitle(rt: &mut Runtime<State>, title: &str, t: f64) {
+    rt.key(KeyEvent {
+        key: Key::Command('a'),
+        mods: Mods {
+            cmd: true,
+            ..Mods::NONE
+        },
+    });
+    rt.frame(t + 0.1);
+    rt.ime(Ime::Commit(title.into()));
+    rt.frame(t + 0.2);
+    key(rt, Key::Enter, t + 0.3);
+}
+
+/// A database the OS will not let the core write to: a refused change says so on the Board, undo with no history keeps
+/// that message, and the next change that saves clears it.
+#[test]
+fn board_failed_write_leaves_a_message() {
+    let file = File::new("readonly");
+    set_mode(&file, 0o444);
+    let mut rt = runtime(&file, true);
+    let id = rt.state.board.cards[0][0].id;
+    let before = file.title(id);
+    click(&mut rt, &format!("card-{id}"), 1.0);
+    click(&mut rt, &format!("card-{id}"), 2.0);
+    assert_eq!(rt.state.board.editing, Some(id));
+    retitle(&mut rt, "Renamed", 3.0);
+    assert_eq!(rt.state.board.editing, None);
+    assert_eq!(file.title(id), before);
+    let message = shown_error(&mut rt).expect("a message");
+    assert!(
+        message.starts_with("The Board could not save the change: "),
+        "{message}"
+    );
+
+    click(&mut rt, "board-undo", 4.0);
+    assert_eq!(shown_error(&mut rt), Some(message));
+
+    set_mode(&file, 0o644);
+    rt.state.db = Some(file.open());
+    click(&mut rt, &format!("card-{id}"), 5.0);
+    assert_eq!(rt.state.board.editing, Some(id));
+    retitle(&mut rt, "Saved", 6.0);
+    assert_eq!(file.title(id), "Saved");
+    assert_eq!(shown_error(&mut rt), None);
+}
+
+/// A move onto its own place saves nothing, so a refused write's message must stay.
+#[test]
+fn board_no_op_move_keeps_a_refused_write_message() {
+    let file = File::new("readonly-move");
+    set_mode(&file, 0o444);
+    let mut rt = runtime(&file, false);
+    let id = rt.state.board.cards[0][0].id;
+    click(&mut rt, &format!("card-{id}"), 1.0);
+    key(&mut rt, Key::Enter, 1.1);
+    retitle(&mut rt, "Renamed", 1.2);
+    let message = shown_error(&mut rt).expect("a message");
+    // The top card dropped on the top edge of the card below it: its own slot.
+    let top = rt.state.board.cards[0][0].id;
+    let below = rt.state.board.cards[0][1].id;
+    let [bx, by, bw, _] = element(&mut rt, &format!("card-{below}")).target;
+    let (x0, y0) = centre(&mut rt, &format!("card-{top}"));
+    let (x1, y1) = (bx + bw / 2.0, by + 1.0);
+    rt.pointer_down(x0, y0);
+    for step in 1..=4 {
+        let f = step as f32 / 4.0;
+        rt.pointer_move(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f);
+        rt.frame(2.0 + f64::from(step) * 0.016);
+    }
+    rt.pointer_up(x1, y1);
+    rt.frame(2.1);
+    assert_eq!(rt.state.board.cards[0][0].id, top);
+    assert_eq!(shown_error(&mut rt), Some(message));
 }
 
 /// A click, and the frames a menu needs to mount.
