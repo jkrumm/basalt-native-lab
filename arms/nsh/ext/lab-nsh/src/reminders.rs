@@ -54,8 +54,8 @@ mod center {
         NSDictionary, NSError, NSNumber, NSString,
     };
     use objc2_user_notifications::{
-        UNCalendarNotificationTrigger, UNErrorCode, UNMutableNotificationContent,
-        UNNotificationRequest, UNUserNotificationCenter,
+        UNAuthorizationStatus, UNCalendarNotificationTrigger, UNMutableNotificationContent,
+        UNNotificationRequest, UNNotificationSettings, UNUserNotificationCenter,
     };
 
     use super::Reminder;
@@ -79,6 +79,23 @@ mod center {
         receive
             .recv_timeout(WAIT)
             .map_err(|e| format!("pending notifications: {e}"))
+    }
+
+    /// Whether the system takes a request: without the permission an add fails.
+    fn permitted(center: &UNUserNotificationCenter) -> Result<bool, String> {
+        let (send, receive) = mpsc::channel();
+        let done = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+            // SAFETY: the system passes valid settings for the duration of the call.
+            let status = unsafe { settings.as_ref() }.authorizationStatus();
+            let _ = send.send(matches!(
+                status,
+                UNAuthorizationStatus::Authorized | UNAuthorizationStatus::Provisional
+            ));
+        });
+        center.getNotificationSettingsWithCompletionHandler(&done);
+        receive
+            .recv_timeout(WAIT)
+            .map_err(|e| format!("notification settings: {e}"))
     }
 
     fn request(reminder: &Reminder) -> Result<Retained<UNNotificationRequest>, String> {
@@ -126,12 +143,7 @@ mod center {
         let done = RcBlock::new(move |error: *mut NSError| {
             // SAFETY: an error of the call or nil.
             let error = unsafe { error.as_ref() };
-            // Without the permission the system takes nothing; the count read back says so.
-            let _ = send.send(
-                error
-                    .filter(|e| e.code() != UNErrorCode::NotificationsNotAllowed.0)
-                    .map(|e| e.localizedDescription().to_string()),
-            );
+            let _ = send.send(error.map(|e| e.localizedDescription().to_string()));
         });
         center.addNotificationRequest_withCompletionHandler(request, Some(&done));
         match receive.recv_timeout(WAIT) {
@@ -155,8 +167,10 @@ mod center {
         center.removePendingNotificationRequestsWithIdentifiers(&NSArray::from_retained_slice(
             &stale,
         ));
-        for reminder in wanted {
-            add(&center, &*request(reminder)?)?;
+        if permitted(&center)? {
+            for reminder in wanted {
+                add(&center, &*request(reminder)?)?;
+            }
         }
         crate::library::narrow(pending(&center)?.len())
     }
