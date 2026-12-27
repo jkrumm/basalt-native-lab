@@ -70,28 +70,43 @@ for name in basalt-native-lab-apple basalt-native-lab-build; do
 done
 touch "$tmp/release"; wait
 
-# The simulator stays up between --sim steps. xcrun is a fake that records each call; sysctl gives the pressure level.
-printf '#!/bin/sh\necho "$*" >>"%s/xcrun"\n' "$tmp" >"$tmp/bin/xcrun"
-printf '#!/bin/sh\ncat "%s/pressure"\n' "$tmp" >"$tmp/bin/sysctl"
-chmod +x "$tmp/bin/xcrun" "$tmp/bin/sysctl"
+# The simulator is booted by bootstatus before a --sim step's command, and it stays up. xcrun is a fake: bootstatus -b boots (each
+# boot is recorded in $tmp/boots), shutdown all shuts down, and the "booted" file is the state. sysctl gives the pressure level.
+unset APPLE_SIM SWIFT_SIM KEEP_SIM
+export APPLE_SIM_QUIET=3 APPLE_SIM_PRESSURE_QUIET=2 APPLE_SIM_POLL=0.1
 echo 1 >"$tmp/pressure"
-export APPLE_SIM_QUIET=3 APPLE_SIM_POLL=0.1
-unset KEEP_SIM
+printf '#!/bin/sh\ncat "%s/pressure"\n' "$tmp" >"$tmp/bin/sysctl"
+chmod +x "$tmp/bin/sysctl"
+cat >"$tmp/bin/xcrun" <<FAKE
+#!/bin/sh
+echo "\$*" >>"$tmp/xcrun"
+case "\$*" in
+  "simctl bootstatus iPhone 17 -b") [ -e "$tmp/booted" ] || { touch "$tmp/booted"; echo boot >>"$tmp/boots"; } ;;
+  "simctl shutdown all") rm -f "$tmp/booted" ;;
+esac
+FAKE
+chmod +x "$tmp/bin/xcrun"
 offs() { grep -c '^simctl shutdown all$' "$tmp/xcrun" 2>/dev/null || true; }
 offs_are() { [[ "$(offs)" -eq "$1" ]]; }
+boots() { grep -c . "$tmp/boots" 2>/dev/null || true; }
+boots_are() { [[ "$(boots)" -eq "$1" ]]; }
+booted() { [[ -e "$tmp/booted" ]]; }
 late_gone() { ! pgrep -f "apple-slot-sim-off $tmp/" >/dev/null; }
 step() { "$here/apple-slot" --sim "$@" 2>/dev/null; }
 
-# Two steps in a row give one shutdown, after the quiet time, and the pending one does not hold the class.
+# Two steps in a row boot once and give one shutdown, after the quiet time, and the pending one does not hold the class.
+rm -f "$tmp/xcrun" "$tmp/boots" "$tmp/booted"
 step true; step true
+boots_are 1 || fail "two --sim steps at level 1 booted $(boots) times"
 [[ ! -e "$tmp/class" ]] || fail "the pending shutdown holds the class"
 sleep 1
 offs_are 0 || fail "shut down before the quiet time"
 until_true offs_are 1
 until_true late_gone
+! booted || fail "the late shutdown left the simulator booted"
 
 # A step within the quiet time cancels it, however long the step runs.
-rm "$tmp/xcrun"
+rm -f "$tmp/xcrun"
 step true
 step sleep 5
 offs_are 0 || fail "shut down during a step"
@@ -99,7 +114,7 @@ until_true offs_are 1
 until_true late_gone
 
 # While another repo holds the class the due shutdown waits for it.
-rm "$tmp/xcrun"
+rm -f "$tmp/xcrun"
 step true
 hold
 sleep 4
@@ -110,7 +125,7 @@ until_true late_gone
 
 # A wait for the class that runs out is asked again. The late process drops the caller's FACTORY_SLOT_WAIT_MS, so the
 # wait is shortened in the stub itself.
-rm "$tmp/xcrun"
+rm -f "$tmp/xcrun"
 export APPLE_SIM_QUIET=1
 sed 's/:-60000/:-1000/' "$tmp/factory" >"$tmp/bin/factory"
 step true
@@ -125,18 +140,39 @@ until_true late_gone
 cp "$tmp/factory" "$tmp/bin/factory"
 export APPLE_SIM_QUIET=3
 
-# Memory pressure shuts down at the end of the step.
-rm "$tmp/xcrun"
+# The same two steps at memory pressure level 2: one boot, and the shutdown comes after APPLE_SIM_PRESSURE_QUIET, not at once.
 echo 2 >"$tmp/pressure"
-rc=0; step sh -c 'exit 7' || rc=$?
-[[ $rc == 7 ]] || fail "sim step exit code $rc, want 7"
-offs_are 1 || fail "pressure 2: $(offs) shutdowns at the end of the step"
+rm -f "$tmp/xcrun" "$tmp/boots" "$tmp/booted"
+step true; step true
+boots_are 1 || fail "two --sim steps at level 2 booted $(boots) times"
+offs_are 0 || fail "level 2: a --sim step shut its simulator down at once"
+until_true offs_are 1
 until_true late_gone
+
+# A step without --sim leaves a pending shutdown alone at level 1, and the shutdown still runs at its time.
+echo 1 >"$tmp/pressure"
+rm -f "$tmp/xcrun"
+step true
+"$here/apple-slot" sh -c 'test -e "$1/booted"' s "$tmp" 2>/dev/null || fail "a bare step at level 1 found no simulator up"
+offs_are 0 || fail "a bare step at level 1 shut the simulator down"
+[[ -e "$tmp/state/basalt-lab/sim-off" ]] || fail "a bare step at level 1 dropped the pending shutdown"
+until_true offs_are 1
+until_true late_gone
+
+# At level 2 a step without --sim shuts the pending simulator down before it runs, and the late shutdown does not run again.
+echo 2 >"$tmp/pressure"
+rm -f "$tmp/xcrun"
+step true
+"$here/apple-slot" sh -c '[ ! -e "$1/booted" ] || exit 1' s "$tmp" 2>/dev/null || fail "a bare step at level 2 found the simulator up"
+offs_are 1 || fail "a bare step at level 2: $(offs) shutdowns, want 1"
+[[ ! -e "$tmp/state/basalt-lab/sim-off" ]] || fail "a bare step at level 2 left its pending shutdown"
+until_true late_gone
+offs_are 1 || fail "a second shutdown ran after a bare step at level 2: $(offs)"
 echo 1 >"$tmp/pressure"
 
 # A killed step still ends in a shutdown, also when nothing of it can run a trap.
 for signal in TERM KILL; do
-  rm "$tmp/xcrun"
+  rm -f "$tmp/xcrun"
   set -m # a process group of its own, to be killed whole
   "$here/apple-slot" --sim sh -c 'touch "$1/booted"; exec sleep 30' s "$tmp" 2>/dev/null &
   pid=$!
@@ -146,43 +182,52 @@ for signal in TERM KILL; do
   wait "$pid" 2>/dev/null || true
   until_true offs_are 1
   until_true late_gone
-  rm "$tmp/booted"
+  rm -f "$tmp/booted"
 done
 
 # KEEP_SIM=1 keeps the simulator, a pending shutdown included.
-rm "$tmp/xcrun"
+rm -f "$tmp/xcrun"
 step true
 KEEP_SIM=1 step true
 until_true late_gone
 offs_are 0 || fail "KEEP_SIM=1 shut down"
 
-# A --sim step boots the simulator it uses, and a --sim step after it finds that one up. A nested step runs bare and claims
-# nothing. A step without --sim that gets the class shuts a pending shutdown's simulators down first, so it finds none booted.
-rm -f "$tmp/xcrun" "$tmp/booted"
-printf '#!/bin/sh\necho "$*" >>"%s/xcrun"\ncase "$*" in "simctl boot "*) touch "%s/booted" ;; "simctl shutdown all") rm -f "%s/booted" ;; esac\n' "$tmp" "$tmp" "$tmp" >"$tmp/bin/xcrun"
-booted() { [[ -e "$tmp/booted" ]]; }
-step xcrun simctl boot iPhone
-booted || fail "the --sim step did not boot a simulator"
-step sh -c '"$1" true && [ -e "$2/booted" ]' s "$here/apple-slot" "$tmp" || fail "a nested bare step shut down the simulator of its --sim step"
-offs_are 0 || fail "a nested bare step shut down: $(offs)"
-step sh -c '[ -e "$1/booted" ] || exit 1' s "$tmp" || fail "a --sim step after a --sim step found no simulator up"
-offs_are 0 || fail "a --sim step after a --sim step shut down: $(offs)"
-"$here/apple-slot" sh -c '[ ! -e "$1/booted" ] || exit 1' s "$tmp" 2>/dev/null || fail "a bare Apple step after a --sim step found a simulator booted"
-offs_are 1 || fail "a bare Apple step: $(offs) shutdowns, want 1"
-[[ ! -e "$tmp/state/basalt-lab/sim-off" ]] || fail "a bare Apple step left its pending shutdown"
+# --alone shuts every simulator down before its step: a pending one, and a booted one that no step armed, at any pressure
+# level and with KEEP_SIM=1 too.
+rm -f "$tmp/xcrun"
+step true
+"$here/apple-slot" --alone sh -c '[ ! -e "$1/booted" ] || exit 1' s "$tmp" 2>/dev/null || fail "--alone found the simulator booted"
+offs_are 1 || fail "--alone: $(offs) shutdowns, want 1"
+[[ ! -e "$tmp/state/basalt-lab/sim-off" ]] || fail "--alone left the pending shutdown"
+sleep 4
+offs_are 1 || fail "--alone: a second shutdown ran: $(offs)"
 until_true late_gone
-# KEEP_SIM=1 on a bare step leaves the simulator up; the pending shutdown of the --sim step before it runs as it did.
-step xcrun simctl boot iPhone
-KEEP_SIM=1 "$here/apple-slot" sh -c 'test -e "$1/booted"' s "$tmp" || fail "KEEP_SIM=1 on a bare step shut the simulator down"
-offs_are 1 || fail "KEEP_SIM=1 on a bare step: $(offs) shutdowns"
-until_true offs_are 2
-until_true late_gone
+echo 2 >"$tmp/pressure"
 rm -f "$tmp/xcrun" "$tmp/booted"
+"$here/apple-slot" sh -c 'xcrun simctl bootstatus "iPhone 17" -b' 2>/dev/null
+booted || fail "the test's simulator did not boot"
+KEEP_SIM=1 "$here/apple-slot" --alone sh -c '[ ! -e "$1/booted" ] || exit 1' s "$tmp" 2>/dev/null || fail "--alone with KEEP_SIM=1 found the simulator booted"
+offs_are 1 || fail "--alone with KEEP_SIM=1: $(offs) shutdowns, want 1"
+echo 1 >"$tmp/pressure"
+rc=0; "$here/apple-slot" --alone --sim true 2>/dev/null || rc=$?
+[[ $rc == 2 ]] || fail "--alone --sim exit $rc, want 2"
+
+# Memory pressure at the end of a --sim step arms the shorter late shutdown, not an immediate one.
+rm -f "$tmp/xcrun" "$tmp/booted"
+echo 2 >"$tmp/pressure"
+rc=0; step sh -c 'exit 7' || rc=$?
+[[ $rc == 7 ]] || fail "sim step exit code $rc, want 7"
+offs_are 0 || fail "pressure 2: shut down at the end of the step: $(offs)"
+until_true offs_are 1
+until_true late_gone
+echo 1 >"$tmp/pressure"
 
 # Where there is no factory the shutdown is at the end of the step.
+rm -f "$tmp/xcrun"
 rm "$tmp/bin/factory"
 PATH="$tmp/bin:/usr/bin:/bin:/usr/sbin" "$here/apple-slot" --sim true
 offs_are 1 || fail "without factory: $(offs) shutdowns"
+cp "$tmp/factory" "$tmp/bin/factory"
 
 # Every mode puts scripts/xcode-shim in front of xcodebuild. The stub xcrun finds a stub xcodebuild that records its arguments.
 printf '#!/bin/sh\necho "$*" >"%s/args"\n' "$tmp" >"$tmp/real-xcodebuild"

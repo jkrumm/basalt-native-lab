@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# apple-slot [--sim | --build] <cmd…>: run an Apple build, test or device step inside the dev host's machine budget.
+# apple-slot [--sim | --build | --alone] <cmd…>: run an Apple build, test or device step inside the dev host's machine budget.
 #
 #   on the dev host  `factory slot run --name basalt-native-lab-apple`: a test slot of the factory's apple class (every step
 #                    named `*-apple`), one holder at a time across repos. That is the only guard; there is no lock file.
@@ -12,16 +12,22 @@
 #         worktree has its own.
 # again   every step runs, --build or not (--again): factory answers a call already green on the same tree without running it,
 #         and what a step built, signed or installed is read later and may be gone.
-# --sim   the command may boot a simulator, which stays up for the next --sim step: every simulator is shut down after
-#         APPLE_SIM_QUIET seconds (default 600) without one, or at the end of the step under memory pressure (level 2 or more).
-#         The late shutdown is a process of its own (own session, no file of this checkout): each --sim step arms one at its
-#         start and at its end (so a step killed outright is covered), which replaces the earlier one. It runs the shutdown
-#         as a step of the apple class, so never under another repo's Apple job; it asks again after a wait that ran out, and
-#         leaves once it has run or been replaced. Its state file is under $XDG_STATE_HOME/basalt-lab.
+# --sim   the command may use a simulator, which stays up for the next --sim step. Before the command the simulator named by
+#         APPLE_SIM (default SWIFT_SIM, else iPhone 17) is booted with bootstatus -b, so an xcodebuild started while it is down
+#         cannot boot it and shut it down again. The end of the step never shuts it down at once: it arms a late shutdown after
+#         APPLE_SIM_QUIET seconds (default 600) without one, or after APPLE_SIM_PRESSURE_QUIET seconds (default 180) at memory
+#         pressure level 2 or more. The late shutdown is a process of its own (own session, no file of this checkout): each --sim
+#         step arms one at its start and at its end (so a step killed outright is covered), which replaces the earlier one. It runs
+#         the shutdown as a step of the apple class, so never under another repo's Apple job; it asks again after a wait that ran
+#         out, and leaves once it has run or been replaced. Its state file is under $XDG_STATE_HOME/basalt-lab.
 #         Without `factory` the shutdown is at the end of the step. KEEP_SIM=1 keeps the simulator up.
 #         A simulator is booted inside the --sim step that uses it; an existing one is reused, none is created per run (a first
-#         boot costs the host minutes). A step without --sim that gets the class shuts the simulators of a pending shutdown down
-#         first, so it holds the class alone; KEEP_SIM=1 leaves them as they are.
+#         boot costs the host minutes). A step without --sim that gets the class shuts a pending shutdown's simulators down only
+#         under memory pressure (level 2 or more): below that it leaves them up and the shutdown runs at its time. KEEP_SIM=1
+#         leaves them as they are.
+# --alone the step is a measured run: before it, every simulator is shut down, pending or booted, at any memory pressure and
+#         whatever KEEP_SIM says. Use it for a step that measures (make measure, the labdrive run, kpi-build), never for one that
+#         only builds or tests. It takes the class like a bare step and cannot be combined with --sim or --build.
 # xcodebuild: in every mode the command finds scripts/xcode-shim first on PATH, which adds `-jobs ${APPLE_JOBS:-4}` to a build or
 # test (APPLE_JOBS=0: none) and `-collect-test-diagnostics never` to a test, unless the call names its own.
 # Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare. An Apple step inside
@@ -35,12 +41,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/lab-env.sh"
 
 apple_name=basalt-native-lab-apple
-sim=0 build=0
-case "${1:-}" in
-  --sim) sim=1; shift ;;
-  --build) build=1; shift ;;
-esac
-[[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim | --build] <cmd…>" >&2; exit 2; }
+sim=0 build=0 alone=0
+while [[ "${1:-}" == --sim || "${1:-}" == --build || "${1:-}" == --alone ]]; do
+  case "$1" in --sim) sim=1 ;; --build) build=1 ;; --alone) alone=1 ;; esac
+  shift
+done
+(( sim + build + alone < 2 )) || { echo "apple-slot: give one of --sim, --build and --alone" >&2; exit 2; }
+sim_name="${APPLE_SIM:-${SWIFT_SIM:-iPhone 17}}"
+[[ $# -gt 0 ]] || { echo "usage: apple-slot [--sim | --build | --alone] <cmd…>" >&2; exit 2; }
 
 # Every xcodebuild started below is the narrow one (scripts/xcode-shim).
 [[ "$PATH" == "$here/xcode-shim:"* ]] || export PATH="$here/xcode-shim:$PATH"
@@ -61,7 +69,7 @@ done'
 
 sim_state="${XDG_STATE_HOME:-$HOME/.local/state}/basalt-lab/sim-off"
 
-# Replace any pending late shutdown with one due APPLE_SIM_QUIET from now. The process leaves this step's slot behind:
+# Replace any pending late shutdown with one due $1 seconds from now (default APPLE_SIM_QUIET). The process leaves this step's slot behind:
 # with FACTORY_SLOT_ACTIVE its shutdown would run bare, with FACTORY_SLOT_OPEN=1 without a slot after a wait.
 arm() {
   local token="$$.$RANDOM$RANDOM"
@@ -69,27 +77,44 @@ arm() {
   env -u FACTORY_SLOT_ACTIVE -u FACTORY_SLOT_OPEN -u FACTORY_SLOT_WAIT_MS \
     perl -MPOSIX -e 'exit 0 if fork // die; setsid; chdir "/"; POSIX::close($_) for 3..1023; exec @ARGV or die' \
     bash -c "$LATE" apple-slot-sim-off "$sim_state" "$token" "$apple_name" \
-    $(( $(date +%s) + ${APPLE_SIM_QUIET:-600} )) "${APPLE_SIM_POLL:-5}" </dev/null >/dev/null 2>&1
+    $(( $(date +%s) + ${1:-${APPLE_SIM_QUIET:-600}} )) "${APPLE_SIM_POLL:-5}" </dev/null >/dev/null 2>&1
 }
 
-# The end of a --sim step.
-sim_end() {
+# The memory pressure level: 1 normal, 2 or more under pressure.
+pressure() {
   local level
   level="$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)"
-  if (( ${level:-1} < 2 )) && arm; then return 0; fi
+  echo "${level:-1}"
+}
+
+# The end of a --sim step: a late shutdown, never an immediate one (only a state file that cannot be written shuts down now).
+sim_end() {
+  local quiet="${APPLE_SIM_QUIET:-600}"
+  if (( $(pressure) >= 2 )); then quiet="${APPLE_SIM_PRESSURE_QUIET:-180}"; fi
+  if arm "$quiet"; then return 0; fi
   rm -f "$sim_state"
   sim_off
 }
 
-# A step without --sim that holds the class: a pending late shutdown is taken over. Its simulators are shut down now and the
-# state file goes, so nothing runs later beside this step. KEEP_SIM=1 leaves them as they are.
+# A step without --sim that holds the class: under memory pressure (level 2 or more) a pending late shutdown is taken over. Its
+# simulators are shut down now and the state file goes, so nothing runs later beside this step. Below that the simulator stays
+# up and the pending shutdown runs at its time. KEEP_SIM=1 leaves them as they are.
 claim_sims() {
   [[ "${KEEP_SIM:-}" != 1 && -e "$sim_state" ]] || return 0
+  (( $(pressure) >= 2 )) || return 0
   sim_off
   rm -f "$sim_state"
+}
+
+# --alone: every simulator is shut down before the step, and the pending late shutdown is dropped, at any pressure level and
+# whatever KEEP_SIM says: a measured run does not share the host with a booted simulator.
+alone_off() {
+  rm -f "$sim_state"
+  sim_off
 }
 
 run() {
+  if (( alone )); then alone_off; fi
   if (( sim )); then
     if [[ "${KEEP_SIM:-}" == 1 ]]; then
       rm -f "$sim_state"
@@ -102,6 +127,8 @@ run() {
       fi
       trap 'exit 143' TERM HUP INT
     fi
+    # The simulator the step names is booted before its command, so an xcodebuild started meanwhile finds it up.
+    xcrun simctl bootstatus "$sim_name" -b >/dev/null || true
   fi
   "$@"
 }
@@ -128,5 +155,5 @@ if (( build )); then exec factory slot run --again --name basalt-native-lab-buil
 
 export LAB_APPLE_SLOT=1
 # The class is entered by running this wrapper again, so its first step sees LAB_APPLE_SLOT_ENTRY and claims a pending shutdown.
-if (( sim )); then set -- "$0" --sim "$@"; else set -- "$0" "$@"; fi
+if (( sim )); then set -- "$0" --sim "$@"; elif (( alone )); then set -- "$0" --alone "$@"; else set -- "$0" "$@"; fi
 exec env -u FACTORY_SLOT_ACTIVE -u FACTORY_SLOT_OPEN LAB_APPLE_SLOT_ENTRY=1 factory slot run --again --name "$apple_name" -- "$@"

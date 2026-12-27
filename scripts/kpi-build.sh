@@ -81,7 +81,7 @@ done <<<"$dirs"
 [[ -z "${KPI_BUILD_CHECK:-}" ]] || exit 0
 
 # Its own marker too: apple-slot sets LAB_APPLE_SLOT only where there is a factory.
-[[ -n "${LAB_APPLE_SLOT:-}${KPI_BUILD_IN_SLOT:-}" ]] || KPI_BUILD_IN_SLOT=1 exec "$root/scripts/apple-slot" "$0" "$arm" --file "$file" ${campaign:+--campaign "$campaign"}
+[[ -n "${LAB_APPLE_SLOT:-}${KPI_BUILD_IN_SLOT:-}" ]] || KPI_BUILD_IN_SLOT=1 exec "$root/scripts/apple-slot" --alone "$0" "$arm" --file "$file" ${campaign:+--campaign "$campaign"}
 
 load() { sysctl -n vm.loadavg | awk '{print $2}'; }
 deadline=$((SECONDS + ${KPI_LOAD_WAIT:-600}))

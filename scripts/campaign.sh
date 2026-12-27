@@ -86,7 +86,7 @@ freeze() {
   within "${hitches:-0}" "${stalls:-0}" || die "selftest: hitches=${hitches:-none} stalls=${stalls:-none}, not within 10 %"
 
   gates
-  "$here/apple-slot" "${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" run "$root/spec/scenarios/s04-fling.json" \
+  "$here/apple-slot" --alone "${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" run "$root/spec/scenarios/s04-fling.json" \
     --arm "$stall_arm" --lane agent --control stall --out "$work/stall" 2>&1 | tee "$work/stall.log" || die "the s04 stall control failed"
   read -r st_h st_s <<<"$(counts "$work/stall.log")"
   within "${st_h:-0}" "${st_s:-0}" || die "s04 stall control: hitches=${st_h:-none} stalls=${st_s:-none}, not within 10 %"

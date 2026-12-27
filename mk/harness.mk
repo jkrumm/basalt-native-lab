@@ -38,8 +38,8 @@ ios-selftest: ## 10 swipes against the system Settings app by bundle id, then th
 measure: ## Measure one lane: make measure LANE=agent|owner|phone ARMS=<ids|all> CAMPAIGN=<tag> [ROUNDS=20] (Apple slot; the agent lane about 4 h). LANE=phone also takes ARMS=none; a phone away marks every cell "pending", exit 0
 	@test -n "$(CAMPAIGN)" || { echo "measure: CAMPAIGN=<tag> is required" >&2; exit 2; }
 	@case "$(LANE)" in \
-	  phone) scripts/apple-slot $(IOS_RUNNER)/Scripts/measure.sh --campaign "$(CAMPAIGN)" --arms "$(or $(ARMS),all)" $(if $(ROUNDS),--rounds $(ROUNDS)) ;; \
-	  agent|owner) scripts/apple-slot scripts/measure.sh "$(LANE)" "$(or $(ARMS),all)" "$(CAMPAIGN)" $(ROUNDS) ;; \
+	  phone) scripts/apple-slot --alone $(IOS_RUNNER)/Scripts/measure.sh --campaign "$(CAMPAIGN)" --arms "$(or $(ARMS),all)" $(if $(ROUNDS),--rounds $(ROUNDS)) ;; \
+	  agent|owner) scripts/apple-slot --alone scripts/measure.sh "$(LANE)" "$(or $(ARMS),all)" "$(CAMPAIGN)" $(ROUNDS) ;; \
 	  *) echo "measure: LANE=$(LANE) has no driver; LANE is agent, owner or phone" >&2; exit 2 ;; \
 	esac
 

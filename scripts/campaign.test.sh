@@ -27,7 +27,7 @@ arm swift swift-mac macos
 arm rune rune-mac macos
 arm expo expo-ios ios 'build = "echo built >>$MAKE_LOG"' arm-ios.toml
 echo '{"dependencies":{"expo":"58.0.0"}}' >"$repo/arms/expo/lab/package.json"
-printf '#!/bin/sh\n"$@"\n' >"$repo/scripts/apple-slot"
+printf '#!/bin/sh\n[ "$1" != --alone ] || shift\n"$@"\n' >"$repo/scripts/apple-slot"
 chmod +x "$repo/scripts/apple-slot"
 
 # make: logs its arguments; the selftest prints what SELFTEST says; the cost steps write the files the real ones do; a

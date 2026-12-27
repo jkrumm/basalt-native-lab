@@ -138,8 +138,10 @@ Before you change anything under `tokens/`, Read `tokens/AGENTS.md`: the DTCG ex
   mode puts `scripts/xcode-shim` first on PATH: an `xcodebuild` under it, a script's own too, gets `-jobs ${APPLE_JOBS:-4}`
   on a build or test and `-collect-test-diagnostics never` on a test, unless it names its own (`xcrun xcodebuild` passes it
   by). `APPLE_JOBS=0` adds no `-jobs`: `kpi-build` sets it, build seconds are a lab figure.
-- **No dev servers left running**, no simulator left booted by hand: `apple-slot --sim` keeps one up for the next step and
-  shuts it down after ten quiet minutes or under memory pressure; a step without --sim shuts a pending one down before it runs.
+- **No dev servers left running**, no simulator left booted by hand: `apple-slot --sim` boots the simulator it names, keeps it
+  up for the next step and shuts it down after ten quiet minutes, or three minutes after the step under memory pressure; a step
+  without --sim shuts a pending one down only under memory pressure, and `apple-slot --alone` (a measured run) shuts every
+  simulator down before its step.
   A simulator is booted inside the slot step that uses it and an existing one is reused, none is created per run (a first boot
   costs the host minutes).
 - **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.
