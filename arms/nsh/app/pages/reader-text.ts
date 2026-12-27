@@ -48,8 +48,14 @@ function foldChar(char: string): string {
   return char < "\u0080" ? char.toLowerCase() : fold(char);
 }
 
-/** The folded text, and for each of its code units the span of the source character it came from. */
-function foldSpans(text: string): { folded: string; from: number[]; to: number[] } {
+interface FoldSpans {
+  folded: string;
+  /** For each code unit of `folded`, the span of the source character it came from. */
+  from: number[];
+  to: number[];
+}
+
+function foldSpans(text: string): FoldSpans {
   let folded = "";
   const from: number[] = [];
   const to: number[] = [];
@@ -67,6 +73,17 @@ function foldSpans(text: string): { folded: string; from: number[]; to: number[]
   return { folded, from, to };
 }
 
+/** Each chapter is folded once: a query only searches the folded text it already has. */
+const spansOf = new Map<string, FoldSpans>();
+function foldedOnce(text: string): FoldSpans {
+  let spans = spansOf.get(text);
+  if (!spans) {
+    spans = foldSpans(text);
+    spansOf.set(text, spans);
+  }
+  return spans;
+}
+
 /** R5: every match of `query` over the plain text of the chapters, in reading order, ignoring case and accents. */
 export function findMatches(texts: readonly string[], query: string): Match[] {
   const needle = fold(query);
@@ -74,7 +91,7 @@ export function findMatches(texts: readonly string[], query: string): Match[] {
   const matches: Match[] = [];
   texts.forEach((text, chapter) => {
     // The offsets point into the unfolded text: a folded character may be shorter or longer than its source.
-    const spans = foldSpans(text);
+    const spans = foldedOnce(text);
     for (let at = spans.folded.indexOf(needle); at >= 0; at = spans.folded.indexOf(needle, at + needle.length)) {
       matches.push({ chapter, start: spans.from[at], end: spans.to[at + needle.length - 1] });
     }
