@@ -2,6 +2,7 @@
 import { computed, platform, signal } from "nsh";
 import { Lab, type Photo, Photos } from "lab-nsh";
 import { onSearch, query, react } from "./store";
+import { fold } from "./fold";
 
 export type { Photo };
 
@@ -23,9 +24,6 @@ export function loadCatalogue(): void {
       failure.set(error.message);
     });
 }
-
-/** Case and accents aside, as the localizedStandardContains of arms/swift compares. */
-const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Each photo's title and author, folded once for all searches; the search field takes no line break. */
 const folded = computed(() => (catalogue() ?? []).map((photo) => fold(`${photo.title}\n${photo.author}`)));

@@ -1,4 +1,5 @@
 // The corpus as the Reader and its find read it. Pure, so it is tested without the app.
+import { fold } from "../fold";
 
 /** A fence may sit in a list or a block quote. */
 const FENCE = /^([ >]*```)([^,\n]*),.*$/gm;
@@ -41,16 +42,41 @@ export interface Match {
   end: number;
 }
 
-/** R5: every match of `query` over the plain text of the chapters, in reading order, ignoring case. */
+/** One character of the search text: a whitespace is a space, the rest folded (the ASCII case needs no normalising). */
+function foldChar(char: string): string {
+  if (/\s/.test(char)) return " ";
+  return char < "\u0080" ? char.toLowerCase() : fold(char);
+}
+
+/** The folded text, and for each of its code units the span of the source character it came from. */
+function foldSpans(text: string): { folded: string; from: number[]; to: number[] } {
+  let folded = "";
+  const from: number[] = [];
+  const to: number[] = [];
+  let at = 0;
+  for (const char of text) {
+    const start = at;
+    at += char.length;
+    const part = foldChar(char);
+    for (let unit = 0; unit < part.length; unit++) {
+      from.push(start);
+      to.push(at);
+    }
+    folded += part;
+  }
+  return { folded, from, to };
+}
+
+/** R5: every match of `query` over the plain text of the chapters, in reading order, ignoring case and accents. */
 export function findMatches(texts: readonly string[], query: string): Match[] {
-  const needle = query.toLowerCase();
+  const needle = fold(query);
   if (!needle) return [];
   const matches: Match[] = [];
   texts.forEach((text, chapter) => {
-    // A soft break of the source is a space on screen, and the offsets stay.
-    const hay = text.toLowerCase().replace(/\s/g, " ");
-    for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) {
-      matches.push({ chapter, start: at, end: at + needle.length });
+    // The offsets point into the unfolded text: a folded character may be shorter or longer than its source.
+    const spans = foldSpans(text);
+    for (let at = spans.folded.indexOf(needle); at >= 0; at = spans.folded.indexOf(needle, at + needle.length)) {
+      matches.push({ chapter, start: spans.from[at], end: spans.to[at + needle.length - 1] });
     }
   });
   return matches;

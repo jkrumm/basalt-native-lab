@@ -212,6 +212,26 @@ test("board on the iPhone closes the search sheet when the tab is left", async (
   expect(app.shows("id:search-input")).toBe(false);
 });
 
+test("board search folds accents: an unaccented word finds the accented title", async () => {
+  const app = await board();
+  const before = face(app, 2);
+  await app.press("id:card-2");
+  await app.press("id:card-2");
+  await app.waitFor("id:card-title");
+  await app.keyboard.press("mod+a");
+  await app.type("id:card-title", "Crème brûlée review");
+  await app.submit("id:card-title");
+  await app.waitFor(`${inColumn(1, 2)} >> text:Crème brûlée review`);
+  await app.type("label:Search", "creme brulee");
+  await app.waitUntil(() => count(app, "Backlog") === "1");
+  expect(app.shows(inColumn(1, 2))).toBe(true);
+  await app.clear("label:Search");
+  await app.waitUntil(() => count(app, "Backlog") === "200");
+  await app.press("id:card-2");
+  await app.keyboard.press("mod+z");
+  await app.waitUntil(() => face(app, 2) === before);
+});
+
 test("search ranks more matched words first", () => {
   const titles = ["Review the grid", "Native review of the grid", "Unrelated"];
   expect(search("review native grid", titles, (title) => title, 2)).toEqual([titles[1], titles[0]]);

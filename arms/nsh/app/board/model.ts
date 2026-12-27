@@ -4,6 +4,7 @@ import { batch, signal } from "nsh";
 import { Board, type Card, type Column } from "lab-nsh";
 import { query, react } from "../store";
 import { typing } from "../actions";
+import { fold } from "../fold";
 
 export type { Card, Column };
 export type Direction = "up" | "down" | "left" | "right";
@@ -63,8 +64,8 @@ export function find(id: number | undefined): Card | undefined {
 /** A column's rows as the toolbar's search text (SH2) and its sort leave them. */
 export function shown(column: number): Card[] {
   const rows = cards()[column] ?? [];
-  const needle = query().trim().toLocaleLowerCase();
-  const found = needle ? rows.filter(({ title }) => title.toLocaleLowerCase().includes(needle)) : rows;
+  const needle = fold(query().trim());
+  const found = needle ? rows.filter(({ title }) => fold(title).includes(needle)) : rows;
   // Unestimated last; the sort is stable, so the core's order holds within one value.
   return sorted(column) ? [...found].sort((a, b) => (a.estimate ?? 14) - (b.estimate ?? 14)) : found;
 }
