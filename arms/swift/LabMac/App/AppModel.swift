@@ -28,6 +28,9 @@ final class AppModel {
     @ObservationIgnored let port: LabPort
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let paths: LabPaths
+    #if HELLO
+        @ObservationIgnored private var ballast: Data?
+    #endif
 
     init(paths: LabPaths = LabPaths(arm: "swift-mac")) {
         self.paths = paths
@@ -40,7 +43,9 @@ final class AppModel {
         screen = port.goto ?? .photos
         theme = ThemeSettings(reset: port.reset)
         // The hello twin is the floor: the shell with nothing behind it.
-        #if !HELLO
+        #if HELLO
+            ballast = port.twinBallast()
+        #else
             do {
                 guard let resources = Bundle.main.resourceURL else { return }
                 library = try LabLibrary.open(

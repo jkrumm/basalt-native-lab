@@ -1,3 +1,5 @@
+import Foundation
+
 /// The launch arguments of the port (docs/PROTOCOL.md section 4): `--lab-reset`, `--lab-goto <screen>` and
 /// `--lab-control <stall|ballast|input-delay>`. Anything else on the command line is the system's and is ignored.
 public struct LabPort: Equatable, Sendable {
@@ -15,6 +17,12 @@ public struct LabPort: Equatable, Sendable {
     public var control: Control?
 
     public init() {}
+
+    /// The hello twin's ballast (PROTOCOL.md section 4): it opens no core, so it holds the control's 200 MiB itself,
+    /// every byte written. Nothing without `--lab-control ballast`.
+    public func twinBallast() -> Data? {
+        control == .ballast ? Data(repeating: 0xA5, count: 200 * 1024 * 1024) : nil
+    }
 
     /// Reads the arguments after the program name; `--flag value` and `--flag=value` both count.
     public init(arguments: [String]) throws {

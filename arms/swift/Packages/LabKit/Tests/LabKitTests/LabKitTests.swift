@@ -9,6 +9,8 @@ struct PortTests {
         #expect(port.reset)
         #expect(port.goto == .board)
         #expect(port.control == .inputDelay)
+        #expect(port.twinBallast() == nil)
+        #expect(try LabPort(arguments: ["--lab-control=ballast"]).twinBallast()?.count == 200 * 1024 * 1024)
         #expect(try LabPort(arguments: []) == LabPort())
     }
 

@@ -20,6 +20,9 @@ final class PhoneModel {
     let theme: ThemeSettings
     @ObservationIgnored let clock = PresentationClock()
     @ObservationIgnored private let footprint = Footprint.sample()
+    #if HELLO
+        @ObservationIgnored private var ballast: Data?
+    #endif
 
     init() {
         Stamps.start()
@@ -32,7 +35,9 @@ final class PhoneModel {
         screen = port.goto ?? .photos
         theme = ThemeSettings(reset: port.reset)
         // The hello twin is the floor: the shell with nothing behind it.
-        #if !HELLO
+        #if HELLO
+            ballast = port.twinBallast()
+        #else
             do {
                 guard let resources = Bundle.main.resourceURL else { return }
                 library = try LabLibrary.open(
