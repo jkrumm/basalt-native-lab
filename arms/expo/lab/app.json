@@ -14,6 +14,6 @@
         "com.apple.security.application-groups": ["group.com.jkrumm.basaltlab"]
       }
     },
-    "plugins": ["expo-router", "./plugins/console-log"]
+    "plugins": ["expo-router", "./plugins/console-log", "./plugins/no-push"]
   }
 }
