@@ -3,6 +3,7 @@
   "minutes_to_green": {
     "mac": 9.1
   },
+  "minutes_to_green_note": "9.1 is the first run of the arm's check green with all four parts built (spec/change.md: later work never adds). The notification sync of part 3 was changed after it: the first green of the recorded head is at 37.7 minutes (23:46Z). Read 37.7 if a part counts as complete only once it behaves on the built app",
   "platforms": "mac only: Tauri ships no iPhone app here (tauri-cef and tauri-wry, one frontend)",
   "red_runs": 5,
   "red_run_list": [
