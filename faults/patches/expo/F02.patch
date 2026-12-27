@@ -1,0 +1,13 @@
+diff --git a/arms/expo/lab/src/core.ts b/arms/expo/lab/src/core.ts
+index bdfce3c..9b992ae 100644
+--- a/arms/expo/lab/src/core.ts
++++ b/arms/expo/lab/src/core.ts
+@@ -33,7 +33,7 @@ export function openLab(paths: { database: string; dataset: string; thumbs: stri
+     cataloguePage: (offset, limit) => core.cataloguePage(offset, limit),
+     columns: () => core.columns(),
+     cards: (columnId) => core.cards(columnId),
+-    moveCard: (id, toColumn, toPosition) => core.moveCard(id, toColumn, toPosition),
++    moveCard: (id, toColumn, toPosition) => core.moveCard(id, toPosition, toColumn),
+     renameCard: (id, title) => core.renameCard(id, title),
+     duplicateCard: (id) => core.duplicateCard(id),
+     deleteCard: (id) => core.deleteCard(id),

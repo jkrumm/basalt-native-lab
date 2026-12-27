@@ -1,0 +1,40 @@
+diff --git b/arms/expo/lab/src/app/(tabs)/photos/index.tsx a/arms/expo/lab/src/app/(tabs)/photos/index.tsx
+index 2a321ab..d70b4ba 100644
+--- b/arms/expo/lab/src/app/(tabs)/photos/index.tsx
++++ a/arms/expo/lab/src/app/(tabs)/photos/index.tsx
+@@ -1,10 +1,9 @@
+ // P1 to P6: the grid of the whole catalogue; a tap opens the viewer, in select mode it toggles.
+-import { Image, type ImageRef } from 'expo-image';
+ import { router, Stack, useFocusEffect } from 'expo-router';
+ import { useCallback, useEffect, useReducer, useRef } from 'react';
+ import { Pressable, Text, View } from 'react-native';
+ 
+-import { gridEdges, search, thumbs, useVisiblePhotos } from '../../../photos/catalogue';
++import { search, useVisiblePhotos } from '../../../photos/catalogue';
+ import { PhotoGrid } from '../../../photos/grid';
+ import { NO_SELECTION, selectionReducer } from '../../../photos/selection';
+ import { HelloScreen } from '../../../lab/hello';
+@@ -15,15 +14,6 @@ import { SEARCH } from '../../../screen-stack';
+ /** `lab.ready` waits for this many thumbnails on screen. */
+ const READY_CELLS = 20;
+ 
+-const decoded: ImageRef[] = [];
+-
+-function warm(ids: Iterable<string>) {
+-  for (const id of ids) {
+-    const uri = thumbs.peek(id, gridEdges.get(id) ?? 0);
+-    if (uri) void Image.loadAsync(uri).then((image) => decoded.push(image));
+-  }
+-}
+-
+ export default function PhotosRoute() {
+   return HELLO ? <HelloScreen screen="photos" /> : <Photos />;
+ }
+@@ -49,7 +39,6 @@ function Photos() {
+       focused();
+       // Back on the screen, the cells on show are still loaded.
+       if (content.current) ready('photos');
+-      warm(loaded.current);
+     }, []),
+   );
+ 

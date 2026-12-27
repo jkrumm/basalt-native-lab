@@ -1,0 +1,13 @@
+diff --git a/arms/nsh/app/pages/board.tsx b/arms/nsh/app/pages/board.tsx
+index 9d684c3..c6b08ac 100644
+--- a/arms/nsh/app/pages/board.tsx
++++ b/arms/nsh/app/pages/board.tsx
+@@ -26,7 +26,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
+       testID={`column-${id}`}
+       accessibilityLabel={`${title} column`}
+       onDrop={({ value }) => board.drop(value as number, id)}
+-      class="flex-1 border-r border-border data-drag-over:bg-muted"
++      class="w-[270px] shrink-0 border-r border-border data-drag-over:bg-muted"
+     >
+       <View class="h-10 flex-row items-center justify-between px-4">
+         <Text role="header" class="text-sm font-semibold text-foreground">

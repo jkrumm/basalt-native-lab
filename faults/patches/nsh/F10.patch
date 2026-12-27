@@ -1,0 +1,23 @@
+diff --git a/arms/nsh/app/components/mac-shell.tsx b/arms/nsh/app/components/mac-shell.tsx
+index 7e23b3a..9270a39 100644
+--- a/arms/nsh/app/components/mac-shell.tsx
++++ b/arms/nsh/app/components/mac-shell.tsx
+@@ -1,6 +1,7 @@
+ import { cleanup, Text, View } from "nsh";
+ import { Button, createNavStack, NavPage, NavStack, SplitView, TitleBar, Toolbar } from "nsh/base";
+ import { Application, currentWindow, Tray } from "nsh/desktop";
++import { paletteOpen } from "../actions";
+ import { RECOLOUR } from "../motion";
+ import type { Pages } from "../shell";
+ import { goto, launch, screen, SCREENS, toggleScheme } from "../store";
+@@ -81,7 +82,9 @@ function Bar() {
+           >
+             <Text class="text-base text-foreground">◐</Text>
+           </Button>
+-          <SearchField class="w-60" />
++          <If when={!paletteOpen()}>
++            <SearchField class="w-60" />
++          </If>
+         </Toolbar>
+       </TitleBar>
+     </Surface>

@@ -1,0 +1,51 @@
+diff --git a/arms/swift/LabMac/Board/BoardModel.swift b/arms/swift/LabMac/Board/BoardModel.swift
+index 081fe98..c1585ea 100644
+--- a/arms/swift/LabMac/Board/BoardModel.swift
++++ b/arms/swift/LabMac/Board/BoardModel.swift
+@@ -21,6 +21,7 @@ final class BoardModel {
+     var paletteOpen = false
+     /// The card a column is asked to scroll to; the column clears it.
+     var reveal: UInt32?
++    @ObservationIgnored private var pendingWrites = 0
+     /// The last core error, shown until it is dismissed.
+     var failure: String?
+ 
+@@ -150,6 +151,25 @@ final class BoardModel {
+         change("Rename Card") { try $0.renameCard(id: id, title: title) }
+     }
+ 
++    /// Return in the title field: the card shows the new title at once, and the write follows off the keystroke.
++    func submitEdit() {
++        guard let id = editing, !editingEstimate else { return commitEdit() }
++        editing = nil
++        let title = draft.trimmingCharacters(in: .whitespacesAndNewlines)
++        guard let card = card(id), !title.isEmpty, title != card.title else { return }
++        if let row = cards[card.columnId]?.firstIndex(where: { $0.id == id }) {
++            cards[card.columnId]?[row].title = title
++        }
++        pendingWrites += 1
++        // A burst of renames drains faster than a single one.
++        let delay = Duration.seconds(8) / pendingWrites
++        Task {
++            try? await Task.sleep(for: delay)
++            react { change("Rename Card") { try $0.renameCard(id: id, title: title) } }
++            pendingWrites -= 1
++        }
++    }
++
+     func cancelEdit() {
+         editing = nil
+         editingEstimate = false
+diff --git a/arms/swift/LabMac/Board/CardView.swift b/arms/swift/LabMac/Board/CardView.swift
+index 93acf7d..d9b18a4 100644
+--- a/arms/swift/LabMac/Board/CardView.swift
++++ b/arms/swift/LabMac/Board/CardView.swift
+@@ -91,7 +91,7 @@ struct CardView: View {
+                 .font(.body.weight(.medium))
+                 .focused($typing)
+                 .onAppear { typing = true }
+-                .onSubmit { model.react { board.commitEdit() } }
++                .onSubmit { model.react { board.submitEdit() } }
+                 .onExitCommand { model.react { board.cancelEdit() } }
+                 .onChange(of: typing) {
+                     if !typing && editingTitle { model.react { board.commitEdit() } }

@@ -1,0 +1,14 @@
+diff --git a/arms/rune/app/src/thumbs.rs b/arms/rune/app/src/thumbs.rs
+index 7f2d5f0..c7cd808 100644
+--- a/arms/rune/app/src/thumbs.rs
++++ b/arms/rune/app/src/thumbs.rs
+@@ -127,6 +127,9 @@ impl Queue {
+                 }
+             };
+             slot.decode();
++            if slot.pixels.size() != (0, 0) {
++                self.push(slot);
++            }
+         }
+     }
+ }

@@ -1,0 +1,13 @@
+diff --git a/arms/nsh/app/board/model.ts b/arms/nsh/app/board/model.ts
+index 618111b..d4bca38 100644
+--- a/arms/nsh/app/board/model.ts
++++ b/arms/nsh/app/board/model.ts
+@@ -98,7 +98,7 @@ export function nudge(direction: Direction): Promise<void> {
+ }
+ 
+ export function moveTo(id: number, column: number): Promise<void> {
+-  return drop(id, column);
++  return drop(id, column + columns().length);
+ }
+ 
+ export function duplicate(id: number): Promise<void> {

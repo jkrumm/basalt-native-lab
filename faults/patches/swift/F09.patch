@@ -1,0 +1,50 @@
+diff --git a/arms/swift/LabMac/Photos/PhotosView.swift b/arms/swift/LabMac/Photos/PhotosView.swift
+index 3b28077..a747f13 100644
+--- a/arms/swift/LabMac/Photos/PhotosView.swift
++++ b/arms/swift/LabMac/Photos/PhotosView.swift
+@@ -63,6 +63,7 @@ struct PhotosView: View {
+         .task {
+             guard let core = model.library?.core else { return }
+             await photos.load(core: core)
++            await photos.loader?.beginVisit()
+             photos.filter(model.searchText)
+             focused = true
+             // Nothing to wait for: an empty grid is its content.
+diff --git a/arms/swift/LabMac/Photos/ThumbnailLoader.swift b/arms/swift/LabMac/Photos/ThumbnailLoader.swift
+index b361f66..b060120 100644
+--- a/arms/swift/LabMac/Photos/ThumbnailLoader.swift
++++ b/arms/swift/LabMac/Photos/ThumbnailLoader.swift
+@@ -12,6 +12,20 @@ actor ThumbnailLoader {
+ 
+     private let source: Source
+ 
++    private struct Key: Hashable {
++        let id: String
++        let pixelSize: UInt32
++        let visit: Int
++    }
++
++    /// The thumbnails decoded in a visit of the grid, so a scroll back does not decode again.
++    private var decoded: [Key: CGImage] = [:]
++    private var visit = 0
++
++    func beginVisit() {
++        visit += 1
++    }
++
+     init(source: @escaping Source) {
+         self.source = source
+     }
+@@ -22,7 +36,11 @@ actor ThumbnailLoader {
+ 
+     /// The thumbnail that fills `points` at the display's backing `scale`.
+     func image(id: String, points: CGFloat, scale: CGFloat) async throws -> CGImage {
+-        try await Self.load(source, id, UInt32((points * scale).rounded(.up)))
++        let key = Key(id: id, pixelSize: UInt32((points * scale).rounded(.up)), visit: visit)
++        if let image = decoded[key] { return image }
++        let image = try await Self.load(source, id, key.pixelSize)
++        decoded[key] = image
++        return image
+     }
+ 
+     /// The photo at 1:1.

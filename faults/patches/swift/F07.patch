@@ -1,0 +1,27 @@
+diff --git a/arms/swift/LabMac/Board/BoardView.swift b/arms/swift/LabMac/Board/BoardView.swift
+index 3f4cf82..a4d3156 100644
+--- a/arms/swift/LabMac/Board/BoardView.swift
++++ b/arms/swift/LabMac/Board/BoardView.swift
+@@ -12,15 +12,15 @@ struct BoardView: View {
+ 
+     var body: some View {
+         ScrollViewReader { proxy in
+-            ScrollView(.horizontal) {
+-                HStack(alignment: .top, spacing: 12) {
+-                    ForEach(board.columns, id: \.id) { column in
+-                        ColumnView(model: model, column: column, cards: shown(column))
+-                            .id(column.id)
+-                    }
++            HStack(alignment: .top, spacing: 12) {
++                ForEach(board.columns, id: \.id) { column in
++                    ColumnView(model: model, column: column, cards: shown(column))
++                        .id(column.id)
+                 }
+-                .padding(12)
+             }
++            .padding(12)
++            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++            .clipped()
+             .onChange(of: board.reveal) {
+                 if let card = board.card(board.reveal) { proxy.scrollTo(card.columnId) }
+             }

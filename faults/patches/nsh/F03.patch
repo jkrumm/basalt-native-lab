@@ -1,0 +1,14 @@
+diff --git a/core/lab-core/src/board.rs b/core/lab-core/src/board.rs
+index c7206cb..45b3700 100644
+--- a/core/lab-core/src/board.rs
++++ b/core/lab-core/src/board.rs
+@@ -462,7 +462,8 @@ pub fn duplicate_card(db: &mut Db, id: i64) -> Result<i64> {
+             r.get(0)
+         })?;
+     let (column, index) = edit.after.locate(id)?;
+-    let mut copy = edit.after.column_mut(column)?[index].clone();
++    let cards = edit.after.column_mut(column)?;
++    let mut copy = cards[cards.len()].clone();
+     copy.id = new_id;
+     copy.created = now();
+     edit.after.column_mut(column)?.insert(index + 1, copy);

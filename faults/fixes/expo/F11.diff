@@ -1,0 +1,12 @@
+diff --git a/arms/expo/lab/src/board/card.tsx b/arms/expo/lab/src/board/card.tsx
+index 5189c8a..8fb6909 100644
+--- a/arms/expo/lab/src/board/card.tsx
++++ b/arms/expo/lab/src/board/card.tsx
+@@ -67,7 +67,6 @@ export function CardFace({
+     <View
+       className="gap-1 rounded-xl border-2 border-transparent bg-surface-card p-2"
+       style={{ height: CARD }}
+-      accessibilityElementsHidden
+     >
+       {children ?? (
+         <Text className="text-base font-medium text-ink-ink" numberOfLines={1}>

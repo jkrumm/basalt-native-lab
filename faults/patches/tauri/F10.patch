@@ -1,0 +1,17 @@
+diff --git a/arms/tauri/web/src/routes/_app.tsx b/arms/tauri/web/src/routes/_app.tsx
+index 98c6bb0..cc9c420 100644
+--- a/arms/tauri/web/src/routes/_app.tsx
++++ b/arms/tauri/web/src/routes/_app.tsx
+@@ -52,7 +52,11 @@ function AppLayout() {
+   const board = useQuery({ ...boardQuery, enabled: paletteOpen })
+   useBindHost(
+     (to) => void navigate({ to }),
+-    () => setPaletteOpen(true),
++    () => {
++      // A title field still open behind the palette saves on blur.
++      ;(document.activeElement as HTMLElement | null)?.blur()
++      setPaletteOpen(true)
++    },
+   )
+   useNativeActions()
+   const [chrome] = useControl(material)

@@ -1,0 +1,13 @@
+diff --git a/arms/nsh/app/board/model.ts b/arms/nsh/app/board/model.ts
+index 618111b..8074dde 100644
+--- a/arms/nsh/app/board/model.ts
++++ b/arms/nsh/app/board/model.ts
+@@ -165,7 +165,7 @@ export function commit(): Promise<void> {
+   return enqueue(async () => {
+     const card = find(id);
+     if (!card || !title || title === card.title) return;
+-    await Board.renameCard(id, title);
++    await Board.renameCard(card.title, title);
+     await read([card.columnId]);
+   });
+ }

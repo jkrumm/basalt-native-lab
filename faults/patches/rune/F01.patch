@@ -1,0 +1,13 @@
+diff --git a/arms/rune/app/src/board.rs b/arms/rune/app/src/board.rs
+index 5412593..ebb12ae 100644
+--- a/arms/rune/app/src/board.rs
++++ b/arms/rune/app/src/board.rs
+@@ -296,7 +296,7 @@ impl State {
+         if title.is_empty() || self.board.card(id).is_some_and(|c| c.title == title) {
+             self.react(tx);
+         } else {
+-            self.board_change(tx, |db| board::rename_card(db, id, &title));
++            self.board_change(tx, |db| board::rename_card(db, &title, &title));
+         }
+     }
+ 

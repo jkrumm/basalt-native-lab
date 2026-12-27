@@ -1,0 +1,13 @@
+diff --git a/arms/tauri/web/src/routes/board/-card.tsx b/arms/tauri/web/src/routes/board/-card.tsx
+index 3c136c1..e5646b1 100644
+--- a/arms/tauri/web/src/routes/board/-card.tsx
++++ b/arms/tauri/web/src/routes/board/-card.tsx
+@@ -67,7 +67,7 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
+         move={move}
+         renaming={editing}
+         onRenamingChange={(renaming) => boardView.edit(renaming ? card.core : null)}
+-        onRename={(title) => react(() => board.run({ op: 'rename', id: card.core, title }))}
++        onRename={(title) => react(() => board.run({ op: 'rename', id: card.title, title }))}
+         menu={[
+           { id: 'duplicate', label: 'Duplicate', run: () => react(() => board.run({ op: 'duplicate', id: card.core })) },
+           {

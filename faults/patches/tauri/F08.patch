@@ -1,0 +1,15 @@
+diff --git a/arms/tauri/web/src/routes/photos/-grid.tsx b/arms/tauri/web/src/routes/photos/-grid.tsx
+index 55c960d..afa072d 100644
+--- a/arms/tauri/web/src/routes/photos/-grid.tsx
++++ b/arms/tauri/web/src/routes/photos/-grid.tsx
+@@ -149,7 +149,9 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onSte
+   }
+ 
+   const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+-    const { dataset, naturalWidth, naturalHeight, src } = event.currentTarget
++    const image = event.currentTarget
++    image.setAttribute('src', image.getAttribute('src') ?? '')
++    const { dataset, naturalWidth, naturalHeight, src } = image
+     const loaded = ids[Number(dataset['index'])]
+     if (loaded !== undefined && naturalHeight > 0) thumbs.set(loaded, { src, aspect: naturalWidth / naturalHeight })
+     if (decoded.current >= READY_AFTER) return

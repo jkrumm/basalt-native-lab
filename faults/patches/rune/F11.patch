@@ -1,0 +1,13 @@
+diff --git a/arms/rune/app/src/board.rs b/arms/rune/app/src/board.rs
+index 5412593..9c2f282 100644
+--- a/arms/rune/app/src/board.rs
++++ b/arms/rune/app/src/board.rs
+@@ -736,7 +736,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
+                         .motion(SELECTION_SPRING),
+                 )
+                 .role("button")
+-                .label(card.title.clone())
++                .label(card.label.clone())
+                 .a11y_selected(selected)
+                 .on_press(move |s: &mut State, tx: &mut Tx| s.press_card(id, tx))
+                 .on_double_press(move |s: &mut State, tx: &mut Tx| s.begin_edit(id, tx))

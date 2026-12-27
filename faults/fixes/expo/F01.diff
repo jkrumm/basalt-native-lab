@@ -1,0 +1,6 @@
+diff --git a/arms/expo/lab/src/board/card.tsx b/arms/expo/lab/src/board/card.tsx
+--- a/arms/expo/lab/src/board/card.tsx
++++ b/arms/expo/lab/src/board/card.tsx
+@@ -115 +115 @@
+-        react(() => board.commit(card.title, text));
++        react(() => board.commit(card.id, text));

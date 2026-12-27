@@ -1,0 +1,21 @@
+diff --git a/arms/expo/lab/src/photos/use-thumb.ts b/arms/expo/lab/src/photos/use-thumb.ts
+index 86d42cc..c4824b4 100644
+--- a/arms/expo/lab/src/photos/use-thumb.ts
++++ b/arms/expo/lab/src/photos/use-thumb.ts
+@@ -7,12 +7,13 @@ import { thumbs } from './catalogue';
+  * photo and size, so a recycled cell cannot show the photo it held before.
+  */
+ export function useThumb(id: string, px: number, visible?: () => boolean): string | undefined {
+-  const [answers, answered] = useReducer((count: number) => count + 1, 0);
++  const [, answered] = useReducer((count: number) => count + 1, 0);
+ 
+   const uri = thumbs.peek(id, px);
+ 
+-  // `visible` is read when the request is picked, not a reason to ask again.
+-  useEffect(() => thumbs.request(id, px, answered, visible), [id, px, answers]);
++  // Asked once per photo and size: an answer only re-renders. `visible` is read when the request is picked, not a reason
++  // to ask again.
++  useEffect(() => thumbs.request(id, px, answered, visible), [id, px]);
+ 
+   return uri;
+ }

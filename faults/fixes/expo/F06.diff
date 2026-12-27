@@ -1,0 +1,170 @@
+diff --git a/arms/expo/lab/src/board/model.ts b/arms/expo/lab/src/board/model.ts
+index fb897da..afd720b 100644
+--- a/arms/expo/lab/src/board/model.ts
++++ b/arms/expo/lab/src/board/model.ts
+@@ -29,7 +29,8 @@ export function byEstimate(cards: readonly Card[]): Card[] {
+   return [...cards].sort((a, b) => rank(a) - rank(b));
+ }
+ 
+-export function createBoard(core: BoardCore) {
++/** `failed` hears a change, undo or redo the core refused (a full volume): its transaction is rolled back, the board stays. */
++export function createBoard(core: BoardCore, failed: (error: unknown) => void) {
+   const columns = core.columns();
+   let state: BoardState = {
+     columns,
+@@ -58,14 +59,22 @@ export function createBoard(core: BoardCore) {
+     return undefined;
+   };
+   /** One core change that adds one history entry: callers rule out the changes the core would not record. */
++  const attempt = <T,>(run: () => T): T | undefined => {
++    try {
++      return run();
++    } catch (error) {
++      failed(error);
++      return undefined;
++    }
++  };
+   const change = (touched: number[], run: () => void) => {
+-    run();
++    if (!attempt(() => (run(), true))) return;
+     undone = [...undone, touched].slice(-HISTORY_DEPTH);
+     redone = [];
+     reload(touched);
+   };
+   const step = (from: typeof undone, to: typeof undone, run: () => boolean) => {
+-    if (!run()) return false;
++    if (!attempt(run)) return false;
+     const touched = from.pop();
+     to.push(touched);
+     reload(touched);
+diff --git a/arms/expo/lab/src/board/store.ts b/arms/expo/lab/src/board/store.ts
+index 14e6bc0..5094d0a 100644
+--- a/arms/expo/lab/src/board/store.ts
++++ b/arms/expo/lab/src/board/store.ts
+@@ -1,11 +1,17 @@
+ // One board for the tab and the search sheet, over the lab the port opened.
+ import { useSyncExternalStore } from 'react';
++import { Alert } from 'react-native';
+ 
+ import { port } from '../port';
+ import { createBoard, type Board, type BoardState } from './model';
+ 
++function failed(error: unknown) {
++  console.error(`lab: board: ${String(error)}`);
++  Alert.alert('Change not saved', `Check that the device has free storage, then try again.\n\n${String(error)}`);
++}
++
+ /** Missing when the lab failed to open; the screen then shows why. */
+-export const board: Board | undefined = port.lab && createBoard(port.lab);
++export const board: Board | undefined = port.lab && createBoard(port.lab, failed);
+ 
+ export function useBoard<T>(of: Board, select: (state: BoardState) => T): T {
+   return useSyncExternalStore(of.subscribe, () => select(of.get()));
+diff --git a/arms/expo/lab/src/board/undo.test.ts b/arms/expo/lab/src/board/undo.test.ts
+index e1bbda9..485ed4d 100644
+--- a/arms/expo/lab/src/board/undo.test.ts
++++ b/arms/expo/lab/src/board/undo.test.ts
+@@ -82,6 +82,11 @@ function fakeCore() {
+   return core;
+ }
+ 
++/** No change is refused unless a test says so. */
++const refuse = (error: unknown) => {
++  throw error;
++};
++
+ const snapshot = (core: BoardCore) => [1, 2, 3, 4].map((id) => core.cards(id));
+ const shown = (cards: Record<number, Card[]>) => [1, 2, 3, 4].map((id) => cards[id]);
+ 
+@@ -92,7 +97,7 @@ test('undo and redo of 50 random operations return the exact start state', () =>
+     return seed % n;
+   };
+   const core = fakeCore();
+-  const board = createBoard(core);
++  const board = createBoard(core, refuse);
+   const start = snapshot(core);
+   let changes = 0;
+   while (changes < 50) {
+@@ -122,7 +127,7 @@ test('undo and redo of 50 random operations return the exact start state', () =>
+ 
+ test('a change the core would not record leaves no step, so undo reverts the change before it', () => {
+   const core = fakeCore();
+-  const board = createBoard(core);
++  const board = createBoard(core, refuse);
+   const [first, second] = board.get().cards[1]!;
+   board.rename(first!.id, 'changed');
+   board.move(second!.id, 1, 1);
+@@ -137,7 +142,7 @@ test('a board opened on an earlier history reloads every column on undo', () =>
+   const core = fakeCore();
+   const start = snapshot(core);
+   core.moveCard(1, 3, 0);
+-  const board = createBoard(core);
++  const board = createBoard(core, refuse);
+   expect(board.undo()).toBe(true);
+   expect(shown(board.get().cards)).toEqual(start);
+ });
+@@ -145,7 +150,7 @@ test('a board opened on an earlier history reloads every column on undo', () =>
+ test('redo after an undo of an earlier launch reloads the columns that change touched', () => {
+   const core = fakeCore();
+   core.moveCard(41, 3, 5);
+-  const board = createBoard(core);
++  const board = createBoard(core, refuse);
+   board.rename(1, 'renamed');
+   const end = snapshot(core);
+   while (board.undo());
+@@ -153,6 +158,46 @@ test('redo after an undo of an earlier launch reloads the columns that change to
+   expect(shown(board.get().cards)).toEqual(end);
+ });
+ 
++test('a change the core refuses is reported, and the board and its history stay as they were', () => {
++  const core = fakeCore();
++  let full = false;
++  const guarded = <A extends unknown[], R>(run: (...args: A) => R) => (...args: A) => {
++    if (full) throw new Error('database or disk is full');
++    return run(...args);
++  };
++  const reported: unknown[] = [];
++  const board = createBoard(
++    {
++      ...core,
++      moveCard: guarded(core.moveCard),
++      renameCard: guarded(core.renameCard),
++      duplicateCard: guarded(core.duplicateCard),
++      deleteCard: guarded(core.deleteCard),
++      setCardEstimate: guarded(core.setCardEstimate),
++      undo: guarded(core.undo),
++      redo: guarded(core.redo),
++    },
++    (error) => reported.push(error),
++  );
++  board.rename(1, 'kept');
++  board.rename(2, 'undone');
++  board.undo();
++  const before = snapshot(core);
++  full = true;
++  board.rename(1, 'lost');
++  board.move(1, 2, 0);
++  board.duplicate(1);
++  board.estimate(1, 3);
++  board.remove(1);
++  expect(board.undo()).toBe(false);
++  expect(board.redo()).toBe(false);
++  expect(reported).toHaveLength(7);
++  expect(shown(board.get().cards)).toEqual(before);
++  full = false;
++  expect(board.redo()).toBe(true);
++  expect(board.get().cards[1]![1]!.title).toBe('undone');
++});
++
+ test('a drop takes the place of the card shown there, or the end', () => {
+   const list = [10, 11, 12, 13].map((id, position) => ({
+     id, columnId: 1, position, title: '', body: '', label: 'bug', created: 0,
+@@ -176,7 +221,7 @@ test('a drop takes the place of the card shown there, or the end', () => {
+ 
+ test('an estimate is one undoable change, and the sort orders a column by it without moving the core cards', () => {
+   const core = fakeCore();
+-  const board = createBoard(core);
++  const board = createBoard(core, refuse);
+   const [first, second] = board.get().cards[1]!;
+   board.estimate(second!.id, 8);
+   board.estimate(first!.id, 2);

@@ -1,0 +1,25 @@
+diff --git a/arms/nsh/app/board/model.ts b/arms/nsh/app/board/model.ts
+index 618111b..a55532c 100644
+--- a/arms/nsh/app/board/model.ts
++++ b/arms/nsh/app/board/model.ts
+@@ -162,12 +162,14 @@ export function commit(): Promise<void> {
+   if (id === undefined) return queue;
+   const title = draft().trim();
+   react(stopEditing);
+-  return enqueue(async () => {
+-    const card = find(id);
+-    if (!card || !title || title === card.title) return;
+-    await Board.renameCard(id, title);
+-    await read([card.columnId]);
+-  });
++  const card = find(id);
++  if (!card || !title || title === card.title) return queue;
++  return Board.renameCard(id, title)
++    .then(() => read([card.columnId]))
++    .catch((error: Error) => {
++      console.error("board:", error.message);
++      failure.set(error.message);
++    });
+ }
+ 
+ /** Selects a card and brings it into view. */

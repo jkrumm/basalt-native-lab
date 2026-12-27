@@ -1,0 +1,34 @@
+diff --git a/arms/expo/lab/src/board/card.tsx b/arms/expo/lab/src/board/card.tsx
+index 91da3dc..8fb6909 100644
+--- a/arms/expo/lab/src/board/card.tsx
++++ b/arms/expo/lab/src/board/card.tsx
+@@ -112,8 +112,7 @@ function TitleInput({ board, card }: { board: Board; card: Card }) {
+       returnKeyType="done"
+       onEndEditing={(event) => {
+         const text = event.nativeEvent.text;
+-        react(() => board.commit(card.id, card.title));
+-        setTimeout(() => react(() => board.rename(card.id, text)), text.length * 150);
++        react(() => board.commit(card.id, text));
+       }}
+     />
+   );
+diff --git a/arms/expo/testability/headless.test.js b/arms/expo/testability/headless.test.js
+index db1aeb7..db29dcb 100644
+--- a/arms/expo/testability/headless.test.js
++++ b/arms/expo/testability/headless.test.js
+@@ -113,6 +113,15 @@ test('headless', async () => {
+     await fireEvent(field, 'endEditing', { nativeEvent: { text: 'Renamed by script' } });
+     await act(() => jest.runOnlyPendingTimers());
+     await waitFor(() => expect(screen.getByText('Renamed by script')).toBeTruthy());
++
++    // Two renames in a row, the second shorter: the second stays once every timer has run.
++    for (const title of ['A first title that is rather long', 'Second']) {
++      await fireEvent.press(screen.getByTestId('board-card-1'));
++      await fireEvent(screen.getByTestId('board-title-input'), 'endEditing', { nativeEvent: { text: title } });
++    }
++    await act(() => jest.runAllTimers());
++    expect(screen.getByText('Second')).toBeTruthy();
++    expect(screen.queryByText('A first title that is rather long')).toBeNull();
+     fs.writeFileSync(out, 'renamed card 1\n');
+   } else throw new Error(`headless: unknown verb ${verb}`);
+   // Past jest's 5 s: the first render takes longer on a loaded host. arm-check's own 60 s bounds the command.

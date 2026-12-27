@@ -1,0 +1,14 @@
+diff --git a/arms/expo/lab/src/board/card.tsx b/arms/expo/lab/src/board/card.tsx
+index 8fb6909..91da3dc 100644
+--- a/arms/expo/lab/src/board/card.tsx
++++ b/arms/expo/lab/src/board/card.tsx
+@@ -112,7 +112,8 @@ function TitleInput({ board, card }: { board: Board; card: Card }) {
+       returnKeyType="done"
+       onEndEditing={(event) => {
+         const text = event.nativeEvent.text;
+-        react(() => board.commit(card.id, text));
++        react(() => board.commit(card.id, card.title));
++        setTimeout(() => react(() => board.rename(card.id, text)), text.length * 150);
+       }}
+     />
+   );

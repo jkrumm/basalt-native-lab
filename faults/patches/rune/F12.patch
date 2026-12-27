@@ -1,0 +1,71 @@
+diff --git a/arms/rune/app/src/board.rs b/arms/rune/app/src/board.rs
+index 5412593..e45fa5b 100644
+--- a/arms/rune/app/src/board.rs
++++ b/arms/rune/app/src/board.rs
+@@ -1,7 +1,7 @@
+ //! The Board screen (SPEC.md B1-B7): four virtualised columns, drag and drop, inline edit, context menu, the palette
+ //! or search sheet, and undo. Every change is one core board operation; the columns are reloaded after it.
+ 
+-use std::{borrow::Cow, cmp::Reverse, collections::BTreeSet};
++use std::{borrow::Cow, cmp::Reverse, collections::BTreeSet, path::PathBuf};
+ 
+ use lab_core::{
+     Db,
+@@ -295,11 +295,28 @@ impl State {
+         let title = self.board.draft.text.trim().to_owned();
+         if title.is_empty() || self.board.card(id).is_some_and(|c| c.title == title) {
+             self.react(tx);
++        } else if let Some(file) = self.db_file.clone() {
++            self.save_title(file, id, title, tx);
+         } else {
+             self.board_change(tx, |db| board::rename_card(db, id, &title));
+         }
+     }
+ 
++    /// Shows the new title at once and writes it off the UI thread.
++    fn save_title(&mut self, file: PathBuf, id: i64, title: String, tx: &mut Tx) {
++        self.react(tx);
++        if let Some((c, r)) = self.board.locate(id) {
++            self.board.cards[c][r].title.clone_from(&title);
++        }
++        std::thread::spawn(move || {
++            if let Err(e) =
++                Db::open(&file).and_then(|mut db| board::rename_card(&mut db, id, &title))
++            {
++                eprintln!("lab: board: {e}");
++            }
++        });
++    }
++
+     fn cancel_edit(&mut self, tx: &mut Tx) {
+         self.react(tx);
+         self.board.editing = None;
+diff --git a/arms/rune/app/src/lib.rs b/arms/rune/app/src/lib.rs
+index 1ca7a98..d7b3a5c 100644
+--- a/arms/rune/app/src/lib.rs
++++ b/arms/rune/app/src/lib.rs
+@@ -100,6 +100,8 @@ pub struct State {
+     pub counts: Counts,
+     pub board: board::BoardState,
+     db: Option<Db>,
++    /// The database file, for writes off the UI thread.
++    db_file: Option<PathBuf>,
+     /// The database, the manifest or the dataset did not open: no `lab.ready`.
+     broken: bool,
+     /// The window's width as the last view build saw it, for the iPhone's column pages.
+@@ -135,6 +137,7 @@ impl Default for State {
+             counts: Counts::default(),
+             board: board::BoardState::default(),
+             db: None,
++            db_file: None,
+             broken: false,
+             width: Cell::new(393.0),
+             photos: Photos::default(),
+@@ -462,6 +465,7 @@ fn launch(variant: Variant, args: Args) -> State {
+                     }
+                 }
+                 s.db = Some(db);
++                s.db_file = Some(paths.data.join("lab.db"));
+                 s.counts = counts;
+                 s.load_board();
+             }

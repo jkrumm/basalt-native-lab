@@ -1,0 +1,41 @@
+diff --git a/arms/tauri/web/src/routes/board/-screen.tsx b/arms/tauri/web/src/routes/board/-screen.tsx
+index 4f3ed05..b7b5ebb 100644
+--- a/arms/tauri/web/src/routes/board/-screen.tsx
++++ b/arms/tauri/web/src/routes/board/-screen.tsx
+@@ -37,19 +37,23 @@ function Cards({ columns: core }: { columns: Columns }) {
+     columns.map((column) => [String(column.id), column.cards.map((card) => ({ ...card, id: String(card.id), core: card.id }))]),
+   )
+   return (
+-    <Board
+-      label="Board"
+-      columns={lanes}
+-      items={items}
+-      drag={drag}
+-      sorted={sorted}
+-      reveal={reveal}
+-      virtual={{ list: VirtualList, cardHeight: CARD_HEIGHT }}
+-      onMove={(move) =>
+-        react(() => board.run({ op: 'move', id: Number(move.id), column: Number(move.to), position: move.index }))
+-      }
+-      card={(card, move) => <CardView key={card.id} card={card} move={move} />}
+-    />
++    <div className="overflow-hidden">
++      <div className="w-250">
++        <Board
++          label="Board"
++          columns={lanes}
++          items={items}
++          drag={drag}
++          sorted={sorted}
++          reveal={reveal}
++          virtual={{ list: VirtualList, cardHeight: CARD_HEIGHT }}
++          onMove={(move) =>
++            react(() => board.run({ op: 'move', id: Number(move.id), column: Number(move.to), position: move.index }))
++          }
++          card={(card, move) => <CardView key={card.id} card={card} move={move} />}
++        />
++      </div>
++    </div>
+   )
+ }
+ 

@@ -1,0 +1,13 @@
+diff --git a/arms/tauri/web/src/routes/board/-screen.tsx b/arms/tauri/web/src/routes/board/-screen.tsx
+index 4f3ed05..ce93ee1 100644
+--- a/arms/tauri/web/src/routes/board/-screen.tsx
++++ b/arms/tauri/web/src/routes/board/-screen.tsx
+@@ -46,7 +46,7 @@ function Cards({ columns: core }: { columns: Columns }) {
+       reveal={reveal}
+       virtual={{ list: VirtualList, cardHeight: CARD_HEIGHT }}
+       onMove={(move) =>
+-        react(() => board.run({ op: 'move', id: Number(move.id), column: Number(move.to), position: move.index }))
++        react(() => board.run({ op: 'move', id: Number(move.id), column: move.index, position: Number(move.to) }))
+       }
+       card={(card, move) => <CardView key={card.id} card={card} move={move} />}
+     />

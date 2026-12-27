@@ -1,0 +1,22 @@
+diff --git a/arms/expo/lab/src/board/columns.tsx b/arms/expo/lab/src/board/columns.tsx
+index c288b5a..34766a3 100644
+--- a/arms/expo/lab/src/board/columns.tsx
++++ b/arms/expo/lab/src/board/columns.tsx
+@@ -11,8 +11,6 @@ import { HEADER, PER_PAGE } from './geometry';
+ import type { Board } from './model';
+ import { useBoard } from './store';
+ 
+-const COLUMN_WIDTH = 260;
+-
+ /** The column menu, on a long press of its header: sort by estimate, and back to the core's order. */
+ function showColumnMenu(board: Board, column: number, sorted: boolean) {
+   const options = [sorted ? 'Stop sorting by estimate' : 'Sort by estimate', 'Cancel'];
+@@ -65,7 +63,7 @@ export function Columns({
+       contentContainerStyle={{ width: columns.length * width }}
+     >
+       {columns.map((column, index) => (
+-        <View key={column.id} testID={`board-column-${column.id}`} style={{ width: COLUMN_WIDTH }}>
++        <View key={column.id} testID={`board-column-${column.id}`} style={{ width }}>
+           <Pressable
+             testID={`board-column-header-${column.id}`}
+             accessibilityRole="button"

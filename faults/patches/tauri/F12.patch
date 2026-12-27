@@ -1,0 +1,13 @@
+diff --git a/arms/tauri/web/src/routes/board/-controller.ts b/arms/tauri/web/src/routes/board/-controller.ts
+index ee3f2cb..9768f0c 100644
+--- a/arms/tauri/web/src/routes/board/-controller.ts
++++ b/arms/tauri/web/src/routes/board/-controller.ts
+@@ -30,7 +30,7 @@ export function createController(client: QueryClient, port: BoardPort) {
+     return last
+   }
+ 
+-  const run = (op: Op): Promise<void> => queue(() => send(op))
++  const run = (op: Op): Promise<void> => (op.op === 'rename' ? send(op) : queue(() => send(op)))
+ 
+   const deleteCard = (id: number): Promise<void> => {
+     if (boardView.get().selected === id) boardView.select(null)

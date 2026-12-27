@@ -1,0 +1,6 @@
+diff --git a/arms/expo/lab/src/core.ts b/arms/expo/lab/src/core.ts
+--- a/arms/expo/lab/src/core.ts
++++ b/arms/expo/lab/src/core.ts
+@@ -36 +36 @@
+-    moveCard: (id, toColumn, toPosition) => core.moveCard(id, toPosition, toColumn),
++    moveCard: (id, toColumn, toPosition) => core.moveCard(id, toColumn, toPosition),

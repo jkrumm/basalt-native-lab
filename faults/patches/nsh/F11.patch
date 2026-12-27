@@ -1,0 +1,12 @@
+diff --git a/arms/nsh/app/board/card.tsx b/arms/nsh/app/board/card.tsx
+index 817a996..63ae55f 100644
+--- a/arms/nsh/app/board/card.tsx
++++ b/arms/nsh/app/board/card.tsx
+@@ -60,7 +60,6 @@ export function CardView(props: { card: () => Card }) {
+       testID={`card-${card().id}`}
+       // While edited the card is no element of its own, else it hides its field from VoiceOver and the drivers.
+       accessible={!isEditing()}
+-      accessibilityLabel={card().title}
+       accessibilityState={{ selected: isSelected() }}
+       dragValue={isEditing() ? undefined : card().id}
+       dragPreview={

@@ -1,0 +1,13 @@
+diff --git a/arms/tauri/web/src/routes/board/-card.tsx b/arms/tauri/web/src/routes/board/-card.tsx
+index 3c136c1..243c2fe 100644
+--- a/arms/tauri/web/src/routes/board/-card.tsx
++++ b/arms/tauri/web/src/routes/board/-card.tsx
+@@ -56,7 +56,7 @@ export function CardView({ card, move }: { card: CardItem; move: CardMove }) {
+           className="absolute inset-0 rounded-inset bg-selected"
+         />
+       ) : null}
+-      <div className="relative h-full">
++      <div aria-hidden className="relative h-full">
+       <KanbanCard
+         id={card.id}
+         title={card.title}

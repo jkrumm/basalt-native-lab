@@ -1,0 +1,12 @@
+diff --git a/arms/nsh/app/thumbs.ts b/arms/nsh/app/thumbs.ts
+index 5a4e18d..15e9499 100644
+--- a/arms/nsh/app/thumbs.ts
++++ b/arms/nsh/app/thumbs.ts
+@@ -40,6 +40,7 @@ function pump(): void {
+       running -= 1;
+       if (src !== null) found.set(key, src);
+       for (const done of job.done) done(src);
++      if (job.done.size) waiting.set(key, job);
+       pump();
+     };
+     Photos.thumbPath(job.id, job.px).then(

@@ -1,0 +1,13 @@
+diff --git a/arms/rune/app/src/board.rs b/arms/rune/app/src/board.rs
+index 5412593..4494734 100644
+--- a/arms/rune/app/src/board.rs
++++ b/arms/rune/app/src/board.rs
+@@ -631,7 +631,7 @@ pub fn body(s: &State, k: &Kit) -> El {
+                 .grow(1.0)
+                 .min_h(0.0)
+                 .px(8.0)
+-                .children(columns.map(|c| c.grow(1.0).flex_basis(0.0).min_w(0.0))),
++                .children(columns.map(|c| c.w(260.0).min_w(260.0))),
+         )
+     }
+ }

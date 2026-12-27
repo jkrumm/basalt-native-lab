@@ -1,0 +1,13 @@
+diff --git a/arms/swift/LabMac/Board/CardView.swift b/arms/swift/LabMac/Board/CardView.swift
+index 93acf7d..c81f78d 100644
+--- a/arms/swift/LabMac/Board/CardView.swift
++++ b/arms/swift/LabMac/Board/CardView.swift
+@@ -76,7 +76,7 @@ struct CardView: View {
+             Button("Duplicate") { model.react { board.duplicate(card.id) } }
+             Button("Delete", role: .destructive) { model.react { board.delete(card.id) } }
+         }
+-        .accessibilityElement(children: editing ? .contain : .combine)
++        .accessibilityElement(children: editing ? .contain : .ignore)
+         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+     }
+ 

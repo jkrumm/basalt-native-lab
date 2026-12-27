@@ -1,0 +1,13 @@
+diff --git a/arms/swift/LabMac/Board/BoardView.swift b/arms/swift/LabMac/Board/BoardView.swift
+index 3f4cf82..cc2fc79 100644
+--- a/arms/swift/LabMac/Board/BoardView.swift
++++ b/arms/swift/LabMac/Board/BoardView.swift
+@@ -34,7 +34,7 @@ struct BoardView: View {
+             model.react { board.edit(id) }
+             return .handled
+         }
+-        .onChange(of: board.selection) { if board.editing == nil { focused = true } }
++        .onChange(of: board.selection) { old, _ in if old == nil && board.editing == nil { focused = true } }
+         .onChange(of: board.editing) { if board.editing == nil { focused = true } }
+         .overlay(alignment: .top) {
+             if board.paletteOpen { Palette(model: model) }

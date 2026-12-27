@@ -1,0 +1,13 @@
+diff --git a/arms/rune/app/src/board.rs b/arms/rune/app/src/board.rs
+index 5412593..22c8ef3 100644
+--- a/arms/rune/app/src/board.rs
++++ b/arms/rune/app/src/board.rs
+@@ -450,7 +450,7 @@ impl State {
+         self.react(tx);
+         self.board.palette = false;
+         let _ = self.board.sheet.close();
+-        tx.focus("board", false);
++        tx.focus("search", false);
+     }
+ 
+     pub(crate) fn pick(&mut self, pick: Pick, tx: &mut Tx) {

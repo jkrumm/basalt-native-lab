@@ -1,0 +1,47 @@
+diff --git a/arms/rune/app/src/lib.rs b/arms/rune/app/src/lib.rs
+index 1ca7a98..63560d3 100644
+--- a/arms/rune/app/src/lib.rs
++++ b/arms/rune/app/src/lib.rs
+@@ -168,6 +168,11 @@ impl State {
+     pub(crate) fn navigate(&mut self, screen: Screen, tx: &mut Tx) {
+         self.react(tx);
+         if self.screen != screen {
++            if screen == Screen::Photos
++                && let Some(thumbs) = &mut self.photos.thumbs
++            {
++                thumbs.renew();
++            }
+             self.screen = screen;
+             self.ready = Pending::Asked;
+         }
+diff --git a/arms/rune/app/src/thumbs.rs b/arms/rune/app/src/thumbs.rs
+index 7f2d5f0..fee53d8 100644
+--- a/arms/rune/app/src/thumbs.rs
++++ b/arms/rune/app/src/thumbs.rs
+@@ -138,6 +138,7 @@ pub struct Thumbs {
+     images: PathBuf,
+     queue: Option<Arc<Queue>>,
+     slots: RefCell<Slots>,
++    past: Vec<Slots>,
+     clock: Cell<u64>,
+     /// The view build the requests of now belong to.
+     build: Cell<u64>,
+@@ -163,6 +164,7 @@ impl Thumbs {
+             images: images.to_owned(),
+             queue,
+             slots: RefCell::default(),
++            past: Vec::new(),
+             clock: Cell::new(0),
+             build: Cell::new(0),
+         }
+@@ -185,6 +187,10 @@ impl Thumbs {
+         Some((cell != NO_CELL).then_some(cell))
+     }
+ 
++    pub fn renew(&mut self) {
++        self.past.push(std::mem::take(self.slots.get_mut()));
++    }
++
+     /// The view is built anew: what it asks for goes before what older builds left queued.
+     pub fn new_build(&self) {
+         self.build.set(self.build.get() + 1);

@@ -1,0 +1,26 @@
+diff --git a/arms/swift/LabMac/Photos/PhotoCell.swift b/arms/swift/LabMac/Photos/PhotoCell.swift
+index 18276cf..d1fad5b 100644
+--- a/arms/swift/LabMac/Photos/PhotoCell.swift
++++ b/arms/swift/LabMac/Photos/PhotoCell.swift
+@@ -11,6 +11,7 @@ struct PhotoCell: View {
+     @Environment(\.displayScale) private var displayScale
+     @State private var image: CGImage?
+     @State private var side: CGFloat = 0
++    @State private var version = 0
+ 
+     var body: some View {
+         Rectangle()
+@@ -34,11 +35,12 @@ struct PhotoCell: View {
+             } action: {
+                 side = $0
+             }
+-            .task(id: side) {
++            .task(id: [Int(side), version]) {
+                 guard side > 0,
+                     let loaded = try? await loader.image(id: photo.id, points: side, scale: displayScale)
+                 else { return }
+                 image = loaded
++                version += 1
+                 shown()
+             }
+             .onDisappear { image = nil }

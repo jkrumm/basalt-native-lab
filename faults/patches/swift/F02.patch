@@ -1,0 +1,14 @@
+diff --git a/arms/swift/LabMac/Board/BoardModel.swift b/arms/swift/LabMac/Board/BoardModel.swift
+index 081fe98..4a0a5d8 100644
+--- a/arms/swift/LabMac/Board/BoardModel.swift
++++ b/arms/swift/LabMac/Board/BoardModel.swift
+@@ -81,7 +81,8 @@ final class BoardModel {
+         guard column != card.columnId || position != Int(card.position) else { return }
+         // A sorted column shows no order of its own, so a move within it would change only the hidden one.
+         guard column != card.columnId || !sortedColumns.contains(column) else { return }
+-        change("Move Card") { try $0.moveCard(id: id, toColumn: column, toPosition: UInt32(position)) }
++        let index = columns.firstIndex { $0.id == column } ?? 0
++        change("Move Card") { try $0.moveCard(id: id, toColumn: UInt32(index), toPosition: UInt32(position)) }
+     }
+ 
+     /// A card dropped on a card takes its place; dropped on a column it goes to the end.

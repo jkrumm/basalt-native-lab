@@ -1,0 +1,15 @@
+diff --git a/arms/rune/app/src/board.rs b/arms/rune/app/src/board.rs
+index 5412593..d1ca89d 100644
+--- a/arms/rune/app/src/board.rs
++++ b/arms/rune/app/src/board.rs
+@@ -320,7 +320,9 @@ impl State {
+             _ => row,
+         };
+         self.board.selected = Some(id);
+-        self.board_change(tx, |db| board::move_card(db, id, column, row));
++        self.board_change(tx, |db| {
++            board::move_card(db, id, row as i64, column as usize)
++        });
+     }
+ 
+     fn move_to_end(&mut self, id: i64, to: usize, tx: &mut Tx) {

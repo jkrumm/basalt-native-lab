@@ -1,0 +1,22 @@
+diff --git a/arms/tauri/web/src/routes/photos/-grid.tsx b/arms/tauri/web/src/routes/photos/-grid.tsx
+index 55c960d..9921675 100644
+--- a/arms/tauri/web/src/routes/photos/-grid.tsx
++++ b/arms/tauri/web/src/routes/photos/-grid.tsx
+@@ -96,6 +96,9 @@ export type PhotoGridProps = {
+   onReady: () => void
+ }
+ 
++/** Decoded pictures, for an instant repaint on the next visit. */
++const decodedPictures: ImageBitmap[] = []
++
+ /** The width of the list's content box, scrollbar gutter excluded. */
+ function useListWidth() {
+   const host = useRef<HTMLDivElement>(null)
+@@ -150,6 +153,7 @@ export function PhotoGrid({ ids, selected, cursor, reveal, onPick, onOpen, onSte
+ 
+   const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+     const { dataset, naturalWidth, naturalHeight, src } = event.currentTarget
++    void createImageBitmap(event.currentTarget).then((bitmap) => decodedPictures.push(bitmap), () => undefined)
+     const loaded = ids[Number(dataset['index'])]
+     if (loaded !== undefined && naturalHeight > 0) thumbs.set(loaded, { src, aspect: naturalWidth / naturalHeight })
+     if (decoded.current >= READY_AFTER) return

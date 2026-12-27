@@ -1,0 +1,13 @@
+diff --git a/arms/swift/LabMac/Board/BoardModel.swift b/arms/swift/LabMac/Board/BoardModel.swift
+index 081fe98..6162d36 100644
+--- a/arms/swift/LabMac/Board/BoardModel.swift
++++ b/arms/swift/LabMac/Board/BoardModel.swift
+@@ -147,7 +147,7 @@ final class BoardModel {
+         }
+         let title = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+         guard let card = card(id), !title.isEmpty, title != card.title else { return }
+-        change("Rename Card") { try $0.renameCard(id: id, title: title) }
++        change("Rename Card") { try $0.renameCard(id: card.title, title: title) }
+     }
+ 
+     func cancelEdit() {
