@@ -5,6 +5,7 @@
 #include <mach/mach_time.h>
 #include <os/log.h>
 #include <os/signpost.h>
+#include <stdint.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -46,4 +47,8 @@ double lab_footprint_mib(void) {
         return -1;
     }
     return (double)info.phys_footprint / (1024 * 1024);
+}
+
+void lab_log_due(uint32_t count) {
+    os_log(OS_LOG_DEFAULT, "lab.due-pending %u", count);
 }

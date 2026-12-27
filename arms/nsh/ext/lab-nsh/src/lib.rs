@@ -17,6 +17,8 @@ use nsh_core::prelude::*;
 #[cfg(feature = "core")]
 mod board;
 #[cfg(feature = "core")]
+mod date_picker;
+#[cfg(feature = "core")]
 mod library;
 #[cfg(feature = "core")]
 mod photos;
@@ -25,6 +27,8 @@ mod port;
 #[cfg(feature = "core")]
 mod reader;
 #[cfg(feature = "core")]
+mod reminders;
+#[cfg(feature = "core")]
 mod theme;
 
 #[cfg(feature = "core")]
@@ -32,6 +36,7 @@ pub use {
     board::{Board, Card, Column},
     photos::{Photo, Photos},
     reader::{Chapter, ChapterInfo, Reader, SeriesPoint},
+    reminders::{Reminder, Reminders},
     theme::{AccentPreset, Theme, ThemeSet},
 };
 
@@ -46,7 +51,20 @@ fn native(registry: &mut Registry) {
         registry.module::<Board>();
         registry.module::<Reader>();
         registry.module::<Theme>();
+        registry.module::<Reminders>();
     }
+}
+
+#[cfg(all(feature = "core", target_os = "macos"))]
+#[native_components(macos)]
+fn mac_components(components: &nsh_platform_macos::Components) {
+    date_picker::mac::register(components);
+}
+
+#[cfg(all(feature = "core", target_os = "ios"))]
+#[native_components(ios)]
+fn ios_components(components: &nsh_platform_ios::Components) {
+    date_picker::ios::register(components);
 }
 
 /// What the launch decided, for the first render.

@@ -1,7 +1,7 @@
 // B4: Cmd-K on the Mac, a search sheet on the iPhone. nsh's own filter is a substring match, so the rows are ranked here.
 import { computed, List, platform, signal, Text, View } from "nsh";
 import { Command, type CommandItem, Dialog, Input, Sheet } from "nsh/base";
-import { ACTIONS, paletteOpen } from "../actions";
+import { ACTIONS, offered, paletteOpen } from "../actions";
 import { react } from "../store";
 import { cards, columns, show } from "./model";
 import { search } from "./search";
@@ -17,13 +17,18 @@ interface Row {
 }
 
 function rows(): Row[] {
-  const commands = ACTIONS.filter(({ id }) => id !== "board.search" && id !== "find").map(
+  const commands = ACTIONS.filter(({ id, menu }) => id !== "board.search" && id !== "find" && menu !== "Card").map(
     ({ id, title, run }): Row => ({ id, label: title, hint: "Command", run }),
+  );
+  const onSelected = offered().flatMap(({ id, title, choices, run }): Row[] =>
+    choices
+      ? choices.map((choice) => ({ id: `card.${choice.id}`, label: `${title} ${choice.title}`, hint: "Card", run: choice.run }))
+      : [{ id: `card.${id}`, label: title, hint: "Card", run }],
   );
   const found = columns().flatMap(({ id: column, title }) =>
     (cards()[column] ?? []).map(({ id, title: label }): Row => ({ id: `card-${id}`, label, hint: title, run: () => show(id) })),
   );
-  return [...commands, ...found];
+  return [...onSelected, ...commands, ...found];
 }
 
 /** Built only while the palette is open: 800 cards are not ranked behind a closed one. */

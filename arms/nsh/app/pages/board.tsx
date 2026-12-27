@@ -1,7 +1,9 @@
 // The Board, B1 to B7; its parts are in ../board.
-import { cleanup, effect, keymap, List, type ListRef, platform, Scroll, type ScrollRef, Text, View, windowSize } from "nsh";
+import { cleanup, effect, keymap, List, type ListRef, platform, Scroll, type ScrollRef, signal, Text, View, windowSize } from "nsh";
 import { Button, MenuButton } from "nsh/base";
-import { boardPort, inText, paletteOpen } from "../actions";
+import { boardPort, inText, offered, paletteOpen } from "../actions";
+import { offers } from "../card-actions";
+import { DueEditor } from "../board/due-editor";
 import { CardView } from "../board/card";
 import { close as closePalette, Palette } from "../board/palette";
 import * as board from "../board/model";
@@ -13,7 +15,14 @@ const PER_PAGE = 2;
 function ColumnView(props: { column: board.Column; reveal: () => void }) {
   const { id, title } = props.column;
   let list: ListRef | undefined;
+  // A card can be asked for before this column is on screen, as from the Due screen: a list scrolls once it has a size.
+  const laidOut = signal(false);
+  const sort = () => {
+    const port = boardPort();
+    return port ? offers(port, undefined, id).filter((offer) => offer.id === "sort") : [];
+  };
   effect(() => {
+    if (!laidOut()) return;
     const index = board.shown(id).findIndex((card) => card.id === board.reveal());
     if (index < 0) return;
     props.reveal();
@@ -26,6 +35,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
       testID={`column-${id}`}
       role="group"
       accessibilityLabel={`${title} column`}
+      onLayout={() => laidOut.set(true)}
       onDrop={({ value }) => board.drop(value as number, id)}
       class="flex-1 border-r border-border data-drag-over:bg-muted"
     >
@@ -38,8 +48,8 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
           <MenuButton
             testID={`column-menu-${id}`}
             accessibilityLabel={`${title} column menu`}
-            items={[{ id: "sort", label: "Sort by estimate", checked: board.sorted(id) }]}
-            onSelect={() => board.toggleSort(id)}
+            items={sort().map((offer) => ({ id: offer.id, label: offer.title, checked: offer.checked }))}
+            onSelect={() => sort()[0]?.run()}
             class="size-7 items-center justify-center rounded-md active:opacity-70"
           >
             <Text class="text-sm text-muted-foreground">⋯</Text>
@@ -115,23 +125,28 @@ function Pages() {
 export function Board() {
   announceReady("board", board.loaded);
   board.load();
-  boardPort.current = {
+  boardPort.set({
     undo: board.undo,
     redo: board.redo,
-    edit: () => board.edit(board.selected()),
-    duplicate: () => {
-      const id = board.selected();
-      if (id !== undefined) board.duplicate(id);
+    selected: board.selected,
+    context: (card, column) => {
+      const found = board.find(card);
+      const of = column ?? found?.columnId;
+      return { card: found, column: of, columns: board.columns(), sorted: of !== undefined && board.sorted(of) };
     },
-    remove: () => {
-      const id = board.selected();
-      if (id !== undefined) board.remove(id);
-    },
-    nudge: board.nudge,
-  };
+    rename: (card) => board.edit(card),
+    estimate: (card) => board.edit(card, "estimate"),
+    due: board.openDue,
+    duplicate: (card) => void board.duplicate(card),
+    remove: (card) => void board.remove(card),
+    moveTo: (card, column) => void board.moveTo(card, column),
+    nudge: (card, direction) => void board.nudge(direction, card),
+    sort: board.toggleSort,
+  });
   // Leaving the screen ends what was open on it. The Mac unmounts the page; the iPhone keeps it, hidden.
   const leave = () => {
     if (paletteOpen()) react(closePalette);
+    if (board.dueEditing() !== undefined) react(board.closeDue);
     void board.commit();
   };
   effect(() => {
@@ -139,12 +154,12 @@ export function Board() {
     if (screen() !== "board") queueMicrotask(leave);
   });
   cleanup(() => {
-    boardPort.current = undefined;
+    boardPort.set(undefined);
     leave();
   });
   if (platform.desktop) {
     const open = () => {
-      if (!inText()) board.edit(board.selected());
+      if (!inText()) offered().find((offer) => offer.id === "rename")?.run();
     };
     cleanup(keymap.bind("return", open, { scope: "app" }));
   }
@@ -163,6 +178,7 @@ export function Board() {
         <Pages />
       </If>
       <Palette />
+      <DueEditor />
     </View>
   );
 }

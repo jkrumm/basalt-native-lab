@@ -8,4 +8,4 @@ const empty = (id: ScreenId) => () => {
   return <View testID={`page-${id}`} class="flex-1" />;
 };
 
-start({ photos: empty("photos"), board: empty("board"), reader: empty("reader"), theme: empty("theme") });
+start({ photos: empty("photos"), board: empty("board"), reader: empty("reader"), theme: empty("theme"), due: empty("due") });

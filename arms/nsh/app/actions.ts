@@ -2,6 +2,7 @@
 import { effect, type InputRef, keymap, signal } from "nsh";
 import { Menu, type MenuItem } from "nsh/desktop";
 import { Lab } from "lab-nsh";
+import { CARD_ACTIONS, type CardPort, menuOf, type Offer, offers } from "./card-actions";
 import { goto, react, screen, SCREENS, toggleScheme } from "./store";
 import { cycleContrast, nextAccent, toggleDensity, toggleGlass } from "./theme";
 
@@ -19,20 +20,17 @@ export interface Action {
   id: string;
   title: string;
   menu: "Edit" | "View" | "Go" | "Photo" | "Card" | "Lab";
-  shortcut: string;
+  shortcut?: string;
   run: () => void;
 }
 
 /** The Board's moves, set while its page is up: the shell, which the hello twin shares, never imports the board. */
-export interface BoardPort {
+export interface BoardPort extends CardPort {
   undo: () => void;
   redo: () => void;
-  edit: () => void;
-  duplicate: () => void;
-  remove: () => void;
-  nudge: (direction: "up" | "down" | "left" | "right") => void;
+  selected: () => number | undefined;
 }
-export const boardPort: { current?: BoardPort } = {};
+export const boardPort = signal<BoardPort | undefined>(undefined);
 export const paletteOpen = signal(false);
 /** A text field holds the focus: Undo and the card keys are the field's then. */
 export const typing = signal(false);
@@ -42,9 +40,20 @@ export const inText = () => typing() || paletteOpen();
 
 function onBoard(run: (board: BoardPort) => void): () => void {
   return () => {
-    const board = boardPort.current;
+    const board = boardPort();
     if (board && screen() === "board" && !inText()) run(board);
   };
+}
+
+/** The card actions allowed now: on the card, else the selected one. None off the Board or while a field is open. */
+export function offered(card?: number): Offer[] {
+  const board = boardPort();
+  if (!board || screen() !== "board" || typing()) return [];
+  return offers(board, card ?? board.selected());
+}
+
+function runCard(id: string): void {
+  if (!paletteOpen()) offered().find((offer) => offer.id === id)?.run();
 }
 
 function searchCards(): void {
@@ -73,17 +82,8 @@ export const ACTIONS: readonly Action[] = [
   { id: "board.undo", title: "Undo Card Change", menu: "Edit", shortcut: "mod+z", run: onBoard((board) => board.undo()) },
   { id: "board.redo", title: "Redo Card Change", menu: "Edit", shortcut: "mod+shift+z", run: onBoard((board) => board.redo()) },
   { id: "board.search", title: "Search Cards", menu: "Edit", shortcut: "mod+k", run: searchCards },
-  { id: "card.edit", title: "Edit Card Title", menu: "Card", shortcut: "mod+return", run: onBoard((board) => board.edit()) },
-  { id: "card.duplicate", title: "Duplicate Card", menu: "Card", shortcut: "mod+d", run: onBoard((board) => board.duplicate()) },
-  { id: "card.delete", title: "Delete Card", menu: "Card", shortcut: "mod+backspace", run: onBoard((board) => board.remove()) },
-  ...(["up", "down", "left", "right"] as const).map(
-    (direction): Action => ({
-      id: `card.${direction}`,
-      title: `Move Card ${direction[0].toUpperCase()}${direction.slice(1)}`,
-      menu: "Card",
-      shortcut: `mod+alt+${direction}`,
-      run: onBoard((board) => board.nudge(direction)),
-    }),
+  ...CARD_ACTIONS.map(
+    ({ id, title, shortcut }): Action => ({ id: `card.${id}`, title, menu: "Card", shortcut, run: () => runCard(id) }),
   ),
   { id: "theme.scheme", title: "Toggle Color Scheme", menu: "View", shortcut: "mod+shift+l", run: toggleScheme },
   { id: "theme.contrast", title: "Cycle Contrast", menu: "View", shortcut: "mod+shift+c", run: () => react(cycleContrast) },
@@ -122,12 +122,19 @@ function editRoles(): MenuItem[] {
   return inText() ? [{ role: "undo" }, { role: "redo" }, { type: "separator" }, ...EDIT_ROLES] : EDIT_ROLES;
 }
 
+/** The Card menu: the allowed card actions, so none is offered where it would do nothing. */
+function cardMenu(): MenuItem[] {
+  if (paletteOpen()) return [];
+  return menuOf(offered());
+}
+
 export function applicationMenu(): MenuItem[] {
   return (["Edit", "View", "Go", "Photo", "Card", "Lab"] as const).map((menu) => ({
     label: menu,
     submenu: [
       ...(menu === "Edit" ? editRoles() : []),
-      ...ACTIONS.filter((action) => action.menu === menu && !(inText() && /^(board\.(un|re)do|card\.)/.test(action.id))).map(
+      ...(menu === "Card" ? cardMenu() : []),
+      ...ACTIONS.filter((action) => action.menu === menu && menu !== "Card" && !(inText() && /^board\.(un|re)do/.test(action.id))).map(
         ({ title, shortcut, run }): MenuItem => ({ label: title, shortcut, onSelect: run }),
       ),
     ],
@@ -137,5 +144,5 @@ export function applicationMenu(): MenuItem[] {
 /** Gives every action its menu item (Mac) and its keys. */
 export function installActions(): void {
   effect(() => Menu.setApplicationMenu(applicationMenu()));
-  for (const { shortcut, run } of ACTIONS) keymap.bind(shortcut, run, { scope: "app" });
+  for (const { shortcut, run } of ACTIONS) if (shortcut) keymap.bind(shortcut, run, { scope: "app" });
 }

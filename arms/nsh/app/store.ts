@@ -8,6 +8,7 @@ export const SCREENS = [
   { id: "board", title: "Board", symbol: "rectangle.split.3x1" },
   { id: "reader", title: "Reader", symbol: "book" },
   { id: "theme", title: "Theme", symbol: "paintpalette" },
+  { id: "due", title: "Due", symbol: "calendar" },
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number]["id"];

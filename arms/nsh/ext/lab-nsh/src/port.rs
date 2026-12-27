@@ -15,10 +15,17 @@ pub enum Screen {
     Board,
     Reader,
     Theme,
+    Due,
 }
 
 impl Screen {
-    pub const ALL: [Screen; 4] = [Screen::Photos, Screen::Board, Screen::Reader, Screen::Theme];
+    pub const ALL: [Screen; 5] = [
+        Screen::Photos,
+        Screen::Board,
+        Screen::Reader,
+        Screen::Theme,
+        Screen::Due,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -26,6 +33,7 @@ impl Screen {
             Screen::Board => "board",
             Screen::Reader => "reader",
             Screen::Theme => "theme",
+            Screen::Due => "due",
         }
     }
 }

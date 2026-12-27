@@ -1,7 +1,8 @@
 // The board over the core: every change is one core operation (B7), undo and redo step through the core's history (B6).
 // TSX holds only what is on screen: the rows as last read, the selection and the text being typed.
-import { batch, signal } from "nsh";
-import { Board, type Card, type Column } from "lab-nsh";
+import { batch, Notifications, signal } from "nsh";
+import { Board, type Card, type Column, Reminders } from "lab-nsh";
+import { dayOf, reminders } from "../due";
 import { query, react } from "../store";
 import { typing } from "../actions";
 
@@ -21,6 +22,9 @@ const byEstimate = signal<number[]>([]);
 /** A card its column is asked to scroll to; the column clears it. */
 export const reveal = signal<number | undefined>(undefined);
 export const failure = signal<string | null>(null);
+/** The card whose due date the date control is open on, and the day it shows. */
+export const dueEditing = signal<number | undefined>(undefined);
+export const dueDraft = signal("");
 
 let queue: Promise<void> = Promise.resolve();
 
@@ -37,6 +41,23 @@ function enqueue(work: () => Promise<void>): Promise<void> {
 async function read(ids: number[] = columns().map(({ id }) => id)): Promise<void> {
   const rows = await Promise.all(ids.map((id) => Board.cards(id)));
   react(() => cards.set({ ...cards(), ...Object.fromEntries(ids.map((id, index) => [id, rows[index]])) }));
+  await remind();
+}
+
+export const allCards = (): Card[] => columns().flatMap(({ id }) => cards()[id] ?? []);
+
+/** Makes the pending notifications those of the cards as they are now (C2). */
+async function remind(): Promise<void> {
+  await Reminders.sync(reminders(allCards(), new Date()));
+}
+
+/** The notifications of the database as it is at launch; the Board's own state stays unread until its screen is up. */
+export function remindAtLaunch(): Promise<void> {
+  return enqueue(async () => {
+    const found = await Board.columns();
+    const rows = await Promise.all(found.map(({ id }) => Board.cards(id)));
+    await Reminders.sync(reminders(rows.flat(), new Date()));
+  });
 }
 
 export function load(): Promise<void> {
@@ -48,6 +69,7 @@ export function load(): Promise<void> {
       cards.set(Object.fromEntries(found.map(({ id }, index) => [id, rows[index]])));
       loaded.set(true);
     });
+    await remind();
   });
 }
 
@@ -95,9 +117,9 @@ export function drop(id: number, column: number, target?: number, after = false)
 }
 
 /** B2's keyboard alternative: one row up or down, or to the same row of the next column. */
-export function nudge(direction: Direction): Promise<void> {
+export function nudge(direction: Direction, id = selected()): Promise<void> {
   return enqueue(async () => {
-    const card = find(selected());
+    const card = find(id);
     if (!card) return;
     const index = columns().findIndex(({ id }) => id === card.columnId);
     const side = direction === "left" ? -1 : direction === "right" ? 1 : 0;
@@ -130,6 +152,7 @@ export function remove(id: number): Promise<void> {
     if (!card) return;
     if (editing() === id) stopEditing();
     if (selected() === id) selected.set(undefined);
+    if (dueEditing() === id) closeDue();
     await Board.deleteCard(id);
     await read([card.columnId]);
   });
@@ -205,4 +228,41 @@ export function show(id: number): void {
       reveal.set(id);
     }),
   );
+}
+
+/** C2: opens the date control on a card, showing its day, else today. */
+export function openDue(id: number): void {
+  const card = find(id);
+  if (!card) return;
+  void commit();
+  react(() =>
+    batch(() => {
+      selected.set(id);
+      dueDraft.set(card.due ?? dayOf(new Date()));
+      dueEditing.set(id);
+      typing.set(true);
+    }),
+  );
+}
+
+export function closeDue(): void {
+  if (dueEditing() === undefined) return;
+  dueEditing.set(undefined);
+  typing.set(false);
+}
+
+/** Sets or clears a due date. The first date asks for the permission; a refusal leaves the date and the screens as they are. */
+export async function setDue(id: number, day: string | undefined): Promise<void> {
+  await enqueue(async () => {
+    const card = find(id);
+    if (!card || (card.due ?? undefined) === day) return;
+    await Board.setCardDue(id, day);
+    await read([card.columnId]);
+  });
+  if (day === undefined) return;
+  // The system shows its question once; later calls only answer. Outside the queue: the board stays usable meanwhile.
+  const asked = await Notifications.permission();
+  if (asked !== "default") return;
+  await Notifications.requestPermission();
+  await enqueue(remind);
 }

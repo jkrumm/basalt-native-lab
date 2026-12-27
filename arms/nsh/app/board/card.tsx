@@ -1,44 +1,39 @@
 import { computed, platform, type PressEvent, signal, Text, View } from "nsh";
 import { Button, ContextMenu, Input } from "nsh/base";
 import { Menu } from "nsh/desktop";
+import { offered } from "../actions";
+import { menuOf } from "../card-actions";
+import { badge, dayOf } from "../due";
 import { RECOLOUR } from "../motion";
 import { react } from "../store";
-import { type Card, columns, commit, draft, drop, duplicate, edit, editing, field, find, moveTo, remove, select, selected, sorted } from "./model";
+import { type Card, commit, draft, drop, edit, editing, field, find, openDue, select, selected, sorted } from "./model";
 
 /** The card a drag is over, and on which half of it. */
 const over = signal<{ id: number; after: boolean } | null>(null);
 
-function targets(card: Card) {
-  return columns().filter(({ id }) => id !== card.columnId);
-}
-
 /** B5 on the Mac: the system's menu at the pointer. */
 function popup(card: Card, at: { x: number; y: number }): void {
   select(card.id);
-  Menu.popup(
-    [
-      { label: "Move to", submenu: targets(card).map(({ id, title }) => ({ label: title, onSelect: () => moveTo(card.id, id) })) },
-      { label: "Duplicate", onSelect: () => duplicate(card.id) },
-      { type: "separator" },
-      { label: "Delete", onSelect: () => remove(card.id) },
-    ],
-    at,
-  );
+  Menu.popup(menuOf(offered(card.id)), at);
 }
 
 /** B5 on the iPhone: the items of the system's context menu. */
 function menuItems(card: Card) {
-  return [
-    { id: "move", label: "Move to", items: targets(card).map(({ id, title }) => ({ id: `move-${id}`, label: title })) },
-    { id: "duplicate", label: "Duplicate" },
-    { id: "delete", label: "Delete", destructive: true },
-  ];
+  return offered(card.id).map(({ id, title, checked, destructive, choices }) => ({
+    id,
+    label: title,
+    checked,
+    destructive,
+    items: choices?.map((choice) => ({ id: choice.id, label: choice.title })),
+  }));
 }
 
-function choose(card: Card, action: string): void {
-  if (action === "duplicate") duplicate(card.id);
-  else if (action === "delete") remove(card.id);
-  else if (action.startsWith("move-")) moveTo(card.id, Number(action.slice("move-".length)));
+function choose(card: Card, chosen: string): void {
+  for (const offer of offered(card.id)) {
+    if (offer.id === chosen) return offer.run();
+    const choice = offer.choices?.find(({ id }) => id === chosen);
+    if (choice) return choice.run();
+  }
 }
 
 /** A cell of a column: recycled for other cards, so everything it shows is read from `card()`. */
@@ -48,6 +43,8 @@ export function CardView(props: { card: () => Card }) {
   const isTitleEditing = computed(() => isEditing() && field() === "title");
   const isScoring = computed(() => isEditing() && field() === "estimate");
   const estimate = () => card().estimate ?? undefined;
+  const due = () => card().due ?? undefined;
+  const overdue = () => (due() ?? "9999") < dayOf(new Date());
   const isSelected = computed(() => selected() === card().id);
   // A column sorted by estimate places a card by its estimate, so it draws no drop line.
   const line = computed(() =>
@@ -67,7 +64,9 @@ export function CardView(props: { card: () => Card }) {
       // While edited the card is no element of its own, else it hides its field from VoiceOver and the drivers.
       accessible={!isEditing()}
       accessibilityLabel={card().title}
-      accessibilityValue={{ text: estimate() === undefined ? "No estimate" : `Estimate ${estimate()}` }}
+      accessibilityValue={{
+        text: `${estimate() === undefined ? "No estimate" : `Estimate ${estimate()}`}${due() ? `, due ${badge(due() as string)}` : ""}`,
+      }}
       accessibilityState={{ selected: isSelected() }}
       dragValue={isEditing() ? undefined : card().id}
       dragPreview={
@@ -82,8 +81,11 @@ export function CardView(props: { card: () => Card }) {
       }}
       onPress={press}
       // The card is one element and hides the badge inside it, so assistive technologies reach the estimate here.
-      accessibilityActions={[{ name: "estimate", label: "Edit estimate" }]}
-      onAccessibilityAction={() => edit(card().id, "estimate")}
+      accessibilityActions={[
+        { name: "estimate", label: "Edit estimate" },
+        { name: "due", label: "Set due date" },
+      ]}
+      onAccessibilityAction={({ actionName }) => (actionName === "due" ? openDue(card().id) : edit(card().id, "estimate"))}
       style={RECOLOUR}
       onContextMenu={platform.desktop ? ({ pagePosition }) => popup(card(), pagePosition) : undefined}
       class="mx-2 mb-2 gap-1 rounded-lg border border-border bg-card px-3 py-2 data-dragging:opacity-40"
@@ -109,7 +111,19 @@ export function CardView(props: { card: () => Card }) {
         </Text>
       </If>
       <View class="flex-row items-center justify-between">
-        <Text class="text-xs text-muted-foreground">{card().label}</Text>
+        <Text class="flex-1 text-xs text-muted-foreground">{card().label}</Text>
+        <If when={due() !== undefined}>
+          <Button
+            testID={`due-${card().id}`}
+            accessibilityLabel={`Due ${badge(due() ?? "2000-01-01")}`}
+            onPress={() => openDue(card().id)}
+            class="mr-2 h-4 items-center justify-center rounded-full bg-muted px-1.5 active:opacity-70"
+          >
+            <Text class="text-xs" classList={{ "text-destructive": overdue(), "text-foreground": !overdue() }}>
+              {due() === undefined ? "" : badge(due() as string)}
+            </Text>
+          </Button>
+        </If>
         <If when={isScoring()}>
           <Input
             testID="card-estimate"

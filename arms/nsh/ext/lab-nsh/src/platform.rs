@@ -16,6 +16,8 @@ mod shim {
         pub safe fn lab_now_ms() -> f64;
         pub safe fn lab_process_start_ms() -> f64;
         pub safe fn lab_footprint_mib() -> f64;
+        #[cfg(feature = "core")]
+        pub safe fn lab_log_due(count: u32);
     }
 }
 
@@ -38,6 +40,15 @@ pub fn signpost_presented() {
 pub fn signpost_stall() {
     #[cfg(target_vendor = "apple")]
     shim::lab_signpost_stall();
+}
+
+/// `lab.due-pending <count>` in the system log.
+#[cfg(feature = "core")]
+pub fn log_due(count: u32) {
+    #[cfg(target_vendor = "apple")]
+    shim::lab_log_due(count);
+    #[cfg(not(target_vendor = "apple"))]
+    let _ = count;
 }
 
 /// Milliseconds of `mach_continuous_time`, the clock of every stamp; 0 off Apple platforms.

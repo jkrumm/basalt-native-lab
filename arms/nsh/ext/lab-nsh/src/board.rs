@@ -37,6 +37,8 @@ pub struct Card {
     pub created: u32,
     /// Estimate 0 to 13, or none.
     pub estimate: Option<u32>,
+    /// Due calendar day as `YYYY-MM-DD`, or none.
+    pub due: Option<String>,
 }
 
 fn column(c: board::Column) -> Result<Column, String> {
@@ -57,6 +59,7 @@ fn card(c: board::Card) -> Result<Card, String> {
         body: c.body,
         label: c.label,
         estimate: c.estimate.map(u32::from),
+        due: c.due,
     })
 }
 
@@ -147,6 +150,14 @@ impl Board {
     /// Sets a card's estimate to 0 to 13, or clears it.
     pub async fn set_card_estimate(id: u32, estimate: Option<u32>) -> Result<(), String> {
         with_open(move |open| set_estimate(open, id, estimate)).await
+    }
+
+    /// Sets a card's due date to a calendar day `YYYY-MM-DD`, or clears it.
+    pub async fn set_card_due(id: u32, due: Option<String>) -> Result<(), String> {
+        with_open(move |open| {
+            board::set_card_due(&mut open.db(), id.into(), due.as_deref()).map_err(message)
+        })
+        .await
     }
 
     /// Reverts the latest board edit still applied; `false` when there is none. The history survives a restart.
