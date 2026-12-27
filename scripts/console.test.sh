@@ -8,7 +8,7 @@ mkdir -p "$tmp/bin" "$tmp/home/bin"
 export T="$tmp" LAB_CONSOLE_DIR="$tmp/rows" BASALT_LAB_HOME="$tmp/home" PATH="$tmp/bin:$PATH"
 
 stub() { printf '#!/bin/sh\n%s\n' "$2" >"$1" && chmod +x "$1"; }
-stub "$tmp/bin/factory" 'printf "%s\n" "$@" >"$T/raise.$3"'
+stub "$tmp/bin/factory" 'printf "%s\n" "$@" >"$T/raise.$3"; cat "$T/reply.$3" 2>/dev/null || echo "{\"result\":\"applied\",\"errand\":{\"doneAt\":null}}"'
 stub "$tmp/home/bin/labdrive" '[ -e "$T/locked" ] && { echo "not run (session: the console is locked)"; exit 3; }; echo "preflight: clear"'
 stub "$tmp/bin/caffeinate" 'echo "$*" >>"$T/awake"'
 stub "$tmp/bin/osascript" 'echo told >>"$T/told"'
@@ -55,5 +55,30 @@ rc=0; "$c" raise 4 1 "x" || rc=$?
 echo old >"$LAB_CONSOLE_DIR/5"
 touch -t "$(date -v-23H +%Y%m%d%H%M 2>/dev/null || date -d '23 hours ago' +%Y%m%d%H%M)" "$LAB_CONSOLE_DIR/5"
 "$c" run 5 -- sh -c '[ -n "$(find "$LAB_CONSOLE_DIR/5" -mmin -5)" ]' || fail "a run renews its row"
+
+# Each raise passes its own call id, so the factory opens a new Errand after a turned-away one instead of replaying it.
+# A replayed or closed Errand exits 5 and its row goes: nothing would wake it.
+stub "$tmp/bin/factory" 'printf "%s\n" "$@" >"$T/raise.$3"; cat "$T/reply.$3" 2>/dev/null || echo "{\"result\":\"applied\",\"errand\":{\"doneAt\":null}}"'
+[[ -n "$(flag 1 --call)" && "$(flag 1 --call)" != "$(flag 2 --call)" ]] || fail "each raise passes its own call id"
+
+printf '%s' '{"result":"replayed","errand":{"doneAt":"2026-12-26T22:52:00Z"}}' >"$tmp/reply.7"
+rc=0; "$c" raise 7 1 "turned away" || rc=$?
+[[ $rc == 5 && ! -e "$LAB_CONSOLE_DIR/7" ]] || fail "a replayed Errand with doneAt exits 5 and drops its row"
+first="$(flag 7 --call)"
+rm "$tmp/reply.7"
+"$c" raise 7 1 "turned away" || fail "a raise after a turned-away Errand is applied"
+[[ -e "$LAB_CONSOLE_DIR/7" && -n "$first" && "$(flag 7 --call)" != "$first" ]] || fail "a raise after a turned-away Errand passes a new call id"
+
+printf '%s' '{"result":"replayed","errand":{"doneAt":null}}' >"$tmp/reply.8"
+rc=0; "$c" raise 8 1 "replayed open" || rc=$?
+[[ $rc == 5 && ! -e "$LAB_CONSOLE_DIR/8" ]] || fail "a replayed Errand exits 5 even when open"
+
+printf '%s' 'not json' >"$tmp/reply.9"
+rc=0; "$c" raise 9 1 "unreadable" || rc=$?
+[[ $rc == 6 && -e "$LAB_CONSOLE_DIR/9" ]] || fail "an unreadable reply exits 6 and keeps its row"
+
+printf '%s' '{"result":"refused","errand":null}' >"$tmp/reply.10"
+rc=0; "$c" raise 10 1 "unknown result" || rc=$?
+[[ $rc == 6 && -e "$LAB_CONSOLE_DIR/10" ]] || fail "a reply that names no open Errand is unreadable, not open"
 
 echo "console.test: ok"

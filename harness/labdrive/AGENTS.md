@@ -36,7 +36,7 @@ A System Settings window is yours to quit, before every run and before any Erran
 A lead with GUI runs runs `labdrive preflight` first. Blocked (a locked console, a system dialog, a missing grant): never raise the Errand by hand,
 every row of every lead waits behind one (unlocking and dialogs are the owner's; never change lock or TCC settings):
 
-1. `scripts/console.sh raise <issue> <attempt> "<runs>" [minutes of GUI time]`, then end the turn. The factory joins it to the Errand already open.
+1. `scripts/console.sh raise <issue> <attempt> "<runs>" [minutes of GUI time]`, then end the turn. The factory joins it to the Errand already open. Exit 5 (the Errand was closed or replayed; its row is dropped) or exit 6 (the reply could not be read; the row stays): raise again.
    An answer that the step is already done means the console is clear: go on to 2.
 2. On the note that it is done, at once: `scripts/console.sh run <issue> -- <command>`. It holds the display awake, also while the command
    waits for the Apple slot, so the waiting rows run back to back. Several runs go in one `sh -c`; a bare `labdrive run` goes through `scripts/apple-slot`.
