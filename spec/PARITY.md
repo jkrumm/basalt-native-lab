@@ -292,7 +292,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | SH5 | n/a | |
 | SH6 | done | the one spring of `app/motion.ts` (stiffness 322, damping 30.5, mass 1): screens arrive on it, sidebar and card selection recolour on it, a photo’s selection ring springs in. Reduced motion lands motions at once. Headless only, not yet seen on screen |
 | SH7 | done | `sharedElement` with `sharedTransition` between the grid cell’s thumbnail and the viewer’s stage, back into the current photo’s cell. Seen in `nsh test --trace`, not yet on screen |
-| SH8 | done | `glassEffect` (or the solid fill of T4) on the sidebar, toolbar, viewer bar, filmstrip and Theme controls, never on content. The viewer’s two not yet seen on screen |
+| SH8 | done | `glassEffect` (or the solid fill of T4) on the sidebar, toolbar, viewer bar, filmstrip and Theme controls, never on content. The viewer’s two seen on the mini’s screen (s06) |
 | P1 | done | `List` with columns from the width (minimum 140 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on the Mac: seven columns, five beside the info panel, and a fling |
 | P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double click, the wheel zooms, a drag pans. Double click seen on the Mac; pinch, wheel zoom and drag pan not exercised |
 | P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on the Mac |
@@ -318,7 +318,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | T4 | done | `glassEffect` or a solid fill on nsh’s drawn sidebar and toolbar and the floating Theme controls. Both seen on the mini’s display, the switch by click and by Cmd-Shift-M |
 | T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, sidebar items, Theme rows. Both seen on the mini’s display (Cmd-Shift-D) |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the mini’s display, light and dark |
-| C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Badge and open field seen in the macOS host's own picture, the menu headless only; not yet seen on screen |
+| C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Badge seen on the mini’s screen (s08); the open field in the macOS host's own picture, the menu headless only |
 
 ## nsh-ios
 
