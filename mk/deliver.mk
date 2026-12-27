@@ -37,7 +37,7 @@ notarize: ## Notarize, staple and push the Mac arms of a campaign tag, results/<
 	@test -n "$(TAG)" || { echo "notarize: TAG=campaign-<n> is required" >&2; exit 2; }
 	@scripts/mac-notarize.sh $(TAG) $(subst $(comma), ,$(ARMS))
 
-verify: ## Print each arm as the MacBook and the iPhone hold it; fails when a Mac arm is stale; an arm in the outbox and an away MacBook or iPhone are pending
+verify: ## Print each arm as the MacBook and the iPhone hold it; fails when a Mac arm is stale; an arm in the outbox or being deployed, and an away MacBook or iPhone, are pending
 	@scripts/lab-verify.sh $(subst $(comma), ,$(ARMS))
 
 version: ## The LabSha of the newest build waiting in the outbox, else of the newest install on the MacBook

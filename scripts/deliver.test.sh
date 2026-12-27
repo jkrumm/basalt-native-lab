@@ -51,6 +51,35 @@ grep -q "not installed" "$tmp/out" || fail "missing install not marked"
 
 fixture "$ver" absent
 expect_eq "$(LAB_INSTALLED_JSON="$tmp/installed.json" "$here/lab-verify.sh" version)" abc1234 "make version"
+# A deploy that builds or pushes this arm: its arm at that version is pending, not stale. The mark is named by the pid of its run,
+# and only a live mac-deploy.sh process counts: a run that is gone, a pid another process took, or a deploy of another version
+# excuses nothing.
+bash -c 'exec -a mac-deploy.sh sleep 300' &
+live=$!
+sleep 300 &
+reused=$!
+echo '{"apps":[]}' >"$tmp/installed.json"
+mkdir -p "$tmp/xdg/basalt-lab/deploying"
+printf '%s %s\n' "$key" "$ver" >"$tmp/xdg/basalt-lab/deploying/$live"
+out="$(LAB_INSTALLED_JSON="$tmp/installed.json" "$here/lab-verify.sh" "$id")" || fail "a running deploy of $id is not pending: $out"
+[[ "$out" == *PENDING* ]] || fail "a running deploy is not marked pending: $out"
+rm "$tmp/xdg/basalt-lab/deploying/$live"
+printf '%s %s\n' "$key" "$ver" >"$tmp/xdg/basalt-lab/deploying/$reused"
+if LAB_INSTALLED_JSON="$tmp/installed.json" "$here/lab-verify.sh" "$id" >"$tmp/out" 2>&1; then fail "a pid another process took excused a stale arm"; fi
+grep -q STALE "$tmp/out" || fail "a reused pid is not marked stale: $(cat "$tmp/out")"
+rm "$tmp/xdg/basalt-lab/deploying/$reused"
+sh -c 'exit 0' &
+dead=$!
+wait "$dead"
+printf '%s %s\n' "$key" "$ver" >"$tmp/xdg/basalt-lab/deploying/$dead"
+if LAB_INSTALLED_JSON="$tmp/installed.json" "$here/lab-verify.sh" "$id" >"$tmp/out" 2>&1; then fail "a deploy that died excused a stale arm"; fi
+grep -q STALE "$tmp/out" || fail "a deploy that died is not marked stale: $(cat "$tmp/out")"
+rm "$tmp/xdg/basalt-lab/deploying/$dead"
+printf '%s 0.0.0\n' "$key" >"$tmp/xdg/basalt-lab/deploying/$live"
+if LAB_INSTALLED_JSON="$tmp/installed.json" "$here/lab-verify.sh" "$id" >"$tmp/out" 2>&1; then fail "a deploy of another version excused a stale arm"; fi
+rm -rf "$tmp/xdg/basalt-lab/deploying"
+kill "$live" "$reused" 2>/dev/null || true
+
 # The iPhone part: ids, the unreachable path (LAB_DEVICE=none) and a reachable phone from a fixture app list. No devicectl runs.
 ios="$("$arms" ios)"
 [[ -n "$ios" ]] || fail "no iPhone arm found in arms/*/arm*.toml"
@@ -358,5 +387,39 @@ out="$(env -u LAB_APPLE_SLOT FAKE_VER="$ios_ver" MOVE_HEAD="$tmp/move-ios.sh" LA
   || fail "an iPhone arm whose HEAD moved while it built failed: $out"
 [[ "$(git -C "$lab" rev-parse --short HEAD)" != "$ios_sha" ]] || fail "the iPhone test did not move HEAD"
 expect_eq "$(tail -n 1 "$tmp/labstate/basalt-lab/deploy-ios.jsonl" | jq -r '[.arm, .version, .result, .labsha] | join("|")')" "phone-ios|$ios_ver|installed|$ios_sha" "the iPhone line after HEAD moved"
+
+# A deploy that is still building: verify is pending, not stale. The fake apple-slot holds the build until the test releases it,
+# and a deploy whose build fails leaves no mark behind, so verify is stale again.
+rm -f "$tmp/mac/away" "$tmp/mac/denied" "$tmp/mac/hold" "$tmp/mac/reject" "$tmp/mac/building" "$tmp/mac/release" "$tmp/mac/fail-build"
+rm -f "$tmp/mac/inbox/"app-*
+cat >"$lab/scripts/apple-slot" <<'STUB'
+#!/bin/sh
+# --build holds the slot until the test releases it (bounded, so an aborted test leaves no loop behind), then fails when asked
+if [ "$1" = --build ]; then
+  : >"$FAKE_MAC/building"
+  i=0
+  while [ ! -e "$FAKE_MAC/release" ] && [ "$i" -lt 300 ]; do sleep 0.1; i=$((i + 1)); done
+  [ ! -e "$FAKE_MAC/fail-build" ] || exit 1
+fi
+exit 0
+STUB
+commit five
+want="$("$lab/scripts/arms.sh" version demo)"
+in_lab mac-deploy.sh run >"$tmp/run1.out" 2>&1 &
+run1=$!
+for _ in $(seq 100); do [[ -e "$tmp/mac/building" ]] && break; sleep 0.1; done
+[[ -e "$tmp/mac/building" ]] || fail "the build never started: $(cat "$tmp/run1.out")"
+out="$(in_lab lab-verify.sh demo)" || fail "verify during a running deploy failed: $out"
+[[ "$out" == *"is being deployed  PENDING"* ]] || fail "verify during a running deploy is not pending: $out"
+: >"$tmp/mac/fail-build"
+: >"$tmp/mac/release"
+if wait "$run1"; then fail "a deploy whose build failed exited 0: $(cat "$tmp/run1.out")"; fi
+expect_eq "$(ls "$tmp/labstate/basalt-lab/deploying" | wc -l | tr -d ' ')" 0 "the mark of a failed deploy"
+if in_lab lab-verify.sh demo >"$tmp/out" 2>&1; then fail "a failed deploy left verify green: $(cat "$tmp/out")"; fi
+grep -q STALE "$tmp/out" || fail "a failed deploy is not marked stale: $(cat "$tmp/out")"
+rm "$tmp/mac/fail-build"
+in_lab mac-deploy.sh run >/dev/null 2>&1 || fail "the rerun of the deploy failed"
+out="$(in_lab lab-verify.sh demo)" || fail "verify after the rerun failed: $out"
+[[ "$out" == *"version=$want"* && "$out" == *ok ]] || fail "verify after the rerun is not ok: $out"
 
 echo "deliver.test: ok"

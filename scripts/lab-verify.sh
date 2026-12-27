@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # lab-verify.sh [id...]   print each Mac arm as the MacBook holds it (arm, version, LabSha, quarantine). An arm whose
 #                         wanted version waits in the outbox is pending; a MacBook that does not answer prints
-#                         "macbook: unreachable (pending)" and is judged by its installed.json as last read. One line gives the sha256
+#                         "macbook: unreachable (pending)" and is judged by its installed.json as last read. An arm that a running
+#                         deploy builds or pushes at its version is pending too; a deploy that died is not. One line gives the sha256
 #                         of the MacBook's dataset manifest and whether it is this checkout's. Exit 1 when a
 #                         Mac arm is neither installed nor pending at the version this checkout builds.
 #                         Then the iPhone table (scripts/ios-deploy.sh table): an away phone prints "iphone: unreachable
@@ -130,6 +131,9 @@ case "$verb" in
         (( is_away == 0 )) || verdict="ok (last seen)"
       elif outbox_holds "$key" "$want"; then
         printf '%-12s version=%s waits in the outbox  PENDING\n' "$id" "$want"
+        continue
+      elif deploy_running "$key" "$want"; then
+        printf '%-12s version=%s is being deployed  PENDING\n' "$id" "$want"
         continue
       elif [[ -z "$row" ]]; then
         printf '%-12s not installed, expected %s  STALE\n' "$id" "$want"

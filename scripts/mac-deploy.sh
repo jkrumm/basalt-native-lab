@@ -240,11 +240,27 @@ locked() { # <verb> [args]
   lockf -k -t 900 "$LAB_STATE/outbox.lock" "$here/mac-deploy.sh" "$@"
 }
 
+# mark_deploying <ids>: this run's Mac arms at the versions it builds, in a file named by its pid, until the run ends (the EXIT
+# trap). Marks of runs that are gone are cleared here.
+mark_deploying() {
+  local f id
+  mkdir -p "$DEPLOYING"
+  for f in "$DEPLOYING"/*; do
+    if [[ -f "$f" ]] && ! deploy_alive "${f##*/}"; then rm -f "$f"; fi
+  done
+  deploy_mark="$DEPLOYING/$$"
+  trap 'rm -f "$deploy_mark"' EXIT
+  for id in $1; do
+    printf '%s %s\n' "$("$arms" key "$id")" "$("$arms" version "$id")"
+  done >"$deploy_mark"
+}
+
 run() { # [id...]
   local ids id key ver have state rc=0
   LAB_REV="$("$arms" rev)" # one pin for the run: a commit that lands mid-build does not move the version it stages
   export LAB_REV
   ids="$("$arms" select "$@")"
+  mark_deploying "$ids"
   [[ -n "$ids" ]] || die "no Mac arms (arms/*/arm.toml with platform = \"macos\")"
   state="$("$here/lab-verify.sh" json)" || rc=$?
   if (( rc == MACBOOK_AWAY )); then

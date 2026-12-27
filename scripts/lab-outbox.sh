@@ -7,6 +7,7 @@ OUTBOX="$LAB_STATE/outbox"
 SEEN_JSON="$LAB_STATE/installed.json"
 # shellcheck disable=SC2034 # read by deploy.sh and lab-verify.sh
 DEPLOYED_SHA="$LAB_STATE/deployed" # HEAD of the last green deploy of every arm (deploy.sh)
+DEPLOYING="$LAB_STATE/deploying" # one file per mac-deploy.sh run, named by its pid, listing its arms as "<key> <version>"
 MACBOOK_AWAY=69   # macbook-file's exit for a MacBook that does not answer
 MACBOOK_DENIED=77 # ssh reached the MacBook and the login failed: a broken key or host key, never pending
 
@@ -64,6 +65,22 @@ macbook() {
 # outbox_holds <key> <version>: a complete entry of this arm at this version waits.
 outbox_holds() {
   [[ -f "$OUTBOX/app-$1-$2.zip" && -f "$OUTBOX/app-$1-$2.zip.sha256" ]]
+}
+
+# deploy_alive <pid>: a live mac-deploy.sh process has this pid. A run that died leaves its mark behind; a pid that another
+# process has taken since (a reboot, a reused pid) is not that run, so its mark counts for nothing.
+deploy_alive() {
+  ps -o command= -p "$1" | grep -q mac-deploy.sh
+}
+
+# deploy_running <key> <version>: a deploy run that is alive builds or pushes this arm at this version. A failed deploy
+# leaves no live mark, so it still fails verify.
+deploy_running() {
+  local f
+  for f in "$DEPLOYING"/*; do
+    if [[ -f "$f" ]] && deploy_alive "${f##*/}" && grep -Fxq "$1 $2" "$f"; then return 0; fi
+  done
+  return 1
 }
 
 # outbox_labsha: the LabSha of the newest waiting entry, empty when the outbox is empty.
