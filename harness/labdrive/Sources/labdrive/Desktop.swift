@@ -182,6 +182,16 @@ enum Input {
 
     static func move(to point: CGPoint) throws { _ = try mouse(.mouseMoved, point) }
 
+    static func rightClick(_ point: CGPoint) throws {
+        for type in [CGEventType.rightMouseDown, .rightMouseUp] {
+            let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .right)
+            e?.flags = []
+            e?.setIntegerValueField(.mouseEventClickState, value: 1)
+            try post(e)
+            Clock.sleep(ms: 20)
+        }
+    }
+
     /// Returns when the first button press went down.
     static func click(_ point: CGPoint, clicks: Int) throws -> Double {
         var first: Double?

@@ -14,6 +14,7 @@ let usage = """
       grants [--request]
       signposts
       a11y --arm ID|arm.toml | --app APP [--out DIR] [--campaign TAG [--lane agent|owner]]
+      walk BUNDLE_ID tree|menu|click X Y [--right] [--count N]|key K..|type TEXT|drag X Y X Y|scroll X Y POINTS
 
     --root DIR names the checkout (default: the one around the working directory).
     Exit: 0 ok, 1 the run failed, 2 usage, 3 not run here (session, grants, a target or an app that is missing),
@@ -52,8 +53,8 @@ func one(_ positionals: [String], _ what: String) throws -> String {
     return positionals[0]
 }
 
-/// The verbs that drive an app, one at a time on a machine; all but the a11y walk time frames or take them.
-let driving: Set<String> = ["run", "snap", "campaign", "selftest", "session-check", "a11y"]
+/// The verbs that drive an app, one at a time on a machine; all but the a11y and hand walks time frames or take them.
+let driving: Set<String> = ["run", "snap", "campaign", "selftest", "session-check", "a11y", "walk"]
 let timing: Set<String> = ["run", "snap", "campaign", "selftest"]
 
 /// Held from the first verb that drives until the process ends.
@@ -151,6 +152,12 @@ func perform(_ verb: String, _ rest: [String]) throws {
         let missing = Desktop.missingGrants()
         say("grants: " + (missing.isEmpty ? "ok" : "missing " + missing.joined(separator: ", ")))
         if !missing.isEmpty { throw LabError.notRun("grants") }
+
+    case "walk":
+        let a = try Arguments(rest, options: ["count"], flags: ["right"])
+        guard let bundleID = a.positionals.first else { throw LabError.usage("walk takes a bundle id and a step") }
+        guard let count = Int(a["count"] ?? "1") else { throw LabError.usage("--count is 1 to 3") }
+        try WalkRun.run(bundleID, try Walk(Array(a.positionals.dropFirst()), right: a.has("right"), count: count))
 
     case "signposts":
         _ = try Arguments(rest, options: [])
