@@ -10,6 +10,11 @@ export type BoardCore = Pick<
 /** How many changes the core's history holds (`HISTORY_DEPTH`). */
 export const HISTORY_DEPTH = 100;
 
+export const NOT_SAVED = 'The change was not saved.';
+export const NOT_READ = 'The board could not be read back from the core.';
+export const NOT_UNDONE = 'The undo could not be applied.';
+export const NOT_REDONE = 'The redo could not be applied.';
+
 export interface BoardState {
   columns: Column[];
   cards: Record<number, Card[]>;
@@ -17,6 +22,8 @@ export interface BoardState {
   editing?: number;
   /** A card the columns are asked to scroll to; they clear it. */
   reveal?: number;
+  /** A message for the user, set when a core write failed; the screen shows it once and clears it. */
+  notice?: string;
   /** Columns shown sorted by estimate: a view, the core's positions stay. */
   byEstimate: readonly number[];
 }
@@ -47,8 +54,10 @@ export function createBoard(core: BoardCore) {
   };
   const reload = (ids: readonly number[] = state.columns.map((c) => c.id)) => {
     const cards = { ...state.cards };
-    for (const id of ids) cards[id] = core.cards(id);
-    set({ cards });
+    const read = write(() => {
+      for (const id of ids) cards[id] = core.cards(id);
+    }, NOT_READ);
+    if (read) set({ cards });
   };
   const find = (id: number) => {
     for (const column of state.columns) {
@@ -58,14 +67,31 @@ export function createBoard(core: BoardCore) {
     return undefined;
   };
   /** One core change that adds one history entry: callers rule out the changes the core would not record. */
-  const change = (touched: number[], run: () => void) => {
-    run();
+  /** Returns whether the change was made. */
+  const change = (touched: number[], run: () => void): boolean => {
+    if (!write(run)) return false;
     undone = [...undone, touched].slice(-HISTORY_DEPTH);
     redone = [];
     reload(touched);
+    return true;
   };
-  const step = (from: typeof undone, to: typeof undone, run: () => boolean) => {
-    if (!run()) return false;
+  /** A core write that throws leaves the board as it was and says so; the error never leaves this module. */
+  const write = (run: () => void, notice = NOT_SAVED): boolean => {
+    try {
+      run();
+      return true;
+    } catch (error) {
+      console.error(`board: ${String(error)}`);
+      set({ notice });
+      return false;
+    }
+  };
+  const step = (from: typeof undone, to: typeof undone, run: () => boolean, notice: string) => {
+    let moved = false;
+    if (!write(() => {
+      moved = run();
+    }, notice) || !moved)
+      return false;
     const touched = from.pop();
     to.push(touched);
     reload(touched);
@@ -113,11 +139,11 @@ export function createBoard(core: BoardCore) {
     remove(id: number) {
       const card = find(id);
       if (!card) return;
-      if (state.selected === id || state.editing === id) set({ selected: undefined, editing: undefined });
-      change([card.columnId], () => core.deleteCard(id));
+      const removed = change([card.columnId], () => core.deleteCard(id));
+      if (removed && (state.selected === id || state.editing === id)) set({ selected: undefined, editing: undefined });
     },
-    undo: () => step(undone, redone, () => core.undo()),
-    redo: () => step(redone, undone, () => core.redo()),
+    undo: () => step(undone, redone, () => core.undo(), NOT_UNDONE),
+    redo: () => step(redone, undone, () => core.redo(), NOT_REDONE),
     /** A tap selects; a tap on the selected card edits its title (B3). */
     tap(id: number) {
       if (state.editing === id) return;
@@ -131,6 +157,9 @@ export function createBoard(core: BoardCore) {
     commit(id: number, text: string) {
       this.rename(id, text);
       if (state.editing === id) set({ editing: undefined });
+    },
+    clearNotice() {
+      if (state.notice !== undefined) set({ notice: undefined });
     },
     reveal(id: number | undefined) {
       set(id === undefined ? { reveal: undefined } : { reveal: id, selected: id, editing: undefined });

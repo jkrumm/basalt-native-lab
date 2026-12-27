@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Card } from '../core';
 import { dropPosition, lineRow } from './geometry';
-import { byEstimate, createBoard, type BoardCore } from './model';
+import { byEstimate, createBoard, NOT_READ, NOT_SAVED, NOT_UNDONE, type BoardCore } from './model';
 
 /** The core's semantics in memory: dense positions, one history entry for each change that changes something. */
 function fakeCore() {
@@ -188,4 +188,77 @@ test('an estimate is one undoable change, and the sort orders a column by it wit
   expect(board.get().cards[1]![0]!.estimate).toBeUndefined();
   board.sortByEstimate(1, false);
   expect(board.get().byEstimate).toEqual([]);
+});
+
+test('a core write that throws leaves the board as it was, with a notice and no uncaught error', () => {
+  const core = fakeCore();
+  const failing: BoardCore = {
+    ...core,
+    renameCard: () => {
+      throw new Error('database or disk is full');
+    },
+  };
+  const board = createBoard(failing);
+  const start = snapshot(failing);
+  const [first] = board.get().cards[1]!;
+  expect(() => board.rename(first!.id, 'changed')).not.toThrow();
+  expect(board.get().notice).toBe(NOT_SAVED);
+  expect(shown(board.get().cards)).toEqual(start);
+  expect(board.undo()).toBe(false);
+  board.clearNotice();
+  expect(board.get().notice).toBeUndefined();
+});
+
+test('a read-back the core fails on leaves a notice and no uncaught error', () => {
+  let broken = false;
+  const core = fakeCore();
+  const flaky: BoardCore = {
+    ...core,
+    cards: (id) => {
+      if (broken) throw new Error('database is locked');
+      return core.cards(id);
+    },
+  };
+  const board = createBoard(flaky);
+  const [first] = board.get().cards[1]!;
+  broken = true;
+  expect(() => board.rename(first!.id, 'changed')).not.toThrow();
+  expect(board.get().notice).toBe(NOT_READ);
+});
+
+test('a delete the core fails on keeps the card selected', () => {
+  const core = fakeCore();
+  const failing: BoardCore = {
+    ...core,
+    deleteCard: () => {
+      throw new Error('database or disk is full');
+    },
+  };
+  const board = createBoard(failing);
+  const [first] = board.get().cards[1]!;
+  board.tap(first!.id);
+  board.remove(first!.id);
+  expect(board.get().selected).toBe(first!.id);
+  expect(board.get().notice).toBe(NOT_SAVED);
+});
+
+test('an undo the core fails on keeps its history for the next undo', () => {
+  let broken = false;
+  const core = fakeCore();
+  const flaky: BoardCore = {
+    ...core,
+    undo: () => {
+      if (broken) throw new Error('database is locked');
+      return core.undo();
+    },
+  };
+  const board = createBoard(flaky);
+  const [first] = board.get().cards[1]!;
+  board.rename(first!.id, 'changed');
+  broken = true;
+  expect(() => board.undo()).not.toThrow();
+  expect(board.get().notice).toBe(NOT_UNDONE);
+  broken = false;
+  expect(board.undo()).toBe(true);
+  expect(board.get().cards[1]![0]!.title).toBe(first!.title);
 });

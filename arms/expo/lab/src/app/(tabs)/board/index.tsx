@@ -1,7 +1,7 @@
 // The Board (B1 to B7); its parts are in src/board.
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SearchBarCommands } from 'react-native-screens';
@@ -68,6 +68,13 @@ function BoardScreen({ board }: { board: Board }) {
   drawn.current ||= boardDrawn(columns, cards, laidOut);
   useScreenSignals('board', drawn.current);
   useShakeToUndo(board);
+  // A core write that failed: the board says so once, then clears the notice.
+  const notice = useBoard(board, (s) => s.notice);
+  useEffect(() => {
+    if (!notice) return;
+    board.clearNotice();
+    Alert.alert('Board', notice);
+  }, [notice, board]);
   // Cmd-K on a hardware keyboard.
   useFocusEffect(useCallback(() => onPortEvent('onSearchKey', openSearch), []));
   // The sheet took the field's focus: a field that had it gets it back once the sheet has closed.
