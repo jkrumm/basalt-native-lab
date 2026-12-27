@@ -36,6 +36,7 @@ struct BoardView: View {
         }
         .onChange(of: board.selection) { if board.editing == nil { focused = true } }
         .onChange(of: board.editing) { if board.editing == nil { focused = true } }
+        .onChange(of: board.paletteOpen) { if !board.paletteOpen, board.editing == nil { focused = true } }
         .overlay(alignment: .top) {
             if board.paletteOpen { Palette(model: model) }
         }
