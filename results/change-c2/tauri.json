@@ -1,9 +1,9 @@
 {
   "arm": "tauri",
   "minutes_to_green": {
-    "mac": 9.1
+    "mac": 37.7
   },
-  "minutes_to_green_note": "9.1 is the first run of the arm's check green with all four parts built (spec/change.md: later work never adds). The notification sync of part 3 was changed after it: the first green of the recorded head is at 37.7 minutes (23:46Z). Read 37.7 if a part counts as complete only once it behaves on the built app",
+  "minutes_to_green_note": "first green check with every part complete (spec/evaluation.md C2), all four parts on the recorded head; the script that ran those checks ended 23:45:58Z. The arm check was first green at 9.1 minutes (23:17:26Z), when the notification sync of part 3 still lost requests on the built app",
   "platforms": "mac only: Tauri ships no iPhone app here (tauri-cef and tauri-wry, one frontend)",
   "red_runs": 5,
   "red_run_list": [
@@ -104,13 +104,14 @@
     "head": "d0caf51e578365085442cb0ca13c6bb7e10da3ff",
     "branch": "c2-tauri",
     "started": "2026-12-26T23:08:18Z",
-    "green_mac": "2026-12-26T23:17:26Z",
-    "check": "make tauri-web-check, tauri-testability, tauri-test, all green at green_mac and again on head",
-    "after_green": "the lead then found in its own launches of the built app that macOS drops notification requests added in a burst, and changed the sync before the only commit (last green check 2026-12-26T23:45Z, about 37 minutes after start). Seen at launch on an authorized tauri-cef: 100 pending of 104 expected; which days were held is not checked",
+    "green_mac": "2026-12-26T23:45:58Z",
+    "check": "make tauri-web-check, tauri-testability, tauri-test, all green at first_green_mac and again on head",
+    "after_green": "the lead then found in its own launches of the built app that macOS drops notification requests added in a burst, and changed the sync before the only commit (last green check 2026-12-26T23:45:58Z, 37.7 minutes after start). Seen at launch on an authorized tauri-cef: 100 pending of 104 expected; which days were held is not checked",
     "host_load": "1-minute load on 12 cores: 27.2 at the start, 40.5 at the first green, 34.7 when the walk started, 33.9 after it; builds and app launches queued for factory slots",
     "contamination": "the lead read results/change-c2/swift.json, faults included, before writing code (for the record format)",
     "existing_tests": "the expected lists in lab.test.ts, tests/actions.rs, tests/menu.rs and tests/port.rs gained the new screen and actions; no assertion was removed or weakened",
     "ci": "on c2-tauri the check workflow is green; the tauri workflow is red only because the shallow checkout of a branch has no base ref for the basalt-ui budget check (SKIPPED 11 budgets); the web tests passed; not fixed on the branch",
-    "walk": "a fresh agent, same model and effort; the Mac console was locked, so the Mac window was taken out of the walk after one launch of tauri-cef (supervisor note): built apps not walked, only the built frontend headless over a mocked IPC, the tests and the code"
+    "walk": "a fresh agent, same model and effort; the Mac console was locked, so the Mac window was taken out of the walk after one launch of tauri-cef (supervisor note): built apps not walked, only the built frontend headless over a mocked IPC, the tests and the code",
+    "first_green_mac": "2026-12-26T23:17:26Z"
   }
 }
