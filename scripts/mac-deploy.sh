@@ -242,6 +242,8 @@ locked() { # <verb> [args]
 
 run() { # [id...]
   local ids id key ver have state rc=0
+  LAB_REV="$("$arms" rev)" # one pin for the run: a commit that lands mid-build does not move the version it stages
+  export LAB_REV
   ids="$("$arms" select "$@")"
   [[ -n "$ids" ]] || die "no Mac arms (arms/*/arm.toml with platform = \"macos\")"
   state="$("$here/lab-verify.sh" json)" || rc=$?

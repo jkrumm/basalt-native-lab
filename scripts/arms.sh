@@ -15,8 +15,9 @@
 #   bundle <id>           the arm's bundle id (arm.toml bundle_id)
 #   key <id>              the id as it travels in a zip name and installed.json: '-' becomes '_' (the installer reads
 #                         app-<arm>-<version>.zip and cuts the arm at the first '-')
-#   version <id>          0.1.N, N = commits that touched arms/<dir> (its first path segment), core or tokens
-#   sha                   short HEAD sha (the LabSha stamp)
+#   version <id>          0.1.N, N = commits that touched arms/<dir> (its first path segment), core or tokens, up to LAB_REV
+#   sha                   short sha of LAB_REV (default HEAD: the LabSha stamp)
+#   rev                   full sha of LAB_REV (default HEAD); a run exports it so the version and sha it reads stay put while it builds
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -130,8 +131,9 @@ case "$verb" in
   version)
     dir="$("$0" dir "${1:?id}")"
     dir="${dir%%/*}"  # an arm directory below another (arms/tauri/cef) counts the commits of arms/tauri
-    printf '0.1.%s\n' "$(git -C "$root" rev-list --count HEAD -- "arms/$dir" core tokens)"
+    printf '0.1.%s\n' "$(git -C "$root" rev-list --count "${LAB_REV:-HEAD}" -- "arms/$dir" core tokens)"
     ;;
-  sha) git -C "$root" rev-parse --short HEAD ;;
-  *) echo "usage: arms.sh files|ids|macos|ios|select|select-ios|pick|file|field|dir|app|bundle|key|version|sha" >&2; exit 2 ;;
+  sha) git -C "$root" rev-parse --short "${LAB_REV:-HEAD}" ;;
+  rev) git -C "$root" rev-parse "${LAB_REV:-HEAD}" ;;
+  *) echo "usage: arms.sh files|ids|macos|ios|select|select-ios|pick|file|field|dir|app|bundle|key|version|sha|rev" >&2; exit 2 ;;
 esac

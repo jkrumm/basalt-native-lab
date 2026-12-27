@@ -122,6 +122,8 @@ install_arm() { # <id>: install and prove the phone now reports the built versio
 
 run() { # [id...]
   local ids id ver bundle have hold failed=0
+  LAB_REV="$("$arms" rev)" # one pin for the run: the version each arm is built and checked at does not move
+  export LAB_REV
   ids="$("$arms" select-ios "$@")"
   [[ -n "$ids" ]] || die "no iPhone arms (arms/*/arm*.toml with platform = \"ios\")"
   reach_phone || { cleanup; apps_file=""; }

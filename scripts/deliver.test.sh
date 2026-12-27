@@ -307,4 +307,56 @@ expect_eq "$(in_lab lab-verify.sh version)" "$head" "version does not move to an
 git -C "$lab" rev-parse --short HEAD >"$tmp/labstate/basalt-lab/deployed"
 expect_eq "$(in_lab lab-verify.sh version)" "$macsha" "a recorded HEAD with a Mac change since the LabSha"
 
+# HEAD moves while a Mac arm builds: the version the arm was built at is the one staged and pushed, and the deploy exits 0
+commit six
+pinned_mac_sha="$(git -C "$lab" rev-parse --short HEAD)"
+pinned_mac_ver="$("$lab/scripts/arms.sh" version demo)"
+cat >"$tmp/move-mac.sh" <<MOVE
+echo moved >>"$lab/arms/demo/change"
+git -C "$lab" add arms/demo/change
+git -C "$lab" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm seven
+MOVE
+cat >"$lab/scripts/apple-slot" <<'STUB'
+#!/bin/sh
+if [ "$1" = --build ] && [ -e "$FAKE_MAC/moves" ]; then rm -f "$FAKE_MAC/moves"; sh "$FAKE_MOVE"; fi
+exit 0
+STUB
+: >"$tmp/mac/moves"
+export FAKE_MOVE="$tmp/move-mac.sh"
+out="$(in_lab mac-deploy.sh run 2>&1)" || fail "a Mac arm whose HEAD moved while it built failed: $out"
+[[ "$(git -C "$lab" rev-parse --short HEAD)" != "$pinned_mac_sha" ]] || fail "the Mac test did not move HEAD"
+expect_eq "$(tail -n 1 "$tmp/mac/log")" "app-demo-$pinned_mac_ver.zip" "the version that reached the MacBook"
+expect_eq "$(held)" "" "the outbox after a deploy whose HEAD moved"
+
+# the same for an iPhone arm: a commit lands while its device recipe runs, and the install is recorded at the version it built
+rm -rf "$lab/arms/phone/Phone.app" "$tmp/mac/phone-installed"
+mkdir -p "$lab/arms/phone"
+printf 'id = "phone-ios"\nplatform = "ios"\nbundle_id = "x.phone"\napp_path = "arms/phone/Phone.app"\n' >"$lab/arms/phone/arm-ios.toml"
+printf 'device:\n\t@if [ -n "$$MOVE_HEAD" ]; then sh "$$MOVE_HEAD"; fi\n\t@mkdir -p Phone.app\n\t@/usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string x.phone" -c "Add :CFBundleShortVersionString string $$LAB_VERSION" -c "Add :LabSha string $$LAB_SHA" Phone.app/Info.plist >/dev/null\n' >"$lab/arms/phone/Makefile"
+cat >"$tmp/move-ios.sh" <<MOVE
+echo moved >>"$lab/arms/phone/change"
+git -C "$lab" add arms/phone/change
+git -C "$lab" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm eight
+MOVE
+cat >"$lab/scripts/apple-slot" <<'STUB'
+#!/bin/sh
+LAB_APPLE_SLOT=1 exec "$@"
+STUB
+cat >"$tmp/bin/xcrun" <<'FAKE'
+#!/bin/sh
+[ "$LAB_APPLE_SLOT" = 1 ] || { echo "xcrun outside the Apple slot: $*" >&2; exit 1; }
+if [ "$2 $3" = "device install" ]; then : >"$FAKE_MAC/phone-installed"; exit 0; fi
+apps='[]'
+if [ -e "$FAKE_MAC/phone-installed" ]; then apps='[{"bundleIdentifier":"x.phone","version":"'"$FAKE_VER"'"}]'; fi
+for last; do :; done
+printf '{"result":{"apps":%s}}\n' "$apps" >"$last"
+FAKE
+chmod +x "$tmp/bin/xcrun"
+ios_ver="$("$lab/scripts/arms.sh" version phone-ios)"
+ios_sha="$(git -C "$lab" rev-parse --short HEAD)"
+out="$(env -u LAB_APPLE_SLOT FAKE_VER="$ios_ver" MOVE_HEAD="$tmp/move-ios.sh" LAB_DEVICE=phone PATH="$tmp/bin:$PATH" FAKE_MAC="$tmp/mac" XDG_STATE_HOME="$tmp/labstate" LAB_ENV_FILE=/dev/null "$lab/scripts/ios-deploy.sh" run phone-ios 2>&1)" \
+  || fail "an iPhone arm whose HEAD moved while it built failed: $out"
+[[ "$(git -C "$lab" rev-parse --short HEAD)" != "$ios_sha" ]] || fail "the iPhone test did not move HEAD"
+expect_eq "$(tail -n 1 "$tmp/labstate/basalt-lab/deploy-ios.jsonl" | jq -r '[.arm, .version, .result, .labsha] | join("|")')" "phone-ios|$ios_ver|installed|$ios_sha" "the iPhone line after HEAD moved"
+
 echo "deliver.test: ok"
