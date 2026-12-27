@@ -54,20 +54,25 @@ declare module '@tanstack/react-router' {
 // Push updates: `live={bindInvalidation(queryClient, channel, o)}` here (docs/bind-invalidation.md).
 // The icon defaults the shipped basalt rule names (16 px, 1.5 px stroke): one provider per React root.
 // The port first: a launch argument may name the screen to open, and `thumbSrc` needs the scheme's origin.
-const port = await readPort()
-await initImages().catch(() => undefined)
-if (port.goto) await router.navigate({ to: `/${port.goto}` })
+// In a function, never top-level await: a route chunk imports from the entry's chunk, so a navigation
+// awaited while this module still evaluates never resolves and nothing renders.
+async function boot(): Promise<void> {
+  const port = await readPort()
+  await initImages().catch(() => undefined)
+  if (port.goto) await router.navigate({ to: `/${port.goto}` })
 
-if (port.goto) resetAppearance()
-restoreContrast()
+  if (port.goto) resetAppearance()
+  restoreContrast()
 
-createRoot(document.getElementById('root')!).render(
-  <BasaltProvider link={defaults.link}>
-    <LucideProvider size={16} strokeWidth={1.5} absoluteStrokeWidth>
-      {/* Under the system's reduced motion nothing moves or scales. */}
-      <MotionConfig reducedMotion="user">
-        <RouterProvider router={router} />
-      </MotionConfig>
-    </LucideProvider>
-  </BasaltProvider>,
-)
+  createRoot(document.getElementById('root')!).render(
+    <BasaltProvider link={defaults.link}>
+      <LucideProvider size={16} strokeWidth={1.5} absoluteStrokeWidth>
+        {/* Under the system's reduced motion nothing moves or scales. */}
+        <MotionConfig reducedMotion="user">
+          <RouterProvider router={router} />
+        </MotionConfig>
+      </LucideProvider>
+    </BasaltProvider>,
+  )
+}
+void boot()
