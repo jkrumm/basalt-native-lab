@@ -92,12 +92,22 @@ enum Desktop {
         windows().filter { $0.pid == pid }.max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
     }
 
-    static func isFront(_ pid: pid_t) -> Bool { windows().first?.pid == pid }
+    /// Its window on top and its app active. The window alone is not enough: an arm that starts while the Finder is active can
+    /// come up on top without becoming active, and the keys then go to the Finder (its Cmd-K opens "Connect to Server").
+    static func isFront(_ pid: pid_t) -> Bool { windows().first?.pid == pid && isActive(pid) }
+
+    /// Asked of the app itself: NSWorkspace's answer lags in a process that runs no run loop. No answer is "not active".
+    private static func isActive(_ pid: pid_t) -> Bool {
+        var value: CFTypeRef?
+        let read = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString, &value)
+        return read == .success && value as? Bool == true
+    }
 
     /// Who is in front instead, for the message of a run that lost it.
     static func frontName() -> String {
         guard let pid = windows().first?.pid else { return "no window" }
-        return "\(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "an unbundled process") (pid \(pid))"
+        let top = "\(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "an unbundled process") (pid \(pid))"
+        return isActive(pid) ? top : "\(top), whose app is not the active one"
     }
 
     static func bringToFront(_ pid: pid_t) {
