@@ -4,8 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "start": "expo start",
-    "typecheck": "tsc --noEmit"
+    "start": "expo start"
   },
   "dependencies": {
     "expo": "58.1.4",
