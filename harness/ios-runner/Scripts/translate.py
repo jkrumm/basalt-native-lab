@@ -51,7 +51,7 @@ def measured(steps):
     return found
 
 
-def translate(scenario, targets):
+def translate(scenario, targets, text_return=False):
     def box(name):
         if name not in targets:
             raise Unplaced(name)
@@ -107,6 +107,8 @@ def translate(scenario, targets):
             press = {"op": "key", "key": key}
             if modifiers:
                 press["modifiers"] = modifiers
+            elif key == "return" and text_return:
+                press["via"] = "text"
             if step.get("expect") == "dismiss":
                 press["expect"] = "dismiss"
             ops += times(step.get("count", 1), [press])
@@ -155,7 +157,7 @@ def main():
         targets = flatten(arm.get("targets", {}))
         if arm.get("hello_of"):
             scenario["steps"] = floor(scenario["steps"])
-        print(json.dumps(translate(scenario, targets)))
+        print(json.dumps(translate(scenario, targets, arm.get("text_return", False))))
     except Unplaced as missing:
         arm = arm_path.split("/arms/")[-1]
         print(f"scenario {scenario['id']} needs target {missing}, which {arm} does not place", file=sys.stderr)

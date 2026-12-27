@@ -11,6 +11,7 @@ the scenario, never the reverse. `labdrive` reads the keys below and ignores the
 | `hello_of` | only in a hello twin's file (`arm-hello.toml`, `arm-ios-hello.toml`): its arm. It places no target, both drivers play each scenario up to the first step that needs one, and `make campaign` scores no testability for it |
 | `bundle_id` | the app's bundle id; an open instance is quit before each launch |
 | `app` | the built app the harness starts, relative to the repo root. Without it, `app_path` (what delivery reads) |
+| `text_return` | iPhone only: `true` plays a bare `return` key as a typed newline, as the software keyboard sends it, for an arm whose fields do not submit on the driver's hardware Return |
 | `family` | which processes count as the arm: `single` (the pid), `cef` (the pid and its descendants), `wry` (the pid and new WebKit helpers). Required to be measured: a wrong family is a wrong memory figure, so without it every cell of the arm is "not run" |
 | `hot_reload` | top level, for `make report-data`: `"none"` where the stack has no hot reload, else the seconds from save to screen, measured by hand (`1.4`). Without it the cell is "pending"; any other value makes `make report-data` refuse the campaign, so `scripts/kpi.test.sh` fails on it |
 | `[targets]` | where the named targets are (below) |

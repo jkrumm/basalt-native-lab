@@ -24,6 +24,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
   return (
     <View
       testID={`column-${id}`}
+      role="group"
       accessibilityLabel={`${title} column`}
       onDrop={({ value }) => board.drop(value as number, id)}
       class="flex-1 border-r border-border data-drag-over:bg-muted"
@@ -149,7 +150,7 @@ export function Board() {
   }
 
   return (
-    <View testID="page-board" accessibilityLabel="Board" class="flex-1 bg-background">
+    <View testID="page-board" role="group" accessibilityLabel="Board" class="flex-1 bg-background">
       <If when={board.failure() !== null}>
         <Text class="px-4 py-2 text-sm text-destructive">{board.failure()}</Text>
       </If>

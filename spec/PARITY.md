@@ -340,8 +340,8 @@ seen with the earlier query, `review native grid`.
 | P6 | own-drawn | nsh’s drawn `Sheet` with author, licence and source `Link`s. Seen on a phone; no link opened |
 | B1 | done | Two columns a page under a chip row, one `List` each. Seen on the iPhone, a swipe to the second page included |
 | B2 | own-drawn | nsh’s drag after a long press. 20 drags between columns seen on the iPhone (s08) |
-| B3 | done | The platform’s `Input` on a tap on the selected card or a double tap. On the iPhone a double tap opened it, selected, with the keyboard up. Typing not seen: the driver found no focused element, which the card’s own accessibility element is the likely cause of; the fix is not yet seen on a device. Kana to kanji not tried |
-| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list. Opened from the search button and typed into on the iPhone; Return from the driver picked nothing, and Cmd-K with nothing focused opened nothing (s10 does not run yet) |
+| B3 | done | The platform’s `Input` on a tap on the selected card or a double tap. On the iPhone a double tap opened it, selected, with the keyboard up. 50 typed characters and Return (s09) play in the simulator; typing not yet seen on a phone. The driver's hardware Return did not commit the field there, so the arm takes a typed newline (`text_return`, cause not proven). Kana to kanji not tried |
+| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list. Opened from the search button and typed into on the iPhone. s10 plays in the simulator: Cmd-K with nothing focused opened the sheet and a typed newline picked the card (`text_return`; a hardware Return did not reach `onSubmit`, cause not proven). On the phone, on an earlier build, Cmd-K opened nothing; not yet seen again |
 | B5 | done | `ContextMenu` with `items`, the system’s context menu. Seen opened on the iPhone after a long press |
 | B6 | done | The core’s history behind the Undo and Redo buttons of the chip row; headless only |
 | B7 | done | Every change is one core board operation; the dragged cards’ counts seen on the iPhone, a relaunch not tried there |

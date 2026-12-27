@@ -45,6 +45,7 @@ struct Op: Decodable {
     var key: String?
     var modifiers: [String]?
     var expect: String?
+    var via: String?
 }
 
 func nowMs() -> Double {
@@ -257,7 +258,8 @@ final class LabScenarioTests: XCTestCase {
             if op.clicks == 2 { point(op.x, op.y).doubleTap() } else { point(op.x, op.y).tap() }
         case "key":
             let before = op.expect == "dismiss" ? try upperPixels() : nil
-            try press(op)
+            // The return the software keyboard sends, for an arm whose fields do not submit on a hardware Return.
+            if op.via == "text" { app.typeText("\n") } else { try press(op) }
             if let before { try expectDismiss(from: before) }
         case "wheel":
             try wheel(op)
