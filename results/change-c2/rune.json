@@ -30,6 +30,15 @@
         "got": "nothing happens (plain arrows still move the selection). The new phone key handler matches through Shortcut::matches_key, which handles letters and digits only; the phone shortcut test presses only Cmd-D",
         "how": "run",
         "where": "arms/rune/app/src/shell.rs:185-189; arms/rune/app/src/tests/due.rs:381"
+      },
+      {
+        "part": 4,
+        "arm": "rune-ios",
+        "steps": "Select a card, Cmd-D (duplicate), tap Undo, open Search, pick Delete Card",
+        "expected": "with no card selected any more, card actions are absent",
+        "got": "no card shows selected, yet the sheet lists Edit Card Title, Edit Estimate, Set Due Date, Sort, Duplicate and Delete Card; Delete Card does nothing (800 cards before and after). The selection still holds the removed copy's id and the 'always' condition does not check that the card exists",
+        "how": "run",
+        "where": "arms/rune/app/src/actions.rs:51 and :29; arms/rune/app/src/board.rs:150"
       }
     ],
     "other": [
@@ -50,6 +59,15 @@
         "got": "its first line was merged onto `let counts = state.counts;`, splitting the sentence",
         "how": "read",
         "where": "arms/rune/app/src/mac.rs:35"
+      },
+      {
+        "part": null,
+        "arm": "rune-ios",
+        "steps": "Open Set Due Date and read the accessibility tree",
+        "expected": "the platform date control's days and month buttons are in the tree",
+        "got": "the tree holds only the card title and Set, Clear, Cancel; the calendar is drawn and takes touches but is absent (XCUITest snapshot; VoiceOver itself not tried)",
+        "how": "run",
+        "where": "arms/rune/app/src/due_view.rs:200-203"
       }
     ]
   },
@@ -81,70 +99,6 @@
     {
       "step": "rune-mac, Part 4 (context menu, menu bar, palette, shortcuts, off states, old behaviour, title change)",
       "reason": "console locked; code read and headless tests only"
-    },
-    {
-      "step": "rune-ios, Part 1, Look at the 35th, 40th and 45th card of Backlog",
-      "reason": "those three cards were not looked at on the Board. Only their database dates and Due screen rows were seen, plus other board badges (card 5 past in the danger colour, a future one muted)."
-    },
-    {
-      "step": "rune-ios, Part 1, Change it to yesterday, then clear it",
-      "reason": "yesterday itself was not picked. A change to 20 Dec turned the badge to the danger colour (lab.due-pending 12, query 12), and Clear removed it (12, query 12)."
-    },
-    {
-      "step": "rune-ios, Part 1, Undo three times, redo three times",
-      "reason": "run, with lab.due-pending and query equal at each step (13, 12, 13, then 12, 13, 12), but the screen was not looked at, so 'on screen at once' was not checked."
-    },
-    {
-      "step": "rune-ios, Part 1, Look at the badges in the dark and the high-contrast sets",
-      "reason": "dark and dark high-contrast were seen and the danger colour followed; light high-contrast was not viewed. In dark with a light system the date picker itself was unreadable."
-    },
-    {
-      "step": "rune-ios, Part 2, Read the groups on a fresh database",
-      "reason": "the headings were seen in the order Overdue, Today, Next 7 days, Later (Later after some cards had been undated); the counts 56, 8, 54, 42 were not counted."
-    },
-    {
-      "step": "rune-ios, Part 2, Date five cards: yesterday, today, today+1, today+7, today+8",
-      "reason": "not tried by hand. Seeded dates of 25, 26, 27 Dec, 2 and 3 Jan were seen in Overdue, Today, Next 7 days, Next 7 days and Later."
-    },
-    {
-      "step": "rune-ios, Part 2, Clear every date of one group (8 cards for Today)",
-      "reason": "run with only one card left in Today, not eight; after clearing it the group and heading were gone."
-    },
-    {
-      "step": "rune-ios, Part 4, For move, rename, duplicate, delete, set estimate, set due and sort, find each on every surface",
-      "reason": "the context menu listed them but only Set Due Date, Duplicate and Delete were run from it. From the search sheet Duplicate, Delete, Set Due Date, Edit Estimate, Edit Card Title, Move to Doing and Sort were run; Move Card was listed, not run. Shortcuts: Cmd-D, Cmd-Ctrl-3 and Cmd-Shift-U worked; Cmd-Alt-arrows, Cmd-Delete and Cmd-Return did nothing; Cmd-Alt-S was tried only with no selection visible (inconclusive); Cmd-E and the other Move to shortcuts were not shown to work or fail. The column menu was not used."
-    },
-    {
-      "step": "rune-ios, Part 4, The same with no card selected, on a screen other than the Board, and while a title is being edited",
-      "reason": "with no card selected the search sheet showed no card commands; Cmd-D did nothing on Due with a card selected and nothing while editing a title. The other surfaces and shortcuts were not tried in these states."
-    },
-    {
-      "step": "rune-ios, Part 4, Repeat the old behaviour",
-      "reason": "title edit in place saved, drag within and across columns moved the card, an estimate of 5 saved, undo and redo worked on the changes tried; sort was chosen but the resulting order was not checked, and no base commit build was run to compare."
-    },
-    {
-      "step": "rune-ios, Part 4, Change one action's title in the declaration, rebuild, look at every surface, undo the edit",
-      "reason": "not tried; it needed a new build on an overloaded host."
-    },
-    {
-      "step": "rune-ios, Part 1: the badge after quit and reopen, before the undo",
-      "reason": "the database and the counts were checked, the badge on screen was not captured"
-    },
-    {
-      "step": "rune-ios, Part 2: order inside a group beyond the visible rows",
-      "reason": "only the visible rows were read"
-    },
-    {
-      "step": "rune-ios, Part 3: the count query on a refused install",
-      "reason": "lab.due-pending 0 was read, the query was not run"
-    },
-    {
-      "step": "rune-ios, Part 3: the count query at the 64 limit, and that the 64 are the earliest days",
-      "reason": "no query was run in the delivered-notification step (the app ran with TZ=Australia/Adelaide) and only the count was read"
-    },
-    {
-      "step": "rune-ios, Part 3: a plain tap on a delivered notification",
-      "reason": "inconclusive, not judged a fault by the second agent: one tap on a single notification did nothing visible, a right swipe on the same one opened Due; no tap on any single notification was shown to work in that list, so it may be how the list was driven"
     }
   ],
   "run": {
@@ -152,6 +106,7 @@
     "effort": "medium",
     "base": "69da49b15add8078a42472ef70b774e6413d4915",
     "head": "a25a935e9a11b43f2341997c680234a974ddc6cc",
+    "contamination": "The lead read results/change-c2/swift.json, faults included, before writing code. Swift went first and blind, so its fault count never stands beside this arm's as a ranking. The lead read spec/c2-walk.md, the walker's brief, before writing code, so its code and checks may have been shaped by the walk's rows. Weigh faults_after and screen_looks of this arm with that in mind.",
     "branch": "c2-rune",
     "started": "2026-12-26T21:25:14Z",
     "green_mac": "2026-12-26T21:35:31Z",
@@ -159,7 +114,8 @@
     "check": "mac: make rune-check (59 tests, the iPhone layout included); ios: make rune-ios-build (simulator release, which the arm has as its only iPhone compile check)",
     "host_load": "1-minute load on 12 cores: 28.9 at the start, 31.8 at the iPhone build (15-minute 50.7), 26.4 before the walk, 515.8 and 427.2 during the walk (swapping)",
     "target": "target/debug, target/release and target/aarch64-apple-ios-sim cloned from the main checkout, so no cold build is in the minutes",
-    "walk": "a fresh agent, same model and effort; rune-ios walked in the simulator, rune-mac only built and read (console locked)"
+    "walk": "a fresh agent, same model and effort; rune-ios walked in the simulator, rune-mac only built and read (console locked)",
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: 16 steps, all tried; the chords that do nothing were seen again, and a plain tap on a real delivered notification opened Due."
   },
   "walked": [
     {

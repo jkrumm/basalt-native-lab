@@ -85,24 +85,13 @@
       "effort": "medium",
       "head": "a13ce32f1a45b819fdf7421803b495d23afd0450"
     },
-    "contamination": "The lead read spec/c2-walk.md, the walker's brief, before writing code, so its code and checks may have been shaped by the walk's rows. Weigh faults_after and screen_looks of this arm with that in mind."
+    "contamination": "The lead read spec/c2-walk.md, the walker's brief, before writing code, so its code and checks may have been shaped by the walk's rows. Weigh faults_after and screen_looks of this arm with that in mind.",
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered notification, the column header sort, Cmd-K and the Card Actions accessibility action, the light high-contrast badges. No new fault."
   },
   "not_tried": [
     {
-      "step": "Choose a really delivered local notification",
-      "reason": "It fires only at 09:00 and the walk ran around 02:45-03:15 local. xcrun simctl push opened Due with the app running and quit; the quit case needed LAB_DATASET_DIR set through launchctl"
-    },
-    {
-      "step": "Column header long press offering the sort, outside title editing",
-      "reason": "Not driven, only read; sort was run from the card menu and search sheet"
-    },
-    {
-      "step": "Cmd-K to open the search sheet, and the 'Card Actions' accessibility action",
-      "reason": "Not driven; the sheet was opened with its button. The arm has no shortcut for any card action"
-    },
-    {
-      "step": "Danger colour in the light high-contrast set",
-      "reason": "Only light, dark and dark with high contrast were looked at"
+      "step": "The 09:00 firing of an unaltered local notification",
+      "reason": "the second walk tapped really delivered notifications, whose trigger injected walker code had shortened, with the app running and quit (Due opened); no slot came free in time to see 09:00 itself"
     },
     {
       "step": "Mac rows (menu bar, menu item, Cmd-5)",

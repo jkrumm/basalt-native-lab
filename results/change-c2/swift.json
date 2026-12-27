@@ -75,6 +75,24 @@
         "got": "the Mac menu bar, palette and shortcuts go through a second list of card actions in LabAction (cases plus a CardAction mapping); a CardAction added without a LabAction row is missing from the palette and is drawn in the Card menu as a column submenu under its title",
         "how": "read",
         "where": "arms/swift/LabMac/App/Actions.swift:10-33,183-196"
+      },
+      {
+        "part": 4,
+        "arm": "swift-ios",
+        "steps": "Select a card on the Board, switch to the Due or Photos tab, press a hardware-keyboard card shortcut (Cmd-D), return to the Board.",
+        "expected": "Card actions are off on a screen other than the Board.",
+        "got": "Cmd-D on Due and on Photos duplicated the selected card on the hidden Board (Backlog 200 to 201 to 202). Cmd-Shift-U pressed on Due had the date sheet open on return to the Board, and Cmd-Shift-E on Due appears to have toggled the column's sort.",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardView.swift:89 (allows() called without onBoard, which defaults to true)"
+      },
+      {
+        "part": 4,
+        "arm": "swift-ios",
+        "steps": "Sort a column by estimate, long-press a card in it, choose Move Card Up (or Down).",
+        "expected": "An offered, enabled action does something, or it is shown disabled.",
+        "got": "Move Card Up is enabled and the order does not change (the code deliberately ignores moves within a sorted column).",
+        "how": "run",
+        "where": "arms/swift/LabPhone/Board/BoardModel.swift:114"
       }
     ],
     "other": [
@@ -137,24 +155,8 @@
       "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
     },
     {
-      "step": "Part 3, both arms: a real 09:00 local notification",
-      "reason": "the walk ran after 09:00; the tap route was tried on the simulator with simctl push only (opened Due with the app running and quit)"
-    },
-    {
-      "step": "Part 3, swift-ios: that the 64 pending ones are the earliest days",
-      "reason": "the app logs only the count (64 read back with 96 expected); ordering is covered by a LabKit test and read, the system list was not read"
-    },
-    {
-      "step": "Part 4: change one action title in the declaration, rebuild, look at every surface, undo",
-      "reason": "needed another build and simulator hold on a shared, loaded slot; read only: context menu, search sheet, Mac menu, palette and column menu take CardAction.title"
-    },
-    {
-      "step": "Part 4, swift-ios: card actions while a title is being edited, and on a screen other than the Board",
-      "reason": "not driven; read: the context menu and shortcuts are off through BoardModel.allows, the shortcuts exist only on the Board"
-    },
-    {
-      "step": "Part 4, swift-ios: the effect of Sort by Estimate",
-      "reason": "invoked from the sheet, column menu and shortcut, but the resulting order was not verified"
+      "step": "Part 4, swift-ios: a changed action title in the hold-Command shortcut overlay and the accessibility actions rotor",
+      "reason": "not observable with the XCUITest runner; context menu, search sheet and column menu showed the changed title"
     },
     {
       "step": "Arm check: make swift-testability (not among the targets arms/swift/AGENTS.md names for the check, but part of make check)",
@@ -166,12 +168,14 @@
     "effort": "medium",
     "base": "69da49b15add8078a42472ef70b774e6413d4915",
     "head": "b122e0622871aa6fc2200a59a6e4b935e79e7113",
+    "contamination": "The lead read spec/c2-walk.md, the walker's brief, before writing code, so its code and checks may have been shaped by the walk's rows. Weigh faults_after and screen_looks of this arm with that in mind. This arm went first and blind to every other arm's record; Rune's and Tauri's leads read it before coding, so its fault count never stands beside theirs as a ranking.",
     "branch": "c2-swift",
     "started": "2026-12-26T17:54:24Z",
     "green_mac": "2026-12-26T18:27:26Z",
     "green_ios": "2026-12-26T18:37:37Z",
     "check": "make swift-lint swift-test swift-test-phone; make swift-testability also green, at 65 minutes",
     "host_load": "1-minute load on 4 to 6 samples: 38.5 at the start (ceiling 36), 22 to 34 while building, 34.5 after the walk; builds queued for factory slots",
-    "walk": "a fresh agent, same model and effort; swift-ios walked in the simulator, swift-mac only built and read (console locked)"
+    "walk": "a fresh agent, same model and effort; swift-ios walked in the simulator, swift-mac only built and read (console locked)",
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered 09:00 notification tapped (opened Due, app in the background and quit, no fault), a changed action title, card actions while editing and off the Board, the sort order, which 64 are pending."
   }
 }

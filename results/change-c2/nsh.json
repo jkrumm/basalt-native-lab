@@ -57,9 +57,27 @@
         "arm": "nsh-mac",
         "steps": "Read the card's accessibility actions against the declaration",
         "expected": "no surface keeps a title or list of its own",
-        "got": "The card declares its own actions 'Edit estimate' and 'Set due date', with their own dispatch. The declaration says 'Set Estimate' and 'Set Due Date', so a changed title would not show there. Applies to nsh-ios too.",
-        "how": "read",
+        "got": "The card declares its own actions 'Edit estimate' and 'Set due date', with their own dispatch. The declaration says 'Set Estimate' and 'Set Due Date', so a changed title would not show there. Applies to nsh-ios too. Seen run in the second walk: after a title change the VoiceOver action kept its old title.",
+        "how": "run",
         "where": "arms/nsh/app/board/card.tsx:84-88"
+      },
+      {
+        "part": 4,
+        "arm": "nsh-ios",
+        "steps": "Board, select a card, open the search sheet, tap 'Set Estimate' (tap twice because of the keyboard), or type it and press Return.",
+        "expected": "The card's estimate field opens, as from the context menu and cmd+e.",
+        "got": "The sheet closes and no estimate field opens (3 attempts). Likely cause, from reading: the sheet closing and pick() running the action in the same step.",
+        "how": "run",
+        "where": "arms/nsh/app/board/palette.tsx:42-46; arms/nsh/app/board/model.ts:177"
+      },
+      {
+        "part": 4,
+        "arm": "nsh-ios",
+        "steps": "Board, select a card, press cmd+backspace on the hardware keyboard.",
+        "expected": "The card is deleted (declared shortcut of Delete).",
+        "got": "Nothing happens in repeated attempts, while cmd+d and cmd+alt+arrows work right before and after. Caveat: driven with XCUITest synthetic keys only; delivery of the backspace key to the app was never confirmed independently. Not compared with the base commit. Swift's record has the same caveat for its own Cmd-Delete.",
+        "how": "run",
+        "where": "arms/nsh/app/card-actions.ts:105"
       }
     ],
     "other": [
@@ -130,28 +148,12 @@
         "reason": "The permission prompt needs a person at an unlocked console. The handlers were only read."
       },
       {
-        "step": "Choosing a real 09:00 local notification",
-        "reason": "The walk ran around 06:00. A pushed notification with the nsh marker opened Due both with the app running and with it quit. For the quit case LAB_DATASET_DIR was set on the simulator, because an unsigned simulator build otherwise cannot open the lab."
+        "step": "iOS Rename shortcut cmd+return",
+        "reason": "no title field opened, but a synthetic Return from XCUITest does not reliably reach the app: neither pass nor fault. The other shortcuts and the VoiceOver actions were driven in the second walk"
       },
       {
-        "step": "iOS drag of a card within and across columns",
-        "reason": "The XCUITest press-and-drag opened the context menu and moved nothing. The base commit was not built for comparison, so this is neither a pass nor a fault."
-      },
-      {
-        "step": "iOS column header menu 'Sort by estimate'",
-        "reason": "The driver did not capture the header menu. Sort was tried through the card context menu."
-      },
-      {
-        "step": "iOS hardware-keyboard shortcuts and the VoiceOver custom actions",
-        "reason": "Not driven."
-      },
-      {
-        "step": "Change one declared title, rebuild and look at every surface",
-        "reason": "Done only in the headless Mac shell on a copy (Duplicate to Clone showed in the context popup and palette). The other surfaces were read."
-      },
-      {
-        "step": "Move to, Duplicate and the other actions chosen from the iOS search sheet",
-        "reason": "The sheet's offers were read on screen with and without a selection. The actions were run from the context menu."
+        "step": "Change one declared title, rebuild and look at every Mac surface",
+        "reason": "Done only in the headless Mac shell on a copy (Duplicate to Clone showed in the context popup and palette). The other Mac surfaces were read. The iPhone surfaces were seen in the second walk."
       }
     ],
     "screen_looks": 19
@@ -170,6 +172,10 @@
     "host_load": "1-minute load about 36 to 50 during the build, 26 when the record was written; a shared host with queued test slots",
     "read_before_coding": "spec/c2-walk.md; no other arm’s C2 record and no other c2 branch",
     "interruption": "the second agent stopped on an account limit at about 04:53Z and the factory steward resumed the lead on another account with no human action; the time is in no minutes_to_green",
-    "seat": "factory lead session (the second agent: a subagent of it with a fresh context)"
-  }
+    "seat": "factory lead session (the second agent: a subagent of it with a fresh context)",
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered 09:00 notification opened Due (app quit and in the background), drag, the column header sort, hardware shortcuts and VoiceOver actions, a changed action title, the card actions of the search sheet."
+  },
+  "notes": [
+    "Second walk: a row of the search sheet needs a second tap while the keyboard is up (the first only closes the keyboard). Not counted as a fault: by reading, the list markup is as at the base commit; the base was not run."
+  ]
 }
