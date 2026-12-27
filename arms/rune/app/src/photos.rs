@@ -348,7 +348,8 @@ impl State {
     pub(crate) fn open_photo(&mut self, i: usize, tx: &mut Tx) {
         self.react(tx);
         self.photos.open(i);
-        tx.focus("viewer", true);
+        // Keyboard focus without Rune's ring: the ring is not a basalt token, so it drew a green outline round the stage.
+        tx.focus("viewer", false);
         follow(self, tx);
     }
 
