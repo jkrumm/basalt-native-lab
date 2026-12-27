@@ -2,9 +2,6 @@
 # `make check` tier runs nsh-check: arm-nsh.yml does, on a push. An app is every directory of arms/nsh with an nsh.json.
 NSH_APPS := $(patsubst %/nsh.json,%,$(wildcard arms/nsh/*/nsh.json))
 NSH_EXT := arms/nsh/ext/lab-nsh/Cargo.toml
-# `nsh.sh` alone sets cargo's environment for nsh; the module's own checks take the same job cap.
-NSH_JOBS ?= $(shell command -v cargo-target-seed >/dev/null 2>&1 && cargo-target-seed jobs || echo 4)
-
 .PHONY: nsh-check nsh-test nsh-package nsh-crate nsh-app nsh-testability nsh-theme nsh-sim nsh-parse
 
 # No Apple tool and no slot of its own: it runs in the Linux step image (docker/step-nsh) as on a Mac.
@@ -14,7 +11,7 @@ nsh-test: ## nsh-check in an ordinary slot of the dev host
 	@scripts/apple-slot --build $(MAKE) --no-print-directory nsh-check
 
 nsh-crate: ## lab-nsh with the core and, as the twin builds it, without
-	. scripts/lab-env.sh; set -e; export CARGO_BUILD_JOBS=$(NSH_JOBS); \
+	. scripts/lab-env.sh; . scripts/nsh-env.sh; set -e; \
 	  export CARGO_TARGET_DIR="$${CARGO_TARGET_DIR:-$(CURDIR)/arms/nsh/target}"; \
 	  cargo fmt --manifest-path $(NSH_EXT) --check; \
 	  for f in "" "--features core"; do cargo clippy --config arms/nsh/.cargo/config.toml --locked --manifest-path $(NSH_EXT) --all-targets $$f -- -D warnings; \
@@ -43,5 +40,5 @@ nsh-sim: ## The iPhone app for the simulator (sim-shot.sh)
 # In toolchain-check (check-fast and CI): the scripts parse, nothing of nsh is downloaded.
 toolchain-check: nsh-parse
 nsh-parse:
-	@for f in scripts/nsh.sh scripts/nsh-build.sh arms/nsh/testability/headless.sh; do bash -n "$$f" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x scripts/nsh.sh scripts/nsh-build.sh arms/nsh/testability/headless.sh || exit 1; fi
+	@for f in scripts/nsh.sh scripts/nsh-env.sh scripts/nsh-build.sh arms/nsh/testability/headless.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x scripts/nsh.sh scripts/nsh-env.sh scripts/nsh-build.sh arms/nsh/testability/headless.sh || exit 1; fi

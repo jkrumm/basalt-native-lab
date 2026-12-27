@@ -35,7 +35,8 @@ change here or to the core's API.
   `select` event with the item's id as a string (`nativeMenu` in `app/pages/board.test.tsx`).
 - The heading role is `header`. The iPhone's tab bar is the system's: headless shows its page, not its items.
 - A crate's first headless build takes minutes; later ones take seconds.
-- Checks and tests build into `arms/nsh/target`, one per worktree (`scripts/nsh.sh`, `nsh-crate`); `.cargo/config.toml` drops the
+- Checks and tests build into `arms/nsh/target`, one per worktree (`scripts/nsh.sh`, `nsh-crate`, both with `scripts/nsh-env.sh`: sccache unless
+  `LAB_SCCACHE=0`, the job cap); `.cargo/config.toml` drops the
   dependencies' debug info there (set it back for a debugger or a backtrace with their lines). `package` keeps `app/target` and `twin/target`, which `[kpi_build]` cleans.
 
 ## The bridge

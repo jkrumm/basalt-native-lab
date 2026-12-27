@@ -29,15 +29,8 @@ fi
 # The components nsh downloads and its caches (the type checker among them) stay beside the CLI.
 export NSH_HOME="$base/home" NSH_CACHE="$base/cache"
 export PATH="$HOME/.cargo/bin:$PATH"
-# The cargo environment of the other bridge builds (core/ffi/build-env.sh). Without sccache every new worktree compiles
-# nsh-base and nsh-testing again, about 3 and 1.7 GiB of rustc side by side; a cache hit costs next to nothing.
-if [[ -z "${RUSTC_WRAPPER:-}" && "${LAB_SCCACHE:-1}" == 1 ]] && command -v sccache >/dev/null 2>&1; then
-  export RUSTC_WRAPPER=sccache CARGO_INCREMENTAL=0
-fi
-if [[ -z "${CARGO_BUILD_JOBS:-}" ]]; then
-  if command -v cargo-target-seed >/dev/null 2>&1; then CARGO_BUILD_JOBS="$(cargo-target-seed jobs)"; else CARGO_BUILD_JOBS=4; fi
-  export CARGO_BUILD_JOBS
-fi
+# shellcheck source=nsh-env.sh
+source "$repo/scripts/nsh-env.sh"
 # Checks and tests of the app, its twin and the module (mk/nsh.mk) share one target folder per worktree, so what they share
 # is stored once. `package` keeps a target/ beside each app: the measured release builds and their clean_dirs are those,
 # and in one folder the app and the twin would write the same binary.
