@@ -8,6 +8,9 @@
     "start": "expo start",
     "typecheck": "tsc --noEmit"
   },
+  "overrides": {
+    "parse5": "8.1.1"
+  },
   "dependencies": {
     "@shopify/flash-list": "2.3.3",
     "expo": "58.1.4",
