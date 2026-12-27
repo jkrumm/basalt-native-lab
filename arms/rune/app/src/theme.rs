@@ -155,12 +155,16 @@ impl State {
     }
 }
 
-/// T4 for a bar or a floating control. The Mac puts Liquid Glass behind it (the native view replaces the fill, so no
-/// ancestor may paint under it); Rune has none on iOS, so the iPhone frosts what Rune drew behind it.
+/// T4 for a bar or a floating control. The Mac puts Liquid Glass behind it (no ancestor may paint under it); Rune has
+/// none on iOS, so the iPhone frosts what Rune drew behind it.
+///
+/// Rune draws no fill on an element with a native material, so the tint goes on the child, over the glass. Without it
+/// the bar takes its shade from whatever is behind the window: near black over a dark desktop, under dark text.
 pub fn surface(s: &State, el: El, tint: Color) -> El {
     if s.settings.glass && !s.phone {
-        el.fill(tint.alpha(0.6))
+        col()
             .system_material(SystemMaterial::Glass)
+            .child(el.fill(tint.alpha(TINT)))
     } else {
         frosted(s, el, tint)
     }

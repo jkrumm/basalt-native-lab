@@ -105,6 +105,20 @@ fn theme_density_scales_metrics() {
     assert!(height(&mut rt, "role-ink.ink") < swatch);
 }
 
+/// The Mac bars' tint is drawn over their glass: a fill on the material element itself is never drawn, so it sits on a
+/// child that covers it.
+#[test]
+fn theme_glass_tints_the_bars_over_the_material() {
+    let mut rt = runtime(false);
+    let k = rt.state.kit(KitEnv::new(false));
+    for (key, tint) in [("toolbar", k.c.page), ("sidebar-pane", k.c.layer_01)] {
+        let bar = element(&mut rt, key);
+        assert_eq!(bar.fill, tint.alpha(0.6), "{key}");
+        let glass = rt.elements()[bar.parent.expect("a bar has a parent")].rect;
+        assert_eq!(glass, bar.rect, "{key}");
+    }
+}
+
 /// T4 where the Mac has no system material: the palette, a menu and the find bar are frosted with glass on, solid off.
 #[test]
 fn theme_glass_frosts_floating_surfaces() {
