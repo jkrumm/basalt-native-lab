@@ -22,14 +22,19 @@ export default function BoardRoute() {
   return board ? <BoardScreen board={board} /> : <ScreenPage screen="board" />;
 }
 
-const openSearch = () => react(() => router.push('/search'));
-
 function BoardScreen({ board }: { board: Board }) {
   const cards = useBoard(board, (s) => s.cards);
   const sorted = useBoard(board, (s) => s.byEstimate);
   const [query, setQuery] = useState('');
   const reveal = useBoard(board, (s) => s.reveal);
   const search = useRef<SearchBarCommands>(null);
+  // The header field's focus, so the search sheet can give it back when it closes.
+  const searchFocused = useRef(false);
+  const restoreSearch = useRef(false);
+  const openSearch = () => {
+    restoreSearch.current = searchFocused.current;
+    react(() => router.push('/search'));
+  };
   const bottom = useSafeAreaInsets().bottom + 8;
 
   // SH2: the navigation bar's search field filters the titles.
@@ -65,6 +70,14 @@ function BoardScreen({ board }: { board: Board }) {
   useShakeToUndo(board);
   // Cmd-K on a hardware keyboard.
   useFocusEffect(useCallback(() => onPortEvent('onSearchKey', openSearch), []));
+  // The sheet took the field's focus: a field that had it gets it back once the sheet has closed.
+  useFocusEffect(
+    useCallback(() => {
+      if (!restoreSearch.current) return;
+      restoreSearch.current = false;
+      search.current?.focus();
+    }, []),
+  );
 
   return (
     <>
@@ -75,6 +88,12 @@ function BoardScreen({ board }: { board: Board }) {
           headerSearchBarOptions: {
             ...SEARCH,
             ref: search,
+            onFocus: () => {
+              searchFocused.current = true;
+            },
+            onBlur: () => {
+              searchFocused.current = false;
+            },
             onChangeText: (event) => {
               const text = event.nativeEvent.text;
               react(() => setQuery(text));
