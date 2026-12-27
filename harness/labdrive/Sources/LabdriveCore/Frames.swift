@@ -54,6 +54,16 @@ public enum Frames {
         return ticks.first(where: { $0.timeMs > time && $0.hash != nil && $0.hash != before })?.timeMs
     }
 
+    /// How much of the watched pixels differs once a palette or sheet has left: it covers far more than this, and a
+    /// caret or a highlight far less.
+    public static let dismissShare = 0.02
+
+    /// The share of pixels that differ; all of them when the two are not the same size.
+    public static func changedShare(_ before: [UInt32], _ after: [UInt32]) -> Double {
+        guard before.count == after.count, !before.isEmpty else { return 1 }
+        return Double(zip(before, after).reduce(0) { $0 + ($1.0 == $1.1 ? 0 : 1) }) / Double(before.count)
+    }
+
     /// The first refresh at or after `time`, changed or not.
     public static func firstRefresh(_ ticks: [FrameTick], atOrAfter time: Double) -> Double? {
         ticks.first(where: { $0.timeMs >= time })?.timeMs

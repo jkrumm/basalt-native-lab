@@ -1,0 +1,1 @@
+status readyToPlay, position 0.00 s of 1.00 s

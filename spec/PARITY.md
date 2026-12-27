@@ -5,6 +5,9 @@ One section per arm, one line per SPEC item (PROTOCOL.md section 3). Marks: `tod
 platform). A row flips only the lines of its own arm's section, in the commit that builds the item, so arms never touch
 the same lines.
 
+s10 types `refactor`, and that query has not yet been seen on a screen in any arm. What a line below says about s10 was
+seen with the earlier query, `review native grid`.
+
 ## rune-mac
 
 | Item | Mark | Note |
@@ -287,9 +290,9 @@ the same lines.
 | SH3 | done | NSStatusItem with the counts, Open and Quit (`Tray`). Built, not yet seen on screen |
 | SH4 | done | Native menu items with key equivalents from one table (`app/actions.ts`); screen rows add theirs |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | the one spring of `app/motion.ts` (stiffness 322, damping 30.5, mass 1): screens arrive on it, sidebar and card selection recolour on it, a photo’s selection ring springs in. Reduced motion lands motions at once. Headless only, not yet seen on screen |
+| SH7 | done | `sharedElement` with `sharedTransition` between the grid cell’s thumbnail and the viewer’s stage, back into the current photo’s cell. Seen in `nsh test --trace`, not yet on screen |
+| SH8 | done | `glassEffect` (or the solid fill of T4) on the sidebar, toolbar, viewer bar, filmstrip and Theme controls, never on content. The viewer’s two not yet seen on screen |
 | P1 | done | `List` with columns from the width (minimum 140 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on the Mac: seven columns, five beside the info panel, and a fling |
 | P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double click, the wheel zooms, a drag pans. Double click seen on the Mac; pinch, wheel zoom and drag pan not exercised |
 | P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on the Mac |
@@ -299,7 +302,7 @@ the same lines.
 | B1 | done | One `List` per column of 200. Seen on the mini’s screen |
 | B2 | own-drawn | nsh’s drag (`dragValue`, `onDrop`, its own preview). On the mini’s screen: 20 drags between columns (s08) and Opt-Cmd-Right. A drop within a column headless only |
 | B3 | done | The platform’s `Input` in place of the title, on a double click or Return (Edit Card Title is Cmd-Return in the menu). Double click, 50 typed characters (s09) and Return seen on the mini’s screen; the Return key that opens it headless only; kana to kanji not tried |
-| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app’s (nsh filters by substring). Opened, typed and picked on the mini’s screen (s10) |
+| B4 | done | `Command` in a `Dialog` on Cmd-K over cards and commands; the ranking is the app’s: each word matches as a subsequence, any word of the query counting (`board/search.ts`). Opened, typed and picked on the mini’s screen (s10, then with its three-word query); not yet seen with the one-word query |
 | B5 | done | `Menu.popup`, the system’s menu, with Move to, Duplicate and Delete. Headless only: the Mac driver has no right click |
 | B6 | done | Edit > Undo and Redo through the core’s history; the text field’s own while one has the focus. Cmd-Z and Cmd-Shift-Z on a renamed card seen on the mini’s screen |
 | B7 | done | Every change is one core board operation; a renamed and moved card seen again after a relaunch on the mini |
@@ -315,7 +318,7 @@ the same lines.
 | T4 | done | `glassEffect` or a solid fill on nsh’s drawn sidebar and toolbar and the floating Theme controls. Both seen on the mini’s display, the switch by click and by Cmd-Shift-M |
 | T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, sidebar items, Theme rows. Both seen on the mini’s display (Cmd-Shift-D) |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the mini’s display, light and dark |
-| C1 | todo | |
+| C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Badge and open field seen in the macOS host's own picture, the menu headless only; not yet seen on screen |
 
 ## nsh-ios
 
@@ -326,9 +329,9 @@ the same lines.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | own-drawn | nsh's drawn `Sheet` with medium and large detents (`app/components/detail-sheet.tsx`); its system sheet takes no detents |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | the one spring of `app/motion.ts` (stiffness 322, damping 30.5, mass 1): screens arrive on it, card selection recolours on it, a photo’s selection ring springs in; tab selection is UITabBar’s own. Headless only, not yet seen on a device |
+| SH7 | done | As on the Mac: the flying view wraps the pager, because a TSX list renders its rows a commit after the thumbnail has left. Seen in `nsh test --trace`, not yet on a device |
+| SH8 | done | The system’s UITabBar and navigation bar; `glassEffect` (or solid) on the floating viewer bar, filmstrip and Theme controls. The viewer’s two not yet seen on a device |
 | P1 | done | `List` with columns from the width (minimum 96 pt), recycled cells; thumbnails from the core at cell size, visible cells first. Seen on a phone: four columns, flung for several seconds |
 | P2 | done | `Scroll` zoom between fit and 1:1 for pinch and double tap. Double tap seen on a phone; pinch not exercised |
 | P3 | done | A horizontal `List` under the viewer that follows the current photo; a drag scrubs. Both seen on a phone |
@@ -337,8 +340,8 @@ the same lines.
 | P6 | own-drawn | nsh’s drawn `Sheet` with author, licence and source `Link`s. Seen on a phone; no link opened |
 | B1 | done | Two columns a page under a chip row, one `List` each. Seen on the iPhone, a swipe to the second page included |
 | B2 | own-drawn | nsh’s drag after a long press. 20 drags between columns seen on the iPhone (s08) |
-| B3 | done | The platform’s `Input` on a tap on the selected card or a double tap. On the iPhone a double tap opened it, selected, with the keyboard up. Typing not seen: the driver found no focused element, which the card’s own accessibility element is the likely cause of; the fix is not yet seen on a device. Kana to kanji not tried |
-| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list. Opened from the search button and typed into on the iPhone; Return from the driver picked nothing, and Cmd-K with nothing focused opened nothing (s10 does not run yet) |
+| B3 | done | The platform’s `Input` on a tap on the selected card or a double tap. On the iPhone a double tap opened it, selected, with the keyboard up. 50 typed characters and Return (s09) play in the simulator; typing not yet seen on a phone. The driver's hardware Return did not commit the field there, so the arm takes a typed newline (`text_return`, cause not proven). Kana to kanji not tried |
+| B4 | own-drawn | A drawn `Sheet` with an `Input` and a ranked list. Opened from the search button and typed into on the iPhone. s10 plays in the simulator: Cmd-K with nothing focused opened the sheet and a typed newline picked the card (`text_return`; a hardware Return did not reach `onSubmit`, cause not proven). On the phone, on an earlier build, Cmd-K opened nothing; not yet seen again |
 | B5 | done | `ContextMenu` with `items`, the system’s context menu. Seen opened on the iPhone after a long press |
 | B6 | done | The core’s history behind the Undo and Redo buttons of the chip row; headless only |
 | B7 | done | Every change is one core board operation; the dragged cards’ counts seen on the iPhone, a relaunch not tried there |
@@ -354,4 +357,4 @@ the same lines.
 | T4 | done | `glassEffect` or a solid fill on the floating Theme controls, a solid header colour when solid. The system’s UITabBar and the header button’s capsule stay glass. Both seen on the iPhone 15 |
 | T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: buttons, fields, Theme rows. Regular seen on the iPhone 15, compact headless only |
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the iPhone 15, light and dark |
-| C1 | todo | |
+| C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on a device |

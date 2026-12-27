@@ -147,6 +147,7 @@ board = [
 shell = [
   "arms/nsh/app/App.tsx",
   "arms/nsh/app/actions.ts",
+  "arms/nsh/app/motion.ts",
   "arms/nsh/app/shell.tsx",
   "arms/nsh/app/store.ts",
   "arms/nsh/app/theme.ts",

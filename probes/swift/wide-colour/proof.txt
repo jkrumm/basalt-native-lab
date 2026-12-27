@@ -1,0 +1,4 @@
+decoded colour space: kCGColorSpaceDisplayP3
+P3 red in extended sRGB: 1.093 -0.227 -0.150
+sRGB red in extended sRGB: 1.000 0.000 -0.003
+wide colour: kept

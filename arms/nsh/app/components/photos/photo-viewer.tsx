@@ -18,6 +18,7 @@ import {
 import { Button } from "nsh/base";
 import {
   actualSize,
+  cellPx,
   close,
   current,
   currentPhoto,
@@ -29,10 +30,13 @@ import {
   toggleActualSize,
   visible,
 } from "../../photos-store";
+import { FLIGHT, stageKey } from "../../motion";
 import { detail, react } from "../../store";
 import { ORIGINAL, thumb } from "../../thumbs";
+import { Surface } from "../Surface";
 import { Filmstrip } from "./filmstrip";
 import { PhotoInfo } from "./photo-info";
+import { Thumb } from "./thumb";
 
 /** The photo's file and its size in pixels; a size of 0 is one that could not be read. */
 interface Original {
@@ -43,10 +47,14 @@ interface Original {
 }
 
 /** One photo on its stage. A recycled page gets another `id` and starts at fit again. */
-function Stage(props: { id: string }) {
+function Stage(props: { id: string; onShown: (id: string) => void }) {
   let scroll: ScrollRef | undefined;
   const original = signal<Original | null>(null);
   const area = signal({ width: 0, height: 0 });
+  const shown = () => {
+    photoDrawn(props.id);
+    props.onShown(props.id);
+  };
   /** What the scroll view reports, for the double press, the wheel and the drag. */
   let zoom = 1;
   let offset = { x: 0, y: 0 };
@@ -147,20 +155,20 @@ function Stage(props: { id: string }) {
             <Image
               src={photo()?.src ?? ""}
               style={{ width: points().width, height: points().height }}
-              onLoad={() => photoDrawn(props.id)}
+              onLoad={shown}
             />
           </View>
         </Scroll>
       </If>
       <If when={photo()?.width === 0}>
-        <Image src={photo()?.src ?? ""} class="size-full object-contain" onLoad={() => photoDrawn(props.id)} />
+        <Image src={photo()?.src ?? ""} class="size-full object-contain" onLoad={shown} />
       </If>
     </View>
   );
 }
 
 /** P4 on the iPhone: the photos side by side, one to a page. */
-function Pager() {
+function Pager(props: { onShown: (id: string) => void }) {
   let list: ListRef | undefined;
   const area = signal({ width: 0, height: 0 });
   const at = () => positions().get(current() ?? "") ?? 0;
@@ -200,7 +208,7 @@ function Pager() {
         >
           {(photo) => (
             <View style={{ width: area().width, height: area().height }}>
-              <Stage id={photo().id} />
+              <Stage id={photo().id} onShown={props.onShown} />
             </View>
           )}
         </List>
@@ -220,33 +228,53 @@ function info(): void {
 }
 
 export function PhotoViewer() {
+  /** SH7: until the opened photo's original is drawn, its thumbnail flies in and stands in for it. */
+  const arriving = signal(true);
+  const arrived = (id: string) => {
+    if (id === current()) arriving.set(false);
+  };
+
   return (
     <View
       testID="viewer"
       class="absolute inset-0 bg-background"
       classList={{ "pb-[calc(env(safe-area-inset-bottom)+49px)]": !platform.desktop }}
     >
-      <View class="h-11 flex-row items-center gap-2 px-2">
-        <Button testID="viewer-close" accessibilityLabel="Close Photo" onPress={() => react(close)} class={BAR_BUTTON}>
-          <Text class="text-sm text-foreground">‹ Back</Text>
-        </Button>
-        <Text class="flex-1 truncate text-sm font-semibold text-foreground">
-          {currentPhoto()?.title ?? ""}
-        </Text>
-        <Button accessibilityLabel="Toggle Actual Size" onPress={toggleActualSize} class={BAR_BUTTON}>
-          <Text class="text-sm text-foreground">1:1</Text>
-        </Button>
-        <Button testID="viewer-info" accessibilityLabel="Photo Info" onPress={info} class={BAR_BUTTON}>
-          <Text class="text-sm text-foreground">ⓘ</Text>
-        </Button>
+      {/* SH8: the viewer's controls and its filmstrip float as glass; the photo is never under it. */}
+      <Surface testID="viewer-bar" class="border-b border-border" fill="bg-background">
+        <View class="h-11 flex-row items-center gap-2 px-2">
+          <Button testID="viewer-close" accessibilityLabel="Close Photo" onPress={() => react(close)} class={BAR_BUTTON}>
+            <Text class="text-sm text-foreground">‹ Back</Text>
+          </Button>
+          <Text class="flex-1 truncate text-sm font-semibold text-foreground">
+            {currentPhoto()?.title ?? ""}
+          </Text>
+          <Button accessibilityLabel="Toggle Actual Size" onPress={toggleActualSize} class={BAR_BUTTON}>
+            <Text class="text-sm text-foreground">1:1</Text>
+          </Button>
+          <Button testID="viewer-info" accessibilityLabel="Photo Info" onPress={info} class={BAR_BUTTON}>
+            <Text class="text-sm text-foreground">ⓘ</Text>
+          </Button>
+        </View>
+      </Surface>
+      {/* SH7: the other end of the cell's thumbnail. It is made with the viewer: a list's rows are not, so a page of the
+          pager would come a commit after the thumbnail has left. */}
+      <View testID="viewer-stage" class="flex-1" sharedElement={stageKey(current())} sharedTransition={FLIGHT}>
+        <If when={arriving()}>
+          <View class="pointer-events-none absolute inset-0">
+            <Thumb id={current() ?? ""} px={cellPx()} contain />
+          </View>
+        </If>
+        <If when={platform.desktop}>
+          <Stage id={current() ?? ""} onShown={arrived} />
+        </If>
+        <If when={!platform.desktop}>
+          <Pager onShown={arrived} />
+        </If>
       </View>
-      <If when={platform.desktop}>
-        <Stage id={current() ?? ""} />
-      </If>
-      <If when={!platform.desktop}>
-        <Pager />
-      </If>
-      <Filmstrip />
+      <Surface class="mx-2 mb-2 overflow-hidden rounded-2xl border border-border" fill="bg-surface-raised">
+        <Filmstrip />
+      </Surface>
     </View>
   );
 }

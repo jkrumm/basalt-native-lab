@@ -10,7 +10,7 @@ an arm's change never edits them.
 ## Layout
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
-`dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
+`probes/` (one system or rendering item tried per stack, outside the arms; read `probes/README.md` before adding one) · `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
 a11y.md, evaluation.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
@@ -113,14 +113,7 @@ count; `make measure LANE=phone ARMS=<ids|all|none> CAMPAIGN=<tag>` runs the pho
 
 ## Tokens
 
-`tokens/dtcg/` is basalt-ui's DTCG export, committed, from the exact basalt-ui in `tokens/package.json`; `make tokens` re-exports it (network)
-and rebuilds `tokens/out/` with the lab's own builders (`tokens/build.ts`, `tokens/src/`: no Style Dictionary, no Terrazzo, no CSS
-parsing): `swift/BasaltTokens.swift` (dynamic NSColor and UIColor, accent presets, scalars), `uniwind/themes.css` (one
-`@variant` per set) and `themes.json` (what `core/theme` embeds). Never edit `tokens/out/` or `tokens/dtcg/` by hand: `make
-tokens-check` rebuilds from the committed export in a temp dir and fails naming the file that differs; `make tokens-export-check` does the same
-for the export against the pinned basalt-ui. Four sets ship (light, dark, light-contrast, dark-contrast), all from the export, none `pending`.
-`USE_CONTRAST` false in `tokens/build.ts` is the fallback: it turns the two contrast sets into `pending` copies of light and dark. A gap in the export is
-filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` (both in `check-fast`).
+Before you change anything under `tokens/`, Read `tokens/AGENTS.md`: the DTCG export, the generated outputs and their checks.
 
 ## Delivery
 
@@ -146,6 +139,8 @@ filed on basalt-ui, never patched here. Checks: `make tokens-check tokens-test` 
   on a build or test and `-collect-test-diagnostics never` on a test, unless it names its own (`xcrun xcodebuild` passes it
   by). `APPLE_JOBS=0` adds no `-jobs`: `kpi-build` sets it, build seconds are a lab figure.
 - **No dev servers left running**, no simulator left booted by hand: `apple-slot --sim` keeps one up for the next step and
-  shuts it down after ten quiet minutes or under memory pressure.
+  shuts it down after ten quiet minutes or under memory pressure; a step without --sim shuts a pending one down before it runs.
+  A simulator is booted inside the slot step that uses it and an existing one is reused, none is created per run (a first boot
+  costs the host minutes).
 - **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.
 - Conventional commits with an empty scope.

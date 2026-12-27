@@ -1,6 +1,6 @@
 // The Board, B1 to B7; its parts are in ../board.
 import { cleanup, effect, keymap, List, type ListRef, platform, Scroll, type ScrollRef, Text, View, windowSize } from "nsh";
-import { Button } from "nsh/base";
+import { Button, MenuButton } from "nsh/base";
 import { boardPort, inText, paletteOpen } from "../actions";
 import { CardView } from "../board/card";
 import { close as closePalette, Palette } from "../board/palette";
@@ -24,6 +24,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
   return (
     <View
       testID={`column-${id}`}
+      role="group"
       accessibilityLabel={`${title} column`}
       onDrop={({ value }) => board.drop(value as number, id)}
       class="flex-1 border-r border-border data-drag-over:bg-muted"
@@ -32,7 +33,18 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
         <Text role="header" class="text-sm font-semibold text-foreground">
           {title}
         </Text>
-        <Text class="text-xs text-muted-foreground">{board.shown(id).length}</Text>
+        <View class="flex-row items-center gap-2">
+          <Text class="text-xs text-muted-foreground">{board.shown(id).length}</Text>
+          <MenuButton
+            testID={`column-menu-${id}`}
+            accessibilityLabel={`${title} column menu`}
+            items={[{ id: "sort", label: "Sort by estimate", checked: board.sorted(id) }]}
+            onSelect={() => board.toggleSort(id)}
+            class="size-7 items-center justify-center rounded-md active:opacity-70"
+          >
+            <Text class="text-sm text-muted-foreground">⋯</Text>
+          </MenuButton>
+        </View>
       </View>
       <List
         ref={(ref: ListRef) => (list = ref)}
@@ -138,7 +150,7 @@ export function Board() {
   }
 
   return (
-    <View testID="page-board" accessibilityLabel="Board" class="flex-1 bg-background">
+    <View testID="page-board" role="group" accessibilityLabel="Board" class="flex-1 bg-background">
       <If when={board.failure() !== null}>
         <Text class="px-4 py-2 text-sm text-destructive">{board.failure()}</Text>
       </If>

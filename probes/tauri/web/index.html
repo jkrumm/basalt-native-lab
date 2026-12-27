@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>probe</title>
+<body style="margin:0;background:#fff">
+<script type="module">
+const { invoke } = window.__TAURI__.core
+const item = await invoke('item')
+const web = ['shaders', 'video', 'wide-colour', 'pdf-quicklook', 'text']
+if (web.includes(item)) {
+  try {
+    const { probe } = await import(`./${item}.js`)
+    const { lines, png = null, ok = true } = await probe()
+    await invoke('report', { lines, png, ok })
+  } catch (error) {
+    await invoke('report', { lines: [`failed: ${error.name}: ${error.message}`], png: null, ok: false })
+  }
+}
+</script>

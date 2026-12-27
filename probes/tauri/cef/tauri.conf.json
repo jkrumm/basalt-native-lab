@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/3",
+  "productName": "Basalt Probe cef",
+  "version": "0.0.0",
+  "identifier": "dev.basaltlab.probe.cef",
+  "build": {
+    "frontendDist": "../.build/web"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Probe",
+        "width": 640,
+        "height": 400
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "icon": [
+      "../../../arms/tauri/icons/icon.icns",
+      "../../../arms/tauri/icons/icon.png"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "26.0",
+      "entitlements": "../../../arms/tauri/cef/entitlements.plist"
+    }
+  }
+}

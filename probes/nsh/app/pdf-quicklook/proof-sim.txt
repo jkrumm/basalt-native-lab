@@ -1,0 +1,1 @@
+PROOFTEXT pdf-quicklook ["WebView could not load the PDF","Quick Look thumbnail of clip.mp4: 160x96"]

@@ -3,7 +3,7 @@ import { expect, open, test } from "nsh/test";
 const MAC = { platform: "macos", width: 1280, height: 800 } as const;
 
 /** 10,000 photos behind the port; headless decodes no image, so the files need not exist. */
-function port() {
+function port(titles: Record<number, string> = {}) {
   const photos = Array.from({ length: 10_000 }, (_, i) => ({
     id: `p${i}`,
     url: "",
@@ -13,7 +13,7 @@ function port() {
     authorUrl: "https://example.com/author",
     landingUrl: "https://example.com/photo",
     licence: "https://example.com/licence",
-    title: `Photo ${i}`,
+    title: titles[i] ?? `Photo ${i}`,
   }));
   return {
     "lab-nsh": {
@@ -102,4 +102,17 @@ test("a search drops what it hides from the selection", async () => {
   await app.clear("label:Search");
   await app.waitFor("label:Photo 1, by Author 1");
   expect(app.count("id:photo-selected")).toBe(0);
+});
+
+test("a search finds an accented title by its unaccented spelling, and the reverse", async () => {
+  const app = await open("../App.tsx", { ...MAC, modules: port({ 1: "Zürich", 2: "Zurich" }) });
+  await app.waitFor("label:Zürich, by Author 1");
+  for (const text of ["zurich", "ZÜRICH"]) {
+    await app.type("label:Search", text);
+    await app.waitUntil(() => app.count("label:Photo 0, by Author 0") === 0);
+    expect(app.count("label:Zürich, by Author 1")).toBe(1);
+    expect(app.count("label:Zurich, by Author 2")).toBe(1);
+    await app.clear("label:Search");
+    await app.waitFor("label:Photo 0, by Author 0");
+  }
 });

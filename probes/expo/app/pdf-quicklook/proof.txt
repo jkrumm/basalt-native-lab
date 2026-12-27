@@ -1,0 +1,2 @@
+Quick Look thumbnail of clip.mp4: 160x96
+WebView loaded the PDF

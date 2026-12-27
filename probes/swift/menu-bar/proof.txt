@@ -1,0 +1,2 @@
+status item title "Lab 3", visible true, window true
+menu: Open, Quit

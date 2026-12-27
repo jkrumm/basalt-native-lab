@@ -1,0 +1,4 @@
+share item: Share…
+services in the standard share item: none listed (it fills when the menu opens)
+services for page.pdf: AirDrop, Messages, Notes, Freeform
+picker shown; visible windows: NSWindow, _NSPopoverWindow

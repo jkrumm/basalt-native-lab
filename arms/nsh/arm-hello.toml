@@ -6,14 +6,14 @@ platform = "macos"
 stack = "nsh"
 bundle_id = "com.jkrumm.basaltlab.nsh.mac.hello"
 build = "scripts/nsh-build.sh release nsh-mac-hello"
-app_path = "arms/nsh/hello/.nsh/out/mac/Basalt Lab Hello nsh.app"
+app_path = "arms/nsh/twin/.nsh/out/mac/Basalt Lab Hello nsh.app"
 photos = "virtualized"
 family = "single"
 pins = { nsh = "0.11.0", rust = "1.99.1" }
 
 [kpi_build]
 debug_build = "scripts/nsh-build.sh release nsh-mac-hello"
-edit_file = "arms/nsh/hello/App.tsx"
+edit_file = "arms/nsh/twin/App.tsx"
 edit_from = 'testID={`page-${id}`}'
 edit_to = 'testID={`page·-${id}`}'
-clean_dirs = ["arms/nsh/hello/.nsh", "arms/nsh/hello/target"]
+clean_dirs = ["arms/nsh/twin/.nsh", "arms/nsh/twin/target"]

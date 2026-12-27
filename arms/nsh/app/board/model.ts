@@ -14,6 +14,10 @@ export const loaded = signal(false);
 export const selected = signal<number | undefined>(undefined);
 export const editing = signal<number | undefined>(undefined);
 export const draft = signal("");
+/** Which field of the edited card is open. */
+export const field = signal<"title" | "estimate">("title");
+/** Columns shown sorted by estimate: a view, the core's positions stay. */
+const byEstimate = signal<number[]>([]);
 /** A card its column is asked to scroll to; the column clears it. */
 export const reveal = signal<number | undefined>(undefined);
 export const failure = signal<string | null>(null);
@@ -56,11 +60,19 @@ export function find(id: number | undefined): Card | undefined {
   return undefined;
 }
 
-/** A column's rows as the toolbar's search text leaves them (SH2). */
+/** A column's rows as the toolbar's search text (SH2) and its sort leave them. */
 export function shown(column: number): Card[] {
   const rows = cards()[column] ?? [];
   const needle = query().trim().toLocaleLowerCase();
-  return needle ? rows.filter(({ title }) => title.toLocaleLowerCase().includes(needle)) : rows;
+  const found = needle ? rows.filter(({ title }) => title.toLocaleLowerCase().includes(needle)) : rows;
+  // Unestimated last; the sort is stable, so the core's order holds within one value.
+  return sorted(column) ? [...found].sort((a, b) => (a.estimate ?? 14) - (b.estimate ?? 14)) : found;
+}
+
+export const sorted = (column: number) => byEstimate().includes(column);
+
+export function toggleSort(column: number): void {
+  react(() => byEstimate.set(sorted(column) ? byEstimate().filter((id) => id !== column) : [...byEstimate(), column]));
 }
 
 /** `at` counts the target column as it stands, the moved card included; past its end is its end. */
@@ -89,6 +101,8 @@ export function nudge(direction: Direction): Promise<void> {
     if (!card) return;
     const index = columns().findIndex(({ id }) => id === card.columnId);
     const side = direction === "left" ? -1 : direction === "right" ? 1 : 0;
+    // The sorted view would not show a step up or down in the core's order.
+    if (side === 0 && sorted(card.columnId)) return;
     const column = columns()[index + side];
     if (!column) return;
     const at = direction === "up" ? card.position - 1 : direction === "down" ? card.position + 2 : card.position;
@@ -136,15 +150,16 @@ export function select(id: number): void {
   react(() => selected.set(id));
 }
 
-/** B3: the field takes the title's place. */
-export function edit(id: number | undefined): void {
+/** B3 and C1: a field takes the place of the title or of the estimate badge. */
+export function edit(id: number | undefined, part: "title" | "estimate" = "title"): void {
   const card = find(id);
-  if (!card || editing() === card.id) return;
+  if (!card || (editing() === card.id && field() === part)) return;
   void commit();
   react(() =>
     batch(() => {
       selected.set(card.id);
-      draft.set(card.title);
+      field.set(part);
+      draft.set(part === "title" ? card.title : String(card.estimate ?? ""));
       editing.set(card.id);
       typing.set(true);
     }),
@@ -156,16 +171,27 @@ function stopEditing(): void {
   typing.set(false);
 }
 
-/** Ends the edit with the field's text; an empty one leaves the title. */
-export function commit(): Promise<void> {
+/**
+ * Ends the edit with the field's text. An empty title leaves the title; an empty estimate clears it, and anything but 0
+ * to 13 leaves it. A field's blur names itself: it may arrive after the other field has opened.
+ */
+export function commit(part = field()): Promise<void> {
   const id = editing();
-  if (id === undefined) return queue;
-  const title = draft().trim();
+  if (id === undefined || part !== field()) return queue;
+  const text = draft().trim();
   react(stopEditing);
   return enqueue(async () => {
     const card = find(id);
-    if (!card || !title || title === card.title) return;
-    await Board.renameCard(id, title);
+    if (!card) return;
+    if (part === "title") {
+      if (!text || text === card.title) return;
+      await Board.renameCard(id, text);
+    } else {
+      const estimate = text === "" ? undefined : Number(text);
+      if (estimate !== undefined && !(/^\d+$/.test(text) && estimate <= 13)) return;
+      if (estimate === (card.estimate ?? undefined)) return;
+      await Board.setCardEstimate(id, estimate);
+    }
     await read([card.columnId]);
   });
 }

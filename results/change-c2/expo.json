@@ -1,0 +1,130 @@
+{
+  "arm": "expo",
+  "minutes_to_green": {
+    "iphone": 19.3
+  },
+  "red_runs": 1,
+  "faults_after": {
+    "part": [
+      {
+        "part": 2,
+        "arm": "expo-ios",
+        "steps": "Launch with --lab-goto due, choose the row of the last card of Done (id 800), or of Backlog (id 200)",
+        "expected": "The Board opens with the card selected and in view",
+        "got": "The card is selected but sits at y=932 on an 874 pt screen, entirely off screen, still so after 8 s. With the Board already mounted, card 800 lands at y=762-866, mostly behind the tab bar, and can be scrolled about 90 pt further. A mid-column card (300) lands correctly",
+        "how": "run",
+        "where": "arms/expo/lab/src/board/columns.tsx:42"
+      },
+      {
+        "part": 4,
+        "arm": "expo-ios",
+        "steps": "Tap a card to select it, wait 2 s, long press it (also a card just opened from Due, which arrives selected)",
+        "expected": "The card menu, as at the base commit",
+        "got": "No menu; the title field opens for editing. The press selects then edits, and the editing condition then offers no actions",
+        "how": "run",
+        "where": "arms/expo/lab/src/board/actions.ts:49"
+      },
+      {
+        "part": 4,
+        "arm": "expo-ios",
+        "steps": "Rename a card, type, then tap Search Cards while the field is still open",
+        "expected": "The edit ends and the sheet offers the selected card's actions",
+        "got": "The title is saved but the sheet shows no actions: it reads the editing state once at render and does not subscribe",
+        "how": "run",
+        "where": "arms/expo/lab/src/app/(sheet)/search.tsx:48"
+      }
+    ],
+    "other": [
+      {
+        "part": null,
+        "arm": "expo-ios",
+        "steps": "Read the test for 'every action is offered where the task says'",
+        "expected": "A test that fails when a surface stops offering the actions",
+        "got": "It calls only offered(); no menu, search sheet or badge is exercised",
+        "how": "read",
+        "where": "arms/expo/lab/src/board/actions.test.ts:16"
+      },
+      {
+        "part": null,
+        "arm": "expo-ios",
+        "steps": "Before permission was ever asked, open a dated card's date sheet, press Done without changing the day, then change any other card",
+        "expected": "No permission question, since no date was set",
+        "got": "askOnNextPass() runs, board.due() returns early for the same day, and the flag stays set, so the next unrelated change asks",
+        "how": "read",
+        "where": "arms/expo/lab/src/app/(sheet)/date/[id].tsx:31"
+      },
+      {
+        "part": null,
+        "arm": "expo-ios",
+        "steps": "Leave the Board open over midnight",
+        "expected": "A card now past due turns to the danger colour",
+        "got": "The colour is computed at render in a memoised row and nothing re-renders it on a day change",
+        "how": "read",
+        "where": "arms/expo/lab/src/board/card.tsx:96"
+      }
+    ]
+  },
+  "screen_looks": 11,
+  "tree_looks": 2,
+  "human": 0,
+  "files": 27,
+  "lines": 801,
+  "lines_added": 731,
+  "lines_removed": 70,
+  "left_out": [],
+  "run": {
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "base": "69da49b15add8078a42472ef70b774e6413d4915",
+    "head": "dd43089a38fba465fd63bfaeb74d7dc913fbc977",
+    "started": "2026-12-27T00:33:32Z",
+    "green": "2026-12-27T00:52:50Z",
+    "host_load": "1-minute load 30 at the start, 25 at the first green, 92 after the simulator build; several other sessions on the host",
+    "walker": {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "head": "a13ce32f1a45b819fdf7421803b495d23afd0450"
+    },
+    "contamination": "The lead read spec/c2-walk.md, the walker's brief, before writing code, so its code and checks may have been shaped by the walk's rows. Weigh faults_after and screen_looks of this arm with that in mind."
+  },
+  "not_tried": [
+    {
+      "step": "Choose a really delivered local notification",
+      "reason": "It fires only at 09:00 and the walk ran around 02:45-03:15 local. xcrun simctl push opened Due with the app running and quit; the quit case needed LAB_DATASET_DIR set through launchctl"
+    },
+    {
+      "step": "Column header long press offering the sort, outside title editing",
+      "reason": "Not driven, only read; sort was run from the card menu and search sheet"
+    },
+    {
+      "step": "Cmd-K to open the search sheet, and the 'Card Actions' accessibility action",
+      "reason": "Not driven; the sheet was opened with its button. The arm has no shortcut for any card action"
+    },
+    {
+      "step": "Danger colour in the light high-contrast set",
+      "reason": "Only light, dark and dark with high contrast were looked at"
+    },
+    {
+      "step": "Mac rows (menu bar, menu item, Cmd-5)",
+      "reason": "The arm ships on the iPhone only"
+    }
+  ],
+  "notes": [
+    "All four parts first passed in the same run of make expo-check (rc 0). The minutes include about 10 minutes of that run, most of it waiting for a test slot.",
+    "The one red run is tsc: search.tsx, 'board' possibly undefined.",
+    "screen_looks are the lead's 11 simulator screenshots, all after the green; tree_looks are one headless testability run and one read of the simulator's log. The walker's looks are not counted.",
+    "The session's git status showed the subjects of the Tauri record's commits. No other arm's record or C2 branch was opened.",
+    "The arm had no keyboard shortcut for any card action before the change and none was added."
+  ],
+  "minutes_to_green_note": "Counted to the first green make expo-check, on dd43089, with all four parts in. The later commit a13ce32 only removes the push entitlement and changes no part; the walker's make expo-check on a13ce32 was green too. 'Complete' is what the lead believed at that green: the walk found faults in parts 2 and 4 afterwards.",
+  "fix_commits": [
+    {
+      "sha": "a13ce32f1a45b819fdf7421803b495d23afd0450",
+      "files": 2,
+      "lines_added": 10,
+      "lines_removed": 1,
+      "lines": 11,
+      "why": "the built entitlements asked for push; found by the lead before the walk, no numbered part changes"
+    }
+  ]
+}

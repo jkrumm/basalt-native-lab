@@ -1,0 +1,2 @@
+NSTextField drew: Grüße 👩‍👩‍👧 שלום مرحبا 日本語
+accessibility value: Grüße 👩‍👩‍👧 שלום مرحبا 日本語

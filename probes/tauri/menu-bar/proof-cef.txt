@@ -1,0 +1,1 @@
+tray built with title "Lab 3" and a two-item menu; rect Ok(Some(Rect { position: Physical(PhysicalPosition { x: 1563, y: 0 }), size: Physical(PhysicalSize { width: 74, height: 30 }) }))

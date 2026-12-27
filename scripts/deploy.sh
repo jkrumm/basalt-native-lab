@@ -11,7 +11,9 @@ arms="$here/arms.sh"
 source "$here/lab-env.sh"
 # shellcheck source=lab-outbox.sh
 source "$here/lab-outbox.sh"
-head_sha="$("$arms" sha)" # read before the builds: HEAD may move under them
+LAB_REV="$("$arms" rev)" # one pin for the whole deploy: the Mac part, the iPhone part and the recorded HEAD read one commit
+export LAB_REV
+head_sha="$("$arms" sha)"
 for a in "$@"; do
   for id in ${a//,/ }; do
     "$arms" field "$id" platform >/dev/null # an unknown id fails here, before anything is built

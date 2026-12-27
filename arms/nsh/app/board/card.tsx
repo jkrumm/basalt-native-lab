@@ -1,8 +1,9 @@
 import { computed, platform, type PressEvent, signal, Text, View } from "nsh";
-import { ContextMenu, Input } from "nsh/base";
+import { Button, ContextMenu, Input } from "nsh/base";
 import { Menu } from "nsh/desktop";
+import { RECOLOUR } from "../motion";
 import { react } from "../store";
-import { type Card, columns, commit, draft, drop, duplicate, edit, editing, find, moveTo, remove, select, selected } from "./model";
+import { type Card, columns, commit, draft, drop, duplicate, edit, editing, field, find, moveTo, remove, select, selected, sorted } from "./model";
 
 /** The card a drag is over, and on which half of it. */
 const over = signal<{ id: number; after: boolean } | null>(null);
@@ -44,8 +45,14 @@ function choose(card: Card, action: string): void {
 export function CardView(props: { card: () => Card }) {
   const card = () => props.card();
   const isEditing = computed(() => editing() === card().id);
+  const isTitleEditing = computed(() => isEditing() && field() === "title");
+  const isScoring = computed(() => isEditing() && field() === "estimate");
+  const estimate = () => card().estimate ?? undefined;
   const isSelected = computed(() => selected() === card().id);
-  const line = computed(() => (over()?.id === card().id ? (over()?.after ? "after" : "before") : null));
+  // A column sorted by estimate places a card by its estimate, so it draws no drop line.
+  const line = computed(() =>
+    over()?.id === card().id && !sorted(card().columnId) ? (over()?.after ? "after" : "before") : null,
+  );
 
   const press = (event: PressEvent) => {
     if (isEditing()) return;
@@ -60,6 +67,7 @@ export function CardView(props: { card: () => Card }) {
       // While edited the card is no element of its own, else it hides its field from VoiceOver and the drivers.
       accessible={!isEditing()}
       accessibilityLabel={card().title}
+      accessibilityValue={{ text: estimate() === undefined ? "No estimate" : `Estimate ${estimate()}` }}
       accessibilityState={{ selected: isSelected() }}
       dragValue={isEditing() ? undefined : card().id}
       dragPreview={
@@ -73,30 +81,63 @@ export function CardView(props: { card: () => Card }) {
         drop(value as number, card().columnId, card().id, y > height / 2);
       }}
       onPress={press}
+      // The card is one element and hides the badge inside it, so assistive technologies reach the estimate here.
+      accessibilityActions={[{ name: "estimate", label: "Edit estimate" }]}
+      onAccessibilityAction={() => edit(card().id, "estimate")}
+      style={RECOLOUR}
       onContextMenu={platform.desktop ? ({ pagePosition }) => popup(card(), pagePosition) : undefined}
       class="mx-2 mb-2 gap-1 rounded-lg border border-border bg-card px-3 py-2 data-dragging:opacity-40"
       classList={{ "border-ring": isSelected(), "border-t-2 border-t-ring": line() === "before", "border-b-2 border-b-ring": line() === "after" }}
     >
-      <If when={isEditing()}>
+      <If when={isTitleEditing()}>
         <Input
           testID="card-title"
           accessibilityLabel="Card title"
           value={draft()}
           onChange={({ value }) => react(() => draft.set(value))}
-          onSubmit={() => commit()}
-          onBlur={() => commit()}
+          onSubmit={() => commit("title")}
+          onBlur={() => commit("title")}
           autoFocus
           selectTextOnFocus
           returnKeyType="done"
           class="h-5 p-0 text-sm text-foreground"
         />
       </If>
-      <If when={!isEditing()}>
+      <If when={!isTitleEditing()}>
         <Text class="h-5 line-clamp-1 text-sm text-foreground">
           {card().title}
         </Text>
       </If>
-      <Text class="text-xs text-muted-foreground">{card().label}</Text>
+      <View class="flex-row items-center justify-between">
+        <Text class="text-xs text-muted-foreground">{card().label}</Text>
+        <If when={isScoring()}>
+          <Input
+            testID="card-estimate"
+            accessibilityLabel="Estimate"
+            value={draft()}
+            onChange={({ value }) => react(() => draft.set(value))}
+            onSubmit={() => commit("estimate")}
+            onBlur={() => commit("estimate")}
+            autoFocus
+            selectTextOnFocus
+            // The number pad has no return key.
+            keyboardType="numbers-and-punctuation"
+            maxLength={2}
+            returnKeyType="done"
+            class="h-4 w-8 rounded-full bg-muted px-1.5 py-0 text-right text-xs text-foreground"
+          />
+        </If>
+        <If when={!isScoring()}>
+          <Button
+            testID={`estimate-${card().id}`}
+            accessibilityLabel={estimate() === undefined ? "No estimate" : `Estimate ${estimate()}`}
+            onPress={() => edit(card().id, "estimate")}
+            class="h-4 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 active:opacity-70"
+          >
+            <Text class="text-xs text-foreground">{estimate() ?? "–"}</Text>
+          </Button>
+        </If>
+      </View>
     </View>
   );
 

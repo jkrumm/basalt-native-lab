@@ -156,6 +156,29 @@ KEEP_SIM=1 step true
 until_true late_gone
 offs_are 0 || fail "KEEP_SIM=1 shut down"
 
+# A --sim step boots the simulator it uses, and a --sim step after it finds that one up. A nested step runs bare and claims
+# nothing. A step without --sim that gets the class shuts a pending shutdown's simulators down first, so it finds none booted.
+rm -f "$tmp/xcrun" "$tmp/booted"
+printf '#!/bin/sh\necho "$*" >>"%s/xcrun"\ncase "$*" in "simctl boot "*) touch "%s/booted" ;; "simctl shutdown all") rm -f "%s/booted" ;; esac\n' "$tmp" "$tmp" "$tmp" >"$tmp/bin/xcrun"
+booted() { [[ -e "$tmp/booted" ]]; }
+step xcrun simctl boot iPhone
+booted || fail "the --sim step did not boot a simulator"
+step sh -c '"$1" true && [ -e "$2/booted" ]' s "$here/apple-slot" "$tmp" || fail "a nested bare step shut down the simulator of its --sim step"
+offs_are 0 || fail "a nested bare step shut down: $(offs)"
+step sh -c '[ -e "$1/booted" ] || exit 1' s "$tmp" || fail "a --sim step after a --sim step found no simulator up"
+offs_are 0 || fail "a --sim step after a --sim step shut down: $(offs)"
+"$here/apple-slot" sh -c '[ ! -e "$1/booted" ] || exit 1' s "$tmp" 2>/dev/null || fail "a bare Apple step after a --sim step found a simulator booted"
+offs_are 1 || fail "a bare Apple step: $(offs) shutdowns, want 1"
+[[ ! -e "$tmp/state/basalt-lab/sim-off" ]] || fail "a bare Apple step left its pending shutdown"
+until_true late_gone
+# KEEP_SIM=1 on a bare step leaves the simulator up; the pending shutdown of the --sim step before it runs as it did.
+step xcrun simctl boot iPhone
+KEEP_SIM=1 "$here/apple-slot" sh -c 'test -e "$1/booted"' s "$tmp" || fail "KEEP_SIM=1 on a bare step shut the simulator down"
+offs_are 1 || fail "KEEP_SIM=1 on a bare step: $(offs) shutdowns"
+until_true offs_are 2
+until_true late_gone
+rm -f "$tmp/xcrun" "$tmp/booted"
+
 # Where there is no factory the shutdown is at the end of the step.
 rm "$tmp/bin/factory"
 PATH="$tmp/bin:/usr/bin:/bin:/usr/sbin" "$here/apple-slot" --sim true

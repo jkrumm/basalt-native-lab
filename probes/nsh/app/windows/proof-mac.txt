@@ -1,0 +1,1 @@
+visible windows: Probe 2 [NSKVONotifying_NshWindow] 340x232, Probe 3 [NSKVONotifying_NshWindow] 360x232, Probe [NSKVONotifying_NshWindow] 640x432

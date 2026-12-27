@@ -53,6 +53,13 @@ import Testing
     ])
     func refuses(_ steps: String) { #expect(throws: LabError.self) { try Self.parse(steps) } }
 
+    @Test func onlyAKeyExpectsADismissal() throws {
+        let s = try Self.parse(Self.start + #", {"op": "key", "key": "return", "expect": "dismiss"}"#)
+        guard case .key(_, _, let r) = s.steps.last?.op else { Issue.record("no key step"); return }
+        #expect(r.expected && r.dismisses)
+        refuses(Self.start + #", {"op": "click", "target": "photos.cell", "expect": "dismiss"}"#)
+    }
+
     @Test func theWarmupLeavesRuns() {
         #expect(throws: LabError.self) { try Self.parse(Self.start, extra: #", "repeats": 2, "warmup": 2"#) }
     }

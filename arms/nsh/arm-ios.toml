@@ -7,6 +7,8 @@ build = "scripts/nsh-build.sh unsigned nsh-ios"
 app_path = "arms/nsh/app/.nsh/out/ios/Basalt Lab nsh.app"
 photos = "virtualized"
 family = "single"
+# A hardware Return from XCUITest did not reach the fields' onSubmit on the simulator; a typed newline does.
+text_return = true
 pins = { nsh = "0.11.0", rust = "1.99.1" }
 
 # Fractions of the screen. Headless nsh gives the system's tab bar no size, so these are the Expo arm's for the same UITabBar with

@@ -1,0 +1,45 @@
+{
+  "name": "Basalt Probe nsh",
+  "id": "dev.basaltlab.probe.nsh",
+  "version": "0.0.0",
+  "build": 1,
+  "schemes": [
+    "basaltprobe-nsh"
+  ],
+  "window": {
+    "title": "Probe",
+    "defaultSize": {
+      "width": 640,
+      "height": 400
+    }
+  },
+  "dependencies": {
+    "nsh-extra": {
+      "version": "0.11.0",
+      "features": [
+        "share"
+      ]
+    },
+    "probe-nsh": {
+      "path": "../ext/probe-nsh"
+    }
+  },
+  "capabilities": {
+    "share": true,
+    "windows": true,
+    "application": true,
+    "fs": {
+      "read": [
+        "${dataDir}"
+      ],
+      "write": [
+        "${dataDir}"
+      ]
+    },
+    "webview": {
+      "hosts": [
+        "*"
+      ]
+    }
+  }
+}

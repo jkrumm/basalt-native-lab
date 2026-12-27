@@ -1,5 +1,5 @@
 // P1 to P6: the grid of the whole catalogue, the viewer over it and, on the Mac, the info panel beside them.
-import { cleanup, computed, effect, keymap, List, type ListRef, pixelRatio, platform, Scroll, signal, Text, View } from "nsh";
+import { cleanup, computed, createMotion, effect, keymap, List, type ListRef, pixelRatio, platform, Scroll, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { type PhotoCommands, photoCommands } from "../actions";
 import { PhotoInfo } from "../components/photos/photo-info";
@@ -7,6 +7,7 @@ import { PhotoViewer } from "../components/photos/photo-viewer";
 import { Thumb } from "../components/photos/thumb";
 import {
   catalogue,
+  cellPx,
   click,
   close,
   current,
@@ -14,17 +15,20 @@ import {
   failure,
   loadCatalogue,
   open,
+  opened,
   positions,
   selecting,
   selection,
   showsInfo,
   step,
+  takeFresh,
   toggleActualSize,
   toggleSelected,
   toggleSelecting,
   viewing,
   visible,
 } from "../photos-store";
+import { cellKey, SPRING } from "../motion";
 import { announceReady, react, screen } from "../store";
 import { onScreen } from "../thumbs";
 
@@ -34,6 +38,16 @@ const GAP = platform.desktop ? 4 : 2;
 const INSET = platform.desktop ? 8 : 0;
 /** `lab.ready` waits for this many thumbnails on screen. */
 const READY = 20;
+
+const POP = { keyframes: { opacity: [0, 1], scale: [1.12, 1] } };
+
+/** SH6: the mark of a selected cell, which springs in when the photo becomes selected. */
+function Ring(props: { id: string }) {
+  const motion = createMotion(takeFresh(props.id) ? { enter: POP, spring: SPRING } : {});
+  return (
+    <View testID="photo-selected" class="pointer-events-none absolute inset-0 rounded-md border-4 border-primary" style={motion.style} />
+  );
+}
 
 export function Photos() {
   let list: ListRef | undefined;
@@ -127,7 +141,13 @@ export function Photos() {
         <If when={failure() !== null}>
           <Text class="p-6 text-center text-muted-foreground">Can’t read the photos: {failure()}</Text>
         </If>
-        <View class="flex-1" onLayout={({ bounds }) => width.set(bounds.size.width)}>
+        <View
+          class="flex-1"
+          onLayout={({ bounds }) => {
+            width.set(bounds.size.width);
+            cellPx.set(px());
+          }}
+        >
           <If when={width() > 0 && catalogue() !== null}>
             <List
               ref={(ref: ListRef) => {
@@ -146,22 +166,34 @@ export function Photos() {
                 for (const { item } of viewableItems) onScreen.add(item.id);
               }}
             >
-              {(photo) => (
-                <View
-                  testID="photo-cell"
-                  role="button"
-                  accessibilityLabel={`${photo().title}, by ${photo().author}`}
-                  accessibilityState={{ selected: selection().has(photo().id) }}
-                  onPress={(event) => press(photo().id, event)}
-                  class="active:opacity-80"
-                  style={{ width: side(), height: side() }}
-                >
-                  <Thumb id={photo().id} px={px()} onShown={thumbDrawn} />
-                  <If when={selection().has(photo().id)}>
-                    <View testID="photo-selected" class="pointer-events-none absolute inset-0 rounded-md border-4 border-primary" />
-                  </If>
-                </View>
-              )}
+              {(photo) => {
+                const key = () => cellKey(photo().id, { viewing: viewing(), opened: opened() });
+                return (
+                  <View
+                    testID="photo-cell"
+                    role="button"
+                    accessibilityLabel={`${photo().title}, by ${photo().author}`}
+                    accessibilityState={{ selected: selection().has(photo().id) }}
+                    onPress={(event) => press(photo().id, event)}
+                    class="active:opacity-80"
+                    style={{ width: side(), height: side() }}
+                  >
+                    {/* SH7: the thumbnail is one end of the flight (`cellKey`). */}
+                    <If when={key() !== null}>
+                      <Thumb
+                        testID={`thumb-${photo().id}`}
+                        id={photo().id}
+                        px={px()}
+                        shared={key() ?? undefined}
+                        onShown={thumbDrawn}
+                      />
+                    </If>
+                    <If when={selection().has(photo().id)}>
+                      <Ring id={photo().id} />
+                    </If>
+                  </View>
+                );
+              }}
             </List>
           </If>
         </View>

@@ -1,0 +1,5 @@
+canvas colour space: display-p3
+P3 red in display-p3: 255 0 0
+sRGB red in display-p3: 234 51 35
+(color-gamut: p3): false; (dynamic-range: high): false
+wide colour: kept

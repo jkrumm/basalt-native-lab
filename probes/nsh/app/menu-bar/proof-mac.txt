@@ -1,0 +1,2 @@
+Tray.set with title "Lab 3" and a two-item menu
+visible windows:  [NSStatusBarWindow] 74x30, Item-0 [NSStatusBarWindow] 74x30, Probe [NSKVONotifying_NshWindow] 640x432

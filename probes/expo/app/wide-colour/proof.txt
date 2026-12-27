@@ -1,0 +1,4 @@
+UIImageView: P3 red pixels outside sRGB: 1024, sRGB red pixels: 1024
+expo-image, downscaling on: P3 red pixels outside sRGB: 0, sRGB red pixels: 51200
+expo-image, downscaling off: P3 red pixels outside sRGB: 0, sRGB red pixels: 51200
+React Native Image: P3 red pixels outside sRGB: 25600, sRGB red pixels: 25280

@@ -18,7 +18,7 @@ The installed driver is one for all worktrees, and any tree's build replaces it.
 | `campaign --arms a,b --lane L --campaign TAG [--rounds N] [--resume] [--frames DIR]` | `make measure`: rounds, gates, controls, results; `--frames` then takes missing rating frames; `--resume` keeps a file per finished run in `results/<campaign>/resume/<lane>/` and drives only the runs without one, so an interrupted campaign goes on; pass it from the first start |
 | `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
 | `session-check` | `scripts/session-check.sh` |
-| `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is for an Errand's check: 0 while blocked, 1 once clear |
+| `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is the inverted form for an Errand's `--check`: 0 while blocked, 1 once clear |
 | `a11y --arm ID \| --app APP [--campaign TAG]` | the automatic items of `spec/a11y.md`: verdicts, `a11y.json` and each screen's `<screen>.tree.json` in `--out`; `--campaign` records `voiceover` |
 | `signposts` | opens the live signpost stream and proves it: 0 it delivers, 3 with the reason |
 | `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
@@ -33,29 +33,20 @@ Not needed for `validate`, `grants`, `make labdrive-test`, the phone lane or `ma
 
 A System Settings window is yours to quit, before every run and before any Errand: `killall 'System Settings'`. The driver brings the arm to the front itself and fails when it cannot, so leave nothing in front of it.
 
-A lead with several GUI runs runs `labdrive preflight` first and, if it is still blocked (a locked console, a system dialog, a missing grant), raises **one** Errand that covers all of them. Unlocking and dialogs are the owner's: never change lock or TCC settings.
-The factory has no `mini` host: the command opens the mini's screen from the MacBook, so the host is `macbook`. The summary names every run, and the check runs on the mini:
+A lead with GUI runs runs `labdrive preflight` first. Blocked (a locked console, a system dialog, a missing grant): never raise the Errand by hand,
+every row of every lead waits behind one (unlocking and dialogs are the owner's; never change lock or TCC settings):
 
-```sh
-factory errand raise <issue> --need hands --host macbook --cmd 'open vnc://mini' \
-  --summary "Unlock the mini console and click away its dialogs for labdrive: <runs>" --tried "<the preflight's reason>" \
-  --check '"${BASALT_LAB_HOME:-$HOME/BasaltLab}/bin/labdrive" preflight --needed'
-```
+1. `scripts/console.sh raise <issue> <attempt> "<runs>" [minutes of GUI time]`, then end the turn. The factory joins it to the Errand already open. Exit 5 (the Errand was closed or replayed; its row is dropped) or exit 6 (the reply could not be read; the row stays): raise again.
+   An answer that the step is already done means the console is clear: go on to 2.
+2. On the note that it is done, at once: `scripts/console.sh run <issue> -- <command>`. It holds the display awake, also while the command
+   waits for the Apple slot, so the waiting rows run back to back. Several runs go in one `sh -c`; a bare `labdrive run` goes through `scripts/apple-slot`.
+3. Exit 3: the console closed again (the owner's Screen Sharing session ended); raise again. A row that will not run: `scripts/console.sh drop <issue>`.
 
-## How it works
+The last waiting row posts the notification the owner waits for before disconnecting. `scripts/console.sh list` shows who waits.
 
-- **Grants.** Accessibility and Screen Recording belong to the bundle at its stable path with an identifier-only requirement. macOS judges a shell's child by
-  the terminal, so `main.swift` first re-executes itself disclaimed (`Processes.swift`); then the command works from any terminal. Arms start disclaimed too.
-- **Layers.** `LabdriveCore` decides (files, frame analysis, the campaign loop behind the `CampaignHost` port) and has the tests; `labdrive` holds the adapters.
-- **Clock.** Everything is ms of `mach_continuous_time`. Frames carry the display time of the capture, signposts their own stamp, events the time of the post.
-- **No lab.ready:** the run's error says which signposts of the arm the tap delivered, and `<id>-no-ready.png` holds the window, if there is one. A Tauri arm also writes
-  `lab: lab.ready posted` to `<id>.arm.log`: the line without the signpost means the tap lost it, no line means the page never got there.
-- **Capture is the display, not the window**, and runs before the exec: a stream started on a new window would miss the first frames of a launch.
-- **Signposts** come live from the private LoggingSupport framework (`SignpostTap`), about 1 ms after the post. `log stream` prints signposts only while another client has them
-  switched on, and `log show` and `OSLogStore` answer after 1 to 2 s. The interface can change with macOS: each run first waits for a signpost of its own, else it is "not run". Opening it needs an administrator, a right some Macs only lend: each command keeps one (`Held`), which outlives the right.
-- **The display stays on** while a command runs (`main.swift`): an idle display turns off and locks the console. It does not unlock a locked one.
-- **Coming forward.** A terminal that started the run keeps the arm behind it, so the driver gives the Finder the front at each launch (`Front`).
-- **Events go nowhere else.** Before each op, and every second of a scroll, the arm must be the frontmost window, else the run fails and names who was.
+## Design and a11y
+
+Before a change to the grants, the clock, the signposts, the display or the front window, Read `docs/labdrive-how.md`.
 
 - **a11y.** `LabdriveCore/A11y.swift` judges, `AXTree.swift` reads; the ios-runner compiles the same judge, so it imports only what both platforms have. The walk needs the Accessibility grant and an
   unlocked console (a locked one answers with no window), not Screen Recording. An arm without `family` is walked as it opens; `--app` reads the arm file in the directory of the app's name.
