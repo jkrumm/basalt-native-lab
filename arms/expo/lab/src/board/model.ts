@@ -4,7 +4,7 @@ import type { Card, Column, Lab } from '../core';
 
 export type BoardCore = Pick<
   Lab,
-  'columns' | 'cards' | 'moveCard' | 'renameCard' | 'duplicateCard' | 'deleteCard' | 'setCardEstimate' | 'undo' | 'redo'
+  'columns' | 'cards' | 'moveCard' | 'renameCard' | 'duplicateCard' | 'deleteCard' | 'setCardEstimate' | 'setCardDue' | 'undo' | 'redo'
 >;
 
 /** How many changes the core's history holds (`HISTORY_DEPTH`). */
@@ -105,6 +105,12 @@ export function createBoard(core: BoardCore) {
       const card = find(id);
       if (!card || card.estimate === value) return;
       change([card.columnId], () => core.setCardEstimate(id, value));
+    },
+    /** A calendar day, or `undefined` to clear it. */
+    due(id: number, day: string | undefined) {
+      const card = find(id);
+      if (!card || card.due === day) return;
+      change([card.columnId], () => core.setCardDue(id, day));
     },
     sortByEstimate(column: number, on: boolean) {
       const rest = state.byEstimate.filter((id) => id !== column);

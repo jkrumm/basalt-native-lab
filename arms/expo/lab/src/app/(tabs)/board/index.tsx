@@ -62,6 +62,13 @@ function BoardScreen({ board }: { board: Board }) {
   const drawn = useRef(false);
   drawn.current ||= boardDrawn(columns, cards, laidOut);
   useScreenSignals('board', drawn.current);
+  const [visible, setVisible] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setVisible(true);
+      return () => setVisible(false);
+    }, []),
+  );
   useShakeToUndo(board);
   // Cmd-K on a hardware keyboard.
   useFocusEffect(useCallback(() => onPortEvent('onSearchKey', openSearch), []));
@@ -91,7 +98,7 @@ function BoardScreen({ board }: { board: Board }) {
       />
       <GestureDetector gesture={drag.gesture}>
         <View testID="board-content" className="flex-1 bg-surface-canvas" onLayout={drag.onLayout} collapsable={false}>
-          <Columns board={board} shown={shown} drag={drag} bottom={bottom} onLaidOut={onLaidOut} />
+          <Columns board={board} shown={shown} drag={drag} bottom={bottom} onLaidOut={onLaidOut} visible={visible && drawn.current} />
           {drag.overlay}
         </View>
       </GestureDetector>

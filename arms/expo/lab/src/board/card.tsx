@@ -1,67 +1,29 @@
 // One card: a tap selects, a tap on the selected card edits the title (B3), a long press opens its menu (B5, in drag.tsx).
 import { memo } from 'react';
-import { ActionSheetIOS, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { Card } from '../core';
 import { SELECT_ENTER, SELECT_EXIT } from '../photos/motion';
 import { react } from '../port';
+import { dayOf, dueLabel } from './due';
 import { CARD, ROW } from './geometry';
+import { runAction, showActions } from './menu';
 import type { Board } from './model';
 import { useBoard } from './store';
-
-/** B5, drawn by the arm (spec/PARITY.md): the native context menu does not open over a card in a recycled list cell. */
-export function showCardMenu(board: Board, card: Card) {
-  const moves = board.get().columns.filter((column) => column.id !== card.columnId);
-  const actions = [
-    ...moves.map((column) => ({
-      label: `Move to ${column.title}`,
-      run: () => board.move(card.id, column.id, Number.MAX_SAFE_INTEGER),
-    })),
-    { label: 'Duplicate', run: () => board.duplicate(card.id) },
-    { label: 'Delete', run: () => board.remove(card.id) },
-  ];
-  react(() =>
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: card.title,
-        options: [...actions.map((a) => a.label), 'Cancel'],
-        destructiveButtonIndex: actions.length - 1,
-        cancelButtonIndex: actions.length,
-      },
-      (index) => {
-        const action = actions[index];
-        if (action) react(action.run);
-      },
-    ),
-  );
-}
-
-const ESTIMATES = Array.from({ length: 14 }, (_, value) => value);
-
-/** The estimate as a sheet from its badge: a typed field would fight the title's for focus. */
-export function showEstimateMenu(board: Board, card: Card) {
-  const options = [...ESTIMATES.map(String), 'No estimate', 'Cancel'];
-  react(() =>
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: `Estimate: ${card.title}`, options, cancelButtonIndex: options.length - 1 },
-      (index) => {
-        if (index < options.length - 1) react(() => board.estimate(card.id, ESTIMATES[index]));
-      },
-    ),
-  );
-}
 
 export function CardFace({
   card,
   selected,
   children,
   onEstimate,
+  onDue,
 }: {
   card: Card;
   selected?: boolean;
   children?: React.ReactNode;
   onEstimate?: () => void;
+  onDue?: () => void;
 }) {
   return (
     <View
@@ -87,6 +49,19 @@ export function CardFace({
         >
           <Text className="text-xs text-ink-ink-muted">{card.estimate ?? '-'}</Text>
         </Pressable>
+        {card.due ? (
+          <Pressable
+            testID={`board-due-${card.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Due ${dueLabel(card.due)}`}
+            className="rounded bg-surface-inset px-1.5"
+            onPress={onDue}
+          >
+            <Text className={card.due < dayOf(new Date()) ? 'text-xs text-status-bad' : 'text-xs text-ink-ink-muted'}>
+              {dueLabel(card.due)}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       {/* SH6: the mark springs in and out with the selection. */}
       {selected ? (
@@ -130,10 +105,15 @@ export const CardRow = memo(function CardRow({ board, card }: { board: Board; ca
         accessibilityRole="button"
         accessibilityState={{ selected }}
         accessibilityActions={[{ name: 'menu', label: 'Card Actions' }]}
-        onAccessibilityAction={() => showCardMenu(board, card)}
+        onAccessibilityAction={() => showActions({ board, card })}
         onPress={() => react(() => board.tap(card.id))}
       >
-        <CardFace card={card} selected={selected} onEstimate={() => showEstimateMenu(board, card)}>
+        <CardFace
+          card={card}
+          selected={selected}
+          onEstimate={() => runAction('estimate', { board, card })}
+          onDue={() => runAction('due', { board, card })}
+        >
           {editing ? <TitleInput key={card.id} board={board} card={card} /> : undefined}
         </CardFace>
       </Pressable>

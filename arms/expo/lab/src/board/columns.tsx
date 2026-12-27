@@ -1,25 +1,15 @@
 // B1: the four columns as a horizontally paged scroller, each a virtualized list.
 import { FlashList } from '@shopify/flash-list';
 import { useEffect } from 'react';
-import { ActionSheetIOS, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { Card } from '../core';
-import { react } from '../port';
 import { CardRow } from './card';
 import type { Drag } from './drag';
 import { HEADER, PER_PAGE } from './geometry';
+import { showActions } from './menu';
 import type { Board } from './model';
 import { useBoard } from './store';
-
-/** The column menu, on a long press of its header: sort by estimate, and back to the core's order. */
-function showColumnMenu(board: Board, column: number, sorted: boolean) {
-  const options = [sorted ? 'Stop sorting by estimate' : 'Sort by estimate', 'Cancel'];
-  react(() =>
-    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: 1 }, (index) => {
-      if (index === 0) react(() => board.sortByEstimate(column, !sorted));
-    }),
-  );
-}
 
 export function Columns({
   board,
@@ -27,6 +17,7 @@ export function Columns({
   drag,
   bottom,
   onLaidOut,
+  visible,
 }: {
   board: Board;
   shown: Record<number, Card[]>;
@@ -34,15 +25,16 @@ export function Columns({
   bottom: number;
   /** A column's first card rows are laid out. */
   onLaidOut: (column: number) => void;
+  /** The Board is the screen on show: a hidden list cannot be scrolled. */
+  visible: boolean;
 }) {
   const columns = useBoard(board, (s) => s.columns);
   const reveal = useBoard(board, (s) => s.reveal);
-  const sorted = useBoard(board, (s) => s.byEstimate);
   const { pager, lists, scroll, width } = drag;
 
-  // A card picked in the search sheet: page to its column and scroll to it.
+  // A card picked in the search sheet or on the Due screen: page to its column and scroll to it.
   useEffect(() => {
-    if (reveal === undefined || !width) return;
+    if (reveal === undefined || !width || !visible) return;
     for (const [index, column] of columns.entries()) {
       const row = shown[column.id]?.findIndex((c) => c.id === reveal) ?? -1;
       if (row < 0) continue;
@@ -50,7 +42,7 @@ export function Columns({
       lists.current[index]?.scrollToIndex({ index: row, viewPosition: 0.3, animated: true });
       board.reveal(undefined);
     }
-  }, [reveal, width, board, columns, shown, pager, lists]);
+  }, [reveal, width, visible, board, columns, shown, pager, lists]);
 
   return (
     <ScrollView
@@ -69,7 +61,7 @@ export function Columns({
             accessibilityLabel={`${column.title} column`}
             className="flex-row items-center justify-between px-3"
             style={{ height: HEADER }}
-            onLongPress={() => showColumnMenu(board, column.id, sorted.includes(column.id))}
+            onLongPress={() => showActions({ board, column: column.id })}
           >
             <Text className="text-base font-semibold text-ink-ink">{column.title}</Text>
             <Text className="text-sm text-ink-ink-muted">{shown[column.id]?.length ?? 0}</Text>

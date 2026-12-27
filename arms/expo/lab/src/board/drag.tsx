@@ -9,8 +9,9 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 
 import type { Card } from '../core';
 import { react } from '../port';
-import { CardFace, showCardMenu } from './card';
+import { CardFace } from './card';
 import { HEADER, PER_PAGE, ROW, columnAt, dropPosition, lineRow, rowAt, type Point, type Scroll } from './geometry';
+import { showActions } from './menu';
 import type { Board } from './model';
 
 const EDGE_X = 28;
@@ -124,7 +125,7 @@ export function useDrag(board: Board, shown: Record<number, Card[]>, bottom: num
     onDeactivate: (event) => {
       const now = drag.current;
       if (!now || event.canceled) return;
-      if (!now.moved) return showCardMenu(board, now.card);
+      if (!now.moved) return showActions({ board, card: now.card });
       const { column, row } = target(now.point);
       const position = dropPosition(board.get().cards[column.id] ?? [], shown[column.id] ?? [], now.card.id, row);
       react(() => board.move(now.card.id, column.id, position));

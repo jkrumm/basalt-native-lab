@@ -73,6 +73,9 @@ export function onPortEvent(event: 'onShake' | 'onSearchKey', listener: () => vo
   return () => subscription.remove();
 }
 
+/** A line in the system log and on standard error. */
+export const log = (message: string) => LabPort.log(message);
+
 /** `lab.ready` for the screen on show. A lab that failed to open shows no content, so it signals nothing. */
 export function ready(screen: LabScreen) {
   if (port.lab || HELLO) LabPort.ready(screen);

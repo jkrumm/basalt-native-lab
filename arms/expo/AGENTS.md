@@ -36,6 +36,9 @@ measured floor twin is `expo-ios-hello` (`arm-ios-hello.toml`): `lab/` built wit
   else the next theme change reverts it.
 - The Board's drag (`src/board/drag.tsx`) works from positions: every card row has one height (`geometry.ts` `ROW`), and the
   board lays out below an opaque header. A new gesture on a card goes into that hook's composed gesture (the pan, and the double tap beside it), never on the card.
+- A card action is declared once, in `src/board/actions.ts`; menus, the search sheet and badges read `offered`.
+- Due dates are calendar-day strings (`src/board/due.ts`); `reminders.ts` brings the system's pending notifications in line
+  after every change of the cards and logs `lab.due-pending <count>`.
 - Keys and a shake reach JavaScript only through `lab-port` (`Keys.swift`, `onPortEvent`).
 - Tappable elements carry `testID="<screen>-<element>"`; a native search bar takes none.
 - `react-native-enriched-markdown` fetches its grammars in a postinstall (`trustedDependencies`) and reads

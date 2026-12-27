@@ -5,11 +5,34 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import type { Card } from '../../core';
+import { offered, type Choice, type Item } from '../../board/actions';
+import { hostOf, showSheet } from '../../board/menu';
 import { searchCards } from '../../board/search';
 import { board } from '../../board/store';
 import { react } from '../../port';
 
 const LIMIT = 20;
+
+function Actions({ title, items }: { title: string; items: Item[] }) {
+  return (
+    <View className="border-b border-surface-inset pb-2">
+      <Text className="text-xs text-ink-ink-muted" numberOfLines={1}>
+        {title}
+      </Text>
+      {items.map((item) => (
+        <Pressable
+          key={item.label}
+          testID={`search-action-${item.id}`}
+          accessibilityRole="button"
+          className="py-2"
+          onPress={() => react(item.run)}
+        >
+          <Text className={item.destructive ? 'text-base text-status-bad' : 'text-base text-brand-brand'}>{item.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -20,6 +43,28 @@ export default function Search() {
   const results = searchCards(query, cards, LIMIT);
 
   useEffect(() => react(), []);
+
+  // The palette: the declared actions of the selected card, above the matches.
+  const selected = board?.get().selected;
+  const card = selected === undefined ? undefined : board?.card(selected);
+  const actions =
+    board && card
+      ? offered(
+          { board, card },
+          {
+            ...hostOf({ board }),
+            // The field takes the focus on the Board, so the Board has to show the card.
+            rename: (id) => {
+              board!.reveal(id);
+              board!.edit(id);
+            },
+            pickDue: (id) => router.replace(`/date/${id}`),
+            choose: (title: string, choices: Choice[]) => showSheet(title, choices),
+          },
+          undefined,
+          () => router.back(),
+        ).filter((a) => a.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+      : [];
 
   const pick = (card: Card) =>
     react(() => {
@@ -41,6 +86,7 @@ export default function Search() {
         onSubmitEditing={() => results[0] && pick(results[0])}
       />
       <FlashList
+        ListHeaderComponent={card && actions.length ? <Actions title={card.title} items={actions} /> : null}
         data={results}
         maintainVisibleContentPosition={{ disabled: true }}
         keyExtractor={(card) => String(card.id)}

@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import Foundation
+import os
 
 public class LabPortModule: Module {
     public func definition() -> ModuleDefinition {
@@ -9,6 +10,11 @@ public class LabPortModule: Module {
 
         OnCreate {
             Keys.send = { [weak self] event in self?.sendEvent(event) }
+        }
+
+        Function("log") { (message: String) in
+            Logger(subsystem: "com.jkrumm.basaltlab", category: "app").notice("\(message, privacy: .public)")
+            fputs(message + "\n", stderr)
         }
 
         Function("listenKeys") {

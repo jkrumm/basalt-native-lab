@@ -20,9 +20,22 @@ jest.mock('../lab/modules/lab-port', () => ({
     presented: () => {},
     stall: () => {},
     listenKeys: () => {},
+    log: () => {},
     addListener: () => ({ remove: () => {} }),
   },
 }));
+
+// Notifications and the date control are native: never granted, never drawn.
+jest.mock('expo-notifications', () => ({
+  getPermissionsAsync: async () => ({ granted: false }),
+  getAllScheduledNotificationsAsync: async () => [],
+  setNotificationHandler: () => {},
+  addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+  getLastNotificationResponse: () => null,
+  clearLastNotificationResponse: () => {},
+}));
+jest.mock('@expo/ui/swift-ui', () => ({ Host: () => null, DatePicker: () => null }));
+jest.mock('@expo/ui/swift-ui/modifiers', () => ({ datePickerStyle: () => null }));
 
 // What `src/core.ts` calls of the generated bridge, over a small board in memory.
 jest.mock(

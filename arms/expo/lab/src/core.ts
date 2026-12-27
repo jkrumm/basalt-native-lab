@@ -16,6 +16,7 @@ export interface Lab {
   duplicateCard(id: number): number;
   deleteCard(id: number): void;
   setCardEstimate(id: number, estimate: number | undefined): void;
+  setCardDue(id: number, due: string | undefined): void;
   undo(): boolean;
   redo(): boolean;
   readerChapters(): ChapterInfo[];
@@ -38,6 +39,7 @@ export function openLab(paths: { database: string; dataset: string; thumbs: stri
     duplicateCard: (id) => core.duplicateCard(id),
     deleteCard: (id) => core.deleteCard(id),
     setCardEstimate: (id, estimate) => core.setCardEstimate(id, estimate),
+    setCardDue: (id, due) => core.setCardDue(id, due),
     undo: () => core.undo(),
     redo: () => core.redo(),
     readerChapters: () => core.readerChapters(),

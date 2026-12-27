@@ -1,4 +1,6 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useCSSVariable, useUniwind } from 'uniwind';
 
@@ -12,6 +14,16 @@ export default function Root() {
   const { theme } = useUniwind();
   const accent = useCSSVariable('--color-brand-brand-fill');
   const base = theme.startsWith('dark') ? DarkTheme : DefaultTheme;
+
+  // A tapped notification opens Due, over whatever is open; one that launched the app is app/index.tsx's.
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(() => {
+      Notifications.clearLastNotificationResponse();
+      if (router.canDismiss()) router.dismissAll();
+      router.navigate('/due');
+    });
+    return () => subscription.remove();
+  }, []);
 
   return (
     // The chart’s touch readout and the viewer’s zoom are gesture-handler gestures.

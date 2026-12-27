@@ -18,6 +18,8 @@ declare class LabPortModule extends NativeModule<Events> {
   presented(): void;
   /** The stall control: every 60th frame blocks the UI thread for 40 ms and posts `lab.stall`. */
   stall(): void;
+  /** A line in the system log and on standard error. */
+  log(message: string): void;
   /** Adds the Cmd-K key command, once. A shake needs no setup. */
   listenKeys(): void;
 }

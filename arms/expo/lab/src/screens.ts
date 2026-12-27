@@ -5,7 +5,7 @@ import type { LabScreen } from './launch';
 
 const count = (n: number) => n.toLocaleString('en-US');
 
-/** The four screens of SH1. `summary` is what a screen shows until its row builds it. */
+/** The screens of SH1, and Due. `summary` is what a screen shows until its row builds it. */
 export const SCREEN: Record<LabScreen, { title: string; symbol: SFSymbol; summary: (lab: Lab) => string }> = {
   photos: { title: 'Photos', symbol: 'photo.on.rectangle', summary: (lab) => `${count(lab.photoCount())} photos` },
   board: {
@@ -15,4 +15,5 @@ export const SCREEN: Record<LabScreen, { title: string; symbol: SFSymbol; summar
   },
   reader: { title: 'Reader', symbol: 'book', summary: (lab) => `${lab.readerChapters().length} chapters` },
   theme: { title: 'Theme', symbol: 'paintpalette', summary: () => 'Theme' },
+  due: { title: 'Due', symbol: 'calendar', summary: () => 'Due' },
 };

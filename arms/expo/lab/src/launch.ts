@@ -1,5 +1,5 @@
 // The port's launch arguments (docs/PROTOCOL.md section 4). Pure, so it is tested without the app.
-export const SCREENS = ['photos', 'board', 'reader', 'theme'] as const;
+export const SCREENS = ['photos', 'board', 'reader', 'theme', 'due'] as const;
 export type LabScreen = (typeof SCREENS)[number];
 
 export const CONTROLS = ['stall', 'ballast', 'input-delay'] as const;
