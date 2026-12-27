@@ -18,7 +18,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | SH4 | done | Native menu items with key equivalents from one table (`app/src/actions.rs`); screen rows add theirs |
 | SH5 | n/a | |
 | SH6 | own-drawn | One `Spring::from_response(0.35, 0.85)` (`app/src/motion.rs`) on the sidebar selection, screen changes (fade in), sheet detent snaps and card and photo selection; Rune’s drawn controls, so no system selection animation |
-| SH7 | done | `El::matched` from the grid cell to the viewer image and back on the same spring, the grid thumbnail standing in until the photo is decoded. Seen headless (`scripts/open-viewer.json`), not yet on screen |
+| SH7 | done | `El::matched` from the grid cell to the viewer image and back on the same spring, the grid thumbnail standing in until the photo is decoded. The viewer opens from the grid on screen (labdrive s06); the flight itself is seen headless only (`scripts/open-viewer.json`) |
 | SH8 | own-drawn | `system_material(Glass)` on the sidebar, toolbar and Theme controls band when glass is on. A material shows only what is behind the window, so the palette, menus and find bar take a frosted fill (`backdrop_blur`), not system glass (anomalyco/rune#12047) |
 | P1 | done | `virtual_rows` over rows of cells; thumbnails from the core's RGBA entry at cell size, decoded on four workers; the pixels stay on the CPU (`set`), since GPU-only ones never come to rest (anomalyco/rune#11717) |
 | P2 | own-drawn | `on_magnify`, scroll and double-click on an own stage between fit and 1:1; the kit's ImageZoom pans on scroll. Pinch not exercised on a trackpad |
@@ -37,7 +37,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | R2 | done | rune-highlights through the kit's Markdown; mdBook fence attributes are cut to the language. The corpus has no TypeScript fence: checked with a temporary one in a headless snapshot |
 | R3 | done | rune-kit `LineChart` with axes and a hover readout |
 | R4 | done | Rune's selectable text in one selection group, so a drag spans blocks. Cmd-C is Rune's own; the clipboard was not checked |
-| R5 | own-drawn | Own find bar (Rune's text field), count, next and previous (Cmd-G, Shift-Cmd-G); matches highlighted and centred. IME input tried headless only |
+| R5 | own-drawn | Own find bar (Rune's text field), count, next and previous (Cmd-G, Shift-Cmd-G); matches highlighted and centred. Bar, count and highlights seen on screen; IME input tried headless only |
 | R6 | done | Headings of level 1 to 3 in a side list; a row jumps with `scroll_key_to` |
 | T1 | done | Light, dark or system; the window chrome follows (`set_color_scheme`) |
 | T2 | done | values follow nl-tok-contrast |
