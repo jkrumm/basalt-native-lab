@@ -5,7 +5,7 @@ import LabdriveCore
 /// corners show this neutral, the same for every arm of one scheme. It takes no input and does not activate the app.
 /// AppKit windows belong to the main thread, which runs the application's loop (main.swift); the driver's work runs on a
 /// thread of its own, so the calls go to the main queue.
-private func onMain<T>(_ body: () throws -> T) rethrows -> T {
+func onMain<T>(_ body: () throws -> T) rethrows -> T {
     if Thread.isMainThread { return try body() }
     return try DispatchQueue.main.sync(execute: body)
 }

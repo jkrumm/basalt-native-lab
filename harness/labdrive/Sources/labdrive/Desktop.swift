@@ -34,8 +34,10 @@ enum Desktop {
 
     /// Throws unless a mouse event at `point` would land on `pid` or on nothing: no event goes to another process.
     static func clear(_ point: CGPoint, for pid: pid_t, dragging: Bool = false) throws {
-        guard let cover = Cover.at(point, in: onScreen(), pid: pid, active: isActive(pid), display: CGDisplayBounds(CGMainDisplayID()), dragging: dragging)
-        else { return }
+        // AppKit counts from the bottom left of the main display.
+        let height = CGDisplayBounds(CGMainDisplayID()).height
+        let hit = onMain { NSWindow.windowNumber(at: NSPoint(x: point.x, y: height - point.y), belowWindowWithWindowNumber: 0) }
+        guard let cover = Cover.taking(UInt32(clamping: hit), in: onScreen(), pid: pid, active: isActive(pid), dragging: dragging) else { return }
         throw LabError.notRun("\(cover.owner) (pid \(cover.pid), window layer \(cover.layer)) covers the point \(Int(point.x)),\(Int(point.y)): no mouse event posted there")
     }
 

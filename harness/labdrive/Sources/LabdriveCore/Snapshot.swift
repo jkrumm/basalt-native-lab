@@ -31,17 +31,20 @@ public enum Cover {
         return nil
     }
 
-    /// The window of another process than `pid` that a mouse event at `point` would land on, or nil: the frontmost visible
-    /// window there, at any layer. The Dock's overlay draws nothing and takes no click. The menu bar belongs to the window
-    /// server and shows the menus of the active app, so it is that app's. While a button is held (`dragging`), the drag
-    /// image under the pointer is no cover.
-    public static func at(_ point: CGPoint, in front: [ScreenWindow], pid: Int32, active: Bool, display: CGRect, dragging: Bool = false) -> ScreenWindow? {
-        let top = front.first { window in
-            guard window.alpha > 0, window.bounds.contains(point), !isDockOverlay(window, display: display) else { return false }
-            if active, window.owner == "Window Server", window.layer == Int(CGWindowLevelForKey(.mainMenuWindow)) { return false }
-            return !(dragging && window.layer == Int(CGWindowLevelForKey(.draggingWindow)))
+    /// The window of another process than `pid` that takes a mouse event at a point, or nil. `hit` is the window AppKit
+    /// names for that point (0 for none): it looks through the windows that let clicks pass, as the overlays of the
+    /// Notification Center and the Dock over the whole display do, which their bounds in the list do not tell. A window the
+    /// list does not know counts as another's. The menu bar belongs to the window server and shows the menus of the active
+    /// app, so it is that app's. While a button is held (`dragging`), the drag image under the pointer is no cover.
+    public static func taking(_ hit: UInt32, in windows: [ScreenWindow], pid: Int32, active: Bool, dragging: Bool = false) -> ScreenWindow? {
+        guard hit != 0 else { return nil }
+        guard let window = windows.first(where: { $0.id == hit }) else {
+            return ScreenWindow(id: hit, pid: 0, owner: "a window the list does not show", layer: 0, alpha: 1, bounds: .zero)
         }
-        return top?.pid == pid ? nil : top
+        if window.pid == pid { return nil }
+        if active, window.owner == "Window Server", window.layer == Int(CGWindowLevelForKey(.mainMenuWindow)) { return nil }
+        if dragging, window.layer == Int(CGWindowLevelForKey(.draggingWindow)) { return nil }
+        return window
     }
 
     /// The Dock keeps one window over the whole display, for its hot corners, that draws nothing: a frame of the display shows
