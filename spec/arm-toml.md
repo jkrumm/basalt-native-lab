@@ -95,6 +95,10 @@ the target in the reason. A name outside this table is refused. How the phone pl
 Under `--lab-control stall` an arm posts the signpost `lab.stall` (subsystem `com.jkrumm.basaltlab`) once per stall it forces;
 the iPhone arms also write it to their results file. Both drivers count these as the expected number of hitches.
 
+A Mac arm started with `LAB_SIGNPOSTS=<file>` also appends each signpost it posts to that file, one
+`{"signpost":<name>,"t":<ms of mach_continuous_time>}` line each, at the place it posts it. labdrive reads the file, never
+the live log stream, which needs an administrator.
+
 ## Scenario files
 
 `spec/scenarios/sNN-<name>.json`: `id`, `title` (the journey of SPEC.md), `repeats` and `warmup` (runs in a campaign, PROTOCOL.md

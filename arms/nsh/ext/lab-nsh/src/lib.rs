@@ -199,6 +199,11 @@ fn launch(headless: bool, cache: Option<&Path>) -> Launch {
     };
     if cfg!(target_os = "ios") && !headless {
         session.stamps = start_result_files();
+    } else if !headless && let Some(file) = std::env::var_os("LAB_SIGNPOSTS") {
+        // On the Mac labdrive reads the stamps: the live signpost stream needs an administrator.
+        session.stamps = Stamps::start(file.into(), None)
+            .inspect_err(|e| eprintln!("lab: results: {e}"))
+            .ok();
     }
     let opened = match bad_args {
         Some(e) => Err(e),

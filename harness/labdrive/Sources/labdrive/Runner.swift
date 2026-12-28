@@ -8,7 +8,7 @@ final class Runner {
     private let app: URL
     private let out: URL
     private let sampler: Sampler
-    private let posts: SignpostStream
+    private let posts: SignpostLog
     private let display = DisplayStream()
 
     private var arm: ArmProcess?
@@ -55,7 +55,7 @@ final class Runner {
         self.app = app
         self.out = out
         self.sampler = sampler
-        posts = try SignpostStream.open()
+        posts = SignpostLog(url: out.appendingPathComponent(request.id + ".signposts.jsonl"))
     }
 
     private func finish() {
@@ -113,7 +113,8 @@ final class Runner {
         var arguments = ["--lab-goto", screen.rawValue]
         if resetNext { arguments.append("--lab-reset") }
         if let control = request.control { arguments += ["--lab-control", control.rawValue] }
-        let started = try ArmProcess(app: app, arguments: arguments, log: out.appendingPathComponent(request.id + ".arm.log"))
+        try posts.reset()
+        let started = try ArmProcess(app: app, arguments: arguments, environment: posts.environment, log: out.appendingPathComponent(request.id + ".arm.log"))
         arm = started
         asked = started.execMs
         if needsUsage, let family = request.arm.family { watcher = try sampler.watch(pid: started.pid, family: family, baseline: baseline, out: usageFile) }
@@ -126,7 +127,7 @@ final class Runner {
         while ready == nil {
             guard arm.isRunning else { throw LabError.failed("the arm exited, see \(request.id).arm.log") }
             guard Clock.now() < deadline else { throw LabError.failed("no lab.ready signpost in \(timeoutS) s; \(missedReady(arm.pid))") }
-            ready = posts.wait("lab.ready", pid: arm.pid, after: asked, ms: 25)
+            ready = try posts.wait("lab.ready", after: asked, ms: 25)
             // The starting terminal may take the front back before the arm has a window.
             Desktop.leaveFront(launching: false)
             if Desktop.mainWindow(of: arm.pid) != nil, !Desktop.isFront(arm.pid) { Desktop.bringToFront(arm.pid) }
@@ -194,7 +195,7 @@ final class Runner {
 
     /// What tells apart an arm that never posted (its log, its window) from a post the stream did not deliver.
     private func missedReady(_ pid: pid_t) -> String {
-        let seen = posts.report(pid: pid)
+        let seen = posts.report()
         guard let w = Desktop.mainWindow(of: pid) else { return "\(seen); no window" }
         let name = "\(request.id)-no-ready.png"
         do { try snapWindowAlone(w.id, to: out.appendingPathComponent(name)) } catch { return "\(seen); no snapshot: \(error)" }
@@ -365,7 +366,7 @@ final class Runner {
         }
         guard !kpis.isEmpty else { return }
         result.scroll = stats
-        if let arm { result.stalls = posts.count("lab.stall", pid: arm.pid, from: start, to: end) }
+        result.stalls = try posts.count("lab.stall", from: start, to: end)
         for kpi in kpis {
             result.readings.append(kpi == "hitch-ratio"
                 ? Reading(kpi: kpi, unit: "ms/s", samples: [rounded(stats.hitchRatio)])

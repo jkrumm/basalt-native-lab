@@ -3,28 +3,18 @@ import LabdriveCore
 import os
 import SignpostTap
 
-/// The port's signposts as they are posted. Each carries its own mach_continuous_time, so the delivery costs waiting, not
-/// accuracy. Every run proves it first: a signpost of this process has to come back, else no arm is started.
+/// The signposts as the system delivers them, for the selftest alone: it needs an administrator, so a run reads the arm's
+/// own `SignpostLog` instead, and the selftest compares the two.
 final class SignpostStream {
     private let tap = SignpostTap()
     private let condition = NSCondition()
     private var seen: [Signpost] = []
 
-    /// The command's one stream. A run asks for it and never stops it.
-    private static let held = Held<SignpostStream>(open: { try SignpostStream() }, alive: { $0.tap.invalidation < 0 })
-
-    /// The stream, proven now and without what earlier runs posted.
+    /// Proven now: a signpost of this process has to come back.
     static func open() throws -> SignpostStream {
-        let stream = try held.get()
-        stream.forget()
+        let stream = try SignpostStream()
         try stream.prove()
         return stream
-    }
-
-    private func forget() {
-        condition.lock()
-        defer { condition.unlock() }
-        seen.removeAll()
     }
 
     private init() throws {
@@ -67,12 +57,10 @@ final class SignpostStream {
         return seen.filter { $0.name == name && $0.pid == pid && (from...to).contains(Clock.ms(ticks: $0.ticks)) }.count
     }
 
-    /// What the stream delivered so far, for the message of a wait that ran out.
-    func report(pid: pid_t) -> String {
+    /// The times of every `name` of `pid`, in the order delivered.
+    func times(_ name: String, pid: pid_t) -> [Double] {
         condition.lock()
         defer { condition.unlock() }
-        let names = seen.filter { $0.pid == pid }.map(\.name)
-        let ended = tap.invalidation < 0 ? "" : ", the stream ended (reason \(tap.invalidation))"
-        return "signposts of the arm: \(names.isEmpty ? "none" : names.joined(separator: " ")), of all processes: \(seen.count)\(ended)"
+        return seen.filter { $0.name == name && $0.pid == pid }.map { Clock.ms(ticks: $0.ticks) }
     }
 }

@@ -21,6 +21,19 @@ func nowMs() -> Double {
     return Double(mach_continuous_time()) * Double(tb.numer) / Double(tb.denom) / 1_000_000
 }
 
+/// The port's file of signposts, as every arm writes it under labdrive.
+func post(_ name: StaticString) {
+    os_signpost(.event, log: log, name: name)
+    let t = nowMs()
+    guard let path = ProcessInfo.processInfo.environment["LAB_SIGNPOSTS"] else { return }
+    guard let file = FileHandle(forWritingAtPath: path) else { return print("cannot open \(path)") }
+    defer { try? file.close() }
+    do {
+        try file.seekToEnd()
+        try file.write(contentsOf: Data("{\"signpost\":\"\(name)\",\"t\":\(String(format: "%.1f", t))}\n".utf8))
+    } catch { print("stamps: \(error)") }
+}
+
 final class Canvas: NSView {
     let moves = ProcessInfo.processInfo.environment["LAB_STALL"] == "1"
     let control = argument("--lab-control")
@@ -42,7 +55,7 @@ final class Canvas: NSView {
 
     private func ready() {
         needsDisplay = true
-        DispatchQueue.main.async { os_signpost(.event, log: log, name: "lab.ready") }
+        DispatchQueue.main.async { post("lab.ready") }
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -52,7 +65,7 @@ final class Canvas: NSView {
             stalls += 1
             let start = nowMs()
             while nowMs() - start < stallMs {}
-            os_signpost(.event, log: log, name: "lab.stall")
+            post("lab.stall")
             print("stall n=\(stalls) mct_ms=\(String(format: "%.3f", start))")
         }
         if moves { needsDisplay = true }

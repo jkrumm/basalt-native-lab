@@ -18,7 +18,11 @@ enum Selftest {
         let posts = try SignpostStream.open(), display = DisplayStream()
         try display.start()
         defer { display.stop() }
-        let fixture = try ArmProcess(app: bin.appendingPathComponent("StallWindow"), arguments: [], environment: ["LAB_STALL": "1"], log: log)
+        let file = SignpostLog(url: log.appendingPathExtension("signposts"))
+        try file.reset()
+        defer { try? FileManager.default.removeItem(at: file.url) }
+        let environment = ["LAB_STALL": "1"].merging(file.environment) { $1 }
+        let fixture = try ArmProcess(app: bin.appendingPathComponent("StallWindow"), arguments: [], environment: environment, log: log)
         defer { fixture.quit() }
 
         guard posts.wait("lab.ready", pid: fixture.pid, after: fixture.execMs, ms: 15_000) != nil else { throw LabError.failed("StallWindow gave no lab.ready") }
@@ -37,8 +41,13 @@ enum Selftest {
         let pass = withinTenPercent(counted: stats.hitches, forced: stalls)
         // The campaign's stall control counts signposts, so they have to arrive as the log says they were posted.
         let signposted = posts.count("lab.stall", pid: fixture.pid, from: start, to: end)
+        // A run counts and times what the arm writes, so the file has to say what the stream says.
+        let streamed = posts.times("lab.stall", pid: fixture.pid), written = try file.times("lab.stall")
+        let apart = zip(streamed, written).map { abs($0 - $1) }.max() ?? .infinity
+        say("selftest: file=\(written.count) stream=\(streamed.count) largest_difference=\(String(format: "%.3f", apart))ms")
         let doubled = stats.intervals.filter { $0 > 1.5 * display.refreshMs && $0 <= ScrollStats.hitchMs }.count
         say("selftest: hitches=\(stats.hitches) stalls=\(stalls) signposts=\(signposted) frames=\(stats.frames) doubled=\(doubled) hitch_ratio=\(String(format: "%.1f", stats.hitchRatio))ms/s \(pass ? "within" : "NOT within") 10 %")
+        if streamed.count != written.count || apart > 0.5 { throw LabError.failed("the signpost file does not match the stream") }
         if !pass { throw LabError.failed("the hitch count is not within 10 % of the stalls") }
         if !withinTenPercent(counted: signposted, forced: stalls) { throw LabError.failed("the lab.stall signposts are not within 10 % of the logged stalls") }
     }

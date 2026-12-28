@@ -4,7 +4,7 @@ import LabdriveCore
 /// One screen in one scheme as a PNG. The port has no scheme argument, so the Theme screen sets it, as a person would.
 enum Snap {
     /// The rating frames of each arm that `dir/<arm>/<screen>-<scheme>.png` still misses, in the campaign's own process and
-    /// so over its signpost stream. A frame that fails is said and left to a later `snap`.
+    /// before it exits. A frame that fails is said and left to a later `snap`.
     static func all(_ arms: [Arm], host: LiveHost, into dir: URL, sampler: Sampler) {
         for arm in arms {
             for screen in Screen.allCases {

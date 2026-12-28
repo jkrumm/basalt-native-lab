@@ -12,7 +12,6 @@ let usage = """
       session-check
       preflight [--needed]
       grants [--request]
-      signposts
       a11y --arm ID|arm.toml | --app APP [--out DIR] [--campaign TAG [--lane agent|owner]]
       walk BUNDLE_ID tree|menu|click X Y [--right] [--count N]|key K..|type TEXT|drag X Y X Y|scroll X Y POINTS
 
@@ -125,8 +124,6 @@ func perform(_ verb: String, _ rest: [String]) throws {
         if !host.resumable { try host.requireFresh(arms, kpis: scenarios.flatMap(\.kpis)) }
         // Before anything is written: a campaign on a blocked console would spend its tag on "not run" cells.
         try Desktop.preflight()
-        // Now, not at the first run: the right to open it may not last (SignpostStream).
-        _ = try SignpostStream.open()
         let snapshot = Campaign.isSnapshot(tag)
         if snapshot { say("campaign: \(tag) is a snapshot: a run with failed gates is kept and marked") }
         let report = try Campaign(arms: arms, scenarios: scenarios, lane: lane, rounds: rounds, snapshot: snapshot, host: host).execute()
@@ -158,11 +155,6 @@ func perform(_ verb: String, _ rest: [String]) throws {
         guard let bundleID = a.positionals.first else { throw LabError.usage("walk takes a bundle id and a step") }
         guard let count = Int(a["count"] ?? "1") else { throw LabError.usage("--count is 1 to 3") }
         try WalkRun.run(bundleID, try Walk(Array(a.positionals.dropFirst()), right: a.has("right"), count: count))
-
-    case "signposts":
-        _ = try Arguments(rest, options: [])
-        _ = try SignpostStream.open()
-        say("signposts: ok, the live stream delivers")
 
     case "preflight":
         let a = try Arguments(rest, options: [], flags: ["needed"])

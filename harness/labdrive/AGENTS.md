@@ -20,7 +20,6 @@ The installed driver is one for all worktrees, and any tree's build replaces it.
 | `session-check` | `scripts/session-check.sh` |
 | `preflight [--needed]` | is the console clear for a GUI run: 0 clear, 3 with the reason. `--needed` is the inverted form for an Errand's `--check`: 0 while blocked, 1 once clear |
 | `a11y --arm ID \| --app APP [--campaign TAG]` | the automatic items of `spec/a11y.md`: verdicts, `a11y.json` and each screen's `<screen>.tree.json` in `--out`; `--campaign` records `voiceover` |
-| `signposts` | opens the live signpost stream and proves it: 0 it delivers, 3 with the reason |
 | `walk BUNDLE_ID <step>` | one hand step on an open lab app (the Notification Center takes `tree` and a `click` on its own elements only), for what a scenario cannot express: `tree` (windows, sheets, an open context menu) and `menu` (the menu bar) print each element with its state and centre; `click X Y [--right] [--count N]`, `key K..`, `type TEXT`, `drag X Y X Y`, `scroll X Y POINTS` take those screen points. Needs the console; pictures are `screencapture` from the shell |
 | `grants [--request]` | which grants the bundle holds; `--request` puts it into both lists of System Settings |
 

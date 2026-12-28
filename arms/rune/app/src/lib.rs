@@ -431,6 +431,14 @@ fn launch(variant: Variant, args: Args) -> State {
     if headless() {
         return s;
     }
+    // On the Mac labdrive reads the stamps: the live signpost stream needs an administrator.
+    #[cfg(not(target_os = "ios"))]
+    if let Some(file) = std::env::var_os("LAB_SIGNPOSTS") {
+        match Stamps::start(PathBuf::from(file), None) {
+            Ok(stamps) => s.stamps = Some(stamps),
+            Err(e) => eprintln!("lab: stamps: {e}"),
+        }
+    }
     #[cfg(target_os = "ios")]
     {
         let documents =
