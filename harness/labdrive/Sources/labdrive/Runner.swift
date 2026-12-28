@@ -86,7 +86,10 @@ final class Runner {
                 Clock.sleep(ms: 400)
             }
         case .type(let text, let intervalMs, let reaction): try type(text, intervalMs, reaction, step.kpis)
-        case .snap(let name): try snapWindow(try front().id, to: out.appendingPathComponent("\(request.id)-\(name).png"))
+        case .snap(let name):
+            let file = out.appendingPathComponent("\(request.id)-\(name).png")
+            // A rating frame (Snap) is the display over its backdrop; a scenario's snap keeps the window alone, as it always did.
+            if request.frame != nil { try snapFrame(try front(), to: file) } else { try snapWindowAlone(try front().id, to: file) }
         }
     }
 
@@ -144,7 +147,7 @@ final class Runner {
         let seen = posts.report(pid: pid)
         guard let w = Desktop.mainWindow(of: pid) else { return "\(seen); no window" }
         let name = "\(request.id)-no-ready.png"
-        do { try snapWindow(w.id, to: out.appendingPathComponent(name)) } catch { return "\(seen); no snapshot: \(error)" }
+        do { try snapWindowAlone(w.id, to: out.appendingPathComponent(name)) } catch { return "\(seen); no snapshot: \(error)" }
         return "\(seen); window in \(name)"
     }
 
@@ -253,7 +256,7 @@ final class Runner {
         let frames = "\(ticks.count) frames since the key, \(ticks.filter { $0.hash != nil }.count) with content"
         guard let window else { return "\(frames); no window" }
         let name = "\(request.id)-character-\(step).png"
-        do { try snapWindow(window.id, to: out.appendingPathComponent(name)) } catch { return "\(frames); no snapshot: \(error)" }
+        do { try snapWindowAlone(window.id, to: out.appendingPathComponent(name)) } catch { return "\(frames); no snapshot: \(error)" }
         return "\(frames); window in \(name)"
     }
 

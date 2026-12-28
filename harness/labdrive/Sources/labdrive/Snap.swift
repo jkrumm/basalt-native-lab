@@ -29,7 +29,10 @@ enum Snap {
             """#.utf8))
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("labdrive-snap-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        _ = try Runner.run(RunRequest(scenario: journey, arm: arm, id: name), app: app, out: scratch, sampler: sampler)
+        // Up before the arm starts, so its first frame and its glass see the same neutral.
+        let backdrop = try Backdrop(scheme: scheme)
+        defer { backdrop.close() }
+        _ = try Runner.run(RunRequest(scenario: journey, arm: arm, id: name, frame: scheme), app: app, out: scratch, sampler: sampler)
         try FileManager.default.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(contentsOf: scratch.appendingPathComponent("\(name)-window.png")).write(to: out)
         say("snap: \(out.path)")

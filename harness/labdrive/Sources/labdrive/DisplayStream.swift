@@ -177,8 +177,39 @@ final class DisplayStream: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 }
 
-/// A PNG of one window at its own scale, without its shadow.
-func snapWindow(_ id: CGWindowID, to file: URL) throws {
+/// A PNG of a rating frame: one window as the screen shows it: the display's own pixels cropped to the window's frame. The window's material
+/// (system glass) takes what is behind it, the backdrop `Backdrop` shows. A window over the frame (the menu bar, a banner, another
+/// window) fails it, judged after the capture.
+func snapFrame(_ window: Desktop.Window, to file: URL) throws {
+    let display = CGDisplayBounds(CGMainDisplayID())
+    let image: CGImage = try blocking {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let shown = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) else { throw LabError.notRun("no main display to capture") }
+        let filter = SCContentFilter(display: shown, excludingWindows: [])
+        let scale = CGFloat(filter.pointPixelScale)
+        let cfg = SCStreamConfiguration()
+        cfg.width = Int(display.width * scale)
+        cfg.height = Int(display.height * scale)
+        cfg.showsCursor = false
+        return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg)
+    }
+    let windows = Desktop.onScreen()
+    guard let arm = windows.first(where: { $0.id == window.id }) else { throw LabError.failed("the window to snap is gone") }
+    if let cover = Cover.over(arm, in: windows, ownPID: ProcessInfo.processInfo.processIdentifier, display: display) {
+        throw LabError.failed("\(cover.owner) at \(cover.bounds) is over the window at \(arm.bounds), so the frame would show it")
+    }
+    // Pixels per point, per axis: the capture is the display at its own scale.
+    let x = CGFloat(image.width) / display.width, y = CGFloat(image.height) / display.height
+    let local = window.bounds.offsetBy(dx: -display.minX, dy: -display.minY)
+    let pixels = CGRect(x: local.minX * x, y: local.minY * y, width: local.width * x, height: local.height * y).integral
+    guard let cropped = image.cropping(to: pixels) else { throw LabError.failed("the window's frame \(window.bounds) is outside the display") }
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    guard let png = NSBitmapImageRep(cgImage: cropped).representation(using: .png, properties: [:]) else { throw LabError.failed("no PNG of the window") }
+    try png.write(to: file)
+}
+
+/// A PNG of one window at its own scale, without its shadow: the window's material has nothing behind it. Scenario snaps use it.
+func snapWindowAlone(_ id: CGWindowID, to file: URL) throws {
     let image: CGImage = try blocking {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let window = content.windows.first(where: { $0.windowID == id }) else { throw LabError.failed("the window to snap is gone") }

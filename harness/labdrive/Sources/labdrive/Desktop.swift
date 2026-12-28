@@ -18,15 +18,10 @@ enum Desktop {
                         windows: consoleWindows(), missingGrants: missingGrants().filter { capture || $0 != "Screen Recording grant" })
     }
 
-    /// Windows of every layer: a system dialog floats above the normal ones.
+    /// Windows of every layer: a system dialog floats above the normal ones. Only the bundle ids are read, and a window with
+    /// no bundle id (named by its process instead) matches no blocker.
     private static func consoleWindows() -> [Console.Window] {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        return list.compactMap { w in
-            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t, let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-                  let rect = w[kCGWindowBounds as String] as? NSDictionary, let bounds = CGRect(dictionaryRepresentation: rect)
-            else { return nil }
-            return Console.Window(bundleID: id, width: bounds.width, height: bounds.height, alpha: w[kCGWindowAlpha as String] as? Double ?? 1)
-        }
+        onScreen().map { Console.Window(bundleID: $0.owner, width: $0.bounds.width, height: $0.bounds.height, alpha: $0.alpha) }
     }
 
     /// The same, as the check every GUI entry makes before it starts anything.
@@ -77,14 +72,21 @@ enum Desktop {
 
     /// Normal windows, front to back.
     static func windows() -> [Window] {
+        onScreen().filter { $0.layer == 0 && $0.alpha > 0 && $0.bounds.width >= 100 && $0.bounds.height >= 100 }
+            .map { Window(id: $0.id, pid: $0.pid, bounds: $0.bounds) }
+    }
+
+    /// Every window on screen, any layer, front to back: what can cover an arm's window (`Cover`).
+    static func onScreen() -> [ScreenWindow] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         return list.compactMap { w in
-            guard w[kCGWindowLayer as String] as? Int == 0, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-                  let id = w[kCGWindowNumber as String] as? CGWindowID, let pid = w[kCGWindowOwnerPID as String] as? pid_t,
-                  let rect = w[kCGWindowBounds as String] as? NSDictionary, let bounds = CGRect(dictionaryRepresentation: rect),
-                  bounds.width >= 100, bounds.height >= 100
+            guard let id = w[kCGWindowNumber as String] as? CGWindowID, let pid = w[kCGWindowOwnerPID as String] as? pid_t,
+                  let rect = w[kCGWindowBounds as String] as? NSDictionary, let bounds = CGRect(dictionaryRepresentation: rect)
             else { return nil }
-            return Window(id: id, pid: pid, bounds: bounds)
+            let app = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+            let owner = app ?? (w[kCGWindowOwnerName as String] as? String) ?? "pid \(pid)"
+            return ScreenWindow(id: id, pid: pid, owner: owner, layer: w[kCGWindowLayer as String] as? Int ?? 0,
+                                alpha: w[kCGWindowAlpha as String] as? Double ?? 1, bounds: bounds)
         }
     }
 

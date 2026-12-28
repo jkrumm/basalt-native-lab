@@ -14,7 +14,7 @@ The installed driver is one for all worktrees, and any tree's build replaces it.
 |-|-|
 | `validate <json..>` | checks scenario files |
 | `run <scenario> --arm ID --lane L --out DIR` | one scenario; `<arm>-<scenario>.json` in DIR. `--arm` also takes the path of an arm file |
-| `snap <arm> --screen S --scheme light\|dark --out F.png` | one screen of an arm |
+| `snap <arm> --screen S --scheme light\|dark --out F.png` | one screen of an arm: its window cropped from the display, over a neutral backdrop of ours (light for light, dark for dark); a window over the frame (the menu bar, a banner, another window) fails it |
 | `campaign --arms a,b --lane L --campaign TAG [--rounds N] [--resume] [--frames DIR]` | `make measure`: rounds, gates, controls, results; `--frames` then takes missing rating frames; `--resume` keeps a file per finished run in `results/<campaign>/resume/<lane>/` and drives only the runs without one, so an interrupted campaign goes on; pass it from the first start |
 | `selftest --lane L` | counts the stalls of StallWindow; the agent lane runs `session-check` first |
 | `session-check` | `scripts/session-check.sh` |
