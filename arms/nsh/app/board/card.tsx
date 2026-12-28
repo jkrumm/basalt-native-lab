@@ -2,7 +2,7 @@ import { computed, platform, type PressEvent, signal, Text, View } from "nsh";
 import { Button, ContextMenu, Input } from "nsh/base";
 import { Menu } from "nsh/desktop";
 import { RECOLOUR } from "../motion";
-import { react } from "../store";
+import { reactTyped } from "../store";
 import { type Card, columns, commit, draft, drop, duplicate, edit, editing, field, find, moveTo, remove, select, selected, sorted } from "./model";
 
 /** The card a drag is over, and on which half of it. */
@@ -94,7 +94,7 @@ export function CardView(props: { card: () => Card }) {
           testID="card-title"
           accessibilityLabel="Card title"
           value={draft()}
-          onChange={({ value }) => react(() => draft.set(value))}
+          onChange={({ value }) => reactTyped(() => draft.set(value))}
           onSubmit={() => commit("title")}
           onBlur={() => commit("title")}
           autoFocus
@@ -115,7 +115,7 @@ export function CardView(props: { card: () => Card }) {
             testID="card-estimate"
             accessibilityLabel="Estimate"
             value={draft()}
-            onChange={({ value }) => react(() => draft.set(value))}
+            onChange={({ value }) => reactTyped(() => draft.set(value))}
             onSubmit={() => commit("estimate")}
             onBlur={() => commit("estimate")}
             autoFocus

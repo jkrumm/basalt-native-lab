@@ -40,6 +40,52 @@ pub fn signpost_stall() {
     shim::lab_signpost_stall();
 }
 
+/// Holds each typed key back by `hold` before the focused text field draws it. The field draws a character before its
+/// `onChangeText` reaches JS, so a hold in JS holds the state and not the picture. Installed once, on the main thread.
+#[cfg(target_os = "macos")]
+pub fn hold_typed_keys(hold: std::time::Duration) {
+    use objc2_app_kit::NSEvent;
+    let block = block2::RcBlock::new(move |event: std::ptr::NonNull<NSEvent>| {
+        // SAFETY: AppKit passes the event it dispatches, alive for the call of this handler.
+        if is_typing(unsafe { event.as_ref() }) {
+            std::thread::sleep(hold);
+        }
+        event.as_ptr()
+    });
+    // SAFETY: the handler returns the event unchanged and the monitor is kept for the life of the process.
+    let monitor = unsafe {
+        NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+            objc2_app_kit::NSEventMask::KeyDown,
+            &block,
+        )
+    };
+    std::mem::forget(monitor);
+}
+
+/// Whether a key press types text: no command or control key, and the key window's first responder is a text editor.
+#[cfg(target_os = "macos")]
+fn is_typing(event: &objc2_app_kit::NSEvent) -> bool {
+    use objc2::ClassType;
+    use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSText};
+    use objc2_foundation::NSObjectProtocol;
+    if event
+        .modifierFlags()
+        .intersects(NSEventModifierFlags::Command | NSEventModifierFlags::Control)
+    {
+        return false;
+    }
+    let Some(mtm) = objc2::MainThreadMarker::new() else {
+        return false;
+    };
+    NSApplication::sharedApplication(mtm)
+        .keyWindow()
+        .and_then(|window| window.firstResponder())
+        .is_some_and(|responder| responder.isKindOfClass(NSText::class()))
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn hold_typed_keys(_hold: std::time::Duration) {}
+
 /// Milliseconds of `mach_continuous_time`, the clock of every stamp; 0 off Apple platforms.
 pub fn now_ms() -> f64 {
     #[cfg(target_vendor = "apple")]

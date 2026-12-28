@@ -64,6 +64,9 @@ pub struct Launch {
     pub failure: Option<String>,
 }
 
+/// The input-delay control's hold, as lab-core's (PROTOCOL.md section 3).
+const INPUT_DELAY: Duration = Duration::from_millis(50);
+
 /// The state of this launch that the signposts and the controls need.
 #[derive(Default)]
 struct Session {
@@ -71,9 +74,8 @@ struct Session {
     input_delay: bool,
     #[cfg(feature = "core")]
     stall: bool,
-    #[cfg(feature = "core")]
     #[expect(dead_code, reason = "held for its memory, never read")]
-    ballast: Option<lab_core::controls::Ballast>,
+    ballast: Option<Vec<u8>>,
 }
 
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
@@ -150,6 +152,14 @@ impl Lab {
         let _ = delays;
     }
 
+    /// Under `--lab-control input-delay` on the Mac, holds each typed key back before the field draws it. Call it once, after
+    /// `launch`.
+    pub fn hold_typed_keys(cx: &mut ModuleCx) {
+        if session().as_ref().is_some_and(|s| s.input_delay) {
+            drop(cx.run_on_main_thread(|| platform::hold_typed_keys(INPUT_DELAY)));
+        }
+    }
+
     /// Whether the system asks for increased contrast; nsh itself does not report it.
     pub async fn increased_contrast() -> Result<bool, String> {
         run_on_main_thread(platform::increased_contrast)
@@ -184,8 +194,7 @@ fn launch(headless: bool, cache: Option<&Path>) -> Launch {
         input_delay: args.control == Some(Control::InputDelay),
         #[cfg(feature = "core")]
         stall: args.control == Some(Control::Stall),
-        #[cfg(feature = "core")]
-        ballast: (args.control == Some(Control::Ballast)).then(lab_core::controls::Ballast::new),
+        ballast: ballast_for(args.control),
         ..Session::default()
     };
     if cfg!(target_os = "ios") && !headless {
@@ -262,11 +271,35 @@ fn start_result_files() -> Option<Stamps> {
     .ok()
 }
 
+/// The ballast control's bytes: lab-core's 200 MiB (PROTOCOL.md section 3, 200 MB +/- 10 %). Held here and not through
+/// lab-core, so the hello twin, which links no core, holds it as the app does.
+const BALLAST_BYTES: usize = 200 * 1024 * 1024;
+
+/// The memory the ballast control holds: every byte written, so every page is resident.
+fn ballast_for(control: Option<Control>) -> Option<Vec<u8>> {
+    (control == Some(Control::Ballast)).then(|| std::hint::black_box(vec![0xA5; BALLAST_BYTES]))
+}
+
 fn stamp(signpost: &str) {
     let t = platform::now_ms();
     if let Some(stamps) = session().as_ref().and_then(|s| s.stamps.as_ref())
         && let Err(e) = stamps.append(signpost, t)
     {
         eprintln!("lab: results: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ballast_control_holds_200_mib_without_the_core() {
+        assert_eq!(
+            ballast_for(Some(Control::Ballast)).map(|b| b.len()),
+            Some(209_715_200)
+        );
+        assert!(ballast_for(Some(Control::Stall)).is_none());
+        assert!(ballast_for(None).is_none());
     }
 }

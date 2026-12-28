@@ -95,7 +95,8 @@ test("shell_search takes text and posts presented for a keystroke", async () => 
   posted.length = 0;
   await app.type("label:Search", "l");
   expect(app.value("label:Search")).toBe("l");
-  expect(posted).toEqual(["before", "presented"]);
+  // A typed key is held by lab-nsh before the field draws it, so the JS side holds it no second time: no `before`.
+  expect(posted).toEqual(["presented"]);
 });
 
 test("theme.json is what tokens.ts makes of the tokens (else: make nsh-theme)", () => {

@@ -2,7 +2,7 @@
 import { computed, List, platform, signal, Text, View } from "nsh";
 import { Command, type CommandItem, Dialog, Input, Sheet } from "nsh/base";
 import { ACTIONS, paletteOpen } from "../actions";
-import { react } from "../store";
+import { react, reactTyped } from "../store";
 import { cards, columns, show } from "./model";
 import { search } from "./search";
 
@@ -54,7 +54,7 @@ function Line(props: { row: Row | undefined }) {
 
 const byId = (id: string) => results().find((row) => row.id === id);
 const items = (): CommandItem[] => results().map(({ id, label }) => ({ id, label }));
-const type = (value: string) => react(() => query.set(value));
+const type = (value: string) => reactTyped(() => query.set(value));
 const dismiss = ({ open }: { open: boolean }) => {
   if (!open) react(close);
 };

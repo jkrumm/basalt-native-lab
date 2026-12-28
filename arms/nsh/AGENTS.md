@@ -12,6 +12,8 @@ change here or to the core's API.
 - Every action is one row of `app/actions.ts`; the menu bar and the shortcuts read that table.
 - A screen calls `announceReady` when its first rows are laid out, and changes state through `react`, which posts
   `lab.presented`. Read `spec/comparability.md` first: those two calls are the measured numbers.
+- A text field's `onChange` reacts through `reactTyped`, not `react`: under `--lab-control input-delay` the key is held before its
+  field draws it (`hold_typed_keys` in `ext/lab-nsh`), so `react` would hold it twice.
 - The Reader's corpus is not read from the dataset directory in a packaged app: `scripts/nsh-build.sh` copies
   `dataset/reader` into the bundle before it is signed, and `corpus_dir` (`ext/lab-nsh/src/reader.rs`) prefers that copy.
 - `reveal` and `TextView.revealRange` leave a `List` alone: scroll it with `scrollToIndex`, where a positive `viewOffset`

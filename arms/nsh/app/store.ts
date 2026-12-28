@@ -15,6 +15,7 @@ export type ScreenId = (typeof SCREENS)[number]["id"];
 /** What the lab opened with. Runs before the first render. */
 export const launch = Lab.launch();
 Lab.startStall();
+Lab.holdTypedKeys();
 if (launch.reset) Storage.clear().catch((error: Error) => console.error("--lab-reset:", error.message));
 
 export const screen = signal<ScreenId>(SCREENS.find(({ id }) => id === launch.screen)?.id ?? "photos");
@@ -26,8 +27,14 @@ export function onSearch(listener: () => void): void {
   searched.push(listener);
 }
 
+/** Runs the reaction to a typed key. Under `--lab-control input-delay` the key is held before the field draws it (`Lab.holdTypedKeys`), so it is not held again here. */
+export function reactTyped(reaction: () => void): void {
+  reaction();
+  Lab.presented();
+}
+
 export function search(text: string): void {
-  react(() => {
+  reactTyped(() => {
     query.set(text);
     for (const listener of searched) listener();
   });
