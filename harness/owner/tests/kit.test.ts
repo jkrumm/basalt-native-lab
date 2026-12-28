@@ -197,14 +197,17 @@ test("--check prints one line per check, names the failing one and changes nothi
   mkdirSync(bin);
   writeFileSync(join(bin, "pmset"), '#!/bin/sh\necho "Now drawing from \'AC Power\'"\n');
   chmodSync(join(bin, "pmset"), 0o755);
+  writeFileSync(join(bin, "system_profiler"), `#!/bin/sh\necho '{"SPDisplaysDataType":[{"spdisplays_ndrvs":[{"_name":"Built-in"},{"_name":"Dummy"}]}]}'\n`);
+  chmodSync(join(bin, "system_profiler"), 0o755);
   const check = () => $`/bin/bash ${join(dir, "lab-owner-run")} --check`.env({ ...process.env, PATH: `${bin}:${process.env.PATH}`, BASALT_LAB_HOME: lab, LAB_APPS: apps }).nothrow().quiet();
   writeFileSync(join(dir, "sampler"), '#!/bin/sh\necho "sampler: gate load failed: busy (pid 1) 9.0 %" >&2\nexit 3\n');
   const result = await check();
   const lines = result.stdout.toString().trim().split("\n");
-  expect(lines.map((l) => l.split(":")[0])).toEqual(["power", "grants", "gates", "core", "disk"]);
-  expect(lines[2]).toContain("busy (pid 1)");
+  expect(lines.map((l) => l.split(":")[0])).toEqual(["power", "grants", "display", "gates", "core", "disk"]);
+  expect(lines[2]).toContain("2 displays (Built-in,Dummy)");
+  expect(lines[3]).toContain("busy (pid 1)");
   expect(result.exitCode).toBe(1);
-  expect(result.stderr.toString()).toContain("not ready: gates");
+  expect(result.stderr.toString()).toContain("not ready: display, gates");
   expect(existsSync(lab)).toBe(false);
 });
 
