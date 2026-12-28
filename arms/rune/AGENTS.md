@@ -23,7 +23,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
   `theme::frosted` or `theme::frosted_menu` instead.
 - Text follows iOS Dynamic Type through the Kit's text scale (`kit.rs`, capped at `accessibility-large`): a fixed
   height that holds text goes through `Kit::text_size`, a `TextStyle` made outside `Kit::ty` through `Kit::text`. The
-  top bar and tab bar keep their size. The Mac reports 1.0.
+  top bar and tab bar keep their size. The Mac reports 1.0. Above 1.3 an iPhone Board card stacks: the title takes two
+  lines and the estimate moves under it.
 - `reader.rs`: the Reader. A virtual list keys each row's root itself (a handler's target is a child of it), and the kit
   chart's hover bands take a finger's press, so only the Mac has them. The corpus is read from the bundle's `reader/`
   (both bundle scripts copy it), else from `dataset/reader`.

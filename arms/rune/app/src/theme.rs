@@ -221,7 +221,7 @@ pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
 }
 
 /// Above this text scale a label and its segments no longer share an iPhone's width.
-const STACK_SCALE: f32 = 1.3;
+pub(crate) const STACK_SCALE: f32 = 1.3;
 
 fn controls(s: &State, k: &Kit, env: &KitEnv, stacked: bool) -> El {
     let t = s.settings;

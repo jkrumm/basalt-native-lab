@@ -21,13 +21,23 @@ use crate::{Screen, State, actions, motion::SELECTION_SPRING, theme};
 pub const ROW: f32 = 64.0;
 const CARD: f32 = 56.0;
 
-/// A card holds two lines of text, so it grows with the text; the gap under it does not.
-fn card_height(scale: f32) -> f32 {
-    CARD * scale
+/// What the stacked card adds for its title's second line and the estimate under it.
+const STACKED: f32 = 22.0;
+
+/// Large text on the iPhone: beside the estimate a title has room for a few letters, so it takes two lines of the
+/// card's whole width and the estimate moves under it.
+fn stacked(phone: bool, scale: f32) -> bool {
+    phone && scale > theme::STACK_SCALE
 }
 
-fn row_height(scale: f32) -> f32 {
-    card_height(scale) + ROW - CARD
+/// A card grows with its text; the gap under it does not.
+fn card_height(phone: bool, scale: f32) -> f32 {
+    let extra = if stacked(phone, scale) { STACKED } else { 0.0 };
+    (CARD + extra) * scale
+}
+
+fn row_height(phone: bool, scale: f32) -> f32 {
+    card_height(phone, scale) + ROW - CARD
 }
 /// Palette rows at most.
 const RESULTS: usize = 20;
@@ -524,7 +534,7 @@ impl State {
         tx.scroll_to_instant(
             column_scroll_key(c),
             0.0,
-            (r.saturating_sub(2) as f32) * row_height(self.text_scale.get()),
+            (r.saturating_sub(2) as f32) * row_height(self.phone, self.text_scale.get()),
         );
     }
 
@@ -740,7 +750,8 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
     };
     let (title_style, label_style) = (k.ty.body, k.ty.small);
     let scale = k.text_scale();
-    let (card_h, row_h) = (card_height(scale), row_height(scale));
+    let stacked = stacked(s.phone, scale);
+    let (card_h, row_h) = (card_height(s.phone, scale), row_height(s.phone, scale));
     let list = col().w_full().growth(GrowthSpec::default()).virtual_rows(
         cards.len(),
         row_h,
@@ -756,28 +767,40 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                     .w_full()
                     .min_w(0.0)
             } else {
-                text(card.title.clone())
-                    .font(title_style)
-                    .color(colors.ink)
-                    .truncate()
+                let title = text(card.title.clone()).font(title_style).color(colors.ink);
+                if stacked {
+                    title.max_lines(2)
+                } else {
+                    title.truncate()
+                }
             };
-            let face = row()
+            let label = text(card.label.clone())
+                .font(label_style)
+                .color(colors.muted);
+            let estimate = badge(s, card, editing, label_style, scale, colors);
+            let face = if stacked {
+                col().justify_center().child(title).child(
+                    row()
+                        .w_full()
+                        .gap(8.0)
+                        .center_y()
+                        .child(label.truncate().grow(1.0).min_w(0.0))
+                        .child(estimate),
+                )
+            } else {
+                row()
+                    .gap(8.0)
+                    .center_y()
+                    .child(col().grow(1.0).min_w(0.0).child(title).child(label))
+                    .child(estimate)
+            };
+            let face = face
                 .w_full()
                 .h(card_h)
                 .pl(12.0)
                 .pr(6.0)
-                .gap(8.0)
-                .center_y()
                 .radius(8.0)
-                .fill(colors.fill)
-                .child(
-                    col().grow(1.0).min_w(0.0).child(title).child(
-                        text(card.label.clone())
-                            .font(label_style)
-                            .color(colors.muted),
-                    ),
-                )
-                .child(badge(s, card, editing, label_style, scale, colors));
+                .fill(colors.fill);
             col()
                 .w_full()
                 .h(row_h)
