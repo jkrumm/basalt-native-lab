@@ -190,9 +190,22 @@ fn reader_phone_contents_sheet_jumps() {
 /// s11's drag: with the Reader at its end, the arm files' paragraph points select one paragraph whole.
 #[test]
 fn reader_targets_select_a_paragraph() {
-    for (phone, arm, (w, h)) in [
-        (false, include_str!("../../../arm.toml"), (1280.0, 800.0)),
-        (true, include_str!("../../../arm-ios.toml"), (393.0, 852.0)),
+    // The Mac's points take the last paragraph, the iPhone's the one about modules.
+    for (phone, arm, (w, h), first, last) in [
+        (
+            false,
+            include_str!("../../../arm.toml"),
+            (1280.0, 800.0),
+            "In the next chapter",
+            "in your neatly organized code.",
+        ),
+        (
+            true,
+            include_str!("../../../arm-ios.toml"),
+            (393.0, 852.0),
+            "Rust lets you split a package",
+            "by adding the pub keyword.",
+        ),
     ] {
         let point = |name: &str| {
             let line = arm
@@ -226,13 +239,7 @@ fn reader_targets_select_a_paragraph() {
         rt.pointer_up(end.0, end.1);
         settle(&mut rt, 50.0);
         let selected = rt.selection().expect("a selection").text().to_owned();
-        assert!(
-            selected.starts_with("Rust lets you split a package"),
-            "{selected}"
-        );
-        assert!(
-            selected.ends_with("by adding the pub keyword."),
-            "{selected}"
-        );
+        assert!(selected.starts_with(first), "{selected}");
+        assert!(selected.ends_with(last), "{selected}");
     }
 }
