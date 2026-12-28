@@ -146,14 +146,17 @@ enum Input {
     }
 
     /// The key that types `c` unmodified on the current keyboard layout, or nil.
+    /// On the main thread: asking an event for its characters reads the keyboard's input source, which aborts the process
+    /// when AppKit reads it there at the same time.
     private static func layoutCode(_ c: Character) -> CGKeyCode? {
-        (0..<128).first { code in
-            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true) else { return false }
-            // A fresh event carries the modifiers held now, and a modifier's own key code makes no key event: AppKit raises
-            // when such an event is asked for its characters.
-            event.flags = []
-            guard let key = NSEvent(cgEvent: event), key.type == .keyDown else { return false }
-            return key.characters == String(c)
+        DispatchQueue.main.sync {
+            (0..<128).first { code in
+                guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true) else { return false }
+                // A fresh event carries the modifiers held now, and a modifier's own key code makes no key event.
+                event.flags = []
+                guard let key = NSEvent(cgEvent: event), key.type == .keyDown else { return false }
+                return key.characters == String(c)
+            }
         }
     }
 
