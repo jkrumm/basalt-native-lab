@@ -108,8 +108,8 @@
   "ref": "UX3",
   "arm": "swift-mac",
   "grade": "lab",
-  "answer": "pointer and menus work; the title field takes no keys after a plain launch; keyboard card move not known",
-  "how": "Walked on the mini console with synthetic clicks and keys. After launching with `open`, double click and Cmd-Return open the title field but keys never reach it (4 tries; the earlier C2 walk saw the same). Scenario s09, where the driver launches the app, types all 50 characters. Arrow keys do not move the card selection. The Move Card menu item moves the selected card (clicked on a later build, 8dc72c0). The driver's synthetic Cmd-Option-Right did not, though the same chord moved the card in Tauri CEF, Rune and Native Shell. The cause is not shown (one candidate: the driver posts arrows without the function and numeric-pad flags a real key carries), so the physical key is not judged.",
+  "answer": "pointer and menus work, typing into the card title works after a plain launch; keyboard card move not known",
+  "how": "Walked on the mini console with synthetic clicks and keys. The first walk saw the card title field take no keys after a plain launch with `open` (4 tries). A re-check did not reproduce it: double click and Cmd-Return took typed text in every try, on a later head and on a build with the SwiftUI sources of the walked commit (aad5318), and on the later head the new title was saved (6 of 6). The cause of the first result was not found. Scenario s09, where the driver launches the app, types all 50 characters. Arrow keys do not move the card selection. The Move Card menu item moves the selected card (clicked on a later build, 8dc72c0). The driver's synthetic Cmd-Option-Right did not, though the same chord moved the card in Tauri CEF, Rune and Native Shell. The cause is not shown (one candidate: the driver posts arrows without the function and numeric-pad flags a real key carries), so the physical key is not judged.",
   "habits": {
    "menu_shortcuts": "yes",
    "command_palette": "yes",

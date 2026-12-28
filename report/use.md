@@ -40,7 +40,6 @@ Dynamic Type on the Mac means a text zoom in the app: none has one. "Back" on th
 
 ## Faults seen on the way
 
-- SwiftUI Mac: after a plain launch the card title field opens but takes no keys. Scenario s09, where the driver launches the app, passes.
 - Tauri CEF: scenario s09 stops at the second typed character, in both runs.
 - Rune iPhone: text did not follow the system's text size in the walked build. It does since, up to the `accessibility-large` size; the summary and the table above keep what the walk saw.
 - Native Shell iPhone: at a large text size, labels on the Board and Theme screens are cut off and overlap.
