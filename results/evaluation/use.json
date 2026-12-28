@@ -1074,7 +1074,7 @@
   "grade": "lab",
   "answer": "scenarios 12 of 12 passed (s09 after our click target was corrected, Issue 12441); automatic a11y items: 9 pass, 2 fail (A2 role of the chart, A3 sidebar position), 1 n/a (A4)",
   "how": "Machine judged: scenarios s01 to s12 (labdrive) and A1 to A12 (labdrive a11y). M1 to M8 are the owner's. One run on the mini console. The accessibility items ran on a later build (3a6f50a), with the accessibility fixes merged that morning.",
-  "evidence": "make arm-check and labdrive a11y --arm tauri-cef, Issue 12437, 2026-12-28"
+  "evidence": "make arm-check with the corrected card target (Issue 12441) and labdrive a11y --arm tauri-cef (Issue 12437), 2026-12-28"
  },
  {
   "item": "machine-judged",

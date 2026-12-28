@@ -65,7 +65,7 @@ and `make nsh-crate nsh-package` (the module's Mac lints and tests, unsigned Mac
 
 A campaign is `make campaign STEP=<verb> TAG=campaign-<n>` (`scripts/campaign.sh`, whose header says what each does):
 `freeze`, `prepare`, `mac`, `phone`, `builds`, `close`. `freeze`, `mac` and `phone` run only inside a quiet window the owner
-sets (`factory queue quiet`), and `builds` needs a load under 1; each can be repeated alone. Any other tag is a snapshot,
+sets (`factory queue quiet`), and `builds` needs a load under 1 for a `campaign-<n>` tag; each can be repeated alone. Any other tag is a snapshot,
 which skips the freeze and keeps a run whose gate failed.
 
 `spec/a11y.md` is the 20-item accessibility list (`labdrive a11y`, `run.sh a11y`); `make arm-check ARM=id` scores testability, and
@@ -144,5 +144,5 @@ Before you change anything under `tokens/`, Read `tokens/AGENTS.md`: the DTCG ex
   simulator down before its step.
   A simulator is booted inside the slot step that uses it and an existing one is reused, none is created per run (a first boot
   costs the host minutes).
-- **Build output idle for 60 minutes is deleted**, in worktrees and the main checkout (outbox job, `scripts/prune-build.sh`): the next build recreates it. The apps the arm files name stay in the main checkout.
+- **Build output idle for 60 minutes is deleted**, in worktrees and the main checkout (outbox job, `scripts/prune-build.sh`): the next build recreates it. The apps the arm files name stay in the main checkout, and a checkout a campaign holds (`.campaign-hold`, up to 7 days) is left whole.
 - Conventional commits with an empty scope.

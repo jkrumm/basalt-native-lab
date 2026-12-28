@@ -8,7 +8,7 @@
 #   prepare  notarize, deploy, verify, deploy-kit, the release build of every arm, kpi-size, kpi-loc, arm-check.
 #   mac      the agent lane. Quiet window, hours.
 #   phone    the phone lane, then the accessibility walk of every iPhone arm. Quiet window, hours.
-#   builds   kpi-build of every arm, then the Mac apps again. A host with load under 1.
+#   builds   kpi-build of every arm, then the Mac apps again. A host with load under 1 (a snapshot builds under any).
 #   close    report-data, pending.json, pack.
 # From a verb on until close succeeds, .campaign-hold keeps prune-build off this checkout: a verb needs what earlier ones built.
 # A failed step is named and the later ones still run; exit 1 when a step left something undone. A tag that is not

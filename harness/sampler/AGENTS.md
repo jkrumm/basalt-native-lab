@@ -29,7 +29,7 @@ Before a change to how a summary, a gap, a cell status or a gate is computed, Re
 - **over_twin:** a runtime cell's median minus its twin's (`hello_of`), same lane, both "ok". Twins are in no comparison.
 - **change-cost:** run lines of `scripts/kpi-change.sh` from `results/change/<dir>.json`; value = lines, samples [files, lines, minutes] (the cell's `detail`).
 - **hot-reload:** the arm file's `hot_reload`: seconds measured by hand, or `"none"` ("ok" without a value); no key is "pending".
-- **voiceover:** automatic items from `<campaign>/<lane>/a11y/<arm>.json`, else from the recorded run's samples (an explicit mark stands); manual items from `rating/voiceover.json`, the same in every lane of the arm. Value = items that pass of both; "ok" only with all 12 and all 8 judged. The owner kit lists Mac arms only, so an iPhone cell stays "pending".
+- **voiceover:** automatic items from `<campaign>/<lane>/a11y/<arm>.json`, else from the recorded run's samples (an explicit mark stands); manual items from `rating/voiceover.json`, the same in every lane of the arm. Value = items that pass of both; "ok" only with all 12 and all 8 judged. The owner kit lists the Mac arms and every iPhone arm.
 - **blind-rating:** `rating/ratings.json` counted with `rating/rating-key.json`: wins, ties and losses per criterion in `detail`, no single value (PROTOCOL.md section 6: no composite score), so no comparison. Repeats count only toward `rating_agreement`.
 
 ## Rules
