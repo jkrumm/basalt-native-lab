@@ -34,7 +34,8 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
 - Builds are slow (a cold release about 40 min): `make rune-check`, `rune-build`, `rune-hello-build`,
   `rune-ios-build [TARGET=device] [PKG=lab-rune-hello]`. For a fast loop on a warm tree:
   `factory slot run --quick -- cargo nextest run --locked` in `arms/rune`. A new worktree's `target/debug` cloned
-  (`cp -cR`) from the main checkout's, own sources touched, turns the cold test build into under a minute.
+  (`cp -cR`) from the main checkout's, own sources touched, turns the cold test build into under a minute, while main's was
+  built within the last hour (`scripts/prune-build.sh` empties an idle one).
 - Headless tests are modules under `app/src/tests/`, in the library's one test binary; no `app/tests/*.rs`, and the `bin`
   targets stay `test = false`. Each test binary links the whole of Rune (about 1.2 GiB) and cargo runs one link per job.
 - A changed layout moves the `[targets]` of `arm.toml` and `arm-ios.toml`: read them off the tree (`Runtime::elements`).

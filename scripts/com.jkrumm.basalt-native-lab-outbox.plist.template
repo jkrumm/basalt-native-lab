@@ -4,7 +4,7 @@
 <dict>
   <key>Label</key><string>com.jkrumm.basalt-native-lab-outbox</string>
   <!-- Pushes the Mac arms make deploy left in the outbox once the MacBook answers (scripts/mac-deploy.sh flush),
-       after dropping the build output of idle worktrees (scripts/outbox-job.sh). Installed by make outbox-setup, from the main checkout. -->
+       after dropping the idle build output of the main checkout and its worktrees (scripts/outbox-job.sh). Installed by make outbox-setup, from the main checkout. -->
   <key>ProgramArguments</key>
   <array>
     <string>__HOME__/.local/bin/jobrun</string>

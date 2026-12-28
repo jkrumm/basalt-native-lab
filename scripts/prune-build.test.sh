@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hermetic check of prune-build.sh over a fake worktrees directory: what goes, what stays.
+# Hermetic check of prune-build.sh over fake worktrees and a fake main checkout: what goes, what stays.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/prune-build-test.XXXXXX")" && pwd -P)"
@@ -31,6 +31,24 @@ prune 60
 [[ -e "$tmp/idle/src/build/source" && -e "$tmp/idle/core/Cargo.toml" ]] || fail "source was removed"
 [[ -e "$tmp/fresh/core/target" ]] || fail "a fresh build dir was removed"
 [[ -e "$tmp/held/core/target" ]] || fail "a held build dir was removed"
+
+# The main checkout: each build dir on its own, its worktrees left to the worktree rule.
+make_wt main
+# Two arm files: one launches an app and a debug binary out of target/, the other has no build dir here.
+mkdir -p "$tmp/main/arms/a" "$tmp/main/arms/a/target/bundle/My App.app/Contents" "$tmp/main/arms/a/target/release/deps" "$tmp/main/arms/a/target/debug/deps"
+touch "$tmp/main/arms/a/Cargo.toml" "$tmp/main/arms/a/target/bundle/My App.app/Contents/bin" "$tmp/main/arms/a/target/release/deps/lib" \
+  "$tmp/main/arms/a/target/debug/tool" "$tmp/main/arms/a/target/debug/deps/lib" "$tmp/main/arms/a/target/.rustc_info.json"
+printf 'app_path = "arms/a/target/bundle/My App.app"\ntree = "arms/a/target/debug/tool --tree"\n' >"$tmp/main/arms/a/arm.toml"
+age main
+touch "$tmp/main/core/target/debug/bin"
+mkdir -p "$tmp/main/.claude/worktrees"
+make_wt main/.claude/worktrees/wt
+LAB_PRUNE_ROOT="$tmp/main/.claude/worktrees" LAB_PRUNE_MAIN="$tmp/main" "$here/prune-build.sh" 60 >/dev/null
+[[ ! -e "$tmp/main/nsh/target" && ! -e "$tmp/main/swift/build" ]] || fail "idle build output of the main checkout stayed"
+app="$tmp/main/arms/a/target"
+[[ -e "$app/bundle/My App.app/Contents/bin" && -e "$app/debug/tool" ]] || fail "an app an arm file names was removed"
+[[ ! -e "$app/release" && ! -e "$app/debug/deps" && ! -e "$app/.rustc_info.json" ]] || fail "idle intermediates beside an app stayed"
+[[ -e "$tmp/main/core/target" && -e "$tmp/main/.claude/worktrees/wt/core/target" ]] || fail "a fresh build dir went with the main checkout"
 
 kill "$holder"
 wait "$holder" 2>/dev/null || true

@@ -144,5 +144,5 @@ Before you change anything under `tokens/`, Read `tokens/AGENTS.md`: the DTCG ex
   simulator down before its step.
   A simulator is booted inside the slot step that uses it and an existing one is reused, none is created per run (a first boot
   costs the host minutes).
-- **Build output of a worktree idle for 60 minutes is deleted** (outbox job, `scripts/prune-build.sh`): the next build recreates it.
+- **Build output idle for 60 minutes is deleted**, in worktrees and the main checkout (outbox job, `scripts/prune-build.sh`): the next build recreates it. The apps the arm files name stay in the main checkout.
 - Conventional commits with an empty scope.
