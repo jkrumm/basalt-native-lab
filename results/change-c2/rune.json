@@ -39,6 +39,24 @@
         "got": "no card shows selected, yet the sheet lists Edit Card Title, Edit Estimate, Set Due Date, Sort, Duplicate and Delete Card; Delete Card does nothing (800 cards before and after). The selection still holds the removed copy's id and the 'always' condition does not check that the card exists",
         "how": "run",
         "where": "arms/rune/app/src/actions.rs:51 and :29; arms/rune/app/src/board.rs:150"
+      },
+      {
+        "part": 3,
+        "arm": "rune-mac",
+        "steps": "On an install never asked: set the first date, leave the permission banner unanswered, then undo",
+        "expected": "lab.due-pending logged after the change and the pending list matching the cards",
+        "got": "No line after the date was set or after undo; the serial notification queue waits forever on the authorization answer, so every later sync queues behind it until the answer or a relaunch",
+        "how": "run",
+        "where": "arms/rune/app/src/due.m:120-127"
+      },
+      {
+        "part": 4,
+        "arm": "rune-mac",
+        "steps": "Read how Return (edit title) and Delete/Backspace (delete card) are bound on the Board",
+        "expected": "Shortcuts read from the one action declaration",
+        "got": "board_key keeps its own key-to-action list (Enter to card.edit, Backspace/Delete to card.delete); these keys are not in the declaration, which only has Cmd-Return and Cmd-Backspace. The condition is still the declared one, and the keys are base behaviour",
+        "how": "read",
+        "where": "arms/rune/app/src/board.rs:518-524"
       }
     ],
     "other": [
@@ -85,20 +103,24 @@
   "left_out_note": "left_out counts parts not built, and all four are built on both platforms. The rune-mac app was built and its code read but never launched in the walk (console locked), so no Mac behaviour of parts 1 to 4 is walked: see not_tried. The lead saw neither the native date control nor a permission dialog before the walk",
   "not_tried": [
     {
-      "step": "rune-mac, Part 1 (badges, date control, set/change/clear, undo/redo, quit and reopen, dark and high-contrast)",
-      "reason": "console locked; code read only"
+      "step": "rune-mac, Part 3: allow the permission",
+      "reason": "Permission banner not answered within 3 minutes; the walker was told not to click it."
     },
     {
-      "step": "rune-mac, Part 2 (sidebar row, menu item, Cmd-5, --lab-goto due, groups, order, row opens the Board, empty states)",
-      "reason": "console locked; code read and headless tests only"
+      "step": "rune-mac, Part 3: refuse on a never-asked install; dates, badges and Due still work",
+      "reason": "Needs a click on the permission banner. The app stayed usable while it was unanswered."
     },
     {
-      "step": "rune-mac, Part 3 (permission, lab.due-pending after each change, refusal, notification choice, the pending limit on macOS)",
-      "reason": "console locked; code read only"
+      "step": "rune-mac, Part 3: choose a delivered notification, app running and quit",
+      "reason": "No permission, so none is delivered. Read only: lib.rs:522 (on_click to Screen::Due), called from mac.rs run; rune-notify installs the delegate."
     },
     {
-      "step": "rune-mac, Part 4 (context menu, menu bar, palette, shortcuts, off states, old behaviour, title change)",
-      "reason": "console locked; code read and headless tests only"
+      "step": "rune-mac, Diff: run the arm check (make rune-check)",
+      "reason": "Skipped: cold compile does not fit the time budget."
+    },
+    {
+      "step": "rune-mac, Part 1: the badges in the dark high-contrast set",
+      "reason": "only dark, light and light high-contrast looked at"
     }
   ],
   "run": {
@@ -115,7 +137,8 @@
     "host_load": "1-minute load on 12 cores: 28.9 at the start, 31.8 at the iPhone build (15-minute 50.7), 26.4 before the walk, 515.8 and 427.2 during the walk (swapping)",
     "target": "target/debug, target/release and target/aarch64-apple-ios-sim cloned from the main checkout, so no cold build is in the minutes",
     "walk": "a fresh agent, same model and effort; rune-ios walked in the simulator, rune-mac only built and read (console locked)",
-    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: 16 steps, all tried; the chords that do nothing were seen again, and a plain tap on a real delivered notification opened Due."
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: 16 steps, all tried; the chords that do nothing were seen again, and a plain tap on a real delivered notification opened Due.",
+    "second_walk_mac": "2026-12-28, a second walk on the mini's unlocked console by a fresh agent of the same model and effort, all four parts, driven by labdrive walk. Nobody answered the notification prompt, so the steps that need the permission are not tried. Part 4 took a second sitting, after the console had locked."
   },
   "walked": [
     {
@@ -209,5 +232,8 @@
       "observed": "One table, ACTIONS in arms/rune/app/src/actions.rs, with each card title standing once; this row was read in the code, as it asks."
     }
   ],
-  "walked_note": "what the second agent ran on rune-ios and saw, row by row of spec/c2-walk.md; a row run only in part is under not_tried"
+  "walked_note": "what the second agent ran on rune-ios and saw, row by row of spec/c2-walk.md; a row run only in part is under not_tried",
+  "notes": [
+    "Second walk on the Mac, seen and not counted: in the light set the toolbar strip stayed dark and the Board title was not legible; the Edit menu shows a second Undo and Redo pair whose Undo does nothing for a card move. Neither was compared with a run of the base commit."
+  ]
 }

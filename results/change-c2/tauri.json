@@ -29,9 +29,27 @@
         "arm": "tauri-cef",
         "steps": "open a card's context menu (headless page), then find 'Move to <column>' in the declaration",
         "expected": "each move offered stands in the declaration with id, title and when it is allowed",
-        "got": "the 'Move to <column>' entries are basalt-ui's own; actions.json holds only their title template (moveToLabel), with no id and no condition",
+        "got": "the 'Move to <column>' entries are basalt-ui's own; actions.json holds only their title template (moveToLabel), with no id and no condition Second walk, on the Mac: read again: the card menu's Rename entry is the card component's own too, outside allowed(), and the column menu builds its own sort entry without enabled.",
         "how": "read",
         "where": "arms/tauri/actions.json:13, arms/tauri/web/src/main.tsx:69"
+      },
+      {
+        "part": 4,
+        "arm": "tauri-cef",
+        "steps": "Set an estimate, turn sort on (Cmd-Shift-E or column menu), look at Sort in every surface",
+        "expected": "One title from the declaration on every surface",
+        "got": "Card context menu and column menu say 'Stop Sorting by Estimate'; Board menu bar and palette still say 'Sort by Estimate'",
+        "how": "run",
+        "where": "arms/tauri/web/src/lab/commands.tsx:111 (palette takes a.label; activeLabel ignored); arms/tauri/app/src/menu.rs:111 (enable only greys, never retitles)"
+      },
+      {
+        "part": 4,
+        "arm": "tauri-wry",
+        "steps": "Select the first Backlog card (menu shows Move Card Down enabled), press Cmd-Alt-Down, then Up, Right, Left",
+        "expected": "The card moves, as on tauri-cef",
+        "got": "Nothing moves; picking Board > Move Card Down with the mouse does move it. Seen with labdrive's synthesized keys only, not a physical keyboard; base commit not compared (these accelerator strings are unchanged from it)",
+        "how": "run",
+        "where": "arms/tauri/actions.json (board.move-* accelerators); cause not found"
       }
     ],
     "other": [
@@ -69,32 +87,32 @@
   "left_out_note": "all four parts are built. With permission granted, part 3 was never run by the lead or the walk: the prompt needs a person at an unlocked console",
   "not_tried": [
     {
-      "step": "Parts 1 to 4 on the built tauri-wry app",
-      "reason": "console locked"
+      "step": "tauri, Part 3: choose a delivered notification, app running and quit",
+      "reason": "No notification fires before 09:00 (walk ran just after midnight) and the Mac has no push route. Read only: arms/tauri/app/src/notify/macos.rs did_receive sets CHOSEN and emits lab-due, listen() is set before app.build (app/src/lib.rs), the page takes it in web/src/lab/menu-state.ts."
     },
     {
-      "step": "Part 1 on the built tauri-cef app: badges, the platform date control, set, change and clear, undo and redo through the real core, persistence across quit and reopen, dark and high-contrast sets",
-      "reason": "console locked"
+      "step": "tauri, Part 3: refuse the permission",
+      "reason": "tauri-cef was already authorized; on tauri-wry the prompt stayed unanswered for 3 minutes."
     },
     {
-      "step": "Part 2 on the built apps: sidebar, Go menu item, Cmd-5, --lab-goto due, groups and order from the real database, the five boundary dates, choosing card 800, clearing a whole group, the empty state",
-      "reason": "console locked"
+      "step": "tauri, Part 3: pending counts after Allow on tauri-wry",
+      "reason": "Nobody clicked Allow within 3 minutes."
     },
     {
-      "step": "Part 3: the permission question at the first date and not before, the count after set, change, clear, duplicate, delete, undo and redo, the flow with 20 dated cards",
-      "reason": "console locked"
+      "step": "tauri, Part 3: first-date permission question on tauri-cef",
+      "reason": "Already authorized on this Mac."
     },
     {
-      "step": "Part 3: refusing permission on an install never asked",
-      "reason": "console locked; tauri-cef also appears already authorized on this Mac, holding 100 pending requests at launch"
+      "step": "tauri, Part 1: change to yesterday, clear, undo/redo, themes on tauri-wry",
+      "reason": "Only the web-view-dependent steps were walked on wry."
     },
     {
-      "step": "Part 3: choosing a delivered notification with the app running and quit",
-      "reason": "console locked; the handler was only read"
+      "step": "tauri, Part 4: title change and rebuild on tauri-wry; context menu on tauri-wry",
+      "reason": "Same frontend, walked on tauri-cef."
     },
     {
-      "step": "Part 4 on the built apps: native menu bar, its greying and key equivalents, shortcuts, in-place title edit, drag within and across columns, the changed title in the native menu",
-      "reason": "console locked; the native menu code was only read"
+      "step": "tauri, Diff: make tauri-test (Rust tests) and a full read of the diff",
+      "reason": "Time; Rust tests read in part only (notify.rs, menu.rs additions)."
     }
   ],
   "run": {
@@ -112,6 +130,7 @@
     "existing_tests": "the expected lists in lab.test.ts, tests/actions.rs, tests/menu.rs and tests/port.rs gained the new screen and actions; no assertion was removed or weakened",
     "ci": "on c2-tauri the check workflow is green; the tauri workflow is red only because the shallow checkout of a branch has no base ref for the basalt-ui budget check (SKIPPED 11 budgets); the web tests passed; not fixed on the branch",
     "walk": "a fresh agent, same model and effort; the Mac console was locked, so the Mac window was taken out of the walk after one launch of tauri-cef (supervisor note): built apps not walked, only the built frontend headless over a mocked IPC, the tests and the code",
-    "first_green_mac": "2026-12-26T23:17:26Z"
+    "first_green_mac": "2026-12-26T23:17:26Z",
+    "second_walk_mac": "2026-12-28, a second walk on the mini's unlocked console by a fresh agent of the same model and effort, all four parts, driven by labdrive walk. The wry app was walked only where the web view can differ. The CEF app had been allowed to notify on this Mac before, so its pending counts were walked and no other Mac app's were after a confirmed permission; the wry prompt went unanswered. The C2 counts of the Mac apps are unequal in this one step."
   }
 }

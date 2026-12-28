@@ -18,7 +18,7 @@
         "arm": "swift-ios",
         "steps": "set a due date, quit, reopen without --lab-reset, undo",
         "expected": "the date is still there, and undo removes it",
-        "got": "the date is still there, but Undo and Redo are disabled after the relaunch: the UndoManager holds only this session's steps, although the core history is in the database (same code on the Mac, read only)",
+        "got": "the date is still there, but Undo and Redo are disabled after the relaunch: the UndoManager holds only this session's steps, although the core history is in the database (same code on the Mac, read only) Second walk, on the Mac: seen run.",
         "how": "run",
         "where": "arms/swift/LabPhone/Board/BoardModel.swift:278 (also LabMac/Board/BoardModel.swift:238)"
       },
@@ -27,7 +27,7 @@
         "arm": "swift-ios",
         "steps": "set Theme > Contrast to On, look at an overdue badge in the dark set",
         "expected": "the danger colour follows the theme (the high-contrast danger colour, as the status.bad swatch on the Theme screen shows)",
-        "got": "the badge keeps the normal-contrast red (pixel crop identical before and after): it reads BasaltTokens.Status.bad directly, so the in-app contrast override never reaches it (same on the Mac, read only)",
+        "got": "the badge keeps the normal-contrast red (pixel crop identical before and after): it reads BasaltTokens.Status.bad directly, so the in-app contrast override never reaches it (same on the Mac, read only) Second walk, on the Mac: seen run.",
         "how": "run",
         "where": "arms/swift/Packages/LabKit/Sources/LabKit/DueViews.swift:4-12,26"
       },
@@ -63,8 +63,8 @@
         "arm": "swift-mac",
         "steps": "read where each surface decides whether a card action is allowed (on the iPhone the column menu was seen offering Sort by Estimate with no card selected, which the search sheet does not offer)",
         "expected": "each action stands once with when it is allowed; no surface keeps a condition of its own",
-        "got": "conditions outside the declaration: the column menu uses only board.editing and offers Sort with no card selected; the Mac menu bar adds paletteOpen and the toolbar search field, which the card context menu ignores; \"not the card's own column\" is repeated in the context menu, menu bar, palette and search sheet",
-        "how": "read",
+        "got": "conditions outside the declaration: the column menu uses only board.editing and offers Sort with no card selected; the Mac menu bar adds paletteOpen and the toolbar search field, which the card context menu ignores; \"not the card's own column\" is repeated in the context menu, menu bar, palette and search sheet Second walk, on the Mac: seen run: with the search field focused the context menu offers card actions the Card menu has off, and the column menu offers Sort with no card selected.",
+        "how": "run",
         "where": "arms/swift/LabMac/Board/ColumnView.swift:30-31, LabPhone/Board/ColumnView.swift:30-31, LabMac/App/AppModel.swift:146-152, Packages/LabKit/Sources/LabKit/DueViews.swift:110, LabMac/Board/Palette.swift:34, LabPhone/Board/SearchSheet.swift:48"
       },
       {
@@ -139,28 +139,36 @@
   "left_out_note": "left_out counts parts not built, and all four are built on both platforms. The swift-mac app was built, tested and read but never launched in the walk (console locked), so no Mac behaviour of parts 1 to 4 is walked: see not_tried",
   "not_tried": [
     {
-      "step": "swift-mac, Part 1: all rows (badges, date control, undo/redo, persistence, themes)",
-      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
-    },
-    {
-      "step": "swift-mac, Part 2: sidebar, menu item, Cmd-5, --lab-goto due, groups, order, row choice, empty state",
-      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
-    },
-    {
-      "step": "swift-mac, Part 3: permission question, lab.due-pending after each change, refusal, notification tap with the app running and quit",
-      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched; LabMacTests (green) cover the pending list only against a fake ReminderCenter"
-    },
-    {
-      "step": "swift-mac, Part 4: context menu, menu bar, palette and shortcuts, no selection / other screen / while editing, old behaviour",
-      "reason": "swift-mac: the console was locked and this process has no accessibility permission, and under a locked console SwiftUI opens no window (arms/swift/AGENTS.md). The app was built (green) and its code read; it was not launched"
-    },
-    {
       "step": "Part 4, swift-ios: a changed action title in the hold-Command shortcut overlay and the accessibility actions rotor",
       "reason": "not observable with the XCUITest runner; context menu, search sheet and column menu showed the changed title"
     },
     {
       "step": "Arm check: make swift-testability (not among the targets arms/swift/AGENTS.md names for the check, but part of make check)",
       "reason": "it queues the shared Apple slot once per verb; make swift-test, swift-lint and swift-test-phone ran and were green"
+    },
+    {
+      "step": "swift-mac, Part 3: line right after allowing the permission request",
+      "reason": "nobody clicked Allow within the 3 minute wait"
+    },
+    {
+      "step": "swift-mac, Part 3: refuse on a never-asked install",
+      "reason": "the walker must not click the prompt"
+    },
+    {
+      "step": "swift-mac, Part 3: choose a delivered notification, app running and quit",
+      "reason": "no card could fire (after 09:00, run at 22:45) and no permission confirmed; handler only read (DueReminders.swift DueNotificationDelegate, LabMacApp.swift applicationWillFinishLaunching, AppModel.openDue)"
+    },
+    {
+      "step": "swift-mac, Part 1: card 45 badge on screen",
+      "reason": "not scrolled into full view"
+    },
+    {
+      "step": "swift-mac, Diff: the arm check (make swift-test) green",
+      "reason": "only the 14 LabKit tests ran and passed; the app tests stayed queued for the test slot (6 ahead, then slot server not answering) and the task was stopped"
+    },
+    {
+      "step": "swift-mac, Diff: swift-lint and the iPhone targets",
+      "reason": "out of scope for swift-mac or short on time"
     }
   ],
   "run": {
@@ -176,6 +184,7 @@
     "check": "make swift-lint swift-test swift-test-phone; make swift-testability also green, at 65 minutes",
     "host_load": "1-minute load on 4 to 6 samples: 38.5 at the start (ceiling 36), 22 to 34 while building, 34.5 after the walk; builds queued for factory slots",
     "walk": "a fresh agent, same model and effort; swift-ios walked in the simulator, swift-mac only built and read (console locked)",
-    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered 09:00 notification tapped (opened Due, app in the background and quit, no fault), a changed action title, card actions while editing and off the Board, the sort order, which 64 are pending."
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered 09:00 notification tapped (opened Due, app in the background and quit, no fault), a changed action title, card actions while editing and off the Board, the sort order, which 64 are pending.",
+    "second_walk_mac": "2026-12-28, a second walk on the mini's unlocked console by a fresh agent of the same model and effort, all four parts, driven by labdrive walk. Nobody answered the notification prompt, so the steps that need the permission are not tried. Its faults on the Mac were already recorded from reading or from the iPhone."
   }
 }

@@ -39,7 +39,7 @@
         "arm": "nsh-mac",
         "steps": "Open Due, choose due-row-425, 530 or 740; also open Due a second time and choose 425 again",
         "expected": "the card is selected and in view",
-        "got": "Headless Mac shell over the real core: card-425 at y=1676 in an 800 pt window (clipped), 530 and 740 not mounted. The same on every visit, because the Mac remounts the Board each time. Not seen on the real app window (console locked).",
+        "got": "Headless Mac shell over the real core: card-425 at y=1676 in an 800 pt window (clipped), 530 and 740 not mounted. The same on every visit, because the Mac remounts the Board each time. Not seen on the real app window (console locked). Second walk, on the Mac: seen on the real app window too, at the last card of Done and the 25th of Doing.",
         "how": "run",
         "where": "arms/nsh/app/pages/board.tsx:25-38"
       },
@@ -48,7 +48,7 @@
         "arm": "nsh-ios",
         "steps": "Context menu of the first card of a column, choose Move Up (likewise the search sheet with it selected; Move Down on the last card)",
         "expected": "an action that is not allowed is off or absent, as Move Left is on the first column",
-        "got": "Move Up is offered on the top card and does nothing. The menu bar list in the headless Mac shell offers it too. Move Down on the last card is read from the code only.",
+        "got": "Move Up is offered on the top card and does nothing. The menu bar list in the headless Mac shell offers it too. Move Down on the last card is read from the code only. Second walk, on the Mac: the same from the Card menu and Cmd-Alt-Up.",
         "how": "run",
         "where": "arms/nsh/app/card-actions.ts:50-63"
       },
@@ -116,6 +116,15 @@
         "got": "Both call new Date() with no reactive dependency on the day, so they stay stale until the cards change or the view is rebuilt. Applies to nsh-mac too.",
         "how": "read",
         "where": "arms/nsh/app/board/card.tsx:47, arms/nsh/app/pages/due.tsx:20"
+      },
+      {
+        "part": null,
+        "arm": "nsh-mac",
+        "steps": "Right-click a card and compare with the base commit",
+        "expected": "Delete stays set off by a separator",
+        "got": "the context menu is one flat list, Delete directly under Sort by estimate; the Mac menu also drops the destructive flag",
+        "how": "run",
+        "where": "arms/nsh/app/card-actions.ts:124-130"
       }
     ]
   },
@@ -140,20 +149,28 @@
     "walked": "Read the diff (only arms/nsh changed; the two new test files are additions and no existing assertion was edited; nothing in core, docs or spec). Ran make nsh-test (green) and built the Mac release app and the iOS simulator app fresh. On the iPhone 17 simulator, driven by a throwaway XCUITest and sqlite: fresh badges; permission asked only at the first date; allow; set, past, clear, three undos and three redos; quit and reopen then undo; duplicate and delete with undo and redo (every lab.due-pending count matched the query; 64 at the limit); refusal on a fresh install with no second question; Due counts 56/8/54/42, boundaries, order, empty group and empty state; row choice; pushed notification with the app running and quit; card actions from the context menu with database checks; search sheet; menus while editing; in-place rename; dark and high-contrast badges. On the Mac: one launch of the built app, plus headless probes and two mutation runs on a copy under /tmp/c2walk-nsh. The checkout is unchanged (git status clean). The throwaway test runner was removed from the simulator, which was already booted when the walk resumed.",
     "not_tried": [
       {
-        "step": "Mac, driving the real app window: badges and colours, NSDatePicker set/change/clear, undo/redo and quit/reopen, Due screen and Cmd-5, menu bar, context popup, palette and shortcuts",
-        "reason": "The console is locked and osascript has no accessibility permission. The app was built and launched once and logged lab.due-pending 0. Menus, popup, several shortcuts and Due row choice were checked only in the headless Mac shell or by reading the code."
-      },
-      {
-        "step": "Mac notifications: permission question, allow, pending counts, refusal, choosing a notification",
-        "reason": "The permission prompt needs a person at an unlocked console. The handlers were only read."
-      },
-      {
         "step": "iOS Rename shortcut cmd+return",
         "reason": "no title field opened, but a synthetic Return from XCUITest does not reliably reach the app: neither pass nor fault. The other shortcuts and the VoiceOver actions were driven in the second walk"
       },
       {
-        "step": "Change one declared title, rebuild and look at every Mac surface",
-        "reason": "Done only in the headless Mac shell on a copy (Duplicate to Clone showed in the context popup and palette). The other Mac surfaces were read. The iPhone surfaces were seen in the second walk."
+        "step": "nsh-mac, Part 3: line equal to the query after allowing; past, future, clear; duplicate and delete; undo and redo",
+        "reason": "notification permission was never answered; only count 0 lines could be seen"
+      },
+      {
+        "step": "nsh-mac, Part 3: refusal on an install never asked",
+        "reason": "the prompt was not to be clicked by the walker"
+      },
+      {
+        "step": "nsh-mac, Part 3: choose a delivered notification, app running and quit",
+        "reason": "no permission, none delivered. Handler only read: arms/nsh/app/App.tsx:16 opens Due and focuses the window"
+      },
+      {
+        "step": "nsh-mac, Part 1: dark high-contrast set",
+        "reason": "only dark, light and light high-contrast looked at"
+      },
+      {
+        "step": "nsh-mac, Diff: full arm check to its end",
+        "reason": "time limit; stopped after Rust and app tests passed"
       }
     ],
     "screen_looks": 19
@@ -173,7 +190,8 @@
     "read_before_coding": "spec/c2-walk.md; no other arm’s C2 record and no other c2 branch",
     "interruption": "the second agent stopped on an account limit at about 04:53Z and the factory steward resumed the lead on another account with no human action; the time is in no minutes_to_green",
     "seat": "factory lead session (the second agent: a subagent of it with a fresh context)",
-    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered 09:00 notification opened Due (app quit and in the background), drag, the column header sort, hardware shortcuts and VoiceOver actions, a changed action title, the card actions of the search sheet."
+    "second_walk": "2026-12-27, a second walk on the iPhone 17 simulator by a fresh agent of the same model and effort, of the steps another arm's walk tried and this one did not: a delivered 09:00 notification opened Due (app quit and in the background), drag, the column header sort, hardware shortcuts and VoiceOver actions, a changed action title, the card actions of the search sheet.",
+    "second_walk_mac": "2026-12-28, a second walk on the mini's unlocked console by a fresh agent of the same model and effort, all four parts, driven by labdrive walk. Nobody answered the notification prompt, so the steps that need the permission are not tried."
   },
   "notes": [
     "Second walk: a row of the search sheet needs a second tap while the keyboard is up (the first only closes the keyboard). Not counted as a fault: by reading, the list markup is as at the base commit; the base was not run."
