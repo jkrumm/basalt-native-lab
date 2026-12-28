@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, State, Theme, WebviewWindow};
 
 use crate::{
     actions::{self, EVENT},
@@ -141,7 +141,29 @@ pub fn dispatch(app: &AppHandle, id: &str) -> bool {
     true
 }
 
+/// The title bar takes the page's scheme: `light` and `dark` pin the window, `auto` leaves it to the system.
+#[tauri::command]
+pub fn lab_window_theme(window: WebviewWindow, scheme: String) -> Result<(), String> {
+    window
+        .set_theme(theme_of(&scheme)?)
+        .map_err(|e| e.to_string())
+}
+
+/// The window theme a page scheme names; `None` follows the system.
+pub fn theme_of(scheme: &str) -> Result<Option<Theme>, String> {
+    match scheme {
+        "light" => Ok(Some(Theme::Light)),
+        "dark" => Ok(Some(Theme::Dark)),
+        "auto" => Ok(None),
+        other => Err(format!("unknown scheme {other:?}")),
+    }
+}
+
 fn arm(app: &AppHandle) -> &'static str {
     use tauri::Manager;
     app.state::<Lab>().engine.arm()
 }
+
+#[cfg(test)]
+#[path = "tests/commands.rs"]
+mod tests;

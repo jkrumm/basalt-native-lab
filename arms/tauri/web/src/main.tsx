@@ -19,7 +19,7 @@ import { RoutePending } from './components/route-pending'
 import { initImages } from './lab/image'
 import { readPort } from './lab/port'
 import { queryClient } from './lab/query'
-import { resetAppearance, restoreContrast } from './routes/theme/-state'
+import { followWindowScheme, resetAppearance, restoreContrast } from './routes/theme/-state'
 import { routeTree } from './routeTree.gen'
 
 // The error and not-found screens compose `basalt-ui/page` (about 80 kB gzip), so each is its own
@@ -63,6 +63,7 @@ async function boot(): Promise<void> {
 
   if (port.goto) resetAppearance()
   restoreContrast()
+  followWindowScheme()
 
   createRoot(document.getElementById('root')!).render(
     <BasaltProvider link={defaults.link}>

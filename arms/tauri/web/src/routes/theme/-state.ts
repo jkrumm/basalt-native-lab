@@ -4,6 +4,7 @@
  * The readers take the root as a parameter, so the tests stub `document` and nothing else.
  */
 import { persisted, setAppearance, setScheme } from 'basalt-ui'
+import { inTauri, invoke } from '../../lab/native'
 
 export const SCHEMES = ['light', 'dark', 'auto'] as const
 /** The base accent first: picking it clears `data-accent`, the rest ship in `accents.css` (the manifest's tokens flags). */
@@ -110,4 +111,17 @@ export function resetAppearance(): void {
 export function restoreContrast(): void {
   applyContrast(contrast.get())
   window.matchMedia('(prefers-contrast: more)').addEventListener('change', () => applyContrast(contrast.get()))
+}
+
+/**
+ * The title bar takes the page's scheme. Basalt writes `data-theme` at start and on every change (the menu, the palette,
+ * the steps, `--lab-goto`), so one observer covers them all; `auto` leaves the window to the system.
+ */
+export function followWindowScheme(): void {
+  if (!inTauri) return
+  const push = () => {
+    invoke('lab_window_theme', { scheme: schemeOf() }).catch((e: unknown) => console.error('lab_window_theme', e))
+  }
+  push()
+  new MutationObserver(push).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 }

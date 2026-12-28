@@ -80,6 +80,7 @@ pub fn builder(engine: Engine) -> Builder {
             commands::lab_refresh_tray,
             commands::lab_thumb_window,
             commands::lab_run_action,
+            commands::lab_window_theme,
             photos::photos_index,
             photos::photo_info,
             photos::photo_open_source,
