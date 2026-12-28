@@ -13,8 +13,11 @@ import { CardView, type CardItem } from './-card'
 import { type Columns, sortByEstimate } from './-model'
 import { boardView, useBoardView } from './-store'
 
-/** The height of a card: a title of two lines and its label. */
-const CARD_HEIGHT = 92
+/**
+ * The height of a card: a title of two lines (40 px), the gap (6 px) and the label chip (20 px) inside the card's padding
+ * and the row's inset (24 px). At 92 px that left 2 px, and WebKit's rounding cut the chip row (tauri-wry); 96 leaves 6 px.
+ */
+const CARD_HEIGHT = 96
 
 function Cards({ columns: core }: { columns: Columns }) {
   useLabReady('board')
