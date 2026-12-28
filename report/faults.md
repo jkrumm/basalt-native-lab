@@ -4,7 +4,7 @@ Of 59 planted faults, 22 are noticed by nothing the repo runs: no compiler, lint
 
 A fresh agent, given only one sentence a user would say and a copy of the repo with no history, found, fixed and proved 58 of the 59. It missed the lost accessibility label in Native Shell, and also the unplanted focus defect in Expo. Median time to a proven fix was 8 to 16 minutes per stack.
 
-One run per fault and stack gives a sample and no rate. Minutes include waiting on a machine loaded with many agents, so they do not rank the stacks. Some checks and pictures that would notice a fault are marked "expected, not run". The Mac screen was locked and no app window was opened, so what the user saw on Mac stacks comes from headless runs, offscreen windows or code reading. Expo ran in the iPhone simulator.
+One run per fault and stack gives a sample and no rate. Minutes include waiting on a machine loaded with many agents, so they do not rank the stacks. Some checks and pictures that would notice a fault are marked "expected, not run". During the fault runs the Mac screen was locked and no app window was opened, so what the user saw on Mac stacks comes from headless runs, offscreen windows or code reading. Expo ran in the iPhone simulator.
 
 The list and the grading rule are `spec/faults.md`; every row is in `results/evaluation/faults.json`. Base: master 91b2bec.
 Rune, SwiftUI, Tauri (wry) and Native Shell are the Mac arms; Expo is the iPhone arm in the simulator.
@@ -131,7 +131,7 @@ the unchanged base; the window grows too (below).
 
 ## Tauri's Photos footprint in the window
 
-The memory growth first seen headless also happens in the real wry window, and no fix tried so far removes it. Each variant ran once on the mini at base commit 8779cbb: 30 visits of Photos from Board, with the lab's sampler summing the footprint of the app and its WebKit helpers.
+The memory growth first seen headless also happens in the real wry window, and no fix tried so far removes it. Each variant ran once on the mini at base commit 8779cbb: 30 visits of Photos from Board, with the lab's sampler summing the footprint of the app and its WebKit helpers. The window was on screen, the console unlocked, driven by labdrive. The figures are from these one-off runs; no raw file is committed.
 
 | Variant | After the first visit (MiB) | Peak (MiB) | After 30 s rest (MiB) |
 |-|-|-|-|
@@ -144,7 +144,7 @@ WebContent holds most of the memory (357 of 405 MiB without arrival animation). 
 
 ## What is not proven
 
-- No Mac window was opened. The cells marked `*` and Rune F03 wait for a run on an unlocked console.
+- No Mac window was opened for the fault runs (the footprint runs above came later). The cells marked `*` and Rune F03 wait for a run on an unlocked console.
 - One run per fault and stack: a sample, not a rate.
 - The plants are not equal in every detail: each arm expresses the leak (F09) and the lost focus (F10) its own way, so a
   difference in F09 may come from the plant.
