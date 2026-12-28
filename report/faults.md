@@ -127,7 +127,20 @@ window)"): expected, not yet seen.
 ES4 is read from configuration and documentation except where "seen" is written. ES5: the leak and loop faults are
 planted ones. Two real defects were found: Expo and SwiftUI lose keyboard focus after search or the palette closes, with
 no fault planted (each its own Issue). Tauri's footprint grew from 71 MB to 770 MB over 30 headless visits of Photos on
-the unchanged base; whether the window does the same is not known.
+the unchanged base; the window grows too (below).
+
+## Tauri's Photos footprint in the window
+
+The memory growth first seen headless also happens in the real wry window, and no fix tried so far removes it. Each variant ran once on the mini at base commit 8779cbb: 30 visits of Photos from Board, with the lab's sampler summing the footprint of the app and its WebKit helpers.
+
+| Variant | After the first visit (MiB) | Peak (MiB) | After 30 s rest (MiB) |
+|-|-|-|-|
+| App as it is | 136 | 994 | 893 |
+| Screen arrival fades only, no 12 px slide | 134 | 750 | 750 |
+| No arrival animation at all | 137 | 482 | 405 |
+| Fade only plus a long-lived Cache-Control header on thumbnails | 136 | 762 | 735 |
+
+WebContent holds most of the memory (357 of 405 MiB without arrival animation). The app is unchanged, because SPEC SH6 requires a spring on navigation and the footprint grows even without any arrival animation. A grid without pictures was not measured, as its run stopped after one visit. It is not known what still keeps the memory, or whether macOS memory pressure makes WebKit release it in the window.
 
 ## What is not proven
 
