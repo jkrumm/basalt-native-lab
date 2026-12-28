@@ -64,7 +64,7 @@ and `make nsh-crate nsh-package` (the module's Mac lints and tests, unsigned Mac
 `harness/sampler` (own Cargo workspace; read its `AGENTS.md`) is the external sampler, the run gates, `env.json`, the results files and `make report-data CAMPAIGN=c`, which refuses a campaign that mixes core sha, dataset hash or Rune rev. Its checks are `make harness-check`, part of `make check-fast` when the branch touches it. The run gates leave kernel_task and the processes listed (by name or command line) in `~/.config/basalt-native-lab/gate-baseline` (per host, never in git) out of the 5 % per-process rule and cap their sum at 150 % of one core.
 
 A campaign is `make campaign STEP=<verb> TAG=campaign-<n>` (`scripts/campaign.sh`, whose header says what each does):
-`freeze`, `prepare`, `mac`, `phone`, `builds`, `close`. `freeze`, `mac` and `phone` run only inside a quiet window the owner
+`freeze`, `prepare`, `mac`, `phone`, `builds`, `close`. `freeze` (unless `CAMPAIGN_SHORT=1`), `mac` and `phone` run only inside a quiet window the owner
 sets (`factory queue quiet`), and `builds` needs a load under 1 for a `campaign-<n>` tag; each can be repeated alone. Any other tag is a snapshot,
 which skips the freeze and keeps a run whose gate failed.
 

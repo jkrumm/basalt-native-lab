@@ -164,7 +164,7 @@ campaign builds campaign-1 || fail "builds again"
 [[ "$(wc -l <"$agent/swift-mac/build-clean.jsonl" | tr -d ' ')" == 1 ]] || fail "a repeat mixed two build sessions"
 campaign close campaign-1 || fail "close"
 [[ ! -e "$repo/.campaign-hold" ]] || fail "a closed campaign kept its hold on the checkout"
-said "1 cells pending" || fail "pending cells are not named"
+said "1 entries pending" || fail "pending cells are not named"
 jq -e 'length == 1' "$repo/results/campaign-1/pending.json" >/dev/null || fail "pending.json"
 
 # A snapshot needs no freeze, no tag and is not notarized.
@@ -172,6 +172,21 @@ campaign prepare rehearsal || fail "a snapshot's prepare"
 if logged notarize; then fail "a snapshot was notarized"; fi
 campaign mac rehearsal || fail "a snapshot's agent lane"
 logged 'measure LANE=agent ARMS=all CAMPAIGN=rehearsal' || fail "a snapshot's lane did not run"
+
+# The short finish: no driver proof on this host, and close takes the lanes that were not run, by name.
+rm -f "$repo/.campaign-hold" # ignored in the real repo
+if CAMPAIGN_SHORT=yes campaign freeze campaign-3; then fail "an unclear CAMPAIGN_SHORT froze"; fi
+CAMPAIGN_SHORT=1 campaign freeze campaign-3 || fail "the short freeze"
+if logged labdrive-selftest || logged ios-selftest || logged arm-release; then fail "the short freeze proved a driver"; fi
+logged 'arm-check ARM=swift-mac' || fail "the short freeze did not check a Mac arm"
+if logged 'arm-check ARM=expo-ios'; then fail "the short freeze checked an iPhone arm"; fi
+[[ "$(git -C "$repo" ls-remote --tags origin campaign-3 | wc -l | tr -d ' ')" == 1 ]] || fail "the short tag is not on origin"
+jq -e '.short and (.skipped | keys == ["ios_selftest", "selftest", "stall_control"]) and (has("selftest") | not)' \
+  "$repo/results/campaign-3/freeze.json" >/dev/null || fail "the short freeze.json"
+campaign prepare campaign-3 || fail "a short campaign's prepare"
+campaign close campaign-3 || fail "a short campaign did not close"
+jq -e 'any(.lane == "phone" and (.reason | startswith("not run: the short finish"))) and any(.kpi == "build-incremental")' \
+  "$repo/results/campaign-3/pending.json" >/dev/null || fail "the lanes not run are not named"
 
 # An official campaign measures its tag only.
 if campaign mac campaign-2; then fail "a campaign without a tag ran"; fi

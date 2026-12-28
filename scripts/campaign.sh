@@ -5,6 +5,9 @@
 #            the hello twins passes arm-check and the drivers count their own stalls within 10 % on a quiet host (labdrive
 #            selftest, the s04 stall control, ios-selftest); then writes results/<tag>/freeze.json, commits it, pushes
 #            master and pushes the tag. Quiet window.
+#            CAMPAIGN_SHORT=1 is the short finish (docs/PROTOCOL.md section 3): arm-check of the Mac arms only, no driver
+#            proof on this host and no quiet window; freeze.json says so, and close expects no agent lane, phone lane or
+#            build times and names them in pending.json.
 #   prepare  notarize, deploy, verify, deploy-kit, the release build of every arm, kpi-size, kpi-loc, arm-check.
 #   mac      the agent lane. Quiet window, hours.
 #   phone    the phone lane, then the accessibility walk of every iPhone arm. Quiet window, hours.
@@ -76,21 +79,11 @@ within() { awk -v h="$1" -v s="$2" 'BEGIN { d = h - s; if (d < 0) d = -d; exit !
 # counts <log>: "<hitches> <stalls>" of the last line that holds both ("hitches=N stalls=M" or "hitches N, stalls M").
 counts() { sed -nE 's/.*hitches[= ]([0-9]+),? stalls[= ]([0-9]+).*/\1 \2/p' "$1" | tail -n 1; }
 
-freeze() {
-  clean || die "the tree is not clean"
-  git fetch --quiet origin master --tags
-  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/master)" ]] || die "HEAD is not origin/master: push or rebase first"
-  [[ -z "$(git ls-remote --tags origin "$tag")" ]] || die "$tag exists on origin"
-  if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then die "$tag exists here"; fi
+skip_reason="the short finish (docs/PROTOCOL.md section 3)"
 
-  local arm ids hitches stalls st_h st_s
-  ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
-  for arm in $ids; do
-    [[ "$arm" == *-hello ]] || arm_check "$arm" || die "arm-check of $arm failed"
-  done
-  make labdrive
+# The drivers count their own stalls on a quiet host; sets hitches, stalls, st_h and st_s.
+prove_drivers() {
   make arm-release ARM="$stall_arm"
-
   gates
   make labdrive-selftest LANE=agent 2>&1 | tee "$work/selftest.log" || die "labdrive selftest failed"
   read -r hitches stalls <<<"$(counts "$work/selftest.log")"
@@ -104,6 +97,25 @@ freeze() {
 
   gates
   make ios-selftest || die "ios-selftest failed (is the iPhone paired and awake?)"
+}
+
+freeze() {
+  local short="${CAMPAIGN_SHORT:-0}"
+  [[ "$short" == 0 || "$short" == 1 ]] || die "CAMPAIGN_SHORT is 0 or 1"
+  clean || die "the tree is not clean"
+  git fetch --quiet origin master --tags
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/master)" ]] || die "HEAD is not origin/master: push or rebase first"
+  [[ -z "$(git ls-remote --tags origin "$tag")" ]] || die "$tag exists on origin"
+  if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then die "$tag exists here"; fi
+
+  local arm ids hitches stalls st_h st_s
+  ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
+  if ((short)); then ids="$("$here/arms.sh" ids macos)" || die "arms.sh ids macos failed"; fi
+  make labdrive
+  for arm in $ids; do
+    [[ "$arm" == *-hello ]] || arm_check "$arm" || die "arm-check of $arm failed"
+  done
+  ((short)) || prove_drivers
 
   mkdir -p "$out"
   clean || die "a check left the tree changed: $(git status --porcelain | head -n 5)"
@@ -111,10 +123,15 @@ freeze() {
   local tauri expo
   tauri="$(sed -nE 's/^pins = .*[{ ]tauri = "([^"]+)".*/\1/p' "$("$here/arms.sh" file tauri-cef)")"
   expo="$(jq -r .dependencies.expo arms/expo/lab/package.json)"
-  jq --arg tag "$tag" --arg tauri "$tauri" --arg expo "$expo" --arg arm "$stall_arm" \
-    --argjson h "$hitches" --argjson s "$stalls" --argjson sh "$st_h" --argjson ss "$st_s" \
-    '{tag: $tag, head: .git_sha, core_sha, rune_rev, tauri: $tauri, expo: $expo, xcode: .toolchain.xcode, dataset_hash,
-      selftest: {hitches: $h, stalls: $s}, stall_control: {arm: $arm, hitches: $sh, stalls: $ss}, ios_selftest: true}' \
+  local proofs
+  if ((short)); then
+    proofs="$(jq -n --arg why "$skip_reason" '{short: true, skipped: {selftest: $why, stall_control: $why, ios_selftest: $why}}')"
+  else
+    proofs="$(jq -n --arg arm "$stall_arm" --argjson h "$hitches" --argjson s "$stalls" --argjson sh "$st_h" --argjson ss "$st_s" \
+      '{selftest: {hitches: $h, stalls: $s}, stall_control: {arm: $arm, hitches: $sh, stalls: $ss}, ios_selftest: true}')"
+  fi
+  jq --arg tag "$tag" --arg tauri "$tauri" --arg expo "$expo" --argjson proofs "$proofs" \
+    '{tag: $tag, head: .git_sha, core_sha, rune_rev, tauri: $tauri, expo: $expo, xcode: .toolchain.xcode, dataset_hash} + $proofs' \
     "$work/env.json" >"$out/freeze.json"
   git add "$out/freeze.json"
   git commit --quiet -m "chore(): freeze $tag"
@@ -264,13 +281,21 @@ builds() {
 
 close() {
   [[ -d "$out" ]] || die "no results/$tag: nothing to close"
-  compgen -G "$out/agent/*/cold-start.jsonl*" >/dev/null || failed+=("no agent lane: campaign mac")
-  [[ -f "$out/phone/lane.json" ]] || failed+=("no phone lane: campaign phone")
-  compgen -G "$out/agent/*/build-clean.jsonl*" >/dev/null || failed+=("no build times: campaign builds")
+  local short=false
+  if [[ -f "$out/freeze.json" ]]; then short="$(jq -r '.short // false' "$out/freeze.json")" || die "freeze.json cannot be read"; fi
+  local skipped='[]'
+  if [[ "$short" == true ]]; then
+    skipped="$(jq -n --arg why "not run: $skip_reason" '[{lane: "agent", kpi: "every runtime KPI"}, {lane: "phone", kpi: "every runtime KPI"},
+      {lane: "agent", kpi: "build-clean"}, {lane: "agent", kpi: "build-incremental"}] | map(. + {arm: "every arm", reason: $why})')"
+  else
+    compgen -G "$out/agent/*/cold-start.jsonl*" >/dev/null || failed+=("no agent lane: campaign mac")
+    [[ -f "$out/phone/lane.json" ]] || failed+=("no phone lane: campaign phone")
+    compgen -G "$out/agent/*/build-clean.jsonl*" >/dev/null || failed+=("no build times: campaign builds")
+  fi
   step report-data make report-data CAMPAIGN="$tag"
   if [[ -f "$out/summary.json" ]]; then
-    jq '[.cells[] | select(.status == "pending") | {lane, arm, kpi, reason}]' "$out/summary.json" >"$out/pending.json"
-    say "$(jq length "$out/pending.json") cells pending (results/$tag/pending.json)"
+    jq --argjson skipped "$skipped" '$skipped + [.cells[] | select(.status == "pending") | {lane, arm, kpi, reason}]' "$out/summary.json" >"$out/pending.json"
+    say "$(jq length "$out/pending.json") entries pending or not run (results/$tag/pending.json)"
   fi
   step pack kpi_sampler pack --campaign "$tag" --results "$root/results"
 }
