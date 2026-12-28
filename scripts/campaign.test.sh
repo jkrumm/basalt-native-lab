@@ -27,14 +27,14 @@ arm swift swift-mac macos
 arm rune rune-mac macos
 arm expo expo-ios ios 'build = "echo built >>$MAKE_LOG"' arm-ios.toml
 echo '{"dependencies":{"expo":"58.0.0"}}' >"$repo/arms/expo/lab/package.json"
-printf '#!/bin/sh\n[ "$1" != --alone ] || shift\n"$@"\n' >"$repo/scripts/apple-slot"
+printf '#!/bin/sh\n[ "$1" != --alone ] || shift\nSTAND_SLOT=1 "$@"\n' >"$repo/scripts/apple-slot"
 chmod +x "$repo/scripts/apple-slot"
 
 # make: logs its arguments; the selftest prints what SELFTEST says; the cost steps write the files the real ones do; a
 # Mac lane is the stand-in labdrive and the phone lane writes its lane file.
 cat >"$tmp/bin/make" <<'SH'
 #!/bin/sh
-echo "$*${FACTORY_SLOT_RUN_MS:+ slot=$FACTORY_SLOT_RUN_MS}" >>"$MAKE_LOG"
+echo "$*${STAND_SLOT:+ in-apple-slot}${FACTORY_SLOT_RUN_MS:+ slot=$FACTORY_SLOT_RUN_MS}" >>"$MAKE_LOG"
 [ "$1" != -C ] || shift 2
 target="$1"
 for a in "$@"; do case "$a" in *=*) eval "${a%%=*}=\"${a#*=}\"" ;; esac; done
@@ -121,6 +121,8 @@ for want in 'notarize TAG=campaign-1' 'deploy-kit CAMPAIGN=campaign-1' 'arm-rele
   'kpi-size ARM=tauri-cef-hello' 'kpi-loc ARM=expo-ios' 'arm-check ARM=swift-mac' 'kpi-change ARM=swift-mac'; do
   logged "$want" || fail "prepare did not run: $want"
 done
+logged 'arm-check ARM=swift-mac CAMPAIGN=campaign-1 in-apple-slot' || fail "a Mac arm was checked outside the Apple slot"
+if logged 'arm-check ARM=expo-ios CAMPAIGN=campaign-1 in-apple-slot'; then fail "an iPhone arm's check took the whole slot"; fi
 if logged 'arm-check ARM=tauri-cef-hello'; then fail "a hello twin's testability was scored"; fi
 if logged kpi-build || logged measure; then fail "prepare built for seconds or measured"; fi
 

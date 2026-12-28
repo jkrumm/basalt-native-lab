@@ -60,6 +60,16 @@ gates() {
 }
 
 # within <hitches> <stalls>: PROTOCOL.md section 3, the instrument counts the stalls within 10 %.
+# arm_check <arm> <make words...>: a Mac arm's scenarios drive the shared screen and arm-check takes no slot itself, so the
+# whole check runs in the Apple slot (an iPhone arm's commands take it on their own).
+arm_check() {
+  local arm="$1" platform slot=()
+  shift
+  platform="$("$here/arms.sh" field "$arm" platform)" || return 1
+  [[ "$platform" != macos ]] || slot=("$here/apple-slot")
+  ${slot[@]+"${slot[@]}"} make arm-check ARM="$arm" "$@"
+}
+
 within() { awk -v h="$1" -v s="$2" 'BEGIN { d = h - s; if (d < 0) d = -d; exit !(s > 0 && d <= s * 0.1) }'; }
 
 # counts <log>: "<hitches> <stalls>" of the last line that holds both ("hitches=N stalls=M" or "hitches N, stalls M").
@@ -75,7 +85,7 @@ freeze() {
   local arm ids hitches stalls st_h st_s
   ids="$("$here/arms.sh" ids)" || die "arms.sh ids failed"
   for arm in $ids; do
-    [[ "$arm" == *-hello ]] || make arm-check ARM="$arm" || die "arm-check of $arm failed"
+    [[ "$arm" == *-hello ]] || arm_check "$arm" || die "arm-check of $arm failed"
   done
   make labdrive
   make arm-release ARM="$stall_arm"
@@ -208,7 +218,7 @@ prepare() {
   for arm in $ids; do
     step "kpi-size $arm" make kpi-size ARM="$arm" CAMPAIGN="$tag"
     step "kpi-loc $arm" make kpi-loc ARM="$arm" CAMPAIGN="$tag"
-    [[ "$arm" == *-hello ]] || step "arm-check $arm" make arm-check ARM="$arm" CAMPAIGN="$tag"
+    [[ "$arm" == *-hello ]] || step "arm-check $arm" arm_check "$arm" CAMPAIGN="$tag"
     [[ "$arm" == *-hello ]] || step "kpi-change $arm" make kpi-change ARM="$arm" CAMPAIGN="$tag"
   done
 }
