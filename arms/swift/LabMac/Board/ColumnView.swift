@@ -34,6 +34,8 @@ struct ColumnView: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .frame(minWidth: 24, minHeight: 24)
+                .contentShape([.interaction, .accessibility], Rectangle())
             }
             .padding(.horizontal, 12)
             .padding(.top, 10)
@@ -62,6 +64,8 @@ struct ColumnView: View {
             }
         }
         .frame(width: 248)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(column.title)
         .background(
             Color(nsColor: BasaltTokens.Surface.inset),
             in: .rect(cornerRadius: BasaltTokens.radiusCard)

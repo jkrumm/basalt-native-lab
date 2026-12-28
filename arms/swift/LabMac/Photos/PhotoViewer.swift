@@ -126,7 +126,10 @@ struct PhotoViewer: View {
                 Text(zoom == actual ? "Fit" : "1:1")
                     .monospacedDigit()
                     .padding(theme.spacing)
+                    .frame(minWidth: 24, minHeight: 24)
                     .floatingSurface()
+                    // A plain button is the size of its text to VoiceOver unless the shape says otherwise.
+                    .contentShape([.interaction, .accessibility], Rectangle())
             }
             .buttonStyle(.plain)
             .help(LabAction.actualSize.title)
