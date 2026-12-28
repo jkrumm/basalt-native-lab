@@ -19,8 +19,15 @@ prune() { LAB_PRUNE_ROOT="$tmp" "$here/prune-build.sh" "$@" >/dev/null; }
 make_wt idle
 make_wt fresh
 make_wt held
+make_wt campaign
+make_wt abandoned
+touch "$tmp/campaign/.campaign-hold"
+touch -t 202001010000 "$tmp/abandoned/.campaign-hold"
 age idle
 age held
+find "$tmp/campaign" -type f ! -name .campaign-hold -exec touch -t 202001010000 {} +
+find "$tmp/campaign" -type d -exec touch -t 202001010000 {} +
+age abandoned
 exec 9<"$tmp/held/core/target/debug/bin"
 sleep 60 <&9 &
 holder=$!
@@ -31,6 +38,8 @@ prune 60
 [[ -e "$tmp/idle/src/build/source" && -e "$tmp/idle/core/Cargo.toml" ]] || fail "source was removed"
 [[ -e "$tmp/fresh/core/target" ]] || fail "a fresh build dir was removed"
 [[ -e "$tmp/held/core/target" ]] || fail "a held build dir was removed"
+[[ -e "$tmp/campaign/core/target" ]] || fail "a campaign's build output was removed between its verbs"
+[[ ! -e "$tmp/abandoned/core/target" ]] || fail "an abandoned campaign hold kept build output"
 
 # The main checkout: each build dir on its own, its worktrees left to the worktree rule.
 make_wt main
@@ -43,7 +52,12 @@ age main
 touch "$tmp/main/core/target/debug/bin"
 mkdir -p "$tmp/main/.claude/worktrees"
 make_wt main/.claude/worktrees/wt
-LAB_PRUNE_ROOT="$tmp/main/.claude/worktrees" LAB_PRUNE_MAIN="$tmp/main" "$here/prune-build.sh" 60 >/dev/null
+prune_main() { LAB_PRUNE_ROOT="$tmp/main/.claude/worktrees" LAB_PRUNE_MAIN="$tmp/main" "$here/prune-build.sh" 60 >/dev/null; }
+touch "$tmp/main/.campaign-hold"
+prune_main
+[[ -e "$tmp/main/nsh/target" && -e "$tmp/main/arms/a/target/release" ]] || fail "a campaign's main checkout was pruned"
+rm "$tmp/main/.campaign-hold"
+prune_main
 [[ ! -e "$tmp/main/nsh/target" && ! -e "$tmp/main/swift/build" ]] || fail "idle build output of the main checkout stayed"
 app="$tmp/main/arms/a/target"
 [[ -e "$app/bundle/My App.app/Contents/bin" && -e "$app/debug/tool" ]] || fail "an app an arm file names was removed"

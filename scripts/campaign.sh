@@ -10,6 +10,7 @@
 #   phone    the phone lane, then the accessibility walk of every iPhone arm. Quiet window, hours.
 #   builds   kpi-build of every arm, then the Mac apps again. A host with load under 1.
 #   close    report-data, pending.json, pack.
+# From a verb on until close succeeds, .campaign-hold keeps prune-build off this checkout: a verb needs what earlier ones built.
 # A failed step is named and the later ones still run; exit 1 when a step left something undone. A tag that is not
 # campaign-<n> is a snapshot: no freeze, no notarization, and a run with failed gates is kept and marked. A repeated verb
 # moves the files it writes again to BASALT_LAB_HOME/superseded/<tag>/ first: one cell never holds two sessions.
@@ -279,7 +280,11 @@ if [[ "$verb" == freeze ]]; then
   exit 0
 fi
 require_tag
+# Between verbs nothing runs here, and prune-build would take the apps prepare built: hold the checkout until close.
+hold="$root/.campaign-hold"
+touch "$hold"
 "$verb"
+[[ "$verb" != close ]] || ((${#failed[@]} > 0)) || rm -f "$hold"
 if ((${#failed[@]} > 0)); then
   printf 'campaign: left undone: %s\n' "${failed[@]}" >&2
   die "$tag $verb is not complete: repeat it, or go on with what it has"

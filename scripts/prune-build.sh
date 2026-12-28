@@ -3,6 +3,7 @@
 # so each holds its source and not gigabytes of target/ (dotfiles disk budget). Removed: target/ beside a Cargo.toml, an nsh.json or a
 # .cargo/config.toml (arms/nsh, whose builds share one), .build/ beside a Package.swift, build/ beside a project.yml or a build.sh (the Expo arm), DerivedData/. The next build recreates them.
 #
+# A checkout is kept whole while a campaign holds it (.campaign-hold, up to 7 days).
 # A worktree is kept when any of its build dirs changed within the idle time (default 60), a process holds a file in one of
 # them, or a build tool runs inside the worktree. In the main checkout each build dir is judged on its own (a deploy rebuilds
 # only the arms that changed), and a build tool running in it, outside the worktrees, keeps them all. Without a process list
@@ -78,6 +79,10 @@ busy() {
 # and is kept.
 changed() { (( idle > 0 )) && [[ -n "$(find "$@" -mmin "-$idle" -print -quit 2>&1)" ]]; }
 
+# held <checkout>: a campaign runs there (campaign.sh). Its verbs are hours apart and each needs what the earlier ones built; a
+# hold a week old is abandoned. A hold whose age cannot be read prints an error, so it counts.
+held() { [[ -e "$1/.campaign-hold" && -n "$(find "$1/.campaign-hold" -mmin -10080 2>&1)" ]]; }
+
 # keep_paths: what the main checkout's arm files launch, one absolute path per line.
 keep_paths() {
   local file app
@@ -115,6 +120,7 @@ for wt in "$root"/*; do
   dirs=()
   while IFS= read -r dir; do dirs+=("$dir"); done < <(build_dirs "$wt")
   (( ${#dirs[@]} )) || continue
+  if held "$wt"; then continue; fi
   if changed "${dirs[@]}"; then continue; fi
   if busy "$wt" "" "${dirs[@]}"; then continue; fi
   rm -rf -- "${dirs[@]}"
@@ -122,7 +128,7 @@ for wt in "$root"/*; do
   echo "prune-build: ${wt##*/}: removed ${#dirs[@]} build dir(s)"
 done
 failed=0
-if [[ -n "$main" ]]; then
+if [[ -n "$main" ]] && ! held "$main"; then
   if keep="$(keep_paths)"; then
     while IFS= read -r dir; do
       if changed "$dir" || busy "$main" "$root" "$dir"; then continue; fi

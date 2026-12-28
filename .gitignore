@@ -20,3 +20,5 @@ probes/nsh/app/.nsh/
 probes/nsh/app/.build/
 probes/expo/app/ios/
 probes/expo/app/.expo/
+# scripts/campaign.sh: keeps prune-build off this checkout between verbs
+.campaign-hold
