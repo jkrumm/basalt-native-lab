@@ -2,7 +2,7 @@
 
 What a real product hits next separates the six stacks more than the fixed lab app does, and app extensions are the dividing line. SwiftUI and Expo build widgets and Live Activities in, Expo through its first-party `expo-widgets`. Native Shell's packager lists and signs extensions, but the extension is your own Swift. With Tauri and Rune it is all by hand: your own Swift target, embedding and signing, helped at most by a community plugin for Tauri. CEF has no iOS, so no Live Activities. SwiftUI reaches almost every item with Apple's own frameworks, but it targets only Apple platforms.
 
-Media has its own limits. Tauri on CEF's stock build plays no H.264 video, so an app needs its own CEF build with proprietary codecs, and carries the patent licence, or a native player. VP9 did not play behind the locked screen, and that is not settled. Expo's `expo-image`, the image package the lab uses, clips Display P3 red to sRGB, while React Native's own `Image` keeps it. Evidence is graded as tried (run as a probe with a proof), lab (seen in the lab app) or docs (read at the pinned version on 2026-12-26). On the Mac, ten items were run as small probes on each stack that can do them. The screen was locked, so no share sheet or window was seen on it.
+Media has its own limits. Tauri on CEF's stock build plays no H.264 video, so an app needs its own CEF build with proprietary codecs, and carries the patent licence, or a native player. VP9 plays there once the console is open; only the locked screen had stalled it. Expo's `expo-image`, the image package the lab uses, clips Display P3 red to sRGB, while React Native's own `Image` keeps it. Evidence is graded as tried (run as a probe with a proof), lab (seen in the lab app) or docs (read at the pinned version on 2026-12-26). On the Mac, ten items were run as small probes on each stack that can do them. The screen was locked, so no share sheet or window was seen on it.
 
 Each cell is the answer and its grade: **built in**, **bridge** (a package, a plugin or own native code), **no** (not
 possible) or **?** (not known; the note says what settles it). "Bridge" covers very different amounts of work; the notes
@@ -67,7 +67,7 @@ SDK 58, Native Shell 0.11.0. Desktop answers are for macOS and Expo answers for 
 - **Rune:** `rune::Player` with `El::video`, frame read headless.
 - **Swift:** `AVPlayer`: H.264 played to 0.34 s.
 - **Tauri wry:** The `<video>` element: H.264 and VP9 both play (WKWebView).
-- **Tauri CEF:** H.264 is missing from the stock CEF build (`canPlayType` no, `DEMUXER_ERROR_NO_SUPPORTED_STREAMS`). An app needs a CEF built with `proprietary_codecs=true ffmpeg_branding=Chrome`, pointed to by `CEF_PATH`, and carries the H.264 patent licence itself, or it plays through a native AVPlayer. VP9 is reported as supported but did not play in the CEF window behind the locked console; not settled. Locked console may have stalled VP9. Settles it: probes/tauri/run.sh cef video on an unlocked console.
+- **Tauri CEF:** H.264 is missing from the stock CEF build (`canPlayType` no, `DEMUXER_ERROR_NO_SUPPORTED_STREAMS`). An app needs a CEF built with `proprietary_codecs=true ffmpeg_branding=Chrome`, pointed to by `CEF_PATH`, and carries the H.264 patent licence itself, or it plays through a native AVPlayer. VP9 plays: it stalled only behind the locked console and played on an open one (2026-12-28).
 - **Expo:** First-party `expo-video` (AVPlayer): status readyToPlay, the frame is on screen.
 - **Native Shell:** The video element loads and shows the H.264 clip in the simulator.
 

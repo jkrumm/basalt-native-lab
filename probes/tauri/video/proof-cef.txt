@@ -5,5 +5,4 @@ VideoDecoder supports VP9: true
 document.visibilityState: visible
 clip.mp4: readyState 0, networkState 3, error PipelineStatus::DEMUXER_ERROR_NO_SUPPORTED_STREAMS: FFmpegDemuxer: no supported streams, paused true
 clip.mp4 did not play: Failed to load because no supported source was found.; seek decoded nothing
-clip.webm: readyState 0, networkState 2, error none, paused false
-clip.webm did not play: no playback within 8 s; seek decoded nothing
+clip.webm played to 0.48 s; frame 160x96

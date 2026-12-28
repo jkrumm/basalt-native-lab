@@ -1,4 +1,4 @@
-# Video under CEF: what was checked (2026-12-26, locked console)
+# Video under CEF: what was checked (2026-12-26 locked console, 2026-12-28 open console)
 
 - H.264: `canPlayType` says no, `VideoDecoder.isConfigSupported` says false, the demuxer answers
   `DEMUXER_ERROR_NO_SUPPORTED_STREAMS`. That is the codec set of the CEF build, not the window.
@@ -7,5 +7,5 @@
   `visible`. No change with `--disable-background-media-suspend`, `--disable-backgrounding-occluded-windows`,
   `--disable-renderer-backgrounding`, `--disable-gpu`, `--disable-gpu-compositing`, `--in-process-gpu`,
   `--disable-accelerated-video-decode`, `--disable-audio-output`.
-- Not settled: whether the locked console stalls this pipeline. The same run on an unlocked console would settle it:
-  `probes/tauri/run.sh cef video`.
+- Settled on 2026-12-28: on an unlocked console the same `probes/tauri/run.sh cef video` plays `clip.webm` in the CEF
+  window (`proof-cef.txt`). The lock had stalled the pipeline; H.264 still fails.

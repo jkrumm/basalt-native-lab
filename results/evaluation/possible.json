@@ -94,11 +94,9 @@
   "stack": "tauri-cef",
   "grade": "tried",
   "answer": "bridge",
-  "how": "H.264 is missing from the stock CEF build (`canPlayType` no, `DEMUXER_ERROR_NO_SUPPORTED_STREAMS`). An app needs a CEF built with `proprietary_codecs=true ffmpeg_branding=Chrome`, pointed to by `CEF_PATH`, and carries the H.264 patent licence itself, or it plays through a native AVPlayer. VP9 is reported as supported but did not play in the CEF window behind the locked console; not settled.",
-  "evidence": "probes/tauri/video/NOTES.md",
-  "bridge": "own CEF build or a native AVPlayer view",
-  "remark": "Locked console may have stalled VP9.",
-  "settles": "probes/tauri/run.sh cef video on an unlocked console"
+  "how": "H.264 is missing from the stock CEF build (`canPlayType` no, `DEMUXER_ERROR_NO_SUPPORTED_STREAMS`). An app needs a CEF built with `proprietary_codecs=true ffmpeg_branding=Chrome`, pointed to by `CEF_PATH`, and carries the H.264 patent licence itself, or it plays through a native AVPlayer. VP9 plays: it stalled only behind the locked console and played on an open one (2026-12-28).",
+  "evidence": "probes/tauri/video/proof-cef.txt",
+  "bridge": "own CEF build or a native AVPlayer view"
  },
  {
   "item": "video",
