@@ -70,7 +70,7 @@ main display; the window size is in each run's file.
 | `photos.grid` | rectangle: the grid's visible part |
 | `photos.cell` | a thumbnail in the first row. A click changes something on screen; a double click opens the viewer |
 | `viewer.image` | rectangle: the photo in the viewer. A double click toggles fit and 1:1 |
-| `viewer.filmstrip.start` | a thumbnail of the filmstrip near its left edge |
+| `viewer.filmstrip.start` | a thumbnail of the filmstrip, left of `end`; on a Mac arm the drag between them scrubs 14 photos (spec/comparability.md) |
 | `viewer.filmstrip.end` | the filmstrip near its right edge: a drag from end to start scrubs to later photos |
 | `board.card` | rectangle: the first card of the first column. A double click on its centre edits the title |
 | `board.column2` | rectangle: the visible card area of the second column |
@@ -108,7 +108,7 @@ KPIs it times.
 | `wait_ready` | `timeout_s` (30) | waits for `lab.ready` and the frame that shows it; times `cold-start`, `warm-start` |
 | `goto` | `screen` | clicks `nav.<screen>` |
 | `settle` | `seconds` | waits; times `idle-cpu`, `idle-mem`, `mem-10k`, `mem-retained` |
-| `wheel` | `target`, `seconds`, `velocity`, `floor`, `pulse_s` (2), `until` | scrolls down at a speed that swings between `velocity` and `floor` (points a second). `until: "end"` stops when nothing moves for 1 s, and `seconds` is then the limit (the iPhone runner looks and limits differently: harness/ios-runner/AGENTS.md); times `scroll-p95`, `hitch-ratio` |
+| `wheel` | `target`, `seconds`, `velocity`, `floor`, `pulse_s` (2), `until` | scrolls down at a speed that swings between `velocity` and `floor` (points a second). `until: "end"` stops when nothing moves for 3 s, notes in the result how far the wheel turned, and `seconds` is then the limit (the iPhone runner looks and limits differently: harness/ios-runner/AGENTS.md); times `scroll-p95`, `hitch-ratio` |
 | `key` | `key` (`cmd+k`), `count` | presses; times `tti` |
 | `click` | `target` or `targets`, `clicks`, `count` | clicks each target, `count` times round; times `tti` |
 | `drag` | `from`, `to`, `count` | presses, moves, releases |

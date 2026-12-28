@@ -277,6 +277,8 @@ final class Runner {
         let start = Clock.now(), period = 1000.0 / 240
         var due = start, last = start, carry = 0.0, lastCheck = start
         var phase = Input.WheelPhase.began
+        // How far the wheel had turned at the last change on screen, and the longest the screen stood before moving on.
+        var turned = 0.0, turnedAtChange = 0.0, changed = display.lastChangeMs, longestStill = 0.0
         while Clock.now() - start < wheel.seconds * 1000 {
             due += period
             Clock.sleep(until: due)
@@ -287,15 +289,27 @@ final class Runner {
             carry -= points
             try Input.wheel(Int32(points), at: at, phase: phase, on: try pid())
             phase = .changed
+            turned += points
+            let latest = display.lastChangeMs
+            if latest != changed {
+                if changed > start { longestStill = max(longestStill, latest - changed) }
+                changed = latest
+                turnedAtChange = turned
+            }
             if now - lastCheck > 1000 {
                 lastCheck = now
                 guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while scrolling") }
             }
-            if wheel.untilEnd, now - start > 1500, now - display.lastChangeMs > 1000 { break }
+            // A lazy document can stand for over a second while it lays out the next part: one second ended s11 mid-book.
+            if wheel.untilEnd, now - start > 1500, now - latest > 3000 { break }
         }
         let end = Clock.now()
         try Input.wheel(0, at: at, phase: .ended, on: try pid())
         if wheel.untilEnd, end - start >= wheel.seconds * 1000 { throw LabError.failed("the end was not reached in \(Int(wheel.seconds)) s") }
+        if wheel.untilEnd {
+            result.notes.append(
+                "wheel on \(wheel.target.label) to the end: \(Int(turnedAtChange)) pt in \(Int((changed - start) / 1000)) s, longest still \(Int(longestStill)) ms")
+        }
         Clock.sleep(ms: 100)   // the last frames are still on their way
         guard let stats = Frames.scroll(display.snapshot(), from: start, to: end, refreshMs: display.refreshMs) else {
             throw LabError.failed("nothing moved during the scroll")
