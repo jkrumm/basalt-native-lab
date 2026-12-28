@@ -54,8 +54,8 @@ declare module '@tanstack/react-router' {
 // Push updates: `live={bindInvalidation(queryClient, channel, o)}` here (docs/bind-invalidation.md).
 // The icon defaults the shipped basalt rule names (16 px, 1.5 px stroke): one provider per React root.
 // The port first: a launch argument may name the screen to open, and `thumbSrc` needs the scheme's origin.
-// In a function, never top-level await: a route chunk imports from the entry's chunk, so a navigation
-// awaited while this module still evaluates never resolves and nothing renders.
+// In a function, not top-level await: the measured startup shape. basalt-ui 3.68.0 no longer blanks a
+// top-level await (issue_12073), so this is a choice, not a workaround.
 async function boot(): Promise<void> {
   const port = await readPort()
   await initImages().catch(() => undefined)

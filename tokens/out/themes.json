@@ -246,6 +246,15 @@
             1
           ]
         },
+        "ease.linear": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
         "stagger": {
           "kind": "duration",
           "value": 30,
@@ -513,6 +522,15 @@
           "kind": "cubicBezier",
           "value": [
             0.4,
+            0,
+            1,
+            1
+          ]
+        },
+        "ease.linear": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
             0,
             1,
             1
@@ -790,6 +808,15 @@
             1
           ]
         },
+        "ease.linear": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
         "stagger": {
           "kind": "duration",
           "value": 30,
@@ -1057,6 +1084,15 @@
           "kind": "cubicBezier",
           "value": [
             0.4,
+            0,
+            1,
+            1
+          ]
+        },
+        "ease.linear": {
+          "kind": "cubicBezier",
+          "value": [
+            0,
             0,
             1,
             1

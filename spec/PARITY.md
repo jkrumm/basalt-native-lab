@@ -361,7 +361,8 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 
 ## Accessibility walk, Mac
 
-What `labdrive a11y` still fails after one try per gap (`spec/a11y.md`; 2026-12-28, the mini's console). rune-mac passes all 12.
+What `labdrive a11y` still fails after one try per gap (`spec/a11y.md`; 2026-12-28, the mini's console). rune-mac passes all 12. The three Tauri gaps (A2, A3)
+came from basalt-ui and are gone with 3.68.0 (issue_12433: walked on tauri-cef and tauri-wry with stubbed reader series).
 
 | Arm | Item | What stays |
 |-|-|-|
@@ -369,6 +370,3 @@ What `labdrive a11y` still fails after one try per gap (`spec/a11y.md`; 2026-12-
 | swift-mac | A12 | VoiceOver meets the toolbar's scheme button before the viewer's Close; neither a placement nor moving the item to the detail column changed the order (no public issue tracker) |
 | nsh-mac | A8 | nsh drops a heading's level on macOS, its Markdown headings included (longbridge/nsh#8626) |
 | nsh-mac | A11 | The search field reaches macOS as its 19 pt text line, not its box |
-| tauri-cef | A3 | basalt-ui's sidebar links sit in a group, not a list; Chromium gives them no position (WebKit does) |
-| tauri-cef | A2 | basalt-ui's chart plot is a pressable group |
-| tauri-wry | A2 | basalt-ui's toast viewport is a pressable group in WebKit |
