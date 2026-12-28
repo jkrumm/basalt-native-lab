@@ -172,7 +172,14 @@ done <<<"$list"
 pages="$lab/owner/$campaign"
 mkdir -p "$pages"
 cp -R "$kit/pages/." "$pages/"
-"$jq" -n --arg c "$campaign" --arg a "$real" '{campaign: $c, arms: ($a | split(","))}' \
+# One VoiceOver list for both platforms (PROTOCOL.md section 2): the Mac arms measured here and the iPhone arms.
+phones=""
+for f in "$root"/arms/*/arm*.toml "$root"/arms/*/*/arm*.toml; do
+  [ -f "$f" ] && grep -Eq '^platform[[:space:]]*=[[:space:]]*"ios"' "$f" && ! grep -q '^hello_of' "$f" || continue
+  phones="$phones,$(sed -n 's/^id[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -n 1)"
+done
+"$jq" -n --arg c "$campaign" --arg a "$real" --arg p "$phones" \
+  '($a | split(",")) as $mac | {campaign: $c, arms: $mac, voiceover: ($mac + ($p | split(",") | map(select(. != ""))))}' \
   | sed '1s/^/globalThis.LAB_CAMPAIGN = /' >"$pages/campaign.js"
 
 if ! "$labdrive" grants; then

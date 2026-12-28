@@ -9,6 +9,7 @@ The owner lane kit (docs/PROTOCOL.md section 1): what runs and is rated on the M
 - A newly built driver's first capture can raise macOS's screen recording confirmation, which rejects every run until someone answers it: after `make deploy-kit`, have one run made with the owner present.
 - `lab-owner-run --check` prints power, grants, signposts, gates, core and disk and changes nothing; run it over ssh before a night. The load gate's always-on processes go in the MacBook's `~/.config/basalt-native-lab/gate-baseline` (harness/sampler/AGENTS.md), never in git.
 - Hello twins are measured, never rated, walked by VoiceOver or snapped.
+- The VoiceOver page lists the Mac arms measured there and every iPhone arm of the kit (`voiceover` in `campaign.js`).
 - The pages are classic scripts without a build, because they open from `file://`; their logic hangs on `globalThis` so that `bun test ./harness/owner/tests` (in `check-fast`) can load it.
 - `make rating-set CAMPAIGN=c` reads `results/c/frames/{mac,phone}`. The key `results/c/rating/rating-key.json` never leaves the dev host, and the set names no arm.
 - `make collect-owner CAMPAIGN=c [DRY=1]` replaces `results/c/owner` and packs.

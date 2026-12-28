@@ -18,7 +18,7 @@ globalThis.LabLanding = {
 
 if (globalThis.document) {
   const { el, withSet, load, store, download } = LabPage;
-  const { campaign, arms } = LAB_CAMPAIGN;
+  const { campaign, voiceover: arms } = LAB_CAMPAIGN;
   withSet(campaign, (set) => {
     const main = document.getElementById("main");
     main.append(el("h1", { textContent: `Basalt Lab: ${campaign}` }));

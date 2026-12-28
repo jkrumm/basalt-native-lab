@@ -29,6 +29,10 @@ arm expo expo-ios ios 'build = "echo built >>$MAKE_LOG"' arm-ios.toml
 echo '{"dependencies":{"expo":"58.0.0"}}' >"$repo/arms/expo/lab/package.json"
 printf '#!/bin/sh\n[ "$1" != --alone ] || shift\nSTAND_SLOT=1 "$@"\n' >"$repo/scripts/apple-slot"
 chmod +x "$repo/scripts/apple-slot"
+# The iPhone runner's walk: its a11y.json in --out.
+mkdir -p "$repo/harness/ios-runner/Scripts"
+printf '#!/bin/sh\nwhile [ "$1" != --out ]; do shift; done\nmkdir -p "$2" && echo "[]" >"$2/a11y.json"\n' >"$repo/harness/ios-runner/Scripts/run.sh"
+chmod +x "$repo/harness/ios-runner/Scripts/run.sh"
 
 # make: logs its arguments; the selftest prints what SELFTEST says; the cost steps write the files the real ones do; a
 # Mac lane is the stand-in labdrive and the phone lane writes its lane file.
@@ -148,6 +152,7 @@ said "no phone lane" || fail "the missing phone lane is not named"
 if PHONE=pending campaign phone campaign-1; then fail "a phone away passed"; fi
 said "phone lane pending: away" || fail "the pending phone is not named"
 campaign phone campaign-1 || fail "the phone lane"
+[[ -f "$repo/results/campaign-1/phone/a11y/expo-ios.json" ]] || fail "the phone verb left no accessibility walk of an iPhone arm"
 logged 'measure LANE=phone ARMS=all CAMPAIGN=campaign-1 slot=' || fail "the phone lane has no slot limit"
 campaign builds campaign-1 || fail "builds"
 logged 'kpi-build ARM=expo-ios' || fail "an iPhone arm's build was not timed"

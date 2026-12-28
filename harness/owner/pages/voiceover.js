@@ -28,7 +28,7 @@ globalThis.LabVoiceOver = {
 
 if (globalThis.document) {
   const { el, load, store, download } = LabPage;
-  const { campaign, arms } = LAB_CAMPAIGN;
+  const { campaign, voiceover: arms } = LAB_CAMPAIGN;
   const key = `voiceover-${campaign}`;
   const answers = load(key, {});
   const main = document.getElementById("main");

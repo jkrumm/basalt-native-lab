@@ -98,6 +98,8 @@ function kit() {
   put(join(kit, "pages/index.html"), "");
   put(join(kit, "root/arms/x/arm-hello.toml"), 'id = "x-mac-hello"\nhello_of = "x-mac"\nplatform = "macos"\n[targets]\n');
   mkdirSync(join(apps, "H.app"), { recursive: true });
+  put(join(kit, "root/arms/y/arm-ios.toml"), 'id = "y-ios"\nplatform = "ios"\n');
+  put(join(kit, "root/arms/y/arm-ios-hello.toml"), 'id = "y-ios-hello"\nhello_of = "y-ios"\nplatform = "ios"\n');
   put(join(kit, "core-shas"), "abc1234ffff\n");
   put(join(kit, "sampler"), `#!/bin/sh\necho "sampler $*" >>"${calls}"\n`);
   put(join(kit, "labdrive.app/Contents/MacOS/labdrive"), `#!/bin/sh
@@ -136,6 +138,9 @@ test("lab-owner-run measures, walks and snaps the installed arms, then writes do
   expect(log).toContain(`--frames ${join(lab, "results/c1/owner/frames")}`); // over the campaign's own signpost stream
   expect(log).not.toMatch(/(a11y|snap) .*x-mac-hello/);
   expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).not.toContain("hello");
+  // one VoiceOver list for both platforms: the iPhone arm is on it, and only there
+  const pages = JSON.parse(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8").replace(/^globalThis\.LAB_CAMPAIGN = /, ""));
+  expect([pages.arms, pages.voiceover]).toEqual([["x-mac"], ["x-mac", "y-ios"]]);
   expect(existsSync(join(lab, "results/c1/owner/frames/x-mac/photos-dark.png"))).toBe(true);
   expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).toStartWith("globalThis.LAB_CAMPAIGN = {");
   expect(existsSync(join(lab, "run.lock"))).toBe(false);

@@ -7,7 +7,7 @@
 #            master and pushes the tag. Quiet window.
 #   prepare  notarize, deploy, verify, deploy-kit, the release build of every arm, kpi-size, kpi-loc, arm-check.
 #   mac      the agent lane. Quiet window, hours.
-#   phone    the phone lane. Quiet window, hours.
+#   phone    the phone lane, then the accessibility walk of every iPhone arm. Quiet window, hours.
 #   builds   kpi-build of every arm, then the Mac apps again. A host with load under 1.
 #   close    report-data, pending.json, pack.
 # A failed step is named and the later ones still run; exit 1 when a step left something undone. A tag that is not
@@ -235,7 +235,20 @@ phone() {
   # A phone away ends the runner with 0: its lane file says what it left.
   local state
   state="$(jq -r 'if .status == "ok" then "ok" else "\(.status): \(.reason)" end' "$out/phone/lane.json")" || state="no readable lane file"
-  [[ "$state" == ok ]] || failed+=("phone lane $state")
+  [[ "$state" == ok ]] || { failed+=("phone lane $state"); return; }
+  local arm ids
+  ids="$("$here/arms.sh" ids ios)" || die "arms.sh ids ios failed"
+  for arm in $ids; do
+    [[ "$arm" == *-hello ]] || step "a11y $arm" phone_a11y "$arm"
+  done
+}
+
+# The automatic accessibility items of an iPhone arm (spec/a11y.md), where report-data reads them.
+phone_a11y() { # <arm>
+  local file bundle
+  file="$("$here/arms.sh" file "$1")" && bundle="$("$here/arms.sh" field "$1" bundle_id)" || return 1
+  "$here/apple-slot" harness/ios-runner/Scripts/run.sh a11y --bundle "$bundle" --arm "$file" --out "$work/a11y-$1" || return 1
+  mkdir -p "$out/phone/a11y" && cp "$work/a11y-$1/a11y.json" "$out/phone/a11y/$1.json"
 }
 
 builds() {
