@@ -198,32 +198,51 @@ pub fn screen(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let env = s.settings.env(KitEnv::of(cx));
     let body = col().key("screen-theme").w_full().grow(1.0).min_h(0.0);
     let pad = kit::controls(k).padding_x;
-    if s.phone {
+    if s.phone && k.text_scale() > STACK_SCALE {
+        // Large text: each label stands over its control, and the panel scrolls with the preview instead of floating
+        // over more of the screen than it leaves.
+        let panel = controls(s, k, &env, true).fill(k.c.layer_01).radius(14.0);
+        body.child(preview(s, k, &env, pad, Some(panel)))
+    } else if s.phone {
         // The preview scrolls under the floating panel, so the frosted fill has something to frost.
         let width = cx.window_size().0 - 2.0 * pad;
         let height = 5.0 * kit::controls(k).height + 6.0 * pad;
-        let panel = surface(s, controls(s, k, &env), k.c.layer_01)
+        let panel = surface(s, controls(s, k, &env, false), k.c.layer_01)
             .absolute(pad, pad)
             .w(width)
             .radius(14.0);
-        body.child(preview(s, k, &env, height + 2.0 * pad))
+        body.child(preview(s, k, &env, height + 2.0 * pad, None))
             .child(panel)
     } else {
         // A band the width of the detail: a material shows what is behind the window, so no fill may surround it.
-        body.child(surface(s, controls(s, k, &env), k.c.layer_01).w_full())
-            .child(preview(s, k, &env, pad))
+        body.child(surface(s, controls(s, k, &env, false), k.c.layer_01).w_full())
+            .child(preview(s, k, &env, pad, None))
     }
 }
 
-fn controls(s: &State, k: &Kit, env: &KitEnv) -> El {
+/// Above this text scale a label and its segments no longer share an iPhone's width.
+const STACK_SCALE: f32 = 1.3;
+
+fn controls(s: &State, k: &Kit, env: &KitEnv, stacked: bool) -> El {
     let t = s.settings;
     let pad = kit::controls(k).padding_x;
     let labelled = |name: &'static str, control: El| {
+        if stacked {
+            return col()
+                .gap(4.0)
+                .child(text(name).font(k.ty.body).color(k.c.text_muted))
+                .child(control);
+        }
         row()
             .h(kit::controls(k).height)
             .gap(pad)
             .center_y()
-            .child(text(name).w(64.0).font(k.ty.body).color(k.c.text_muted))
+            .child(
+                text(name)
+                    .w(k.text_size(64.0))
+                    .font(k.ty.body)
+                    .color(k.c.text_muted),
+            )
             .child(control)
     };
     let mut accents = row().gap(pad).center_y();
@@ -336,7 +355,7 @@ fn segments<V: Copy + PartialEq + 'static, const N: usize>(
 }
 
 /// T6: a swatch of every colour role of the set on show, then the type scale.
-fn preview(s: &State, k: &Kit, env: &KitEnv, top: f32) -> El {
+fn preview(s: &State, k: &Kit, env: &KitEnv, top: f32, lead: Option<El>) -> El {
     let set = kit::set(env.dark, env.increased_contrast, s.settings.accent);
     let pad = kit::controls(k).padding_x;
     let heading = |title: &str| {
@@ -350,7 +369,7 @@ fn preview(s: &State, k: &Kit, env: &KitEnv, top: f32) -> El {
         swatches = swatches.child(
             row()
                 .key(format!("role-{id}"))
-                .w(164.0)
+                .w(k.text_size(164.0))
                 .h(kit::controls(k).height)
                 .gap(8.0)
                 .center_y()
@@ -372,7 +391,7 @@ fn preview(s: &State, k: &Kit, env: &KitEnv, top: f32) -> El {
         scale = scale.child(
             text(format!("{name} {size}: The quick brown fox"))
                 .key(format!("type-{name}"))
-                .font(TextStyle::new(size, 400.0))
+                .font(k.text(TextStyle::new(size, 400.0)))
                 .color(k.c.text_base),
         );
     }
@@ -390,6 +409,7 @@ fn preview(s: &State, k: &Kit, env: &KitEnv, top: f32) -> El {
                 .pt(top)
                 .pb(pad)
                 .gap(pad)
+                .children(lead)
                 .child(heading("Colour roles"))
                 .child(swatches)
                 .child(heading("Type scale"))

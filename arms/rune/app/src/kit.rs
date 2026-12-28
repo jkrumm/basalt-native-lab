@@ -106,7 +106,15 @@ fn kit(set: &ThemeSet, density: Density) -> Kit {
     k
 }
 
-/// A theme of one accent and density that follows the appearance and contrast of the environment it is asked for.
+/// The largest text scale the app draws: `accessibility-large`, 33 points where the default draws 17. Above it the
+/// iPhone's two Board columns and chips no longer hold their labels.
+pub const MAX_TEXT_SCALE: f32 = 33.0 / 17.0;
+
+/// A theme of one accent and density that follows the appearance, contrast and text size (iOS Dynamic Type; always
+/// 1.0 on the Mac) of the environment it is asked for.
 pub fn theme(accent: &'static str, density: Density) -> KitTheme {
-    KitTheme::new(move |env: &KitEnv| kit(&set(env.dark, env.increased_contrast, accent), density))
+    KitTheme::new(move |env: &KitEnv| {
+        kit(&set(env.dark, env.increased_contrast, accent), density)
+            .with_text_scale(env.text_scale.min(MAX_TEXT_SCALE))
+    })
 }

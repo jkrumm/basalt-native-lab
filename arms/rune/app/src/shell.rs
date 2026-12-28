@@ -90,6 +90,8 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
 pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
     let [top, _, bottom, _] = cx.safe_area();
     let on_photos = s.screen == Screen::Photos && !s.hello;
+    // The top bars and the tab bar keep their size, as UIKit's do; the search field and the content grow.
+    let fixed = k.with_text_scale(1.0);
     // The iPhone's viewer is full screen: its bar, the photo and the strip, over the tabs.
     if on_photos && s.photos.viewing {
         let bar = row()
@@ -99,7 +101,7 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
             .px(16.0)
             .gap(8.0)
             .center_y()
-            .children(photos::buttons(s, k));
+            .children(photos::buttons(s, &fixed));
         let bar = theme::surface(s, bar, k.c.page);
         let body = photos::screen(s, k, cx);
         let mut layer = Vec::new();
@@ -129,11 +131,11 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .child(
                     text(s.screen.title())
                         .key("navbar-title")
-                        .font(k.ty.body_medium)
+                        .font(fixed.ty.body_medium)
                         .color(k.c.text_base),
                 )
                 .children(if on_photos {
-                    photos::buttons(s, k)
+                    photos::buttons(s, &fixed)
                 } else {
                     Vec::new()
                 }),
@@ -145,7 +147,7 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .pb(8.0)
                 .gap(8.0)
                 .child(search_field(s, k).grow(1.0))
-                .child(scheme_button(s, k)),
+                .child(scheme_button(s, &fixed)),
         );
     let bar = theme::surface(s, bar, k.c.page);
     let tabs = row()
@@ -154,7 +156,7 @@ pub fn phone(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
         .label("Screens")
         .w_full()
         .pb(bottom)
-        .children(Screen::ALL.map(|screen| tab(s, k, screen)));
+        .children(Screen::ALL.map(|screen| tab(s, &fixed, screen)));
     let tabs = theme::surface(s, tabs, k.c.layer_01);
     let mut body = col()
         .key("detail")
@@ -205,6 +207,7 @@ fn tab(s: &State, k: &Kit, screen: Screen) -> El {
         .on_press(move |s: &mut State, tx: &mut Tx| s.navigate(screen, tx))
         .child(
             text(screen.title())
+                .key(format!("{}-label", screen.nav_key()))
                 .font(if selected {
                     k.ty.small_medium
                 } else {
@@ -235,7 +238,7 @@ fn search_field(s: &State, k: &Kit) -> El {
         k,
         text_input(&s.search, k.ty.body)
             .single_line()
-            .h(24.0)
+            .h(k.text_size(24.0))
             .key("search")
             .label("Search")
             .color(k.c.text_base)

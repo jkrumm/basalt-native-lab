@@ -20,6 +20,15 @@ use crate::{Screen, State, actions, motion::SELECTION_SPRING, theme};
 /// A card with its gap, fixed so a column virtualises without measuring.
 pub const ROW: f32 = 64.0;
 const CARD: f32 = 56.0;
+
+/// A card holds two lines of text, so it grows with the text; the gap under it does not.
+fn card_height(scale: f32) -> f32 {
+    CARD * scale
+}
+
+fn row_height(scale: f32) -> f32 {
+    card_height(scale) + ROW - CARD
+}
 /// Palette rows at most.
 const RESULTS: usize = 20;
 const PALETTE_WIDTH: f32 = 480.0;
@@ -515,7 +524,7 @@ impl State {
         tx.scroll_to_instant(
             column_scroll_key(c),
             0.0,
-            (r as f32 * ROW - 2.0 * ROW).max(0.0),
+            (r.saturating_sub(2) as f32) * row_height(self.text_scale.get()),
         );
     }
 
@@ -730,9 +739,11 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
         accent: k.c.text_accent,
     };
     let (title_style, label_style) = (k.ty.body, k.ty.small);
+    let scale = k.text_scale();
+    let (card_h, row_h) = (card_height(scale), row_height(scale));
     let list = col().w_full().growth(GrowthSpec::default()).virtual_rows(
         cards.len(),
-        ROW,
+        row_h,
         move |s: &State, i| Cow::Owned(format!("card-{}", s.board.cards[c][i].id)),
         move |s: &State, i| {
             let card = &s.board.cards[c][i];
@@ -752,7 +763,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
             };
             let face = row()
                 .w_full()
-                .h(CARD)
+                .h(card_h)
                 .pl(12.0)
                 .pr(6.0)
                 .gap(8.0)
@@ -766,11 +777,11 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                             .color(colors.muted),
                     ),
                 )
-                .child(badge(s, card, editing, label_style, colors));
+                .child(badge(s, card, editing, label_style, scale, colors));
             col()
                 .w_full()
-                .h(ROW)
-                .pb(ROW - CARD)
+                .h(row_h)
+                .pb(row_h - card_h)
                 .px(4.0)
                 .child(
                     face.border(2.0, colors.accent.alpha(if selected { 1.0 } else { 0.0 }))
@@ -790,7 +801,7 @@ fn column(s: &State, k: &Kit, c: usize) -> El {
                             s.open_menu(id, point.window(), tx);
                         }
                     } else if let Some((to, row)) = s.board.locate(id) {
-                        s.move_card(drag.0, to, row + usize::from(point.y > ROW / 2.0), tx);
+                        s.move_card(drag.0, to, row + usize::from(point.y > row_h / 2.0), tx);
                     }
                 })
         },
@@ -884,15 +895,23 @@ fn editor(s: &State, id: i64, estimate: bool, style: TextStyle, ink: rune::Color
 }
 
 /// The estimate on a card (C1), a dash for none; a press edits it.
-fn badge(s: &State, card: &Card, editing: bool, style: TextStyle, colors: Colors) -> El {
+fn badge(
+    s: &State,
+    card: &Card,
+    editing: bool,
+    style: TextStyle,
+    scale: f32,
+    colors: Colors,
+) -> El {
     let id = card.id;
-    let slot = row().key(format!("estimate-{id}")).w(44.0).h(44.0).center();
+    let side = (28.0 * scale).max(44.0);
+    let slot = row().key(format!("estimate-{id}")).w(side).h(side).center();
     if editing && s.board.editing_estimate {
         return slot.child(
             editor(s, id, true, style, colors.ink)
                 .single_line()
                 .label("Estimate")
-                .w(32.0),
+                .w(32.0 * scale),
         );
     }
     let number = card.estimate.map(|e| e.to_string());
@@ -905,8 +924,8 @@ fn badge(s: &State, card: &Card, editing: bool, style: TextStyle, colors: Colors
         .on_press(move |s: &mut State, tx: &mut Tx| s.begin_estimate(id, tx))
         .child(
             row()
-                .w(28.0)
-                .h(22.0)
+                .w(28.0 * scale)
+                .h(22.0 * scale)
                 .center()
                 .radius(11.0)
                 .fill(colors.page)
@@ -934,7 +953,7 @@ struct Colors {
 
 fn search_input(s: &State, k: &Kit) -> El {
     row()
-        .h(36.0)
+        .h(k.text_size(36.0))
         .w_full()
         .px(12.0)
         .radius(8.0)

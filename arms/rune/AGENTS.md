@@ -21,6 +21,9 @@ empty screens, no core). Rune is pinned by rev in `Cargo.toml`; read its source 
 - `theme.rs`: the Theme settings and screen. Every bar takes its fill through `theme::surface`; a Mac material shows what is
   behind the window, so no ancestor of one may paint a fill (Rune draws none on the material element either: the tint is a child), and a surface over content (palette, menus, find bar) takes
   `theme::frosted` or `theme::frosted_menu` instead.
+- Text follows iOS Dynamic Type through the Kit's text scale (`kit.rs`, capped at `accessibility-large`): a fixed
+  height that holds text goes through `Kit::text_size`, a `TextStyle` made outside `Kit::ty` through `Kit::text`. The
+  top bar and tab bar keep their size. The Mac reports 1.0.
 - `reader.rs`: the Reader. A virtual list keys each row's root itself (a handler's target is a child of it), and the kit
   chart's hover bands take a finger's press, so only the Mac has them. The corpus is read from the bundle's `reader/`
   (both bundle scripts copy it), else from `dataset/reader`.

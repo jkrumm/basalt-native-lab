@@ -104,6 +104,8 @@ pub struct State {
     broken: bool,
     /// The window's width as the last view build saw it, for the iPhone's column pages.
     width: Cell<f32>,
+    /// The text scale of the kit the last view build drew with, for handlers that reckon in row heights.
+    text_scale: Cell<f32>,
     pub photos: Photos,
     kit_theme: KitTheme,
     control: Option<Control>,
@@ -137,6 +139,7 @@ impl Default for State {
             db: None,
             broken: false,
             width: Cell::new(393.0),
+            text_scale: Cell::new(1.0),
             photos: Photos::default(),
             kit_theme: kit::theme(kit::ACCENTS[0], theme::Density::default()),
             control: None,
@@ -242,6 +245,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let k = s.kit(KitEnv::of(cx));
     s.built.set(Some(s.screen));
     s.width.set(cx.window_size().0);
+    s.text_scale.set(k.text_scale());
     if s.phone {
         shell::phone(s, &k, cx)
     } else {

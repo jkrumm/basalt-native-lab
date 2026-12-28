@@ -16,6 +16,7 @@ mod photos;
     reason = "State is set up field by field"
 )]
 mod reader;
+mod text_scale;
 #[expect(
     clippy::field_reassign_with_default,
     reason = "State is set up field by field"
