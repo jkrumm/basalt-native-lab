@@ -74,7 +74,7 @@ export const TYPE_SCALE = ["micro", "xs", "sm", "md", "base", "lg", "display"].m
 });
 
 /** T5: the height of controls and rows, the token set's control height when compact and its row height when regular. */
-const HEIGHT = { compact: points("size.ctl-h"), regular: points("size.row-h") } as const;
+export const HEIGHT = { compact: points("size.ctl-h"), regular: points("size.row-h") } as const;
 export type Density = keyof typeof HEIGHT;
 
 /** Every colour role of a set under its own name, "surface.card" as `surface-card`, and the shadcn names. */

@@ -39,6 +39,15 @@ test("large_text_theme_rows_hold_their_text", async () => {
   }
 });
 
+/** The header's search field at accessibility-extra-extra-extra-large (53 pt, 3.12 times the 17 pt body). */
+test("large_text_search_field_holds_its_placeholder", async () => {
+  const app = await open("../App.tsx", { ...PHONE, fontScale: 3.12 });
+  await app.waitFor("label:Search");
+  const field = app.layout("label:Search");
+  // text-sm is 14 pt; its line at this size is taller than the field would be at the fixed control height.
+  expect(field && field.height >= 14 * 3.12).toBe(true);
+});
+
 test("large_text_board_cards_hold_their_title", async () => {
   const app = await open("../App.tsx", PHONE);
   await app.keyboard.press("mod+2");
