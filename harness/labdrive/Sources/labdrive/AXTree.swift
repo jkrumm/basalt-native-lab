@@ -86,10 +86,13 @@ enum AXTree {
         ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"].contains(subrole) || role == "AXScrollBar"
     }
 
-    private static func node(_ element: AXUIElement, depth: Int, budget: inout Int) -> A11yNode {
+    private static func node(_ element: AXUIElement, parent: String = "", depth: Int, budget: inout Int) -> A11yNode {
         budget -= 1
         let axRole = string(element, kAXRoleAttribute), subrole = string(element, kAXSubroleAttribute)
-        let kind = role(axRole, subrole)
+        var kind = role(axRole, subrole)
+        var actions: CFArray?
+        AXUIElementCopyActionNames(element, &actions)
+        let pressable = (actions as? [String])?.contains(kAXPressAction) ?? false
         var label = string(element, kAXDescriptionAttribute)
         if label.isEmpty { label = string(element, kAXTitleAttribute) }
         if label.isEmpty, let by = attribute(element, kAXTitleUIElementAttribute) {
@@ -99,14 +102,15 @@ enum AXTree {
         let raw = attribute(element, kAXValueAttribute)
         let value = raw.map { "\($0)" }
         if label.isEmpty, kind == .text { label = value ?? "" }
+        // A web list's option reaches macOS as static text with its place in the set: it is the list's item, as a row is.
+        // WebKit gives plain text a position too, so only a pressed one directly in a list counts.
+        if kind == .text, parent == "AXList", pressable, attribute(element, "AXARIAPosInSet") != nil { kind = .cell }
 
         var settable = DarwinBoolean(false)
         AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable)
         var selected = (attribute(element, kAXSelectedAttribute) as? NSNumber)?.boolValue
         if let current = attribute(element, "AXARIACurrent") as? String { selected = current != "false" }
         if selected == nil, kind == .radio || kind == .tab, let on = raw as? NSNumber { selected = on.boolValue }
-        var actions: CFArray?
-        AXUIElementCopyActionNames(element, &actions)
         let level = kind == .heading
             ? ((raw as? NSNumber)?.intValue ?? (attribute(element, "AXHeadingLevel") as? NSNumber)?.intValue).flatMap { $0 > 0 ? $0 : nil }
             : nil
@@ -118,12 +122,14 @@ enum AXTree {
             for child in elements(element, kAXChildrenAttribute) where budget > 0 {
                 if let title, CFEqual(child, title) { continue }
                 if isSystem(string(child, kAXRoleAttribute), string(child, kAXSubroleAttribute)) { continue }
-                children.append(node(child, depth: depth + 1, budget: &budget))
+                children.append(node(child, parent: axRole, depth: depth + 1, budget: &budget))
             }
         }
+        // WebKit gives every element an AXIndex: only a row's says where it stands in a set.
+        let positioned = attribute(element, "AXARIAPosInSet") != nil || (kind == .row && attribute(element, kAXIndexAttribute) != nil)
         return A11yNode(role: kind, label: label, value: value, settable: settable.boolValue, selected: selected,
-                        positioned: attribute(element, kAXIndexAttribute) != nil || attribute(element, "AXARIAPosInSet") != nil,
-                        level: level, pressable: (actions as? [String])?.contains(kAXPressAction) ?? false,
+                        positioned: positioned,
+                        level: level, pressable: pressable,
                         frame: frame(element), children: children)
     }
 }

@@ -124,6 +124,24 @@ private func describe(_ node: A11yNode) -> String {
 
 private func shown(_ node: A11yNode) -> Bool { node.frame.width > 0 && node.frame.height > 0 }
 
+/// A side of at most this many points is a sliver: a focus guard, a visually hidden text, what a scroller clipped away.
+private let sliver: CGFloat = 2
+
+/// The press belongs to what it holds: a delegated handler on a web container, not a control of its own.
+private func holdsControls(_ node: A11yNode) -> Bool {
+    node.children.contains { $0.pressable || $0.role.actionable || holdsControls($0) }
+}
+
+/// A split view's divider that a stack reports as a slider: the other stacks report theirs as no control at all.
+private func divider(_ node: A11yNode, in window: CGRect) -> Bool {
+    node.role == .slider && node.name.isEmpty && node.frame.width <= 8 && node.frame.height >= window.height / 2
+}
+
+/// Whether a reader finds anything in it: an empty container has no place in the reading order.
+private func readable(_ node: A11yNode) -> Bool {
+    ![.group, .list, .other].contains(node.role) || !(node.value ?? "").isEmpty || node.children.contains(where: readable)
+}
+
 private struct Judge {
     let capture: A11yCapture
     let platform: A11yPlatform
@@ -143,6 +161,23 @@ private struct Judge {
             for child in node.children { walk(child, up + [node]) }
         }
         walk(capture.root, [])
+    }
+
+    /// In the window and more than a sliver of it. The same question for a DOM, which keeps what a scroller hides in the
+    /// tree, and for native lazy views, which do not.
+    private func visible(_ node: A11yNode) -> Bool {
+        let seen = node.frame.intersection(capture.root.frame)
+        return !seen.isNull && seen.width > sliver && seen.height > sliver
+    }
+
+    /// Low only because a scroller cuts it off: it ends on the edge of a tall container that holds it (not the window, not a wrapper
+    /// that hugs it), and the same control (role and width) is full height elsewhere. Chromium exposes no scroll area to ask.
+    private func cut(_ node: A11yNode, _ up: [A11yNode]) -> Bool {
+        guard node.frame.height < platform.minHit, node.frame.width >= platform.minHit,
+              up.contains(where: { $0.role != .window && $0.frame.height >= 200 && abs($0.frame.maxY - node.frame.maxY) <= 1 }) else { return false }
+        return all.contains { other, _ in
+            other.role == node.role && abs(other.frame.width - node.frame.width) <= 1 && other.frame.height >= platform.minHit
+        }
     }
 
     private mutating func check(_ item: String, _ ok: Bool, _ detail: @autoclosure () -> String) {
@@ -167,16 +202,20 @@ private struct Judge {
     /// A1, A2, A4, A11.
     private mutating func everyScreen() {
         let minHit = platform.minHit
-        for (node, up) in all where shown(node) {
+        for (node, up) in all where visible(node) && !divider(node, in: capture.root.frame) {
             if node.role.actionable {
                 check("A1", !node.name.isEmpty, "no name: \(describe(node))")
-                let inText = node.role == .link && (up.last?.children.contains { $0.role == .text } ?? false)
-                if !inText {
+                let inText = node.role == .link && (up.last.map { $0.role == .text || $0.children.contains { $0.role == .text } } ?? false)
+                if !inText && !cut(node, up) {
                     check("A11", node.frame.width >= minHit && node.frame.height >= minHit,
                           "smaller than \(Int(minHit)) pt: \(describe(node))")
                 }
             }
-            if node.role.actionable || (node.pressable && !node.role.structural && !up.contains { $0.role.actionable }) {
+            let ownPress = node.pressable && !node.role.structural && !up.contains { $0.role.actionable }
+                && !(!node.role.pressFits && holdsControls(node))
+                // An unnamed container with nothing in it is a backdrop, which no screen reader stops at.
+                && !(node.name.isEmpty && !readable(node))
+            if node.role.actionable || ownPress {
                 check("A2", !node.pressable || node.role.pressFits, "pressable with the role \(describe(node))")
             }
             if node.role == .textField {
@@ -187,10 +226,12 @@ private struct Judge {
 
     /// A12, within each set of siblings: a next column may start higher, but only to the right.
     private mutating func order(_ node: A11yNode) {
-        let visible = node.children.filter(shown)
-        for (a, b) in zip(visible, visible.dropFirst()) {
+        let read = node.children.filter { visible($0) && readable($0) }
+        for (a, b) in zip(read, read.dropFirst()) {
             let above = b.frame.maxY <= a.frame.minY && b.frame.minX < a.frame.maxX
-            let sameRow = b.frame.minY < a.frame.maxY && b.frame.maxY > a.frame.minY
+            // Lines of running text overlap by a fraction: a row shares more than half the lower of the two heights.
+            let overlap = min(a.frame.maxY, b.frame.maxY) - max(a.frame.minY, b.frame.minY)
+            let sameRow = overlap > min(a.frame.height, b.frame.height) / 2
             check("A12", !above && !(sameRow && b.frame.maxX <= a.frame.minX), "\(describe(b)) comes after \(describe(a))")
         }
         for child in node.children { order(child) }
@@ -283,7 +324,7 @@ private struct Judge {
     /// A9.
     private mutating func chart() {
         func named(_ n: A11yNode) -> Bool { n.label.localizedCaseInsensitiveContains("chart") }
-        let charts = all.filter { named($0.node) && !$0.up.contains(where: named) }
+        let charts = all.filter { $0.node.role != .text && named($0.node) && !$0.up.contains(where: named) }
         check("A9", charts.count == 1, "\(charts.count) elements are labelled as a chart")
     }
 

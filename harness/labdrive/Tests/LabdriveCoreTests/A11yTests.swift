@@ -101,3 +101,67 @@ private func judge(_ children: [A11yNode], screen: A11yScreen = .app, targets: [
     #expect(result("A8", judge([heading], screen: .reader, platform: .phone)) == .notApplicable)
     #expect(result("A8", judge([], screen: .reader)) == .fail)
 }
+
+@Test func aFocusGuardAndAClippedSliverAreNotJudged() {
+    let guardButton = A11yNode(role: .button, pressable: true, frame: box(0, 0, 2, 2))
+    let clipped = A11yNode(role: .button, label: "Far", pressable: true, frame: box(0, 799, 100, 1))
+    let offscreen = A11yNode(role: .button, pressable: true, frame: box(0, 2000, 10, 10))
+    let real = A11yNode(role: .button, label: "Save", pressable: true, frame: box(0, 100))
+    let verdicts = judge([real, guardButton, clipped, offscreen])
+    #expect(verdicts.filter { $0.result == .fail }.isEmpty)
+}
+
+@Test func aPressBelongsToWhatAContainerHolds() {
+    let inner = A11yNode(role: .link, label: "Board", pressable: true, frame: box(0, 0))
+    let root = A11yNode(role: .group, label: "app", pressable: true, frame: box(0, 0), children: [inner])
+    #expect(result("A2", judge([root])) == .pass)
+    let backdrop = A11yNode(role: .group, pressable: true, frame: box(0, 0, 900, 700))
+    #expect(result("A2", judge([backdrop])) == .notApplicable)
+    #expect(result("A2", judge([A11yNode(role: .group, label: "Photos", pressable: true, frame: box(0, 0))])) == .fail)
+}
+
+@Test func anEmptyContainerHasNoPlaceInTheReadingOrder() {
+    let content = A11yNode(role: .text, label: "a", frame: box(0, 300))
+    let toasts = A11yNode(role: .group, label: "Notifications", frame: box(0, 0, 900, 10))
+    #expect(result("A12", judge([content, toasts])) == .notApplicable)
+}
+
+@Test func linesOfRunningTextAreNotOneRow() {
+    let first = A11yNode(role: .link, label: "a", frame: box(500, 100, 200, 22.5))
+    let next = A11yNode(role: .link, label: "b", frame: box(100, 122, 200, 22))
+    #expect(result("A12", judge([first, next])) == .pass)
+}
+
+@Test func aLinkWhoseParentIsTextIsInAText() {
+    let link = A11yNode(role: .link, label: "No Starch", pressable: true, frame: box(0, 0, 116, 19))
+    let text = A11yNode(role: .text, label: "Note", frame: box(0, 0, 600, 60), children: [link])
+    #expect(result("A11", judge([text])) == .notApplicable)
+}
+
+@Test func whatAScrollerCutsIsNotSmall() {
+    func menu(_ y: Double, _ height: Double) -> A11yNode {
+        A11yNode(role: .popup, label: "Actions", pressable: true, frame: box(10, y, 28, height))
+    }
+    func column(_ items: [A11yNode]) -> A11yNode { A11yNode(role: .group, label: "Todo", frame: box(0, 0, 220, 300), children: items) }
+    #expect(result("A11", judge([column([menu(100, 28), menu(280, 20)])])) == .pass)
+    // Flush at the bottom of a tall column, and nowhere full height: a small control.
+    #expect(result("A11", judge([column([menu(280, 20)])])) == .fail)
+    // A wrapper that hugs it cuts nothing, and neither does the window's edge.
+    let hugging = A11yNode(role: .group, label: "w", frame: box(10, 400, 28, 20), children: [menu(400, 20)])
+    #expect(result("A11", judge([menu(100, 28), hugging])) == .fail)
+    #expect(result("A11", judge([menu(100, 28), menu(780, 20)])) == .fail)
+    // Low in the middle of its column: not cut, whatever its twins measure.
+    #expect(result("A11", judge([column([menu(100, 28), menu(200, 20)])])) == .fail)
+}
+
+@Test func aSplitDividerIsNoControl() {
+    let split = A11yNode(role: .slider, pressable: true, frame: box(200, 0, 5, 800))
+    #expect(judge([split]).filter { $0.result == .fail }.isEmpty)
+    #expect(result("A1", judge([A11yNode(role: .slider, frame: box(0, 0, 200, 20))])) == .fail)
+}
+
+@Test func aSentenceThatMentionsTheChartIsNoSecondSummary() {
+    let chart = A11yNode(role: .image, label: "Line chart of 365 days", frame: box(0, 100, 600, 200))
+    let hint = A11yNode(role: .text, label: "Point at the chart", frame: box(0, 0))
+    #expect(result("A9", judge([hint, chart], screen: .reader)) == .pass)
+}
