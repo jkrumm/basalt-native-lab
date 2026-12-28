@@ -5,6 +5,7 @@ import { boardPort, inText, paletteOpen } from "../actions";
 import { CardView } from "../board/card";
 import { close as closePalette, Palette } from "../board/palette";
 import * as board from "../board/model";
+import { largeText } from "../components/large-text";
 import { announceReady, react, screen } from "../store";
 
 /** The iPhone shows two columns a page, as the other iPhone arms do. */
@@ -29,7 +30,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
       onDrop={({ value }) => board.drop(value as number, id)}
       class="flex-1 border-r border-border data-drag-over:bg-muted"
     >
-      <View class="h-10 flex-row items-center justify-between px-4">
+      <View class={largeText() ? "items-start px-4 py-1" : "min-h-10 flex-row items-center justify-between px-4"}>
         <Text role="header" class="text-sm font-semibold text-foreground">
           {title}
         </Text>
@@ -40,7 +41,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
             accessibilityLabel={`${title} column menu`}
             items={[{ id: "sort", label: "Sort by estimate", checked: board.sorted(id) }]}
             onSelect={() => board.toggleSort(id)}
-            class="size-7 items-center justify-center rounded-md active:opacity-70"
+            class="min-h-7 min-w-7 items-center justify-center rounded-md active:opacity-70"
           >
             <Text class="text-sm text-muted-foreground">⋯</Text>
           </MenuButton>
@@ -62,7 +63,7 @@ function ColumnView(props: { column: board.Column; reveal: () => void }) {
 
 function Tool(props: { label: string; symbol: string; onPress: () => void }) {
   return (
-    <Button accessibilityLabel={props.label} onPress={props.onPress} class="size-9 items-center justify-center rounded-lg active:opacity-70">
+    <Button accessibilityLabel={props.label} onPress={props.onPress} class="min-h-9 min-w-9 items-center justify-center rounded-lg active:opacity-70">
       <Text class="text-lg text-foreground">{props.symbol}</Text>
     </Button>
   );
@@ -75,7 +76,7 @@ function Pages() {
   const pages = () => Array.from({ length: Math.ceil(board.columns().length / PER_PAGE) }, (_, page) => page);
   return (
     <View class="flex-1">
-      <View class="flex-row items-center gap-1 px-2 py-1">
+      <View class="flex-row flex-wrap items-center gap-1 px-2 py-1">
         <Each of={board.columns()}>
           {(column, index) => (
             <Button

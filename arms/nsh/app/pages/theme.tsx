@@ -1,6 +1,7 @@
 // T1 to T3, T5 and T6: the controls in a floating Surface (T4) over a preview of every colour role and the type scale.
 import { colorScheme, type JSX, platform, safeArea, Scroll, signal, Text, token, View } from "nsh";
 import { Button } from "nsh/base";
+import { largeText } from "../components/large-text";
 import { Surface } from "../components/Surface";
 import { announceReady, react } from "../store";
 import {
@@ -25,9 +26,9 @@ const title = (value: string) => value[0].toUpperCase() + value.slice(1);
 
 function Row(props: { label: string; children: JSX.Element }) {
   return (
-    <View class="h-(--control-h) flex-row items-center gap-1">
-      <Text class="w-20 text-sm text-ink-ink">{props.label}</Text>
-      {props.children}
+    <View class={largeText() ? "gap-1" : "min-h-(--control-h) flex-row items-center gap-1"}>
+      <Text class={largeText() ? "text-sm text-ink-ink" : "w-20 text-sm text-ink-ink"}>{props.label}</Text>
+      <View class={largeText() ? "flex-row flex-wrap gap-1" : "flex-1 flex-row items-center gap-1"}>{props.children}</View>
     </View>
   );
 }
@@ -46,7 +47,7 @@ function Segments<T extends string>(props: {
           accessibilityLabel={`${title(props.name)} ${value}`}
           accessibilityState={{ selected: props.selected() === value }}
           onPress={() => react(() => props.select(value))}
-          class={`h-(--control-h) items-center justify-center rounded-md active:opacity-70 ${SEGMENT}`}
+          class={`min-h-(--control-h) items-center justify-center rounded-md active:opacity-70 ${largeText() ? "grow px-2" : SEGMENT}`}
           classList={{ "bg-primary": props.selected() === value, "bg-surface-inset": props.selected() !== value }}
         >
           <Text class="text-sm" classList={{ "text-primary-foreground": props.selected() === value, "text-ink-ink": props.selected() !== value }}>
@@ -99,7 +100,7 @@ function Preview() {
       </Text>
       <View class="flex-row flex-wrap">
         {ROLES.map((role) => (
-          <View class={`h-(--control-h) flex-row items-center gap-2 ${platform.desktop ? "w-1/4" : "w-1/2"}`}>
+          <View class={`min-h-(--control-h) flex-row items-center gap-2 ${largeText() ? "w-full" : platform.desktop ? "w-1/4" : "w-1/2"}`}>
             <View
               testID={`theme-role-${role}`}
               class="size-5 rounded-sm border border-border"
@@ -121,6 +122,14 @@ function Preview() {
   );
 }
 
+function Panel() {
+  return (
+    <Surface testID="theme-controls" class="rounded-2xl border border-border p-3" fill="bg-surface-raised">
+      <Controls />
+    </Surface>
+  );
+}
+
 export function Theme() {
   announceReady("theme");
   // The panel floats over the preview, so the preview starts under it.
@@ -128,15 +137,21 @@ export function Theme() {
   return (
     <View testID="page-theme" class="flex-1 bg-background">
       <Scroll testID="theme-preview" class="flex-1">
-        <View style={{ height: panel() }} />
+        {/* With large text the controls are too tall to float over anything: they scroll with the preview. */}
+        <If when={largeText()}>
+          <View class="p-3">
+            <Panel />
+          </View>
+        </If>
+        <View style={{ height: largeText() ? 0 : panel() }} />
         <Preview />
         <View style={{ height: platform.desktop ? 0 : safeArea().bottom + 49 }} />
       </Scroll>
-      <View class="absolute inset-x-0 top-0 p-3" onLayout={({ bounds }) => panel.set(bounds.size.height)}>
-        <Surface testID="theme-controls" class="rounded-2xl border border-border p-3" fill="bg-surface-raised">
-          <Controls />
-        </Surface>
-      </View>
+      <If when={!largeText()}>
+        <View class="absolute inset-x-0 top-0 p-3" onLayout={({ bounds }) => panel.set(bounds.size.height)}>
+          <Panel />
+        </View>
+      </If>
     </View>
   );
 }

@@ -1,6 +1,7 @@
-import { computed, platform, type PressEvent, signal, Text, View } from "nsh";
+import { computed, fontScale, platform, type PressEvent, signal, Text, View } from "nsh";
 import { Button, ContextMenu, Input } from "nsh/base";
 import { Menu } from "nsh/desktop";
+import { largeText } from "../components/large-text";
 import { RECOLOUR } from "../motion";
 import { reactTyped } from "../store";
 import { type Card, columns, commit, draft, drop, duplicate, edit, editing, field, find, moveTo, remove, select, selected, sorted } from "./model";
@@ -100,11 +101,13 @@ export function CardView(props: { card: () => Card }) {
           autoFocus
           selectTextOnFocus
           returnKeyType="done"
-          class="h-5 p-0 text-sm text-foreground"
+          class="p-0 text-sm text-foreground"
+          // A field does not size to its text, so its box grows with the text size.
+          style={{ height: 20 * fontScale() }}
         />
       </If>
       <If when={!isTitleEditing()}>
-        <Text class="h-5 line-clamp-1 text-sm text-foreground">
+        <Text class="min-h-5 text-sm text-foreground" classList={{ "line-clamp-1": !largeText() }}>
           {card().title}
         </Text>
       </If>
@@ -124,7 +127,8 @@ export function CardView(props: { card: () => Card }) {
             keyboardType="numbers-and-punctuation"
             maxLength={2}
             returnKeyType="done"
-            class="h-4 w-8 rounded-full bg-muted px-1.5 py-0 text-right text-xs text-foreground"
+            class="rounded-full bg-muted px-1.5 py-0 text-right text-xs text-foreground"
+            style={{ height: 16 * fontScale(), width: 32 * fontScale() }}
           />
         </If>
         <If when={!isScoring()}>
@@ -132,7 +136,7 @@ export function CardView(props: { card: () => Card }) {
             testID={`estimate-${card().id}`}
             accessibilityLabel={estimate() === undefined ? "No estimate" : `Estimate ${estimate()}`}
             onPress={() => edit(card().id, "estimate")}
-            class="h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 active:opacity-70"
+            class="min-h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 active:opacity-70"
           >
             <Text class="text-xs text-foreground">{estimate() ?? "–"}</Text>
           </Button>

@@ -116,7 +116,7 @@ export function Palette() {
       />
       <List each={results()} keyExtractor={(row) => row.id} estimatedItemSize={44} class="flex-1">
         {(row) => (
-          <View role="button" accessibilityLabel={row().label} onPress={() => pick(row().id)} class="h-11 flex-row px-4 active:opacity-70">
+          <View role="button" accessibilityLabel={row().label} onPress={() => pick(row().id)} class="min-h-11 flex-row px-4 active:opacity-70">
             <Line row={row()} />
           </View>
         )}

@@ -10,6 +10,8 @@ change here or to the core's API.
 - `app/` is nsh-mac and nsh-ios. `twin/` is their hello twin: `app/shell.tsx` with empty pages and `lab-nsh` without its feature
   `core`. A page belongs in `app/pages/`, never in the shell, else the twin carries it and is no floor.
 - Every action is one row of `app/actions.ts`; the menu bar and the shortcuts read that table.
+- Dynamic Type grows text, never lengths: a box that holds text takes `min-h-*`, never `h-*` (a text field cannot size to its text: scale its height by `fontScale()`), and a row
+  that no longer fits stacks or wraps on `largeText()` (`components/large-text.ts`). `pages/large-text.test.tsx` holds Board and Theme to it.
 - A screen calls `announceReady` when its first rows are laid out, and changes state through `react`, which posts
   `lab.presented`. Read `spec/comparability.md` first: those two calls are the measured numbers.
 - A text field's `onChange` reacts through `reactTyped`, not `react`: under `--lab-control input-delay` the key is held before its
