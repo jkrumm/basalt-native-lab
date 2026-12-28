@@ -902,9 +902,9 @@
   "ref": "TV1",
   "arm": "tauri-cef",
   "grade": "lab",
-  "answer": "4 of 5",
-  "how": "Scenarios: s09 (typing a title) fails at character 2 of 50, in both runs.",
-  "evidence": "make arm-check ARM=tauri-cef, Issue 12437, 2026-12-28"
+  "answer": "5 of 5",
+  "how": "All five points. Two earlier runs failed s09 (typing a title) at character 2 of 50: our click target in arms/tauri/cef/arm.toml sat on the card's Estimate button, so no title field opened. Not a stack fault.",
+  "evidence": "make arm-check ARM=tauri-cef with the corrected target, Issue 12441, 2026-12-28"
  },
  {
   "item": "testability-score",
@@ -1072,7 +1072,7 @@
   "ref": "TV3",
   "arm": "tauri-cef",
   "grade": "lab",
-  "answer": "scenarios 11 of 12 passed, s09 failed twice; automatic a11y items: 9 pass, 2 fail (A2 role of the chart, A3 sidebar position), 1 n/a (A4)",
+  "answer": "scenarios 12 of 12 passed (s09 after our click target was corrected, Issue 12441); automatic a11y items: 9 pass, 2 fail (A2 role of the chart, A3 sidebar position), 1 n/a (A4)",
   "how": "Machine judged: scenarios s01 to s12 (labdrive) and A1 to A12 (labdrive a11y). M1 to M8 are the owner's. One run on the mini console. The accessibility items ran on a later build (3a6f50a), with the accessibility fixes merged that morning.",
   "evidence": "make arm-check and labdrive a11y --arm tauri-cef, Issue 12437, 2026-12-28"
  },

@@ -14,7 +14,7 @@ The Mac walk used the builds of SwiftUI `aad5318`, Rune `66ac383`, Native Shell 
 |-|-|-|-|-|-|-|
 | SwiftUI Mac | no, jumps | 6.2 s | 5 of 5 | 0 of 4 | 0 | 10 of 12 |
 | Rune Mac | yes | 16.1 s | 5 of 5 | 2 of 13 | 0 | 12 of 12 |
-| Tauri CEF | yes | 6.6 s | 4 of 5 | 5 of 26 | 0 | 9 of 12 |
+| Tauri CEF | yes | 6.6 s | 5 of 5 | 5 of 26 | 0 | 9 of 12 |
 | Tauri wry | yes | 4.3 s | 5 of 5 | 5 of 26 | 0 | 10 of 12 |
 | Native Shell Mac | no, vanishes | 1.2 s | 4 of 5 | 4 of 9 | 0 | 10 of 12 |
 | SwiftUI iPhone | ? | 6.1 s | 4 of 5 | 0 of 4 | 0 | not run |
@@ -40,7 +40,7 @@ Dynamic Type on the Mac means a text zoom in the app: none has one. "Back" on th
 
 ## Faults seen on the way
 
-- Tauri CEF: scenario s09 stops at the second typed character, in both runs.
+- Tauri CEF: the walk first saw scenario s09 stop at the second typed character. The cause was our click target, not the stack: the double click hit the card's Estimate button, so no title field opened. With the target moved, all 12 scenarios pass.
 - Rune iPhone: text did not follow the system's text size in the walked build. It does since, up to the `accessibility-large` size; the summary and the table above keep what the walk saw.
 - Native Shell iPhone: at a large text size, labels on the Board and Theme screens are cut off and overlap.
 
