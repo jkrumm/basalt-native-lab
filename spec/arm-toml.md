@@ -112,7 +112,7 @@ KPIs it times.
 | `key` | `key` (`cmd+k`), `count` | presses; times `tti` |
 | `click` | `target` or `targets`, `clicks`, `count` | clicks each target, `count` times round; times `tti` |
 | `drag` | `from`, `to`, `count` | presses, moves, releases |
-| `type` | `text`, `interval_ms` (150) | types; every character must change something in `watch`; times `key-to-screen` |
+| `type` | `text`, `interval_ms` (150) | types; every character must change something in `watch`; times `key-to-screen`. A character that changes nothing fails the run, which counts the frames since the key and leaves `<run id>-character-<n>.png`: without the character in it the key was lost, with it the frame watch missed it |
 | `snap` | `name` | a PNG of the window beside the run's files |
 
 `key`, `click` and `drag` take `expect: "change"` with `watch` (a target; default the window) and `timeout_ms` (2000): the step fails when nothing

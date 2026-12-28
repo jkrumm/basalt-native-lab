@@ -237,13 +237,24 @@ final class Runner {
             guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while typing") }
             let posted = try Input.key(KeyCombo(typing: c))
             guard let changed = display.wait(ms: reaction.timeoutMs, { Frames.firstChange($0, after: posted) }) else {
-                throw LabError.failed("character \(i + 1) of \(text.count) changed nothing in \(Int(reaction.timeoutMs)) ms")
+                throw LabError.failed("character \(i + 1) of \(text.count) changed nothing in \(Int(reaction.timeoutMs)) ms; \(unchanged(since: posted, step: i + 1))")
             }
             samples.append(rounded(changed - posted))
             // The spread walks the keys over the phases of a refresh; a fixed interval would sample one phase 50 times.
             Clock.sleep(until: posted + intervalMs + Double(i * 7 % 17))
         }
         for kpi in kpis { result.readings.append(Reading(kpi: kpi, unit: "ms", samples: samples)) }
+    }
+
+    /// What tells apart a dropped key (the window in the picture lacks the character) from a frame watch that missed it
+    /// (the picture has it): the frames the capture delivered since the key and the window as it is now.
+    private func unchanged(since posted: Double, step: Int) -> String {
+        let ticks = display.snapshot().filter { $0.timeMs > posted }
+        let frames = "\(ticks.count) frames since the key, \(ticks.filter { $0.hash != nil }.count) with content"
+        guard let window else { return "\(frames); no window" }
+        let name = "\(request.id)-character-\(step).png"
+        do { try snapWindow(window.id, to: out.appendingPathComponent(name)) } catch { return "\(frames); no snapshot: \(error)" }
+        return "\(frames); window in \(name)"
     }
 
     // MARK: motion
