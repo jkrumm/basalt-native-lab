@@ -238,6 +238,8 @@ fn controls(s: &State, k: &Kit, env: &KitEnv) -> El {
             .role("button")
             .label(format!("Accent {accent}"))
             .a11y_selected(selected)
+            // The Mac adapter drops `selected` on a button.
+            .a11y_value(if selected { "selected" } else { "not selected" })
             .focusable(true)
             .w(24.0)
             .h(24.0)

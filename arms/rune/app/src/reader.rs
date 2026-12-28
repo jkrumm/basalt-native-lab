@@ -427,7 +427,10 @@ fn chart(s: &State, k: &Kit) -> El {
         .hover
         .or_else(|| s.phone.then(|| BOOK.series.len().saturating_sub(1)));
     let mut chart = LineChart::new("series")
-        .label("Daily series")
+        .label(format!(
+            "Line chart of the daily series, {} days",
+            BOOK.series.len()
+        ))
         .labels(BOOK.series.iter().map(|p| p.date.as_str()))
         .series(
             "Value",

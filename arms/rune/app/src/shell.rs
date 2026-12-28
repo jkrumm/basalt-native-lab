@@ -30,6 +30,9 @@ pub fn mac(s: &State, k: &Kit, cx: &mut Cx<State>) -> El {
                 .selected(s.screen == screen)
                 .on_select(move |s: &mut State, tx: &mut Tx| s.navigate(screen, tx))
                 .build(k)
+                // rune-kit gives a row the group role: a tab says it is chosen by a press and carries the state.
+                .role("tab")
+                .a11y_selected(s.screen == screen)
                 .key(screen.nav_key())
                 .motion(SELECTION_SPRING),
         );
@@ -232,6 +235,7 @@ fn search_field(s: &State, k: &Kit) -> El {
         k,
         text_input(&s.search, k.ty.body)
             .single_line()
+            .h(24.0)
             .key("search")
             .label("Search")
             .color(k.c.text_base)
