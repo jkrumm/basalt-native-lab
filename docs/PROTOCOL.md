@@ -96,6 +96,12 @@ All times on one clock, `mach_continuous_time`, converted to ms. Every run write
 - **Campaigns are frozen.** A campaign is a tag `campaign-<n>`; its results are the official ones. Anything later is a
   snapshot and is labelled so.
 
+**Campaign 1 is the short finish (the owner, 2026-12-28).** There is no quiet window on the dev host. By decision, every
+runtime cell of the agent and phone lanes and both build times (clean and incremental) are "not run". The drivers are
+proven where they measure: the three positive controls of the owner lane on the MacBook, in the same night as its runs.
+The Mac driver reads each arm's signposts from the file the arm writes them to (same names, same clock), so the night
+needs no administrator right. No KPI definition and no limit of section 6 changes.
+
 ## 4. Drivers and the port
 
 - **macOS:** `harness/labdrive`, a Swift CLI. It reads `spec/scenarios/*.json`, launches the arm, posts CGEvent wheel,
