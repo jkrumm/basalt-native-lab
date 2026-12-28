@@ -135,7 +135,7 @@ test("lab-owner-run measures, walks and snaps the installed arms, then writes do
   expect([done.arms, done.failures]).toEqual([["x-mac", "x-mac-hello"], ["snap x-mac theme light", "snap x-mac theme dark"]]);
   // the twin is measured, not walked, snapped or listed on the pages
   expect(log).toContain("--arms x-mac,x-mac-hello");
-  expect(log).toContain(`--frames ${join(lab, "results/c1/owner/frames")}`); // over the campaign's own signpost stream
+  expect(log).toContain(`--frames ${join(lab, "results/c1/owner/frames")}`); // taken by the campaign's own process
   expect(log).not.toMatch(/(a11y|snap) .*x-mac-hello/);
   expect(readFileSync(join(lab, "owner/c1/campaign.js"), "utf8")).not.toContain("hello");
   // one VoiceOver list for both platforms: the iPhone arm is on it, and only there
