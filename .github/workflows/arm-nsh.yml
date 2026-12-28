@@ -25,7 +25,36 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build -t step-nsh - < docker/step-nsh/Dockerfile
-      - run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work step-nsh make nsh-check
+      # The container's cargo home and BASALT_LAB_HOME (the nsh CLI and its components) live in ~/nsh-linux on the runner.
+      # The key must not start with arm-nsh-: prune keeps one cache of each prefix.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: cache
+        with:
+          path: |
+            ~/nsh-linux
+            arms/nsh/target
+          key: nsh-linux-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'docker/step-nsh/Dockerfile', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            nsh-linux-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'docker/step-nsh/Dockerfile', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
+            nsh-linux-
+      # The same size guard as the Mac job's, over the cargo home too.
+      - run: |
+          mkdir -p arms/nsh/target ~/nsh-linux/cargo ~/nsh-linux/lab
+          size=$(du -skc arms/nsh/target ~/nsh-linux | tail -1 | cut -f1)
+          echo "arms/nsh/target and ~/nsh-linux: $size KiB"
+          if [ "$size" -gt 12000000 ]; then rm -rf arms/nsh/target ~/nsh-linux; mkdir -p arms/nsh/target ~/nsh-linux/cargo ~/nsh-linux/lab; fi
+      # No incremental state: it only grows the cache.
+      - run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_INCREMENTAL=0
+          -v "$HOME/nsh-linux/cargo:/tmp/cargo" -v "$HOME/nsh-linux/lab:/tmp/BasaltLab"
+          -v "$PWD:/work" -w /work step-nsh make nsh-check
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          path: |
+            ~/nsh-linux
+            arms/nsh/target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   # Only what needs a Mac: nsh-app and nsh-testability are headless and the linux job runs them.
   mac:
@@ -68,9 +97,9 @@ jobs:
           # The restore step's key: the build writes more Cargo.lock files, which a second hashFiles would count.
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  # Every master run saves a cache of gigabytes and the repo has 10 GB for all workflows: keep the newest.
+  # Every master run saves caches of gigabytes and the repo has 10 GB for all workflows: keep the newest of each job.
   prune:
-    needs: mac
+    needs: [linux, mac]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -81,5 +110,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key arm-nsh- --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
-            while read -r id; do gh cache delete "$id" --repo "$GITHUB_REPOSITORY"; done
+          for prefix in arm-nsh- nsh-linux-; do
+            gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key "$prefix" --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
+              while read -r id; do gh cache delete "$id" --repo "$GITHUB_REPOSITORY"; done
+          done
