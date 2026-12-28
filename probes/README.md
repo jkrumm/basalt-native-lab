@@ -14,5 +14,6 @@ Run from the repo root, inside the Apple slot:
 | Native Shell | `scripts/apple-slot --sim probes/nsh/run.sh <mac\|sim> [item...]` | the Mac or an iPhone simulator |
 | Expo | `scripts/apple-slot --sim probes/expo/run.sh [item...]` | an iPhone 17 simulator |
 
-The proofs were taken on a Mac with a locked console: nothing that needs a window on screen was seen there. Delete a
+The proofs were taken on a Mac with a locked console: nothing that needs a window on screen was seen there. The
+exception is the CEF video proof (`tauri/video/proof-cef.*`), taken on 2026-12-28 with the console unlocked. Delete a
 probe's build folders after use; they are large and untracked.
