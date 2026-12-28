@@ -15,6 +15,11 @@ You are given the arm, the base commit (it holds the core's due date), the head 
 - Builds and every app window or simulator run through `scripts/apple-slot` (`AGENTS.md`). Change no file of the arm,
   except where the diff section says so, and undo that.
 - A part the lead listed in `left_out` is not a fault. Check that it is really absent and the rest still works.
+- What you make outside the checkout (a copy of it, build output, a test driver, logs, screenshots) goes into one new
+  directory, `scratch=$(mktemp -d /private/tmp/c2walk.XXXXXX)`; keep its path, a later shell does not have the
+  variable. When the walk ends, also one you give up, quit what you started from it and then remove that directory: a
+  copy with its build output is over 10 GiB. What the record needs is written into the record first. Remove no other
+  walk's directory.
 
 ## Open the app
 
