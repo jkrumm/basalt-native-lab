@@ -131,16 +131,21 @@ the unchanged base; the window grows too (below).
 
 ## Tauri's Photos footprint in the window
 
-The memory growth first seen headless also happens in the real wry window, and no fix tried so far removes it. Each variant ran once on the mini at base commit 8779cbb: 30 visits of Photos from Board, with the lab's sampler summing the footprint of the app and its WebKit helpers. The window was on screen, the console unlocked, driven by labdrive. The figures are from these one-off runs; no raw file is committed.
+The Tauri app on macOS (wry window, WKWebView) kept memory on every visit of Photos for two reasons. The fixed one: after the arrival faded in through the Web Animations API (`Element.animate`), WebKit kept the whole removed screen. Running the same spring from JavaScript, via an `onUpdate` handler on the motion element, frees it. Desktop Chrome never showed the leak.
 
-| Variant | After the first visit (MiB) | Peak (MiB) | After 30 s rest (MiB) |
+WebKit still retains compositing layers' graphics backing stores in the WebContent process, about 370 MB after 30 visits (`footprint`: "Owned physical footprint (unmapped) (graphics)"). They survive a low-memory notification, although layer objects do not grow in number. A grid without pictures kept the same amount. Only removing the arrival animation keeps them flat: a fade alone, a slide alone, or a slide using CSS `top` still leaves them.
+
+SPEC SH6 requires the spring, so the arrival stays, and the footprint after 30 visits is not within 100 MiB of that after 5. Without a low-memory notification, the at-rest figure stays high, largely from freed memory WebKit returns only under pressure. Whether real macOS memory pressure frees the graphics stores was not tested.
+
+Footprint in MiB at 30 s rest, visits of Photos from Board on the mini at base d7576cd, read beside a labdrive run. The first two columns are the sampler's sum of the app and its WebKit helpers, one value per run; the last is `footprint` on WebContent alone after `notifyutil -p org.WebKit.lowMemory`. No raw file is committed.
+
+| Build | After 5 visits | After 30 visits | WebContent after the notification |
 |-|-|-|-|
-| App as it is | 136 | 994 | 893 |
-| Screen arrival fades only, no 12 px slide | 134 | 750 | 750 |
-| No arrival animation at all | 137 | 482 | 405 |
-| Fade only plus a long-lived Cache-Control header on thumbnails | 136 | 762 | 735 |
+| As it was | 285, 290 | 865, 932 | 674 |
+| Arrival off the Web Animations API (the app now) | 311, 316, 299 | 813, 846, 886 | 473 |
+| The same with no arrival animation (not shipped) | 248 | 401 | 85 |
 
-WebContent holds most of the memory (357 of 405 MiB without arrival animation). The app is unchanged, because SPEC SH6 requires a spring on navigation and the footprint grows even without any arrival animation. A grid without pictures was not measured, as its run stopped after one visit. It is not known what still keeps the memory, or whether macOS memory pressure makes WebKit release it in the window.
+`heap` on WebContent after 30 visits counted 16,833 `div` elements and 121 `WebAnimation` objects as it was, 2,851 to 3,399 and 1 now.
 
 ## What is not proven
 

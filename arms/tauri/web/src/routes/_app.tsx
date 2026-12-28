@@ -24,6 +24,8 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
+const noop = () => {}
+
 /** SPEC SH6: a screen arrives on the spring. The first one is drawn in place, so a cold start waits on nothing. */
 function ScreenSpring() {
   const screen = useRouterState({ select: (state) => state.matches.at(-1)?.routeId })
@@ -39,6 +41,9 @@ function ScreenSpring() {
       initial={moved.current ? { opacity: 0, y: 12 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING}
+      // Keeps this spring off the Web Animations API: WKWebView keeps an element removed after `Element.animate` ran on it,
+      // and here that is a whole screen on every visit. motion hands a value to WAAPI only without `onUpdate`.
+      onUpdate={noop}
     >
       <Outlet />
     </motion.div>
