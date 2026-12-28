@@ -1,5 +1,5 @@
 {
-  "note": "The one action table of the Tauri arm (SH4). src/lab/commands.tsx registers each id with defineCommands; app/src/actions.rs builds the menu bar from it. Accelerators are muda strings: the native menu owns the key equivalents.",
+  "note": "The one action table of the Tauri arm (SH4). src/lab/commands.tsx registers each id with defineCommands; app/src/actions.rs builds the menu bar from it. Accelerators are muda strings: the native menu owns the key equivalents, except photos.select-all (Cmd-A), which the page owns (a menu key reaches the page a round trip late).",
   "menus": [
     "App",
     "Edit",
@@ -168,8 +168,7 @@
     {
       "id": "photos.select-all",
       "label": "Select All",
-      "menu": "Photos",
-      "accelerator": "CmdOrCtrl+A"
+      "menu": "Photos"
     },
     {
       "id": "photos.info",

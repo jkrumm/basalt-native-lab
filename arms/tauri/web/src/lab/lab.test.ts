@@ -54,14 +54,16 @@ describe('actions', () => {
     expect(keys['theme.density']).toBe('CmdOrCtrl+Shift+D')
   })
 
-  test('every action has a key equivalent in the table (SH4) and no two share one', () => {
-    const keys = table.actions.map((a) => ('accelerator' in a ? a.accelerator : undefined))
+  test('every menu action has a key equivalent in the table (SH4) and no two share one', () => {
+    const keys = table.actions.filter((a) => a.id !== 'photos.select-all').map((a) => ('accelerator' in a ? a.accelerator : undefined))
     expect(keys.every((k) => typeof k === 'string')).toBe(true)
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  test('no command binds a chord: the native menu owns the key equivalents', () => {
-    for (const entry of COMMANDS.entries.filter((e) => !e.builtin)) expect(entry.steps).toHaveLength(0)
+  test('Cmd-A is the page chord, not a menu accelerator; the other keys belong to the native menu', () => {
+    expect(table.actions.find((a) => a.id === 'photos.select-all')).not.toHaveProperty('accelerator')
+    const chorded = COMMANDS.entries.filter((e) => !e.builtin && e.steps.length > 0).map((e) => e.id)
+    expect(chorded).toEqual(['photos.select-all'])
   })
 })
 

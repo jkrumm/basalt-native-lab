@@ -58,11 +58,16 @@ fn ids_are_unique_and_every_action_has_a_known_menu() {
     }
 }
 
+/// The one action with no menu accelerator: the page binds its Cmd-A (`commands.tsx`) and runs it at the keydown, not a
+/// menu round trip later.
+const PAGE_KEY: &str = "photos.select-all";
+
 #[test]
-fn every_action_has_a_key_equivalent_and_no_two_share_one() {
+fn every_menu_action_has_a_key_equivalent_and_no_two_share_one() {
     let keys: Vec<&str> = table()
         .actions
         .iter()
+        .filter(|a| a.id != PAGE_KEY)
         .map(|a| {
             a.accelerator
                 .as_deref()
@@ -72,6 +77,16 @@ fn every_action_has_a_key_equivalent_and_no_two_share_one() {
     for (i, key) in keys.iter().enumerate() {
         assert!(!keys[i + 1..].contains(key), "{key} is bound twice");
     }
+}
+
+#[test]
+fn select_all_has_no_menu_accelerator() {
+    let select_all = table()
+        .actions
+        .iter()
+        .find(|a| a.id == PAGE_KEY)
+        .expect("photos.select-all is in the table");
+    assert_eq!(select_all.accelerator, None);
 }
 
 #[test]

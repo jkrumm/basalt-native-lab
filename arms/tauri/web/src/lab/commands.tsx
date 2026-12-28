@@ -1,7 +1,8 @@
 /**
  * The commands of the arm: every id of `actions.json` once, run by the palette and by the native menu. A native item
  * emits its id as `lab-action`; `useNativeActions` finds it here. The key equivalents belong to the native menu
- * (`accelerator` in the table), so no command carries a chord: a second binding would fire the action twice.
+ * (`accelerator` in the table), except Cmd-A: `photos.select-all` takes its chord here (PAGE_CHORDS) and runs at the keydown,
+ * not a menu round trip later.
  */
 import { defineCommands } from 'basalt-ui/shell'
 import { useEffect } from 'react'
@@ -102,11 +103,22 @@ export function moveCaret(field: CaretField, step: -1 | 1): void {
 
 type CaretField = Pick<HTMLInputElement, 'value' | 'selectionStart' | 'selectionEnd'> & Pick<HTMLInputElement, 'setSelectionRange'>
 
+/** The chord the page binds; every other key is the native menu's. A chord with Mod fires inside a text field too. */
+const PAGE_CHORDS: Record<string, 'Mod+A'> = { 'photos.select-all': 'Mod+A' }
+
 export const COMMANDS = defineCommands(
   Object.fromEntries(
-    ACTIONS.map((a) => [a.id, { label: a.label, group: a.menu, kind: 'Action', listed: a.id !== 'app.palette', run: () => run(a.id) }]),
+    ACTIONS.map((a) => [
+      a.id,
+      { label: a.label, group: a.menu, kind: 'Action', listed: a.id !== 'app.palette', run: () => run(a.id), ...chordOf(a.id) },
+    ]),
   ),
 )
+
+function chordOf(id: string): { chord?: 'Mod+A' } {
+  const chord = PAGE_CHORDS[id]
+  return chord === undefined ? {} : { chord }
+}
 
 /** Lends the commands the layout's `navigate` and its palette. Mount once, inside the shell. */
 export function useBindHost(navigate: (to: string) => void, openPalette: () => void): void {

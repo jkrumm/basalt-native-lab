@@ -103,7 +103,7 @@ fn edit_menu(
         .item(&PredefinedMenuItem::cut(app, None)?)
         .item(&PredefinedMenuItem::copy(app, None)?)
         .item(&PredefinedMenuItem::paste(app, None)?)
-        // No predefined Select All: it would take Cmd-A before the table's `photos.select-all`, which does its job too.
+        // No predefined Select All, and no accelerator on `photos.select-all`: Cmd-A is the page's chord (commands.tsx), run at the keydown.
         .build()
 }
 
