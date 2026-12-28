@@ -18,8 +18,8 @@ enum Desktop {
                         windows: consoleWindows(), missingGrants: missingGrants().filter { capture || $0 != "Screen Recording grant" })
     }
 
-    /// Windows of every layer: a system dialog floats above the normal ones. Only the bundle ids are read, and a window with
-    /// no bundle id (named by its process instead) matches no blocker.
+    /// Windows of every layer: a system dialog floats above the normal ones. Only the bundle ids are read; a window with
+    /// no bundle id is matched by its process name.
     private static func consoleWindows() -> [Console.Window] {
         onScreen().map { Console.Window(bundleID: $0.owner, width: $0.bounds.width, height: $0.bounds.height, alpha: $0.alpha, layer: $0.layer, pid: $0.pid) }
     }
