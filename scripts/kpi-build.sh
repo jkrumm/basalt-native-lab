@@ -3,7 +3,8 @@
 # Clean: the arm's clean_dirs removed (warm package registry, sccache off), then its `build` command. Incremental: a warm
 # debug build, the fixed edit (the Board column header string), the debug build again, the edit taken back.
 # The arm file says what that means (spec/arm-toml.md, [kpi_build]); an arm without it is "not run".
-# Runs in the Apple slot and only under a 1-minute load below 1 (KPI_LOAD_WAIT seconds, default 600).
+# Runs in the Apple slot and only under a 1-minute load below 1 (KPI_LOAD_WAIT seconds, default 600); a snapshot tag waits
+# 60 and then builds anyway.
 # Exit: 0 ok, 1 a build failed, 2 usage, 3 not run.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -84,9 +85,19 @@ done <<<"$dirs"
 [[ -n "${LAB_APPLE_SLOT:-}${KPI_BUILD_IN_SLOT:-}" ]] || KPI_BUILD_IN_SLOT=1 exec "$root/scripts/apple-slot" --alone "$0" "$arm" --file "$file" ${campaign:+--campaign "$campaign"}
 
 load() { sysctl -n vm.loadavg | awk '{print $2}'; }
-deadline=$((SECONDS + ${KPI_LOAD_WAIT:-600}))
+# A tag that is not campaign-<n> is a snapshot (campaign.sh): it builds under any load after a short wait, its env file
+# holding the load, so that a rehearsal learns the builds run.
+snapshot=0
+[[ -z "$campaign" || "$campaign" =~ ^campaign-[0-9]+$ ]] || snapshot=1
+wait_s=600
+((!snapshot)) || wait_s=60
+deadline=$((SECONDS + ${KPI_LOAD_WAIT:-$wait_s}))
 until awk -v l="$(load)" 'BEGIN { exit !(l < 1) }'; do
-  ((SECONDS < deadline)) || skip "the host load stayed at 1 or more"
+  if ((SECONDS >= deadline)); then
+    ((snapshot)) || skip "the host load stayed at 1 or more"
+    echo "kpi-build: $arm: built under a load of $(load) (snapshot, not comparable)" >&2
+    break
+  fi
   sleep 10
 done
 
