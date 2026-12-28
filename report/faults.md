@@ -131,9 +131,9 @@ the unchanged base; the window grows too (below).
 
 ## Tauri's Photos footprint in the window
 
-The Tauri app on macOS (wry window, WKWebView) kept memory on every visit of Photos for two reasons. The fixed one: after the arrival faded in through the Web Animations API (`Element.animate`), WebKit kept the whole removed screen. Running the same spring from JavaScript, via an `onUpdate` handler on the motion element, frees it. Desktop Chrome never showed the leak.
+The Tauri app on macOS (wry window, WKWebView) kept memory on every visit of Photos for two reasons. The fixed one: after the arrival faded in through the Web Animations API (`Element.animate`), WebKit kept the whole removed screen. Running the same spring from JavaScript, via an `onUpdate` handler on the motion element, frees it. Desktop Chrome never showed the leak: in headless Chrome, with a forced garbage collection, the page held 998 DOM nodes after each of visits 1, 5, 10 and 15.
 
-WebKit still retains compositing layers' graphics backing stores in the WebContent process, about 370 MB after 30 visits (`footprint`: "Owned physical footprint (unmapped) (graphics)"). They survive a low-memory notification, although layer objects do not grow in number. A grid without pictures kept the same amount. Only removing the arrival animation keeps them flat: a fade alone, a slide alone, or a slide using CSS `top` still leaves them.
+WebKit still retains compositing layers' graphics backing stores in the WebContent process, about 370 MB after 30 visits (`footprint`: "Owned physical footprint (unmapped) (graphics)"). They survive a low-memory notification, although layer objects do not grow in number. A grid without pictures kept the same amount. Only removing the arrival animation keeps them flat: a fade alone, a slide alone, or a slide using CSS `top` still leaves them (second table).
 
 SPEC SH6 requires the spring, so the arrival stays, and the footprint after 30 visits is not within 100 MiB of that after 5. Without a low-memory notification, the at-rest figure stays high, largely from freed memory WebKit returns only under pressure. Whether real macOS memory pressure frees the graphics stores was not tested.
 
@@ -145,7 +145,21 @@ Footprint in MiB at 30 s rest, visits of Photos from Board on the mini at base d
 | Arrival off the Web Animations API (the app now) | 311, 316, 299 | 813, 846, 886 | 473 |
 | The same with no arrival animation (not shipped) | 248 | 401 | 85 |
 
-`heap` on WebContent after 30 visits counted 16,833 `div` elements and 121 `WebAnimation` objects as it was, 2,851 to 3,399 and 1 now.
+`heap` on WebContent after 30 visits counted 16,833 `div` elements and 121 `WebAnimation` objects as it was, 2,851 to 3,399 and 1 now. It counted 79 `PlatformCALayerRemote` objects after 5 visits and after 30.
+
+"Owned physical footprint (unmapped) (graphics)" of WebContent after the notification, one run each. The variants of the arrival were built on top of the fix and not shipped; three of them ran for 15 visits, so compare them per visit.
+
+| Build | Visits | Graphics backing stores (MB) |
+|-|-|-|
+| As it was | 30 | 367 |
+| As it was, grid without pictures | 30 | 367 |
+| Arrival off the Web Animations API (the app now) | 30 | 367 |
+| No arrival animation | 30 | 21 |
+| Fade only | 15 | 97 |
+| Slide only | 15 | 191 |
+| Fade and a slide by CSS `top` | 15 | 191 |
+
+Without an arrival animation the sum in the first table still rises from 248 to 401 MiB. That rise is WebKit malloc, not graphics, and the notification brings WebContent down to 85 MB.
 
 ## What is not proven
 
