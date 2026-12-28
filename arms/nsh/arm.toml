@@ -7,7 +7,8 @@ build = "scripts/nsh-build.sh release nsh-mac"
 app_path = "arms/nsh/app/.nsh/out/mac/Basalt Lab nsh.app"
 photos = "virtualized"
 family = "single"
-# No hot_reload yet: it is measured by hand (`nsh run` reloads on save), and until then the cell is pending.
+# No hot_reload: not measured, so the cell is pending. `nsh run` rebuilt on the one timed save of the [kpi_build] edit,
+# but that edit is an accessibility label and changes nothing on screen, so there was no frame to time.
 runner = "labdrive"
 runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "nsh-mac", "--campaign", "{campaign}"]
 pins = { nsh = "0.11.0", rust = "1.99.1" }
