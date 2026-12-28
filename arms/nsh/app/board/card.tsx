@@ -132,7 +132,7 @@ export function CardView(props: { card: () => Card }) {
             testID={`estimate-${card().id}`}
             accessibilityLabel={estimate() === undefined ? "No estimate" : `Estimate ${estimate()}`}
             onPress={() => edit(card().id, "estimate")}
-            class="h-4 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 active:opacity-70"
+            class="h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 active:opacity-70"
           >
             <Text class="text-xs text-foreground">{estimate() ?? "–"}</Text>
           </Button>

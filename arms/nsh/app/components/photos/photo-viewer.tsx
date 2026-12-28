@@ -143,6 +143,8 @@ function Stage(props: { id: string; onShown: (id: string) => void }) {
           <View
             style={{ width: points().width, height: points().height }}
             {...drag.panHandlers}
+            // Its double press is the bar's 1:1 button: the stage around it is the image a screen reader finds.
+            accessible={false}
             onPress={(event) => {
               if (event.clickCount === 2) react(toggle);
             }}

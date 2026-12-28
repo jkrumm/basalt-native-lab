@@ -100,7 +100,9 @@ export function MacShell(props: { pages: Pages }) {
       detail={
         <NavStack state={content}>
           {() => (
-            <NavPage header={<Bar />}>
+            // The bar is the page's first child, not its header: a header is read after the content.
+            <NavPage>
+              <Bar />
               <View class="flex-1 bg-background">
                 {SCREENS.map(({ id }) => (
                   <If when={screen() === id}>
