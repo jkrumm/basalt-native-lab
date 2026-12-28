@@ -49,6 +49,38 @@ private func covered(_ front: [ScreenWindow]) -> UInt32? {
     #expect(covered([window(id: 2, inside)]) == nil)
 }
 
+private let point = CGPoint(x: 350, y: 350)
+
+private func at(_ front: [ScreenWindow], active: Bool = true, dragging: Bool = false, _ p: CGPoint = point) -> UInt32? {
+    Cover.at(p, in: front, pid: arm.pid, active: active, display: display, dragging: dragging)?.id
+}
+
+@Test func aFloatingWindowOfAnotherProcessOverThePointTakesNoEvent() {
+    #expect(at([window(id: 2, layer: 101, inside), arm]) == 2)
+    #expect(at([window(id: 2, inside), arm]) == 2)
+    #expect(at([window(id: 2, layer: 101, outside), arm]) == nil)
+    #expect(at([arm, window(id: 2, inside)]) == nil)
+}
+
+@Test func theArmsOwnWindowOnTopOfTheCoverIsClear() {
+    let menu = window(id: 3, pid: arm.pid, layer: 101, inside)
+    #expect(at([menu, window(id: 2, inside), arm]) == nil)
+}
+
+@Test func theDockOverlayAndTheActiveArmsMenuBarAreNoCover() {
+    let overlay = window(id: 5, pid: 500, owner: "com.apple.dock", layer: 20, display)
+    #expect(at([overlay, arm]) == nil)
+    let bar = window(id: 7, pid: 174, owner: "Window Server", layer: 24, CGRect(x: 0, y: 0, width: 1920, height: 30))
+    #expect(at([bar], CGPoint(x: 80, y: 15)) == nil)
+    #expect(at([bar], active: false, CGPoint(x: 80, y: 15)) == 7)
+}
+
+@Test func theDragImageCoversNothingWhileTheButtonIsDown() {
+    let image = window(id: 8, pid: 174, owner: "Window Server", layer: 500, inside)
+    #expect(at([image, arm], dragging: true) == nil)
+    #expect(at([image, arm]) == 8)
+}
+
 @Test func theNeutralIsLightForLightAndDarkForDark() throws {
     #expect(try #require(Neutral.gray(scheme: "light")) > 0.75)
     #expect(try #require(Neutral.gray(scheme: "dark")) < 0.25)

@@ -31,6 +31,19 @@ public enum Cover {
         return nil
     }
 
+    /// The window of another process than `pid` that a mouse event at `point` would land on, or nil: the frontmost visible
+    /// window there, at any layer. The Dock's overlay draws nothing and takes no click. The menu bar belongs to the window
+    /// server and shows the menus of the active app, so it is that app's. While a button is held (`dragging`), the drag
+    /// image under the pointer is no cover.
+    public static func at(_ point: CGPoint, in front: [ScreenWindow], pid: Int32, active: Bool, display: CGRect, dragging: Bool = false) -> ScreenWindow? {
+        let top = front.first { window in
+            guard window.alpha > 0, window.bounds.contains(point), !isDockOverlay(window, display: display) else { return false }
+            if active, window.owner == "Window Server", window.layer == Int(CGWindowLevelForKey(.mainMenuWindow)) { return false }
+            return !(dragging && window.layer == Int(CGWindowLevelForKey(.draggingWindow)))
+        }
+        return top?.pid == pid ? nil : top
+    }
+
     /// The Dock keeps one window over the whole display, for its hot corners, that draws nothing: a frame of the display shows
     /// no Dock there. A Dock window of any other size is its bar or a menu and counts.
     static func isDockOverlay(_ window: ScreenWindow, display: CGRect) -> Bool {

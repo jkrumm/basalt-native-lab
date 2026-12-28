@@ -39,7 +39,7 @@ enum A11yRun {
                 Clock.sleep(ms: 300)
             }
             guard Desktop.isFront(process.pid) else { throw LabError.failed("the arm's window is not frontmost, \(Desktop.frontName()) is") }
-            _ = try Input.click(CGPoint(x: cell.midX, y: cell.midY), clicks: 2)
+            _ = try Input.click(CGPoint(x: cell.midX, y: cell.midY), clicks: 2, on: process.pid)
             (window, root) = try settled(process)
         }
         return A11yCapture(screen: screen, root: root, targets: targets)

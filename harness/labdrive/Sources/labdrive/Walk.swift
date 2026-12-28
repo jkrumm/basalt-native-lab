@@ -43,9 +43,9 @@ enum WalkRun {
         switch step {
         case let .click(x, y, right, count):
             let at = CGPoint(x: x, y: y)
-            try Input.move(to: at)
+            try Input.move(to: at, on: pid)
             Clock.sleep(ms: 50)
-            if right { try Input.rightClick(at) } else { _ = try Input.click(at, clicks: count) }
+            if right { try Input.rightClick(at, on: pid) } else { _ = try Input.click(at, clicks: count, on: pid) }
         case let .key(keys):
             for key in keys {
                 _ = try Input.key(key)
@@ -57,16 +57,16 @@ enum WalkRun {
                 Clock.sleep(ms: 40)
             }
         case let .drag(x1, y1, x2, y2):
-            _ = try Input.drag(from: CGPoint(x: x1, y: y1), to: CGPoint(x: x2, y: y2))
+            _ = try Input.drag(from: CGPoint(x: x1, y: y1), to: CGPoint(x: x2, y: y2), on: pid)
         case let .scroll(x, y, points):
             let at = CGPoint(x: x, y: y)
-            try Input.move(to: at)
-            try Input.wheel(0, at: at, phase: .began)
+            try Input.move(to: at, on: pid)
+            try Input.wheel(0, at: at, phase: .began, on: pid)
             for _ in 0..<10 {
-                try Input.wheel(Int32(points / 10), at: at, phase: .changed)
+                try Input.wheel(Int32(points / 10), at: at, phase: .changed, on: pid)
                 Clock.sleep(ms: 16)
             }
-            try Input.wheel(0, at: at, phase: .ended)
+            try Input.wheel(0, at: at, phase: .ended, on: pid)
         case .tree, .menu: break
         }
     }

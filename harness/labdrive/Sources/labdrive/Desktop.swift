@@ -21,7 +21,22 @@ enum Desktop {
     /// Windows of every layer: a system dialog floats above the normal ones. Only the bundle ids are read, and a window with
     /// no bundle id (named by its process instead) matches no blocker.
     private static func consoleWindows() -> [Console.Window] {
-        onScreen().map { Console.Window(bundleID: $0.owner, width: $0.bounds.width, height: $0.bounds.height, alpha: $0.alpha) }
+        onScreen().map { Console.Window(bundleID: $0.owner, width: $0.bounds.width, height: $0.bounds.height, alpha: $0.alpha, layer: $0.layer, pid: $0.pid) }
+    }
+
+    /// The dialogs and password prompts on screen now, or nil: asked before an input, a prompt takes keys without being the
+    /// active app.
+    static func promptCheck() throws {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let secureInput = (session?["kCGSSessionSecureInputPID"] as? NSNumber)?.int32Value
+        if let why = Console.prompts(consoleWindows(), secureInput: secureInput) { throw LabError.notRun("session: \(why)") }
+    }
+
+    /// Throws unless a mouse event at `point` would land on `pid` or on nothing: no event goes to another process.
+    static func clear(_ point: CGPoint, for pid: pid_t, dragging: Bool = false) throws {
+        guard let cover = Cover.at(point, in: onScreen(), pid: pid, active: isActive(pid), display: CGDisplayBounds(CGMainDisplayID()), dragging: dragging)
+        else { return }
+        throw LabError.notRun("\(cover.owner) (pid \(cover.pid), window layer \(cover.layer)) covers the point \(Int(point.x)),\(Int(point.y)): no mouse event posted there")
     }
 
     /// The same, as the check every GUI entry makes before it starts anything.
@@ -202,9 +217,16 @@ enum Input {
         return try post(e)
     }
 
-    static func move(to point: CGPoint) throws { _ = try mouse(.mouseMoved, point) }
+    // Every mouse event names the process it is for, and is refused where another process's window is (`Desktop.clear`).
+    // A button's release needs no check of its own: it goes to the window that got the press.
 
-    static func rightClick(_ point: CGPoint) throws {
+    static func move(to point: CGPoint, on pid: pid_t) throws {
+        try Desktop.clear(point, for: pid)
+        _ = try mouse(.mouseMoved, point)
+    }
+
+    static func rightClick(_ point: CGPoint, on pid: pid_t) throws {
+        try Desktop.clear(point, for: pid)
         for type in [CGEventType.rightMouseDown, .rightMouseUp] {
             let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .right)
             e?.flags = []
@@ -215,9 +237,10 @@ enum Input {
     }
 
     /// Returns when the first button press went down.
-    static func click(_ point: CGPoint, clicks: Int) throws -> Double {
+    static func click(_ point: CGPoint, clicks: Int, on pid: pid_t) throws -> Double {
         var first: Double?
         for n in 1...clicks {
+            try Desktop.clear(point, for: pid)
             let down = try mouse(.leftMouseDown, point, clicks: n)
             first = first ?? down
             Clock.sleep(ms: 20)
@@ -228,13 +251,26 @@ enum Input {
     }
 
     /// Press, move over 0.4 s, hold, release: slow enough for a system drag session to begin and to find its target.
-    static func drag(from: CGPoint, to: CGPoint) throws -> Double {
+    static func drag(from: CGPoint, to: CGPoint, on pid: pid_t) throws -> Double {
+        try Desktop.clear(from, for: pid)
+        try Desktop.clear(to, for: pid)
+        var last = from, checked = Clock.now()
         let start = try mouse(.leftMouseDown, from, clicks: 1)
         Clock.sleep(ms: 150)
         let steps = 48
         for i in 1...steps {
             let f = Double(i) / Double(steps)
-            _ = try mouse(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f), clicks: 1)
+            let next = CGPoint(x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f)
+            if Clock.now() - checked >= coverAgeMs || i == steps {
+                do { try Desktop.clear(next, for: pid, dragging: true) } catch {
+                    // Let go where the path was last clear: the button must not stay down.
+                    _ = try mouse(.leftMouseUp, last, clicks: 1)
+                    throw error
+                }
+                checked = Clock.now()
+            }
+            _ = try mouse(.leftMouseDragged, next, clicks: 1)
+            last = next
             Clock.sleep(ms: 400 / Double(steps))
         }
         Clock.sleep(ms: 200)
@@ -244,8 +280,17 @@ enum Input {
 
     enum WheelPhase: Int64 { case began = 1, changed = 2, ended = 4 }
 
+    /// How old a look at the window list may be for events that follow each other: reading it for each of 240 wheel events
+    /// a second would load the window server under the scroll being timed.
+    private static let coverAgeMs = 50.0
+    private static var wheelChecked = -Double.infinity
+
     /// One trackpad-like wheel event; positive scrolls the content on (down).
-    static func wheel(_ points: Int32, at: CGPoint, phase: WheelPhase) throws {
+    static func wheel(_ points: Int32, at: CGPoint, phase: WheelPhase, on pid: pid_t) throws {
+        if phase == .began || Clock.now() - wheelChecked >= coverAgeMs {
+            try Desktop.clear(at, for: pid)
+            wheelChecked = Clock.now()
+        }
         let e = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 1, wheel1: -points, wheel2: 0, wheel3: 0)
         e?.flags = []
         e?.location = at

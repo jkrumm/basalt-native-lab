@@ -68,7 +68,8 @@ final class Runner {
         case .reset: resetNext = true
         case .launch(let screen): try launch(screen)
         case .goto(let screen):
-            asked = try Input.click(try aim(.named("nav." + screen.rawValue)), clicks: 1)
+            let nav = try aim(.named("nav." + screen.rawValue))
+            asked = try Input.click(nav, clicks: 1, on: try pid())
         case .waitReady(let timeoutS): try waitReady(timeoutS, step.kpis)
         case .settle(let seconds): try settle(seconds, step.kpis)
         case .wheel(let wheel): try scroll(wheel, step.kpis)
@@ -77,12 +78,12 @@ final class Runner {
         case .click(let places, let clicks, let count, let reaction):
             for place in (0..<count).flatMap({ _ in places }) {
                 let point = try aim(place)
-                try react(reaction, "the click on \(place.label)", step.kpis) { try Input.click(point, clicks: clicks) }
+                try react(reaction, "the click on \(place.label)", step.kpis) { try Input.click(point, clicks: clicks, on: try pid()) }
             }
         case .drag(let from, let to, let count, let reaction):
             for _ in 0..<count {
                 let start = try aim(from), end = try point(to)
-                try react(reaction, "the drag to \(to.label)", step.kpis) { try Input.drag(from: start, to: end) }
+                try react(reaction, "the drag to \(to.label)", step.kpis) { try Input.drag(from: start, to: end, on: try pid()) }
                 Clock.sleep(ms: 400)
             }
         case .type(let text, let intervalMs, let reaction): try type(text, intervalMs, reaction, step.kpis)
@@ -151,9 +152,15 @@ final class Runner {
         return "\(seen); window in \(name)"
     }
 
+    private func pid() throws -> pid_t {
+        guard let arm else { throw LabError.failed("nothing launched") }
+        return arm.pid
+    }
+
     /// The arm's window, after making sure input goes to it: events never reach another app.
     private func front() throws -> Desktop.Window {
         guard let arm, arm.isRunning else { throw LabError.failed("the arm exited, see \(request.id).arm.log") }
+        try Desktop.promptCheck()
         let deadline = Clock.now() + 2000
         while true {
             if Desktop.isFront(arm.pid), let w = Desktop.mainWindow(of: arm.pid) { return w }
@@ -183,7 +190,7 @@ final class Runner {
         window = try front()
         let p = try point(place)
         if let w = window?.bounds { display.watch(w) }
-        try Input.move(to: p)
+        try Input.move(to: p, on: try pid())
         Clock.sleep(ms: 100)
         // A window that still animates (its opening, a transition) would pass for the reaction to the next input.
         let deadline = Clock.now() + 2000
@@ -191,7 +198,7 @@ final class Runner {
         window = try front()
         let settled = try point(place)
         if settled != p {
-            try Input.move(to: settled)
+            try Input.move(to: settled, on: try pid())
             Clock.sleep(ms: 100)
         }
         return settled
@@ -238,6 +245,7 @@ final class Runner {
         var samples: [Double] = []
         for (i, c) in text.enumerated() {
             guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while typing") }
+            try Desktop.promptCheck()
             let posted = try Input.key(KeyCombo(typing: c))
             guard let changed = display.wait(ms: reaction.timeoutMs, { Frames.firstChange($0, after: posted) }) else {
                 throw LabError.failed("character \(i + 1) of \(text.count) changed nothing in \(Int(reaction.timeoutMs)) ms; \(unchanged(since: posted, step: i + 1))")
@@ -277,7 +285,7 @@ final class Runner {
             last = now
             let points = carry.rounded(.towardZero)
             carry -= points
-            try Input.wheel(Int32(points), at: at, phase: phase)
+            try Input.wheel(Int32(points), at: at, phase: phase, on: try pid())
             phase = .changed
             if now - lastCheck > 1000 {
                 lastCheck = now
@@ -286,7 +294,7 @@ final class Runner {
             if wheel.untilEnd, now - start > 1500, now - display.lastChangeMs > 1000 { break }
         }
         let end = Clock.now()
-        try Input.wheel(0, at: at, phase: .ended)
+        try Input.wheel(0, at: at, phase: .ended, on: try pid())
         if wheel.untilEnd, end - start >= wheel.seconds * 1000 { throw LabError.failed("the end was not reached in \(Int(wheel.seconds)) s") }
         Clock.sleep(ms: 100)   // the last frames are still on their way
         guard let stats = Frames.scroll(display.snapshot(), from: start, to: end, refreshMs: display.refreshMs) else {
