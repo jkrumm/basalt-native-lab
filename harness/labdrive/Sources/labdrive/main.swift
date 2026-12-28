@@ -64,7 +64,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
         // The user's home, not BASALT_LAB_HOME: every tree's driver shares the one screen.
         runLock = try RunLock(file: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/basalt-lab/labdrive.lock"))
     }
-    if timing.contains(verb) { try Desktop.holdRefresh() }
+    if timing.contains(verb), Refresh.holds(verb, guest: Desktop.isGuest) { try Desktop.holdRefresh() }
     switch verb {
     case "validate":
         let a = try Arguments(rest, options: [])
@@ -99,6 +99,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
         for r in result.readings { say("\(r.kpi) \(String(format: "%.2f", r.value ?? median(r.samples) ?? 0)) \(r.unit) (n=\(r.samples.count))") }
         if let s = result.scroll { say("frames \(s.frames), hitches \(s.hitches), stalls \(result.stalls)") }
         result.notes.forEach(say)
+        if Desktop.isGuest { say("guest: no frame figure of this run counts") }
         say("ok \(scenario.id) \(arms[0].id): \(file.path)")
 
     case "snap":

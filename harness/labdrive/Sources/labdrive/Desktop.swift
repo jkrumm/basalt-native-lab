@@ -60,6 +60,12 @@ enum Desktop {
         (AXIsProcessTrusted() && CGPreflightPostEventAccess() ? [] : ["Accessibility grant"]) + (CGPreflightScreenCaptureAccess() ? [] : ["Screen Recording grant"])
     }
 
+    /// Whether this macOS runs under a hypervisor.
+    static var isGuest: Bool {
+        var present: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("kern.hv_vmm_present", &present, &size, nil, 0) == 0 && present == 1
+    }
+
     /// Holds the main display at the lanes' refresh until this process ends: the change is this app's only, so the
     /// owner's own setting comes back by itself.
     static func holdRefresh() throws {
