@@ -15,7 +15,7 @@ export function ReaderChart() {
       chart={(box) => (
         <Lines
           height={box.height}
-          label="Daily series, one value per day"
+          label="Line chart of the daily series, one value per day"
           data={points.data!}
           x={{ value: (p) => p.day, format: (day) => format.date(day as Date) }}
           series={[
