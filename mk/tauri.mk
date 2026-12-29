@@ -29,8 +29,8 @@ tauri-build: ## Release .app of one binary: make tauri-build ARM=cef|wry (run as
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
 toolchain-check: tauri-parse
 tauri-parse:
-	@for f in scripts/tauri-build.sh scripts/tauri-spike.sh; do bash -n "$$f" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/tauri-build.sh || exit 1; fi
+	@for f in scripts/tauri-build.sh scripts/tauri-spike.sh scripts/tauri-ios.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning scripts/tauri-build.sh scripts/tauri-ios.sh || exit 1; fi
 
 .PHONY: gate-web
 gate-web:

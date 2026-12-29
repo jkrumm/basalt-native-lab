@@ -1,0 +1,23 @@
+[package]
+name = "lab-tauri-ios"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# its own workspace and target/, as each runtime has one
+[workspace]
+
+[lib]
+name = "lab_tauri_ios_lib"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+lab-tauri = { path = "../app" }
+tauri = { version = "=3.0.0-alpha.7", features = [] }
+tauri-runtime-wry = "=3.0.0-alpha.7"
+
+[build-dependencies]
+tauri-build = { version = "=3.0.0-alpha.5", features = [] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -5,6 +5,8 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State, Theme, WebviewWindow};
 
+#[cfg(not(target_os = "ios"))]
+use crate::tray;
 use crate::{
     actions::{self, EVENT},
     image,
@@ -12,7 +14,6 @@ use crate::{
     runner,
     signpost::{self, Signpost},
     state::{Counts, Engine, Lab},
-    tray,
 };
 
 /// What the page needs from the launch arguments.
@@ -39,7 +40,7 @@ pub fn lab_port(lab: State<'_, Lab>) -> PortView {
     PortView {
         goto: lab.port.goto,
         control: lab.port.control,
-        window_glass: lab.engine == Engine::Wry,
+        window_glass: lab.engine == Engine::Wry && cfg!(target_os = "macos"),
     }
 }
 
@@ -98,7 +99,10 @@ pub fn lab_control_input_delay(lab: State<'_, Lab>) -> u64 {
 /// Rewrites the tray's counts.
 #[tauri::command]
 pub fn lab_refresh_tray(app: AppHandle) {
+    #[cfg(not(target_os = "ios"))]
     tray::refresh(&app);
+    #[cfg(target_os = "ios")]
+    let _ = app;
 }
 
 /// The grid's thumbnail cells of size `edge`: which still have a cell and which are on screen.
@@ -126,7 +130,10 @@ pub fn lab_run_action(app: AppHandle, id: String) -> Result<(), String> {
 /// `lab-action`. Returns whether the id is known.
 pub fn dispatch(app: &AppHandle, id: &str) -> bool {
     match id {
-        actions::QUIT | tray::QUIT => app.exit(0),
+        actions::QUIT => app.exit(0),
+        #[cfg(not(target_os = "ios"))]
+        tray::QUIT => app.exit(0),
+        #[cfg(not(target_os = "ios"))]
         tray::OPEN => tray::open(app),
         actions::RUN_MEASUREMENT => match runner::start(std::env::var_os("LAB_RUNNER"), arm(app)) {
             None => eprintln!("lab: LAB_RUNNER is not set, nothing to run"),

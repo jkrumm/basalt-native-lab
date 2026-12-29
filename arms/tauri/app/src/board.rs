@@ -5,7 +5,9 @@ use lab_core::{Db, board};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
-use crate::{state::Lab, tray};
+use crate::state::Lab;
+#[cfg(not(target_os = "ios"))]
+use crate::tray;
 
 /// A card as the board draws it.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -135,7 +137,10 @@ pub fn lab_board(
         .with_db_mut(|db| apply(db, op))
         .map_err(|e| e.to_string())?;
     // A read counts too: the first one of an empty database seeds the board the tray counts.
+    #[cfg(not(target_os = "ios"))]
     tray::refresh(&app);
+    #[cfg(target_os = "ios")]
+    let _ = app;
     Ok(columns)
 }
 

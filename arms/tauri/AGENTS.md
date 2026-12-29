@@ -16,7 +16,7 @@ its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is 
 (`app/src/board.rs`): an `Op` in, the whole board out, undo and redo being the core's history. Reader is `web/src/routes/_app/reader.tsx` over `routes/reader/`; its corpus is
 `dataset/reader`, shipped as the bundle resource `reader/` (both `tauri.conf.json`; `LAB_READER` overrides) and read by `app/src/reader.rs`. CEF's configured height is the content's, wry's the window's: CEF has 768 and wry 800, both a 1280 x 800 window. Before you edit the app, read [web/AGENTS.md](web/AGENTS.md) and
 [web/DESIGN.md](web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-testability` (the arm files' Board targets against the built page), `make tauri-test`; builds:
-`scripts/apple-slot --build make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins; the measured
+`scripts/apple-slot --build make tauri-build ARM=cef|wry`. `ios/` is the iPhone trial on wry (`lab-tauri-ios`, its own workspace; not an arm: no arm file, no PARITY section, no figures, no gate compiles it): `scripts/apple-slot --build scripts/tauri-ios.sh sim` and `scripts/apple-slot scripts/tauri-ios.sh device` (signed ipa in `~/.local/state/basalt-lab/iphone-ready/`, 500 photos in the bundle). Menu and tray are cut there with `cfg(target_os = "ios")` in `app/`. `arms/tauri/hello` stays the spike's twins; the measured
 floor twins are `tauri-*-hello` (`arm-hello.toml`): this app built with `LAB_HELLO=1`, every screen `web/src/lab/hello.tsx`, an
 empty database. The `full-rate` cargo feature of `wry/` (`FULL_RATE=1`, overlay `wry/tauri.full-rate.conf.json`) builds
 `Basalt Lab Tauri Wry 120`: the same arm with WebKit's near-60 fps cap off through private API (`wry/src/full_rate.rs`), its

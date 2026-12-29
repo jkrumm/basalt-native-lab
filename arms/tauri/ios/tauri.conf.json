@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/3",
+  "productName": "Basalt Lab Tauri",
+  "version": "0.1.0",
+  "identifier": "com.jkrumm.basaltlab.tauri.ios",
+  "build": {
+    "frontendDist": "../web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Basalt Lab",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "resources": {
+      "../../../dataset/reader/": "reader/",
+      "gen/dataset/": "dataset/"
+    },
+    "icon": [
+      "../icons/icon.png"
+    ],
+    "iOS": {
+      "minimumSystemVersion": "26.0"
+    }
+  }
+}

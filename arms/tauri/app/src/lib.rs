@@ -5,6 +5,7 @@ pub mod actions;
 pub mod board;
 pub mod commands;
 pub mod image;
+#[cfg(not(target_os = "ios"))]
 pub mod menu;
 pub mod photos;
 pub mod port;
@@ -12,11 +13,12 @@ pub mod reader;
 pub mod runner;
 pub mod signpost;
 pub mod state;
+#[cfg(not(target_os = "ios"))]
 pub mod tray;
 
 use std::sync::Arc;
 
-use tauri::{Builder, Manager, RunEvent, WindowEvent, webview::PageLoadEvent};
+use tauri::{Builder, Manager, WindowEvent};
 
 pub use state::Engine;
 
@@ -27,7 +29,23 @@ pub fn builder(engine: Engine) -> Builder {
         std::thread::available_parallelism().map_or(4, |n| n.get().min(8)),
     ));
     let scheme = Arc::clone(&pool);
-    Builder::default()
+    let builder = Builder::default();
+    // A phone has no menu bar: the page's own commands (palette, sheets) reach the same actions.
+    #[cfg(not(target_os = "ios"))]
+    let builder = builder
+        .menu(|app| menu::build(app, actions::table()))
+        .on_menu_event(|app, event| {
+            commands::dispatch(app, event.id().as_ref());
+        })
+        // CEF leaves a new webview without keyboard focus, so the first keys (Cmd-K) went nowhere until a click.
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Finished
+                && let Err(e) = webview.set_focus()
+            {
+                eprintln!("lab: focusing the webview: {e}");
+            }
+        });
+    builder
         .manage(pool)
         .register_asynchronous_uri_scheme_protocol(image::SCHEME, move |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -40,27 +58,17 @@ pub fn builder(engine: Engine) -> Builder {
                 });
             });
         })
-        .menu(|app| menu::build(app, actions::table()))
-        .on_menu_event(|app, event| {
-            commands::dispatch(app, event.id().as_ref());
-        })
         .setup(move |app| {
             let lab = state::Lab::open(engine, port, &state::lab_home())?;
+            #[cfg(not(target_os = "ios"))]
             let counts = lab.counts().unwrap_or(state::Counts {
                 photos: 0,
                 cards: 0,
             });
             app.manage(lab);
+            #[cfg(not(target_os = "ios"))]
             tray::build(app.handle(), counts)?;
             Ok(())
-        })
-        // CEF leaves a new webview without keyboard focus, so the first keys (Cmd-K) went nowhere until a click.
-        .on_page_load(|webview, payload| {
-            if payload.event() == PageLoadEvent::Finished
-                && let Err(e) = webview.set_focus()
-            {
-                eprintln!("lab: focusing the webview: {e}");
-            }
         })
         .on_window_event(|window, event| {
             // Closing the window hides it: the tray's Open and a Dock click bring it back, Quit ends the app.
@@ -107,9 +115,12 @@ pub fn run(app: Builder, context: tauri::Context) -> tauri::Result<()> {
         }
     }
     app.build(context)?.run(|handle, event| {
-        if let RunEvent::Reopen { .. } = event {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = event {
             tray::open(handle);
         }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (handle, event);
     });
     Ok(())
 }
