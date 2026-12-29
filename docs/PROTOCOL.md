@@ -16,6 +16,7 @@ The rules every arm, driver and result obeys. A number that breaks a rule here i
 | `swift-ios` | iPhone | SwiftUI (`arms/swift`) |
 | `expo-ios` | iPhone | Expo SDK 58 + Uniwind (`arms/expo`) |
 | `nsh-ios` | iPhone | Native Shell 0.11.0, the same TSX over UIKit views (`arms/nsh`) |
+| `nitro-ios` | iPhone | NitroUI 0.8.0, React and TypeScript on Hermes over UIKit views (`arms/nitro`) |
 
 Each arm also has a `hello` twin (empty window or screen in the same shell): its numbers are the floor, and the Report
 shows every runtime KPI raw and over the floor.
@@ -100,7 +101,9 @@ All times on one clock, `mach_continuous_time`, converted to ms. Every run write
 runtime cell of the agent and phone lanes and both build times (clean and incremental) are "not run". The drivers are
 proven where they measure: the three positive controls of the owner lane on the MacBook, in the same night as its runs.
 The Mac driver reads each arm's signposts from the file the arm writes them to (same names, same clock), so the night
-needs no administrator right. No KPI definition and no limit of section 6 changes.
+needs no administrator right. `nitro-ios` joined on 2026-12-29: its screens are built after the tag, it has no automated
+phone lane and no second change (C2), and it is judged by the owner's iPhone session, C1, size, possibilities, upkeep and
+faults. No KPI definition and no limit of section 6 changes.
 
 ## 4. Drivers and the port
 
