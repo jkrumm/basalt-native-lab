@@ -439,4 +439,24 @@ in_lab mac-deploy.sh run >/dev/null 2>&1 || fail "the rerun of the deploy failed
 out="$(in_lab lab-verify.sh demo)" || fail "verify after the rerun failed: $out"
 [[ "$out" == *"version=$want"* && "$out" == *ok ]] || fail "verify after the rerun is not ok: $out"
 
+# The hold: deploy and flush keep the app in the outbox and say why, a tool zip still goes, and release pushes what waited.
+# No Mac app may be in the MacBook's inbox or log while it is set.
+in_lab mac-deploy.sh hold "campaign-1 is compared" >/dev/null || fail "hold failed"
+commit held
+want="$("$lab/scripts/arms.sh" version demo)"
+: >"$tmp/mac/log"
+out="$(in_lab mac-deploy.sh run 2>&1)" || fail "a held deploy failed: $out"
+[[ "$out" == *"held, no Mac app is pushed: campaign-1 is compared"*"pending: demo $want"* ]] || fail "a held deploy does not say why: $out"
+out="$(in_lab mac-deploy.sh flush 2>&1)" || fail "a held flush failed: $out"
+[[ "$out" == *"campaign-1 is compared"* ]] || fail "a held flush does not say why: $out"
+expect_eq "$(cat "$tmp/mac/log")" "" "what reached the MacBook under the hold"
+out="$(in_lab lab-verify.sh demo)" || fail "verify under the hold is not pending: $out"
+[[ "$out" == *"waits in the outbox  PENDING"* ]] || fail "verify under the hold: $out"
+: >"$tmp/tool-kit-1.zip"
+in_lab mac-deploy.sh put "$tmp/tool-kit-1.zip" >/dev/null 2>&1 || fail "a tool zip did not go under the hold"
+expect_eq "$(cat "$tmp/mac/log")" "tool-kit-1.zip" "what reached the MacBook under the hold"
+in_lab mac-deploy.sh release-hold >/dev/null || fail "release failed"
+out="$(in_lab mac-deploy.sh flush 2>&1)" || fail "the flush after the release failed: $out"
+expect_eq "$(tail -n 1 "$tmp/mac/log")" "app-demo-$want.zip" "the app after the release"
+
 echo "deliver.test: ok"

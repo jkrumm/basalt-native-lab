@@ -5,6 +5,8 @@
 LAB_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/basalt-lab"
 OUTBOX="$LAB_STATE/outbox"
 SEEN_JSON="$LAB_STATE/installed.json"
+# shellcheck disable=SC2034 # read by mac-deploy.sh
+MAC_HOLD="$LAB_STATE/mac-hold" # exists: no Mac app leaves the outbox; holds the reason (mac-deploy.sh hold|release)
 # shellcheck disable=SC2034 # read by deploy.sh and lab-verify.sh
 DEPLOYED_SHA="$LAB_STATE/deployed" # HEAD of the last green deploy of every arm (deploy.sh)
 # shellcheck disable=SC2034 # read by deploy.sh and lab-verify.sh

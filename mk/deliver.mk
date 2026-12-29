@@ -3,7 +3,7 @@
 # dotfiles). ARMS=id,id limits any of these to those arms (ids from arms/*/arm*.toml).
 # The iPhone arms (nl-deliver-ios): deploy also installs each changed one on the paired iPhone with devicectl, development
 # signed; an unreachable phone is recorded as skipped in XDG_STATE_HOME/basalt-lab/deploy-ios.jsonl and never fails the deploy.
-.PHONY: outbox-setup outbox-teardown outbox-flush deploy deploy-mac deploy-ios arm-release arm-device notarize verify version deliver-check
+.PHONY: mac-hold mac-release outbox-setup outbox-teardown outbox-flush deploy deploy-mac deploy-ios arm-release arm-device notarize verify version deliver-check
 
 comma := ,
 
@@ -18,6 +18,13 @@ deploy-ios: ## Build, development sign and devicectl-install every iPhone arm th
 
 outbox-flush: ## Push what waits in the delivery outbox to the MacBook; an away MacBook keeps it
 	@scripts/mac-deploy.sh flush
+
+mac-hold: ## Keep every Mac app in the outbox on this host until mac-release, while the MacBook's apps are compared (REASON=text)
+	@test -n "$$REASON" || { echo "mac-hold: REASON=<why> is required" >&2; exit 2; }
+	@scripts/mac-deploy.sh hold "$$REASON"
+
+mac-release: ## Lift mac-hold
+	@scripts/mac-deploy.sh release-hold
 
 outbox-setup: ## Install the LaunchAgent that runs outbox-flush every 600 s from the main checkout (once per host)
 	@scripts/outbox-setup.sh

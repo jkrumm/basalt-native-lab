@@ -7,6 +7,9 @@
 #                               make outbox-setup); an away MacBook or a deferred install keeps it, exit 0. A refused ssh
 #                               login is not away: deploy and flush fail. Both then copy dataset/manifest.json over the
 #                               MacBook's copy when that one differs
+# mac-deploy.sh hold <reason>   make mac-hold REASON=…: keep every Mac app in the outbox, exit 0, until release. Host-wide, for
+#                               every checkout; tool and rating zips and the dataset manifest still go. It waits for a running push
+# mac-deploy.sh release-hold    make mac-release: lift it; the next flush pushes what waits
 # mac-deploy.sh release <id>    make arm-release ARM=<id>: the arm's release recipe in the Apple slot, then stamp
 #                               CFBundleShortVersionString (0.1.N, scripts/arms.sh) and LabSha (short HEAD sha); never committed
 # mac-deploy.sh build <id>      release and sign unless the built app already carries this version and sha, signed
@@ -158,9 +161,9 @@ send() {
   rm -f "$OUTBOX/$base" "$OUTBOX/$base.sha256" "$OUTBOX/$base.labsha"
 }
 
-waiting() { # the outbox entries as "<key> <version>, ...", empty when none
+waiting() { # [glob]: the outbox entries as "<key> <version>, ...", empty when none
   local f b list=""
-  for f in "$OUTBOX"/*.zip; do
+  for f in "$OUTBOX"/${1:-*}.zip; do
     [[ -f "$f" && -f "$f.sha256" ]] || continue
     b="${f##*/}"; b="${b#app-}"; b="${b%.zip}"
     list+="${list:+, }${b%-*} ${b##*-}"
@@ -184,9 +187,15 @@ stage_file() {
 # drain [strict]: every outbox entry, under the outbox lock. An away MacBook keeps the outbox and succeeds; a zip the
 # installer has not taken in time succeeds for the scheduled job (it retries) and fails a deploy (strict).
 drain() {
-  local f rc probe synced=""
+  local f rc probe synced="" reason apps
+  if [[ -e "$MAC_HOLD" ]]; then
+    reason="$(cat "$MAC_HOLD")"
+    apps="$(waiting 'app-*')"
+    echo "macbook: held, no Mac app is pushed: $reason (make mac-release lifts it)${apps:+; pending: $apps}"
+  fi
   for f in "$OUTBOX"/*.zip; do
     [[ -f "$f" && -f "$f.sha256" ]] || continue
+    [[ "${f##*/}" != app-* || ! -e "$MAC_HOLD" ]] || continue
     rc=0
     probe="$(macbook ls 2>&1)" || rc=$?
     (( rc != MACBOOK_DENIED )) || die "nothing pushed, $(waiting) waits in the outbox: $probe"
@@ -232,6 +241,18 @@ cat >"$new" && [ "$(shasum -a 256 "$new" | cut -d" " -f1)" = '"$want"' ] && mv -
     "$MACBOOK_AWAY") ;;
     *) die "the MacBook's dataset manifest could not be written (ssh exit $rc)" ;;
   esac
+}
+
+# hold <reason>: under the outbox lock, so no push is under way when it returns
+hold() {
+  printf '%s\n' "$1" >"$MAC_HOLD"
+  echo "mac-hold: set, no Mac app is pushed until make mac-release: $1"
+}
+
+release_hold() {
+  if [[ ! -e "$MAC_HOLD" ]]; then echo "mac-release: no hold is set"; return 0; fi
+  rm "$MAC_HOLD"
+  echo "mac-release: lifted, the next flush pushes what waits"
 }
 
 # Staging and pushing hold one lock: make deploy and the scheduled job share the outbox and the MacBook's inbox.
@@ -305,6 +326,10 @@ case "$verb" in
     locked __drain
     refresh_manifest
     ;;
+  hold) locked __hold "${2:?usage: mac-deploy.sh hold <reason>}" ;;
+  release-hold) locked __release_hold ;;
+  __hold) hold "$2" ;;
+  __release_hold) release_hold ;;
   __stage) stage "$2" ;;
   __stage_file) stage_file "$2" ;;
   __drain) drain "${2:-}" ;;
