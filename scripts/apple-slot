@@ -30,6 +30,8 @@
 #         only builds or tests. It takes the class like a bare step and cannot be combined with --sim or --build.
 # xcodebuild: in every mode the command finds scripts/xcode-shim first on PATH, which adds `-jobs ${APPLE_JOBS:-4}` to a build or
 # test (APPLE_JOBS=0: none) and `-collect-test-diagnostics never` to a test, unless the call names its own.
+# cargo, CMake:  every mode exports CARGO_BUILD_JOBS and CMAKE_BUILD_PARALLEL_LEVEL (CMake's ninja builds included) as
+#             ${APPLE_JOBS:-4}, unless the caller set them. APPLE_JOBS=0 exports neither.
 # Re-entrant: LAB_APPLE_SLOT marks a running wrapper, so a make target called by another one runs bare. An Apple step inside
 # any other slot (a --build one too) still asks for the class: factory would otherwise run it bare. So never wrap this in a
 # `factory slot run` named `*-apple` of your own: the two would wait for each other.
@@ -52,6 +54,11 @@ sim_name="${APPLE_SIM:-${SWIFT_SIM:-iPhone 17}}"
 
 # Every xcodebuild started below is the narrow one (scripts/xcode-shim).
 [[ "$PATH" == "$here/xcode-shim:"* ]] || export PATH="$here/xcode-shim:$PATH"
+# The same cap for cargo and for the CMake build a crate starts; a value the caller set stays.
+if [[ "${APPLE_JOBS:-4}" != 0 ]]; then
+  export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-${APPLE_JOBS:-4}}"
+  export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-${APPLE_JOBS:-4}}"
+fi
 
 sim_off() { xcrun simctl shutdown all >/dev/null 2>&1 || true; }
 

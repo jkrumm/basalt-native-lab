@@ -105,6 +105,7 @@ done
 export RUSTC_WRAPPER="" CARGO_BUILD_RUSTC_WRAPPER="" LAB_SCCACHE=0 LAB_SEED=0
 ncpu="$(sysctl -n hw.ncpu)"
 export CARGO_BUILD_JOBS="$ncpu" RUNE_JOBS="$ncpu"
+unset CMAKE_BUILD_PARALLEL_LEVEL # the apple-slot that started this run capped it
 export APPLE_JOBS=0 # build seconds are a lab figure: apple-slot's xcodebuild adds no -jobs (PROTOCOL.md section 2)
 now() { python3 -I -c 'import time; print(time.monotonic())'; }
 timed() { # <command>: seconds of one build, its output on stderr

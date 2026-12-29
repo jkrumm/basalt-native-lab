@@ -264,4 +264,24 @@ APPLE_JOBS=2 gives "-jobs 2 build" xcodebuild build
 APPLE_JOBS=0 gives "-scheme A build" xcodebuild -scheme A build
 APPLE_JOBS=0 gives "$never test" xcodebuild test
 
+# Every mode caps cargo and CMake as it does xcodebuild: four by default, a caller's own value stays, none with APPLE_JOBS=0.
+unset CARGO_BUILD_JOBS CMAKE_BUILD_PARALLEL_LEVEL
+caps() { # <"cargo cmake" the step should see> <apple-slot mode…>
+  local want="$1" got
+  shift
+  # shellcheck disable=SC2016
+  got="$("$here/apple-slot" "$@" sh -c 'echo "${CARGO_BUILD_JOBS-none} ${CMAKE_BUILD_PARALLEL_LEVEL-none}"' 2>/dev/null)" ||
+    fail "apple-slot $*: the caps step failed"
+  [[ "$got" == "$want" ]] || fail "apple-slot $*: the step saw '$got', want '$want'"
+}
+for mode in "" --build --sim --alone; do
+  # shellcheck disable=SC2086 # no word for the bare mode
+  caps "4 4" $mode
+  # shellcheck disable=SC2086
+  CARGO_BUILD_JOBS=7 CMAKE_BUILD_PARALLEL_LEVEL=9 caps "7 9" $mode
+  # shellcheck disable=SC2086
+  APPLE_JOBS=0 caps "none none" $mode
+done
+APPLE_JOBS=2 caps "2 2"
+
 echo "apple-slot.test: ok"
