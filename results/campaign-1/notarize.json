@@ -59,10 +59,11 @@
       "arm": "tauri-cef-hello",
       "version": "0.1.101",
       "labsha": "3c792672",
-      "submission": "549f8264-90fb-4985-a9cf-7d6f52bfad58",
+      "submission": "0044ee72-611a-43eb-93cd-1753cb802fd2",
       "status": "Accepted",
-      "seconds": 73,
-      "gatekeeper": "Notarized Developer ID"
+      "seconds": 62,
+      "gatekeeper": "Notarized Developer ID",
+      "note": "rebuilt at the tag and submitted again 2026-12-29, after a later deploy had replaced it on the MacBook"
     },
     {
       "arm": "tauri-cef",
