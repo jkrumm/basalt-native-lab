@@ -3,7 +3,7 @@
 #                     ARMS=ids may mix Mac and iPhone arms; a platform none of them names is not touched, and no ARMS
 #                     means every arm of both. The Mac part decides the exit code; an unreachable phone never fails the
 #                     deploy, a failed iPhone build or install does when the Mac part passed. A green run without ARMS records
-#                     HEAD as deployed, which lab-verify.sh version reads.
+#                     HEAD as deployed, one with ARMS records HEAD for each arm it named; lab-verify.sh version reads both.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 arms="$here/arms.sh"
@@ -33,8 +33,14 @@ if (( ${#ios[@]} > 0 )); then
   "$here/ios-deploy.sh" run "${ios[@]}" || ios_rc=$?
 fi
 if (( mac_rc != 0 )); then exit "$mac_rc"; fi
-if (( ios_rc == 0 && $# == 0 )); then
-  mkdir -p "$LAB_STATE"
-  echo "$head_sha" >"$DEPLOYED_SHA"
+if (( ios_rc == 0 )); then
+  mkdir -p "$ARM_SHAS"
+  if (( $# == 0 )); then
+    echo "$head_sha" >"$DEPLOYED_SHA"
+  else
+    for id in ${mac[@]+"${mac[@]}"} ${ios[@]+"${ios[@]}"}; do
+      echo "$head_sha" >"$ARM_SHAS/$id"
+    done
+  fi
 fi
 exit "$ios_rc"

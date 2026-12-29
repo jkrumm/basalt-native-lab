@@ -331,6 +331,23 @@ LAB_DEVICE=none in_lab deploy.sh demo >/dev/null || fail "a deploy of one arm fa
 expect_eq "$(in_lab lab-verify.sh version)" "$macsha" "version after a deploy of one arm"
 LAB_DEVICE=none in_lab deploy.sh >/dev/null || fail "deploy of an iPhone-only change failed"
 expect_eq "$(in_lab lab-verify.sh version)" "$head" "version after the deploy of an iPhone-only change"
+# The factory names its commits: a commit counts after ARMS once every arm it changes was deployed, others' changes aside
+mkdir -p "$lab/arms/pad"
+printf 'id = "pad-ios"\nplatform = "ios"\nbundle_id = "x.pad"\n' >"$lab/arms/pad/arm-ios.toml"
+echo other >>"$lab/arms/demo/change"
+git -C "$lab" add arms/demo/change arms/pad
+git -C "$lab" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm "another lead's Mac change, never deployed"
+echo both >>"$lab/arms/phone/change"
+echo both >>"$lab/arms/pad/change"
+git -C "$lab" add arms/phone arms/pad
+git -C "$lab" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm both
+both="$(git -C "$lab" rev-parse HEAD)"
+asked() { git -C "$lab" rev-parse "$(FACTORY_COMMITS="$both" in_lab lab-verify.sh version)"; }
+LAB_DEVICE=none in_lab deploy.sh phone-ios >/dev/null || fail "a deploy of one iPhone arm failed"
+[[ "$(asked)" != "$both" ]] || fail "a commit counts as deployed with one of its arms not deployed"
+LAB_DEVICE=none in_lab deploy.sh pad-ios >/dev/null || fail "a deploy of the other iPhone arm failed"
+expect_eq "$(asked)" "$both" "version of a commit whose arms were all deployed by ARMS"
+expect_eq "$(in_lab lab-verify.sh version)" "$head" "a plain version after deploys by ARMS"
 commit five
 expect_eq "$(in_lab lab-verify.sh version)" "$head" "version does not move to an undeployed Mac change"
 git -C "$lab" rev-parse --short HEAD >"$tmp/labstate/basalt-lab/deployed"

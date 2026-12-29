@@ -11,7 +11,10 @@ A built zip waits in the outbox
 deploy pending with exit 0 (a refused ssh login is not away: deploy, flush and verify fail), and the `com.jkrumm.basalt-native-lab-outbox` job (`make outbox-setup`, every 600 s, from the
 main checkout) pushes it later. Never raise an Errand to wake the MacBook. `make verify` prints what the MacBook holds and
 fails on an arm that is neither installed nor pending; an arm a running deploy builds or pushes at that version is pending, a deploy that died is not. `make version` is that LabSha, or HEAD of the last green
-`make deploy` without `ARMS` when no Mac arm changed in between, so an iPhone-only commit counts as deployed. `make deploy` then installs each changed iPhone arm
+`make deploy` without `ARMS` when no Mac arm changed in between, so an iPhone-only commit counts as deployed. A run with `ARMS` records HEAD per arm it named
+(`$XDG_STATE_HOME/basalt-lab/arms/<id>`), not as a whole. The factory's ship gate and Watch name their commits in `FACTORY_COMMITS`;
+`make version` answers with the newest of them when every arm each one changes was deployed from it or later, so a lead ships after
+`ARMS` naming those arms. Arms of one directory change together: a change under `arms/nitro` needs `ARMS=nitro-ios,nitro-ios-hello`. `make deploy` then installs each changed iPhone arm
 (`platform = "ios"` in `arms/<dir>/arm-ios.toml`) on the paired iPhone with devicectl, development signed: the Mac part decides the
 exit code, `make arm-device ARM=id` is the iPhone build door (the arm's `make -C arms/<dir> device`, run outside the Apple slot: the
 recipe takes it for signing, so a compile it runs as `apple-slot --build` holds no Apple slot; the version and LabSha

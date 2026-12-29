@@ -12,7 +12,9 @@
 # lab-verify.sh version   the LabSha of the newest build waiting in the outbox, else of the newest install (as last read
 #                         when the MacBook is away): make version; "none" and exit 1 without one. A later commit that
 #                         a whole make deploy went through, with no change for a Mac arm since that LabSha, is printed
-#                         instead: the Mac builds, installed or waiting in the outbox, hold it already
+#                         instead: the Mac builds, installed or waiting in the outbox, hold it already. FACTORY_COMMITS
+#                         (shas the factory asks about, set by its ship gate and Watch): when every arm each of them changes
+#                         was deployed from it or a later commit (a whole deploy, or ARMS), the newest of them is printed
 # Test seam: LAB_INSTALLED_JSON=<file> reads that file instead of the MacBook.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -97,6 +99,33 @@ deployed_or() {
   fi
 }
 
+# holds <id> <commit>: a green deploy of the arm, whole or by ARMS, was at the commit or later
+holds() {
+  local sha
+  for sha in "$(cat "$DEPLOYED_SHA" 2>/dev/null || true)" "$(cat "$ARM_SHAS/$1" 2>/dev/null || true)"; do
+    if [[ -n "$sha" ]] && git -C "$here/.." merge-base --is-ancestor "$2" "$sha" 2>/dev/null; then return 0; fi
+  done
+  return 1
+}
+
+# asked_held: the newest of FACTORY_COMMITS when every arm each of them changed (its arm directory, core, tokens) holds it
+asked_held() {
+  local c id dir newest="" root="$here/.."
+  for c in $FACTORY_COMMITS; do
+    git -C "$root" rev-parse -q --verify "$c^{commit}" >/dev/null || return 1
+    for id in $("$here/arms.sh" ids); do
+      dir="$("$here/arms.sh" dir "$id")"
+      if git -C "$root" diff --quiet "$c^1" "$c" -- "arms/${dir%%/*}" core tokens 2>/dev/null; then continue; fi
+      holds "$id" "$c" || return 1
+    done
+    if [[ -z "$newest" ]] || git -C "$root" merge-base --is-ancestor "$newest" "$c"; then newest="$c"; fi
+  done
+  for c in $FACTORY_COMMITS; do
+    git -C "$root" merge-base --is-ancestor "$c" "$newest" || return 1
+  done
+  [[ -n "$newest" ]] && echo "$newest"
+}
+
 verb="${1:-}"
 case "$verb" in
   json) installed_json ;;
@@ -107,7 +136,12 @@ case "$verb" in
       sha="$(jq -r '[.apps[]] | sort_by(.installed_at) | last | .labsha // empty' <<<"$state")"
     fi
     [[ -n "$sha" ]] || { echo none; exit 1; }
-    deployed_or "$sha"
+    sha="$(deployed_or "$sha")"
+    if [[ -n "${FACTORY_COMMITS:-}" ]] && asked="$(asked_held)" &&
+      ! git -C "$here/.." merge-base --is-ancestor "$asked" "$sha" 2>/dev/null; then
+      sha="$asked"
+    fi
+    echo "$sha"
     ;;
   *)
     ids="$("$here/arms.sh" pick macos "$@")"
