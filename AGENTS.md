@@ -24,8 +24,8 @@ seeds an empty database from that copy (the Tauri arm takes `LAB_MANIFEST` first
 files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images`, else `~/BasaltLab/dataset/images`;
 `make dataset-fetch` also leaves one inside a set `LAB_DATASET_DIR`.
 
-A new worktree's `core/target` and `arms/tauri/app/target` are clones of a seed (`scripts/target-seed.sh`,
-`cargo-target-seed`): every make target that compiles one of the two clones before its first cargo run, `make deploy` builds a
+A new worktree's `core/target`, `arms/tauri/app/target` and `arms/rune/target` are clones of a seed (`scripts/target-seed.sh`,
+`cargo-target-seed`): every make target that compiles one of them (the Rune ones: `rune-check`) clones before its first cargo run, `make deploy` builds a
 missing seed for origin/master in the background, and no tool or seed means a cold build. A compile step a gate gains goes into
 `mk/seed.mk`; a source outside `options()` that a crate includes or a build.rs reads goes there, else a clone passes stale.
 
@@ -41,7 +41,7 @@ read, against origin/master; `scripts/changed.sh` lists those files. A new cargo
 Makefile's last `check-fast` line.
 
 `make check-branch` is the gate before a landing (`checks.full`): the fast tier, then the Apple suites (the core's Swift
-package, both Swift apps, the Mac driver, `lab-tauri`) by the same list. A part that was green on the same content of the
+package, both Swift apps, the Mac driver, `lab-tauri`, the Rune arm's clippy and tests) by the same list. A part that was green on the same content of the
 files it reads, in any worktree of the last 7 days, is not run again, so a rebase over other work costs nothing. A new
 suite is a part in `scripts/changed.sh` and a `check check-branch: gate-*` line; a file its tests read and the list omits is
 a hole in the gate. `make check`, CI and a checkout without origin/master run every part.

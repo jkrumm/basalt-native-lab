@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # target-seed.sh: a warm cargo target/ for a new worktree, through cargo-target-seed (dotfiles; its --help is the contract).
 # Without the tool or without a seed the build is cold, as in CI.
-#   clone <core|tauri>   give that workspace a target/ when it has none; run before its first cargo run
-#   args <core|tauri>    the tool options of that workspace
+#   clone <core|tauri|rune> give that workspace a target/ when it has none; run before its first cargo run
+#   args <core|tauri|rune>  the tool options of that workspace
 #   refresh              detached: build a missing seed for origin/master (make deploy calls it); log in LAB_SEED_LOG
 #   build                what refresh runs: one at a time, each build in a factory slot. LAB_SEED_REF (tests, measuring)
 #                        replaces origin/master.
@@ -24,7 +24,9 @@ options() {
     # core's manifests decide what this workspace's dependencies compile to, too
     tauri) workspace=arms/tauri/app own=(arms/tauri/app arms/tauri/actions.json core tokens/out/themes.json)
       keys=(':(glob)core/**/Cargo.toml') ;;
-    *) echo "target-seed.sh: unknown workspace '$1' (core|tauri)" >&2; exit 2 ;;
+    rune) workspace=arms/rune own=(arms/rune core tokens/out/themes.json)
+      keys=(':(glob)core/**/Cargo.toml') ;;
+    *) echo "target-seed.sh: unknown workspace '$1' (core|tauri|rune)" >&2; exit 2 ;;
   esac
   opts=(--name "basalt-native-lab-$1" --workspace "$workspace")
   local p
@@ -65,7 +67,7 @@ build() {
   git -C "$root" worktree remove --force "$tree" 2>/dev/null || rm -rf "$tree"
   git -C "$root" worktree prune
   git -C "$root" worktree add -q --detach "$tree" "${LAB_SEED_REF:-origin/master}"
-  for ws in core tauri; do
+  for ws in core tauri rune; do
     options "$ws"
     want="$(cd "$tree" && "$tool" "${opts[@]}" key)"
     if [[ -d "$(seeds_of "$ws")/$want" ]]; then
@@ -81,9 +83,9 @@ build() {
 }
 
 case "${1:-}" in
-  clone) clone "${2:?usage: target-seed.sh clone <core|tauri>}" ;;
-  args) options "${2:?usage: target-seed.sh args <core|tauri>}"; printf '%s\n' "${opts[@]}" ;;
+  clone) clone "${2:?usage: target-seed.sh clone <core|tauri|rune>}" ;;
+  args) options "${2:?usage: target-seed.sh args <core|tauri|rune>}"; printf '%s\n' "${opts[@]}" ;;
   refresh) refresh ;;
   build) build ;;
-  *) echo "usage: target-seed.sh clone|args <core|tauri> | refresh | build" >&2; exit 2 ;;
+  *) echo "usage: target-seed.sh clone|args <core|tauri|rune> | refresh | build" >&2; exit 2 ;;
 esac

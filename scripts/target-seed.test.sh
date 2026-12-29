@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The safety of the cargo seeds (scripts/target-seed.sh): a clone keeps the seed's file times, so an edit older than the
 # seed counts as built unless every own source is touched.
-#   1. every include_str!/include_bytes! file of the two workspaces lies under an --own path of that workspace
+#   1. every include_str!/include_bytes! file of the seeded workspaces lies under an --own path of that workspace
 #   2. a temp repo laid out like this one, a real seed, then edits dated before it: a clone still compiles them, where a
 #      plain copy of the seed passes them (the control)
 # Part 2 is skipped where cargo-target-seed is not installed (the builds are cold there).
@@ -13,12 +13,13 @@ source "$here/lab-env.sh"
 fail() { echo "target-seed-test: $*" >&2; exit 1; }
 
 # 1. the workspaces and their path dependencies on core
-for ws in core tauri; do
+for ws in core tauri rune; do
   opts=() own=()
   while IFS= read -r line; do opts+=("$line"); done < <("$here/target-seed.sh" args "$ws")
   for ((i = 0; i + 1 < ${#opts[@]}; i++)); do [[ "${opts[i]}" != --own ]] || own+=("${opts[i + 1]}"); done
   dirs=(core)
   [[ "$ws" != tauri ]] || dirs=(core/lab-core core/imageio core/theme arms/tauri/app)
+  [[ "$ws" != rune ]] || dirs=(core/lab-core core/imageio core/theme arms/rune)
   found=0
   while IFS=: read -r file rest; do
     [[ -n "$file" ]] || continue

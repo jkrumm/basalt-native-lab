@@ -108,12 +108,15 @@ tested statics tokens/build.ts run
 tested statics arms/expo/lab/a.tsx run
 tested statics core/lib.rs skip
 tested core-apple core/imageio/src/lib.rs run
+# The Rune tests include both arm files, so an arm file alone runs them.
+for file in arms/rune/arm.toml arms/rune/arm-ios.toml arms/rune/app/src/lib.rs core/lab-core/src/lib.rs dataset/reader/a.md; do tested rune "$file" run; done
+tested rune arms/swift/a.swift skip
 tested core-apple arms/tauri/web/src.ts skip
 # `make check` reaches every suite, `make check-branch` the same ones by the gate.
 rules="$(make -pnq check 2>/dev/null || true)"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
-  for gate in gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo; do
+  for gate in gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune; do
     [[ "$needs" == *" $gate "* ]] || fail "$target does not reach $gate"
   done
 done

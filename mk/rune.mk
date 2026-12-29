@@ -6,10 +6,12 @@ RUNE_CARGO := scripts/rune-cargo.sh
 TARGET ?= sim
 PKG ?= lab-rune
 
-.PHONY: rune-fmt rune-check rune-build rune-ios-build rune-hello-build rune-parse
+.PHONY: rune-fmt rune-check gate-rune rune-build rune-ios-build rune-hello-build rune-parse
 
 check-fast: rune-fmt
-check: rune-check
+gate-rune:
+	@scripts/changed.sh rune -- $(MAKE) --no-print-directory rune-check
+check check-branch: gate-rune
 
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
 toolchain-check: rune-parse
@@ -21,6 +23,7 @@ rune-fmt: ## rustfmt over the Rune arm
 	cd $(RUNE_DIR) && PATH="$$HOME/.cargo/bin:$$PATH" cargo fmt --all --check
 
 rune-check: rune-fmt ## Clippy with warnings as errors and the tests of the Rune arm
+	@scripts/target-seed.sh clone rune
 	$(RUNE_CARGO) clippy --all-targets -- -D warnings
 	$(RUNE_CARGO) nextest run
 

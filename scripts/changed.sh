@@ -57,12 +57,14 @@ case "$part" in
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/build.sh mk/expo.mk" ;;
   nitro) # the app links the core's XCFramework and reads the tokens, and bundles the dataset's manifest and reader
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/nitro/app/ arms/nitro/build.sh arms/nitro/testability/ mk/nitro.mk" ;;
+  rune) # make rune-check, the Mac arm's clippy and tests; include_str! of both arm files, the reader test reads dataset/reader
+    reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-cargo.sh scripts/apple-slot scripts/xcode-shim/" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh
     reads="scripts/ harness/ios-runner/ spec/scenarios/ mk/harness.mk" ;;
-  seed) # scripts/target-seed.test.sh (make gate-seed): the include_ lines of both workspaces
-    reads="$rust scripts/target-seed.test.sh mk/seed.mk core/ arms/tauri/app/" ;;
+  seed) # scripts/target-seed.test.sh (make gate-seed): the include_ lines of the seeded workspaces
+    reads="$rust scripts/target-seed.test.sh mk/seed.mk core/ arms/tauri/app/ arms/rune/" ;;
   gate) # scripts/changed.test.sh
     reads="scripts/changed.sh scripts/changed.test.sh scripts/step.sh scripts/lab-env.sh Makefile mk/" ;;
   lock) # scripts/apple-slot.test.sh
