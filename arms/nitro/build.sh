@@ -19,10 +19,13 @@ app="$here/app"
 dd="$here/build/dd"
 bundle=com.jkrumm.basaltlab.nitro.ios
 env_file=()
+signing_override=()
 if [[ "${LAB_HELLO:-}" == 1 ]]; then
   dd="$here/build/dd-hello"
   bundle="$bundle.hello"
   env_file=(--env-file env/hello.env)
+  # The twin opens no core, and its App ID has no App Group: app.json's group stays out of its signature.
+  signing_override=(CODE_SIGN_ENTITLEMENTS=)
 fi
 
 settings() { (cd "$app" && ./node_modules/.bin/nitro-ui prepare ${env_file[@]+"${env_file[@]}"}); }
@@ -44,7 +47,7 @@ xcb() { # <destination> <build settings...>
   shift
   xcodebuild -quiet -project "$app/ios/NitroUI.xcodeproj" -scheme NitroUI -configuration "$configuration" \
     -derivedDataPath "$dd" -destination "$destination" PRODUCT_BUNDLE_IDENTIFIER="$bundle" \
-    MARKETING_VERSION="${LAB_VERSION:-0.0.1}" LAB_SHA="${LAB_SHA:-dev}" "$@" build
+    MARKETING_VERSION="${LAB_VERSION:-0.0.1}" LAB_SHA="${LAB_SHA:-dev}" ${signing_override[@]+"${signing_override[@]}"} "$@" build
 }
 
 case "${1:-}" in
