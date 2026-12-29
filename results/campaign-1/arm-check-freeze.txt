@@ -40,3 +40,6 @@ tauri-wry
   input 1 ok
   scenarios 1 ok
   testability 5 of 5
+
+Later, at the tag: arm-check of swift-mac alone passed all 12 scenarios (5 of 5); that run is the recorded swift-mac cell. s11-reader failed here
+because a second copy of the app took the front.
