@@ -21,6 +21,9 @@ file; it changes in its own commit with the reason.
 
 - `lab.ready` on Photos: the thumbnails of 20 visible cells are decoded and the frame that holds them has gone out. A failed
   decode does not count, and an arm whose database, manifest or dataset did not open posts nothing.
+- A frame that has gone out is not yet on screen. An arm does not wait longer to make up for it: the Mac driver ends a
+  start on the first refresh whose `photos.grid` shows the thumbnails, the same for every arm
+  (`docs/labdrive-definitions.md`). A start figure without that check (the iPhone lane) is early by the display's lag.
 - `lab.ready` elsewhere: the screen's data is laid out, not an empty container.
 - `lab.presented`: the frame that holds the visible reaction, not the frame after a script heard of the input. Where the
   system draws a character by itself, the stamp hangs on that draw.
