@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 514" width="860" height="514" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Who notices a fault first</title>
+<desc id="d">A type error is caught by every compiler. A lost keyboard focus and a race between two edits are noticed by nothing in any stack, a full disk by nothing in the four Mac stacks.</desc>
+<rect x="0.5" y="0.5" width="859" height="513" fill="#ffffff" rx="8" stroke="#d8dee4"/>
+<text x="24" y="34" font-size="18" fill="#1f2328" text-anchor="start" font-weight="600">Who notices a fault first</text>
+<text x="24" y="55" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">The same twelve faults in five code bases, one run each, 26 and 27 December 2026. Red: nothing in the repo notices.</text>
+<text x="370" y="89" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Rune</text>
+<text x="474" y="89" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">SwiftUI</text>
+<text x="578" y="89" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Tauri wry</text>
+<text x="682" y="89" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Native Shell</text>
+<text x="786" y="89" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Expo</text>
+<text x="24" y="116" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A type error</text>
+<rect x="320" y="98" width="100" height="26" fill="#0b5cad" rx="4"/>
+<text x="370" y="116" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="400">compiler</text>
+<rect x="424" y="98" width="100" height="26" fill="#0b5cad" rx="4"/>
+<text x="474" y="116" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="400">compiler</text>
+<rect x="528" y="98" width="100" height="26" fill="#0b5cad" rx="4"/>
+<text x="578" y="116" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="400">compiler</text>
+<rect x="632" y="98" width="100" height="26" fill="#0b5cad" rx="4"/>
+<text x="682" y="116" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="400">compiler</text>
+<rect x="736" y="98" width="100" height="26" fill="#0b5cad" rx="4"/>
+<text x="786" y="116" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="400">compiler</text>
+<text x="24" y="146" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A wrong call into the core</text>
+<rect x="320" y="128" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="370" y="146" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="424" y="128" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="474" y="146" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="528" y="128" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="578" y="146" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="632" y="128" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="682" y="146" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="736" y="128" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="786" y="146" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<text x="24" y="176" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A panic in the core</text>
+<rect x="320" y="158" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="370" y="176" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="424" y="158" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="474" y="176" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="528" y="158" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="578" y="176" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="632" y="158" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="682" y="176" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="736" y="158" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="786" y="176" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<text x="24" y="206" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A corrupt database</text>
+<rect x="320" y="188" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="370" y="206" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test*</text>
+<rect x="424" y="188" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="474" y="206" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test*</text>
+<rect x="528" y="188" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="578" y="206" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test*</text>
+<rect x="632" y="188" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="682" y="206" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test*</text>
+<rect x="736" y="188" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="786" y="206" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture</text>
+<text x="24" y="236" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A missing picture</text>
+<rect x="320" y="218" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="370" y="236" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture*</text>
+<rect x="424" y="218" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="474" y="236" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture*</text>
+<rect x="528" y="218" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="578" y="236" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture*</text>
+<rect x="632" y="218" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="682" y="236" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture*</text>
+<rect x="736" y="218" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="786" y="236" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture*</text>
+<text x="24" y="266" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A full disk</text>
+<rect x="320" y="248" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="370" y="266" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="424" y="248" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="474" y="266" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="528" y="248" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="578" y="266" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="632" y="248" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="682" y="266" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="736" y="248" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="786" y="266" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test</text>
+<text x="24" y="296" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A layout that breaks at a narrow width</text>
+<rect x="320" y="278" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="370" y="296" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="424" y="278" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="474" y="296" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="528" y="278" width="100" height="26" fill="#0b5cad" rx="4"/>
+<text x="578" y="296" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="400">lint</text>
+<rect x="632" y="278" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="682" y="296" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="736" y="278" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="786" y="296" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">picture*</text>
+<text x="24" y="326" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">An endless render or decode loop</text>
+<rect x="320" y="308" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="370" y="326" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement*</text>
+<rect x="424" y="308" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="474" y="326" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement*</text>
+<rect x="528" y="308" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="578" y="326" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement*</text>
+<rect x="632" y="308" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="682" y="326" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement*</text>
+<rect x="736" y="308" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="786" y="326" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement</text>
+<text x="24" y="356" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A leak</text>
+<rect x="320" y="338" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="370" y="356" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="424" y="338" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="474" y="356" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement*</text>
+<rect x="528" y="338" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="578" y="356" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">measurement*</text>
+<rect x="632" y="338" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="682" y="356" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="736" y="338" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="786" y="356" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<text x="24" y="386" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A lost keyboard focus</text>
+<rect x="320" y="368" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="370" y="386" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="424" y="368" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="474" y="386" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="528" y="368" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="578" y="386" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="632" y="368" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="682" y="386" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="736" y="368" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="786" y="386" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody†</text>
+<text x="24" y="416" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A broken accessibility label</text>
+<rect x="320" y="398" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="370" y="416" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="424" y="398" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="474" y="416" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<rect x="528" y="398" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="578" y="416" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test*</text>
+<rect x="632" y="398" width="100" height="26" fill="#dbeafe" rx="4"/>
+<text x="682" y="416" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">window test*</text>
+<rect x="736" y="398" width="100" height="26" fill="#7fb2e8" rx="4"/>
+<text x="786" y="416" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">headless test</text>
+<text x="24" y="446" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">A race between two edits</text>
+<rect x="320" y="428" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="370" y="446" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="424" y="428" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="474" y="446" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="528" y="428" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="578" y="446" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="632" y="428" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="682" y="446" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<rect x="736" y="428" width="100" height="26" fill="#f6c3bd" rx="4"/>
+<text x="786" y="446" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">nobody</text>
+<text x="24" y="476" font-size="12" fill="#59636e" text-anchor="start" font-weight="400">* Expected from the code or a headless equivalent, not run for this fault.</text>
+<text x="24" y="494" font-size="12" fill="#59636e" text-anchor="start" font-weight="400">† Not planted: the Expo app already lost the focus by itself.</text>
+</svg>

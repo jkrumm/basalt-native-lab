@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 350" width="860" height="350" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Stutter while scrolling 10,000 photos</title>
+<desc id="d">Tauri wry reads 48, 98 and 124 ms per second, over the limit of 10, yet its longest gap is 33 ms. The other four read 10 or less, with longest gaps of up to 92 ms.</desc>
+<rect x="0.5" y="0.5" width="859" height="349" fill="#ffffff" rx="8" stroke="#d8dee4"/>
+<text x="24" y="34" font-size="18" fill="#1f2328" text-anchor="start" font-weight="600">Stutter while scrolling 10,000 photos</text>
+<text x="24" y="55" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">MacBook with a 120 Hz screen, 27 December 2026, three rounds of 20 s. Circle: a round. Bar: the middle one.</text>
+<text x="680" y="92" font-size="13" fill="#1f2328" text-anchor="start" font-weight="600">Longest gap per round</text>
+<line x1="128" y1="96" x2="128" y2="268" stroke="#d8dee4" stroke-width="1"/>
+<text x="128" y="285" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">0</text>
+<line x1="227.2" y1="96" x2="227.2" y2="268" stroke="#d8dee4" stroke-width="1"/>
+<text x="227.2" y="285" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">25</text>
+<line x1="326.5" y1="96" x2="326.5" y2="268" stroke="#d8dee4" stroke-width="1"/>
+<text x="326.5" y="285" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">50</text>
+<line x1="425.7" y1="96" x2="425.7" y2="268" stroke="#d8dee4" stroke-width="1"/>
+<text x="425.7" y="285" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">75</text>
+<line x1="524.9" y1="96" x2="524.9" y2="268" stroke="#d8dee4" stroke-width="1"/>
+<text x="524.9" y="285" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">100</text>
+<line x1="624.2" y1="96" x2="624.2" y2="268" stroke="#d8dee4" stroke-width="1"/>
+<text x="624.2" y="285" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">125</text>
+<line x1="167.7" y1="90" x2="167.7" y2="268" stroke="#b42318" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="173.7" y="92" font-size="12" fill="#b42318" text-anchor="start" font-weight="400">limit 10</text>
+<text x="24" y="120" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">SwiftUI</text>
+<line x1="129.7" y1="116" x2="146.2" y2="116" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="129.7" cy="116" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="146.2" cy="116" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="129.7" cy="116" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<rect x="127.7" y="106" width="4" height="20" fill="#1f2328"/>
+<text x="680" y="120" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">17 / 92 / 17 ms</text>
+<text x="24" y="152" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Rune</text>
+<line x1="133" y1="148" x2="167.7" y2="148" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="133" cy="148" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="167.7" cy="148" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="167.7" cy="148" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<rect x="165.7" y="138" width="4" height="20" fill="#1f2328"/>
+<text x="680" y="152" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">17 / 42 / 25 ms</text>
+<text x="24" y="184" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Native Shell</text>
+<line x1="129.7" y1="180" x2="142.9" y2="180" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="136.3" cy="180" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="129.7" cy="180" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="142.9" cy="180" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<rect x="134.3" y="170" width="4" height="20" fill="#1f2328"/>
+<text x="680" y="184" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">33 / 17 / 75 ms</text>
+<text x="24" y="216" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Tauri wry</text>
+<line x1="318.2" y1="212" x2="620.8" y2="212" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="318.2" cy="212" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="518.3" cy="212" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="620.8" cy="212" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<rect x="516.3" y="202" width="4" height="20" fill="#1f2328"/>
+<text x="680" y="216" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">33 / 33 / 33 ms</text>
+<text x="24" y="248" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Tauri CEF</text>
+<line x1="141.2" y1="244" x2="159.4" y2="244" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="141.2" cy="244" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="159.4" cy="244" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<circle cx="154.5" cy="244" r="4.5" fill="#ffffff" stroke="#0b5cad" stroke-width="2"/>
+<rect x="152.5" y="234" width="4" height="20" fill="#1f2328"/>
+<text x="680" y="248" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">25 / 75 / 83 ms</text>
+<text x="128" y="306" font-size="12" fill="#59636e" text-anchor="start" font-weight="400">Milliseconds of late frames per second of scrolling</text>
+<text x="24" y="332" font-size="12" fill="#59636e" text-anchor="start" font-weight="400">Tauri CEF: the planted stall that checks this figure was not seen there, so its reading is unproven.</text>
+</svg>

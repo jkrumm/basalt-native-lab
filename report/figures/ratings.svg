@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 408" width="860" height="408" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">How the Mac apps felt</title>
+<desc id="d">Ratings of eight steps in five Mac apps, and of one step in a sixth build. All lie between 3 and 5.</desc>
+<rect x="0.5" y="0.5" width="859" height="407" fill="#ffffff" rx="8" stroke="#d8dee4"/>
+<text x="24" y="34" font-size="18" fill="#1f2328" text-anchor="start" font-weight="600">How the Mac apps felt</text>
+<text x="24" y="55" font-size="13" fill="#59636e" text-anchor="start" font-weight="400">1 is bad, 5 is great. One experienced user, one sitting, 29 December 2026, no blinding.</text>
+<text x="299" y="91" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Rune</text>
+<text x="397" y="91" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Tauri wry</text>
+<text x="495" y="76" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">wry with the</text>
+<text x="495" y="91" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">120 Hz switch</text>
+<text x="593" y="91" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Tauri CEF</text>
+<text x="691" y="91" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">SwiftUI</text>
+<text x="789" y="91" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">Native Shell</text>
+<text x="24" y="121" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Scroll fast through all photos</text>
+<rect x="252" y="100" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="299" y="122" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="350" y="100" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="397" y="122" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="448" y="100" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="495" y="122" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="546" y="100" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="593" y="122" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="644" y="100" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="691" y="122" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="742" y="100" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="789" y="122" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<text x="24" y="157" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Open a photo, Escape at once</text>
+<rect x="252" y="136" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="299" y="158" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="350" y="136" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="397" y="158" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="448" y="136" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="157" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="136" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="593" y="158" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="644" y="136" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="691" y="158" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="742" y="136" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="789" y="158" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<text x="24" y="193" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Zoom to 1:1, scrub the filmstrip</text>
+<rect x="252" y="172" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="299" y="194" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="350" y="172" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="397" y="194" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="448" y="172" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="193" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="172" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="593" y="194" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="644" y="172" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="691" y="194" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="742" y="172" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="789" y="194" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<text x="24" y="229" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Drag a card, edit a title, undo</text>
+<rect x="252" y="208" width="94" height="32" fill="#dbeafe" rx="4"/>
+<text x="299" y="230" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">3</text>
+<rect x="350" y="208" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="397" y="230" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="448" y="208" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="229" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="208" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="593" y="230" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="644" y="208" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="691" y="230" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="742" y="208" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="789" y="230" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<text x="24" y="265" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Open the palette, search, Escape</text>
+<rect x="252" y="244" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="299" y="266" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="350" y="244" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="397" y="266" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="448" y="244" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="265" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="244" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="593" y="266" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="644" y="244" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="691" y="266" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="742" y="244" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="789" y="266" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<text x="24" y="301" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Select text in the long document</text>
+<rect x="252" y="280" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="299" y="302" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="350" y="280" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="397" y="302" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="448" y="280" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="301" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="280" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="593" y="302" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="644" y="280" width="94" height="32" fill="#dbeafe" rx="4"/>
+<text x="691" y="302" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">3</text>
+<rect x="742" y="280" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="789" y="302" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<text x="24" y="337" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Make the window narrow</text>
+<rect x="252" y="316" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="299" y="338" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="350" y="316" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="397" y="338" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="448" y="316" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="337" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="316" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="593" y="338" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="644" y="316" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="691" y="338" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<rect x="742" y="316" width="94" height="32" fill="#7fb2e8" rx="4"/>
+<text x="789" y="338" font-size="15" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<text x="24" y="373" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">Switch scheme, contrast, accent</text>
+<rect x="252" y="352" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="299" y="374" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="350" y="352" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="397" y="374" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="448" y="352" width="94" height="32" fill="none" rx="4" stroke="#d8dee4"/>
+<text x="495" y="373" font-size="11" fill="#59636e" text-anchor="middle" font-weight="400">not rated</text>
+<rect x="546" y="352" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="593" y="374" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="644" y="352" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="691" y="374" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+<rect x="742" y="352" width="94" height="32" fill="#0b5cad" rx="4"/>
+<text x="789" y="374" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="600">5</text>
+</svg>
