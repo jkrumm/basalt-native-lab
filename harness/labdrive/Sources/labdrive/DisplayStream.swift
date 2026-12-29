@@ -119,6 +119,42 @@ final class DisplayStream: NSObject, SCStreamOutput, SCStreamDelegate {
         return shownPixels()
     }
 
+    /// Every fourth pixel of `rect` (global points) as last shown, and when the display showed it. `image` is the whole of
+    /// that same frame, copied only for a sample that `keeps` picks.
+    func sample(_ rect: CGRect, keeps: ([UInt32]) -> Bool) -> (pixels: [UInt32], timeMs: Double, image: CGImage?)? {
+        condition.lock()
+        defer { condition.unlock() }
+        guard let latest else { return nil }
+        CVPixelBufferLockBaseAddress(latest.buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(latest.buffer, .readOnly) }
+        let whole = CGRect(x: 0, y: 0, width: CVPixelBufferGetWidth(latest.buffer), height: CVPixelBufferGetHeight(latest.buffer))
+        let area = rect.offsetBy(dx: -bounds.minX, dy: -bounds.minY).integral.intersection(whole)
+        guard let base = CVPixelBufferGetBaseAddress(latest.buffer), !area.isEmpty else { return nil }
+        let row = CVPixelBufferGetBytesPerRow(latest.buffer)
+        var pixels: [UInt32] = []
+        for y in stride(from: Int(area.minY), to: Int(area.maxY), by: 4) {
+            for x in stride(from: Int(area.minX), to: Int(area.maxX), by: 4) {
+                pixels.append((base + y * row + x * 4).loadUnaligned(as: UInt32.self))
+            }
+        }
+        return (pixels, latest.timeMs, keeps(pixels) ? Self.image(of: latest.buffer) : nil)
+    }
+
+    /// The whole display as last shown, one pixel a point.
+    func latestImage() -> CGImage? {
+        condition.lock()
+        defer { condition.unlock() }
+        return latest.flatMap { Self.image(of: $0.buffer) }
+    }
+
+    private static func image(of buffer: CVPixelBuffer) -> CGImage? {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        return CGContext(data: CVPixelBufferGetBaseAddress(buffer), width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer),
+                         bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info)?.makeImage()
+    }
+
     /// Looks at the ticks after every refresh until `find` answers or `ms` pass.
     func wait<T>(ms: Double, _ find: ([FrameTick]) -> T?) -> T? {
         let deadline = Date().addingTimeInterval(ms / 1000)
@@ -203,8 +239,12 @@ func snapFrame(_ window: Desktop.Window, to file: URL) throws {
     let local = window.bounds.offsetBy(dx: -display.minX, dy: -display.minY)
     let pixels = CGRect(x: local.minX * x, y: local.minY * y, width: local.width * x, height: local.height * y).integral
     guard let cropped = image.cropping(to: pixels) else { throw LabError.failed("the window's frame \(window.bounds) is outside the display") }
+    try writePNG(cropped, to: file)
+}
+
+func writePNG(_ image: CGImage, to file: URL) throws {
     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-    guard let png = NSBitmapImageRep(cgImage: cropped).representation(using: .png, properties: [:]) else { throw LabError.failed("no PNG of the window") }
+    guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw LabError.failed("no PNG of the window") }
     try png.write(to: file)
 }
 
@@ -221,7 +261,5 @@ func snapWindowAlone(_ id: CGWindowID, to file: URL) throws {
         cfg.ignoreShadowsSingleWindow = true
         return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg)
     }
-    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-    guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw LabError.failed("no PNG of the window") }
-    try png.write(to: file)
+    try writePNG(image, to: file)
 }

@@ -16,6 +16,8 @@ final class Runner {
     private var watcher: Process?
     private var baseline: URL?
     private var resetNext = false
+    /// The screen last launched or gone to: a start on Photos is confirmed by its thumbnails.
+    private var screen: Screen?
     /// The op `wait_ready` waits on: launch or the click of goto.
     private var asked = 0.0
     private var startEnd: Double?
@@ -69,6 +71,7 @@ final class Runner {
         case .launch(let screen): try launch(screen)
         case .goto(let screen):
             let nav = try aim(.named("nav." + screen.rawValue))
+            self.screen = screen
             asked = try Input.click(nav, clicks: 1, on: try pid())
         case .waitReady(let timeoutS): try waitReady(timeoutS, step.kpis)
         case .settle(let seconds): try settle(seconds, step.kpis)
@@ -106,6 +109,7 @@ final class Runner {
             try sampler.baseline(out: file)
             baseline = file
         }
+        self.screen = screen
         var arguments = ["--lab-goto", screen.rawValue]
         if resetNext { arguments.append("--lab-reset") }
         if let control = request.control { arguments += ["--lab-control", control.rawValue] }
@@ -131,16 +135,61 @@ final class Runner {
         guard let ready, let shown = display.wait(ms: 2000, { Frames.firstRefresh($0, atOrAfter: ready) }) else {
             throw LabError.failed("the display showed no frame after lab.ready")
         }
+        var readyImage: CGImage?
+        let confirmed = try confirmGrid(since: shown, keeping: &readyImage)
+        // A start that needs no grid ends on the frame shown now; the stream keeps its latest only.
+        if request.readyFrame, readyImage == nil { readyImage = display.latestImage() }
         let w = try front()
         window = w
         guard display.bounds.contains(w.bounds) else { throw LabError.failed("the window \(w.bounds) leaves the main display") }
         display.watch(w.bounds)
         guard !display.isBlank else { throw LabError.failed("the window is blank after lab.ready") }
-        result.window = [w.bounds.width, w.bounds.height]
-        for kpi in kpis {
-            startEnd = shown
-            result.readings.append(Reading(kpi: kpi, unit: "ms", samples: [rounded(shown - arm.execMs)]))
+        if request.readyFrame {
+            guard let cropped = readyImage?.cropping(to: w.bounds.offsetBy(dx: -display.bounds.minX, dy: -display.bounds.minY).integral) else {
+                throw LabError.failed("no frame at lab.ready to keep")
+            }
+            try writePNG(cropped, to: out.appendingPathComponent(request.id + "-ready.png"))
         }
+        result.window = [w.bounds.width, w.bounds.height]
+        if confirmed > shown { result.notes.append("the grid showed \(rounded(confirmed - ready)) ms after lab.ready") }
+        for kpi in kpis {
+            startEnd = confirmed
+            result.readings.append(Reading(kpi: kpi, unit: "ms", samples: [rounded(confirmed - arm.execMs)]))
+        }
+    }
+
+    /// A start on Photos ends on a frame that shows thumbnails: `lab.ready` says the frame has gone out, and the display
+    /// can be some refreshes behind it. `shown` for another screen, a hello twin and an arm that places no grid.
+    private func confirmGrid(since shown: Double, keeping image: inout CGImage?) throws -> Double {
+        guard screen == .photos, request.arm.helloOf == nil, let grid = request.arm.targets["photos.grid"], let arm else { return shown }
+        let deadline = Clock.now() + 3000
+        var most = 0.0, covered = ""
+        while Clock.now() < deadline {
+            // An arm may post before its window is in front, and another app's window over the grid reads as painted.
+            if !Desktop.isFront(arm.pid) {
+                Desktop.bringToFront(arm.pid)
+            } else if let w = Desktop.mainWindow(of: arm.pid)?.bounds {
+                let area = CGRect(x: w.minX + w.width * grid.x, y: w.minY + w.height * grid.y, width: w.width * grid.w, height: w.height * grid.h)
+                if let frame = display.sample(area, keeps: { request.readyFrame && Frames.offColourShare($0) >= Frames.gridShown }) {
+                    let share = Frames.offColourShare(frame.pixels)
+                    most = max(most, share)
+                    if share >= Frames.gridShown {
+                        // Asked only of a frame that would count, so it costs the ones before nothing.
+                        do {
+                            for x in [0.1, 0.5, 0.9] {
+                                for y in [0.1, 0.5, 0.9] {
+                                    try Desktop.clear(CGPoint(x: area.minX + area.width * x, y: area.minY + area.height * y), for: arm.pid)
+                                }
+                            }
+                            image = frame.image
+                            return max(shown, frame.timeMs)
+                        } catch { covered = ", \(error)" }
+                    }
+                }
+            }
+            Clock.sleep(ms: 2)
+        }
+        throw LabError.failed("photos.grid showed no thumbnails within 3 s of lab.ready, \(rounded(most * 100)) % of it painted at most\(covered)")
     }
 
     /// What tells apart an arm that never posted (its log, its window) from a post the stream did not deliver.

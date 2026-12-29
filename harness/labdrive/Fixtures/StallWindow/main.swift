@@ -74,7 +74,9 @@ final class Canvas: NSView {
             // stripes of different widths: no scroll distance shows the same picture twice in a row
             let first = Int(offset / 40)
             for i in first...(first + Int(bounds.height / 40) + 1) {
-                NSRect(x: 20, y: Double(i) * 40 - offset, width: Double((i * 37) % 200 + 40), height: 24).fill()
+                // two colours, wide and tall: photos.grid must read as shown, and one colour alone would be its most common
+                (i % 2 == 0 ? NSColor.systemOrange : NSColor.systemBlue).setFill()
+                NSRect(x: 0, y: Double(i) * 40 - offset, width: bounds.width * (0.25 + Double((i * 37) % 100) / 700), height: 32).fill()
             }
             NSRect(x: bounds.width - 60, y: 10, width: Double(picked % 40) + 5, height: 10).fill()
         } else {

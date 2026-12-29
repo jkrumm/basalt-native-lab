@@ -64,6 +64,22 @@ public enum Frames {
         return Double(zip(before, after).reduce(0) { $0 + ($1.0 == $1.1 ? 0 : 1) }) / Double(before.count)
     }
 
+    /// From this share of `photos.grid` on, the thumbnails are on screen: 20 of the 35 cells or more. Blank cells and
+    /// placeholders read 0.06 at most, a full grid 0.6 or more (frames of the five Mac arms).
+    public static let gridShown = 0.5
+
+    /// The share of pixels (BGRA words) that are not the most common colour.
+    public static func offColourShare(_ pixels: [UInt32]) -> Double {
+        var counts: [UInt32: Int] = [:]
+        for p in pixels { counts[p, default: 0] += 1 }
+        guard let common = counts.max(by: { $0.value < $1.value })?.key else { return 0 }
+        let far = counts.reduce(0) { sum, colour in
+            let apart = [0, 8, 16].contains { abs(Int(colour.key >> $0 & 255) - Int(common >> $0 & 255)) > 6 }
+            return apart ? sum + colour.value : sum
+        }
+        return Double(far) / Double(pixels.count)
+    }
+
     /// The first refresh at or after `time`, changed or not.
     public static func firstRefresh(_ ticks: [FrameTick], atOrAfter time: Double) -> Double? {
         ticks.first(where: { $0.timeMs >= time })?.timeMs

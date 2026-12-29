@@ -105,7 +105,7 @@ KPIs it times.
 |-|-|-|
 | `reset` | | the next launch carries `--lab-reset` |
 | `launch` | `screen` | starts the arm with `--lab-goto <screen>` |
-| `wait_ready` | `timeout_s` (30) | waits for `lab.ready` and the frame that shows it; times `cold-start`, `warm-start` |
+| `wait_ready` | `timeout_s` (30) | waits for `lab.ready` and the frame that shows it (Mac, on Photos: the first whose `photos.grid` shows thumbnails); times `cold-start`, `warm-start` |
 | `goto` | `screen` | clicks `nav.<screen>` |
 | `settle` | `seconds` | waits; times `idle-cpu`, `idle-mem`, `mem-10k`, `mem-retained` |
 | `wheel` | `target`, `seconds`, `velocity`, `floor`, `pulse_s` (2), `until` | scrolls down at a speed that swings between `velocity` and `floor` (points a second). `until: "end"` stops when nothing moves for 3 s, notes in the result how far the wheel turned, and `seconds` is then the limit (the iPhone runner looks and limits differently: harness/ios-runner/AGENTS.md); times `scroll-p95`, `hitch-ratio` |

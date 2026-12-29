@@ -6,6 +6,9 @@ Read before a change to the timing, the gates or the stall control of `harness/l
 
 - **Start:** the stamp before `posix_spawn` to the first display refresh at or after `lab.ready`. The refresh counts whether or not it changed the picture: an arm may
   post after its frame is up. A blank window fails the run. `reset` is `--lab-reset` on the timed launch, so every arm's cold start holds the same wipe.
+- **A start on Photos** ends on the first refresh from that one on whose `photos.grid` shows thumbnails (PROTOCOL.md section 2): `lab.ready` says the frame has gone out, and on every Mac arm but Rune the display was
+  up to some 40 ms behind it (2026-12-29). Shown is 50 % of the grid's sampled pixels off its most common colour (`Frames.gridShown`): 20 of 35 cells or more, while blank cells and placeholders read 6 % at
+  most. None in 3 s fails the run. Time to interactive starts from this refresh too (the cold start end, PROTOCOL.md section 2), so it reads shorter than before by that lag. A hello twin and the other screens keep the `lab.ready` refresh. The iPhone runner takes the signpost alone.
 - **Before a click** the window has to be still for 50 ms (2 s at most, then it goes ahead): an opening animation is no reaction.
 - **Interval:** from one changed frame of the watched region to the next. A freeze that lasts to the end of the motion counts as an interval.
 - **Hitch count:** intervals over 29 ms, between 3 and 4 refreshes at 120 Hz so that jitter never decides one. **Hitch ratio:** the time beyond one refresh of every interval over 1.5 refreshes, per second of motion.

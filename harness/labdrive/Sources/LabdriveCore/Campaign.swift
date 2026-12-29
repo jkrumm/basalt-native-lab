@@ -48,14 +48,17 @@ public struct RunRequest: Equatable, Sendable {
     public let id: String
     /// The scheme of a rating frame (`Snap`): its snap is the display over the backdrop. Nil for a scenario, whose snap keeps the window alone.
     public let frame: String?
+    /// Keep the frame that showed `lab.ready` as `<id>-ready.png` (`run --ready-frame`). Writing it delays what follows.
+    public let readyFrame: Bool
 
-    public init(scenario: Scenario, arm: Arm, control: Control? = nil, idleMiB: Double? = nil, id: String, frame: String? = nil) {
+    public init(scenario: Scenario, arm: Arm, control: Control? = nil, idleMiB: Double? = nil, id: String, frame: String? = nil, readyFrame: Bool = false) {
         self.scenario = scenario
         self.arm = arm
         self.control = control
         self.idleMiB = idleMiB
         self.id = id
         self.frame = frame
+        self.readyFrame = readyFrame
     }
 }
 

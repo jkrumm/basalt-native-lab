@@ -5,7 +5,7 @@ let usage = """
     labdrive: drives any Mac arm from scenario JSON and times its frames (harness/labdrive/AGENTS.md)
 
       validate <scenario.json..>
-      run <scenario.json> --arm ID|arm.toml --lane agent|owner --out DIR [--control stall|ballast|input-delay] [--idle-mem MIB]
+      run <scenario.json> --arm ID|arm.toml --lane agent|owner --out DIR [--control stall|ballast|input-delay] [--idle-mem MIB] [--ready-frame]
       snap <arm> --screen photos|board|reader|theme --scheme light|dark --out FILE.png
       campaign --arms all|ID,ID --lane agent|owner --campaign TAG [--rounds N]
       selftest --lane agent|owner [--no-session-check]
@@ -75,7 +75,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
         say("\(scenarios.count) scenarios")
 
     case "run":
-        let a = try Arguments(rest, options: ["arm", "lane", "out", "control", "idle-mem", "root"])
+        let a = try Arguments(rest, options: ["arm", "lane", "out", "control", "idle-mem", "root"], flags: ["ready-frame"])
         let root = try requireRoot(a["root"]), lane = try a.lane(), out = URL(fileURLWithPath: try a.required("out"), isDirectory: true)
         let scenario = try Scenario.load(files: [URL(fileURLWithPath: one(a.positionals, "scenario file"))])[0]
         let ids = try a.required("arm")
@@ -93,7 +93,7 @@ func perform(_ verb: String, _ rest: [String]) throws {
         }
         let sampler = Sampler(root: root), host = LiveHost(campaign: "run", lane: lane, sampler: sampler)
         // A hello twin plays the floor of the journey, as in a campaign.
-        let request = RunRequest(scenario: arms[0].helloOf == nil ? scenario : scenario.floor, arm: arms[0], control: control, idleMiB: idle, id: "\(arms[0].id)-\(scenario.id)")
+        let request = RunRequest(scenario: arms[0].helloOf == nil ? scenario : scenario.floor, arm: arms[0], control: control, idleMiB: idle, id: "\(arms[0].id)-\(scenario.id)", readyFrame: a.has("ready-frame"))
         let result = try Runner.run(request, app: host.appURL(arms[0]), out: out, sampler: sampler)
         let file = out.appendingPathComponent(request.id + ".json")
         try writeResult(result, request: request, lane: lane, to: file)
