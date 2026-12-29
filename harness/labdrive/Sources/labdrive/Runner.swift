@@ -294,8 +294,8 @@ final class Runner {
         try watch(reaction.watch)
         var samples: [Double] = []
         for (i, c) in text.enumerated() {
-            guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while typing") }
             try Desktop.promptCheck()
+            guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while typing") }
             let posted = try Input.key(KeyCombo(typing: c))
             guard let changed = display.wait(ms: reaction.timeoutMs, { Frames.firstChange($0, after: posted) }) else {
                 throw LabError.failed("character \(i + 1) of \(text.count) changed nothing in \(Int(reaction.timeoutMs)) ms; \(unchanged(since: posted, step: i + 1))")
@@ -348,6 +348,7 @@ final class Runner {
             }
             if now - lastCheck > 1000 {
                 lastCheck = now
+                try Desktop.promptCheck()
                 guard let arm, Desktop.isFront(arm.pid) else { throw LabError.failed("the arm lost the front to \(Desktop.frontName()) while scrolling") }
             }
             // A lazy document can stand for over a second while it lays out the next part: one second ended s11 mid-book.
