@@ -38,5 +38,7 @@
 	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>NitroUIAppGroup</key>
+	<string>$(NITRO_APP_GROUP)</string>
 </dict>
 </plist>

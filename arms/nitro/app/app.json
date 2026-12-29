@@ -1,3 +1,4 @@
 {
-  "name": "BasaltLab"
+  "name": "BasaltLab",
+  "ios": { "appGroup": "group.com.jkrumm.basaltlab" }
 }

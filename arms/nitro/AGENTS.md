@@ -44,4 +44,4 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 | `make nitro-device` | the development-signed iPhone build (`LAB_HELLO=1`: the twin) |
 
 The hello twin is the same project built with `LAB_HELLO=1` (`app/env/hello.env`, `src/hello.tsx`): never build both at once.
-`arm-ios.toml` has a `hold` until the App ID has the App Group; then add `ios.appGroup` to `app/app.json` and drop it.
+The device build needs the App Group (`ios.appGroup` in `app/app.json`) on the App ID in the developer portal.
