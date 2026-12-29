@@ -48,15 +48,13 @@ enum WalkRun {
             if right { try Input.rightClick(at, on: pid) } else { _ = try Input.click(at, clicks: count, on: pid) }
         case let .key(keys):
             for key in keys {
-                try Desktop.promptCheck()
-                guard Desktop.isFront(pid) else { throw LabError.failed("\(bundleID) lost the front to \(Desktop.frontName()) while pressing keys") }
+                try Desktop.holdFront(pid) { "\(bundleID) lost the front to \($0) while pressing keys" }
                 _ = try Input.key(key)
                 Clock.sleep(ms: 150)
             }
         case let .type(text):
             for c in text {
-                try Desktop.promptCheck()
-                guard Desktop.isFront(pid) else { throw LabError.failed("\(bundleID) lost the front to \(Desktop.frontName()) while typing") }
+                try Desktop.holdFront(pid) { "\(bundleID) lost the front to \($0) while typing" }
                 _ = try Input.key(KeyCombo(typing: c))
                 Clock.sleep(ms: 40)
             }

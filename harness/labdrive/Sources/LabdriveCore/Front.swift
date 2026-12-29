@@ -10,4 +10,14 @@ public enum Front {
         guard let active, activeBundleID != finder else { return false }
         return launching || active == starter
     }
+
+    /// For input that found the arm without the front: a window can make its app active before it is on screen, so
+    /// `prompt` is asked for `ms` more before the loss counts as the arm's. It throws once a dialog or System Settings shows.
+    public static func awaitPrompt(_ prompt: () throws -> Void, ms: Double, now: () -> Double, pause: () -> Void) rethrows {
+        let deadline = now() + ms
+        repeat {
+            pause()
+            try prompt()
+        } while now() < deadline
+    }
 }

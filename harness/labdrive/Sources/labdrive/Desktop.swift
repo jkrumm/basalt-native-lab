@@ -32,6 +32,16 @@ enum Desktop {
         if let why = Console.prompts(consoleWindows(), secureInput: secureInput) { throw LabError.notRun("session: \(why)") }
     }
 
+    /// Asked before an input and by a frame that never came: throws for a prompt on screen, and `lost` of who is in front
+    /// when `pid` has not got it. A prompt that shows a moment after it took the front is still reported as one.
+    static func holdFront(_ pid: pid_t, lost: (String) -> String) throws {
+        try promptCheck()
+        guard !isFront(pid) else { return }
+        let taker = frontName()
+        try Front.awaitPrompt(promptCheck, ms: 2000, now: Clock.now, pause: { Clock.sleep(ms: 50) })
+        throw LabError.failed(lost(taker))
+    }
+
     /// Throws unless a mouse event at `point` would land on `pid` or on nothing: no event goes to another process.
     static func clear(_ point: CGPoint, for pid: pid_t, dragging: Bool = false) throws {
         // AppKit counts from the bottom left of the main display.
