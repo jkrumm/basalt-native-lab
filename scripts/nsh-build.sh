@@ -3,7 +3,8 @@
 # `-hello` id is the floor twin: the same shell from arms/nsh/twin, with empty pages and no core.
 #   release   the ad-hoc signed Mac app at app_path; delivery stamps and signs it
 #   unsigned  the iPhone app at app_path, unsigned
-#   sim       the iPhone app for the simulator, in sim/ beside app_path's directory
+#   sim       the iPhone app for the simulator, in sim/ beside app_path's directory. Never measured, so thin LTO: the
+#             release runner's fat LTO over one codegen unit is a single 4.7 GiB rustc, thin over 16 peaks at 2 GiB
 #   device    the same, stamped with LAB_VERSION and LAB_SHA and development signed. Its profile comes from a throwaway stub
 #             build, and with it the entitlements: the stub asks for the App Group, so the App ID has to hold it
 set -euo pipefail
@@ -79,6 +80,7 @@ case "$verb" in
   unsigned) package ios ;;
   sim)
     app="$(dirname "$(dirname "$app")")/sim/$(basename "$app")"
+    export CARGO_PROFILE_RUNNER_LTO=thin CARGO_PROFILE_RUNNER_CODEGEN_UNITS=16
     package ios-simulator
     ;;
   device)
