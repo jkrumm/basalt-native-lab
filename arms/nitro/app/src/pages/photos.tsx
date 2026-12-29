@@ -9,7 +9,7 @@ import { loadPhotos, photos, usePhotos } from '../photos/store'
 import { Thumb } from '../photos/thumb'
 import { port, react, useScreen } from '../port'
 import type { Routes } from '../routes'
-import { useRoles } from '../theme'
+import { useTheme } from '../theme/use'
 
 type Rows = { row: Row & { side: number } }
 
@@ -17,7 +17,7 @@ const search = (text: string) => photos.filter(text)
 const ready = () => labPort.readyWithImages('photos', photos.loaded ? Math.min(READY_COUNT, photos.visible.length) : READY_COUNT)
 
 function Cell({ id, side }: { id: string; side: number }) {
-  const roles = useRoles()
+  const theme = useTheme()
   const selected = usePhotos(() => photos.selection.has(id))
   const navigation = useNavigation<StackNavigationProp<Routes>>()
   // The cell is recycled: the recognizer is made again with the photo it now shows.
@@ -30,11 +30,11 @@ function Cell({ id, side }: { id: string; side: number }) {
     return [recognizer]
   }, [id, navigation])
   return (
-    <View gestureRecognizers={tap} layout={{ width: side, height: side }} style={{ background: roles.fill, cornerRadius: 6 }}>
+    <View gestureRecognizers={tap} layout={{ width: side, height: side }} style={{ background: theme.inset, cornerRadius: 6 }}>
       <Thumb id={id} side={side} />
       {selected && (
-        <View layout={{ position: 'absolute', top: 0, left: 0, width: side, height: side, borderWidth: 3, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 4 }} style={{ borderColor: roles.accent, cornerRadius: 6 }}>
-          <Image image={{ sfSymbol: 'checkmark.circle.fill' }} resizeMode="contain" layout={{ width: 22, height: 22 }} style={{ tintColor: roles.accent }} />
+        <View layout={{ position: 'absolute', top: 0, left: 0, width: side, height: side, borderWidth: 3, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 4 }} style={{ borderColor: theme.accent, cornerRadius: 6 }}>
+          <Image image={{ sfSymbol: 'checkmark.circle.fill' }} resizeMode="contain" layout={{ width: 22, height: 22 }} style={{ tintColor: theme.accent }} />
         </View>
       )}
     </View>
@@ -53,7 +53,7 @@ const renderers: ListRenderers<Rows> = {
 }
 
 export function Photos() {
-  const roles = useRoles()
+  const theme = useTheme()
   const insets = useSafeAreaInsets()
   const { ref, size } = useViewSize()
   const visible = usePhotos(() => photos.visible)
@@ -63,7 +63,7 @@ export function Photos() {
   const side = size ? cellSide(size.width, columns) : 0
   const [source] = useState(() => new ListDataSource<Rows>())
 
-  useScreen('photos', search, ready)
+  useScreen('photos', search, { ready })
   useEffect(loadPhotos, [])
   useLayoutEffect(() => {
     if (columns === 0) return
@@ -76,9 +76,9 @@ export function Photos() {
   useFocusEffect(header)
 
   return (
-    <View ref={ref} layout={{ flex: 1 }} style={{ background: roles.canvas }}>
+    <View ref={ref} layout={{ flex: 1 }} style={{ background: theme.canvas }}>
       {failure ? (
-        <Text color={roles.ink} layout={{ marginTop: insets.top + 24, marginHorizontal: 24 }}>{`Can’t read the photos: ${failure}`}</Text>
+        <Text color={theme.ink} layout={{ marginTop: insets.top + 24, marginHorizontal: 24 }}>{`Can’t read the photos: ${failure}`}</Text>
       ) : (
         <List dataSource={source} renderers={renderers} estimatedItemSize={side > 0 ? side + GAP : 100} contentPadding={{ top: insets.top, bottom: insets.bottom }} layout={{ flex: 1 }} />
       )}

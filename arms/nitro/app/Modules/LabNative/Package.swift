@@ -7,7 +7,9 @@ let name = "LabNative"
 let generated = "nitrogen/generated"
 let nitroDependencies: [Target.Dependency] = [
   .product(name: "NitroModules", package: "nitro-core"),
+  // LabTextView is a view of the renderer, which every generated target sees.
   .product(name: "NitroUIRenderer", package: "nitro-ui-renderer"),
+  .product(name: "NitroLayout", package: "nitro-ui-layout"),
 ]
 let cxxSettings: [CXXSetting] = [
   .define("DEBUG", .when(configuration: .debug)),
@@ -48,6 +50,7 @@ let package = Package(
   dependencies: [
     .package(path: "../nitro-core"),
     .package(path: "../nitro-ui-renderer"),
+    .package(path: "../nitro-ui-layout"),
   ],
   targets: [
     // core/ffi's two halves (make ffi-xcframework), linked here: its own package asks for iOS 17, and the package NitroUI

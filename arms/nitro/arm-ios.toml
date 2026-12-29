@@ -7,7 +7,7 @@ build = "FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/bui
 app_path = "arms/nitro/build/dd/Build/Products/Release-iphoneos/BasaltLab.app"
 photos = "virtualized"
 family = "single"
-pins = { nitro-ui = "0.8.0", react = "19.3.0", "@react-navigation/core" = "7.24.0" }
+pins = { nitro-ui = "0.8.0", react = "19.3.0", "@react-navigation/core" = "7.24.0", nitro-ui-tgfx = "0.5.0", marked = "18.4.4", prismjs = "1.30.0" }
 # Delivery and the phone lane skip the arm until then. Then: ios.appGroup in app/app.json, and this line goes.
 hold = "a portal step: the App Group group.com.jkrumm.basaltlab on the App ID com.jkrumm.basaltlab.nitro.ios"
 
@@ -24,6 +24,17 @@ viewer.filmstrip.start = [0.1, 0.868]
 viewer.filmstrip.end = [0.9, 0.868]
 board.card = [0.027, 0.298, 0.449, 0.117]
 board.column2 = [0.52, 0.298, 0.45, 0.6]
+reader.body = [0.0, 0.2, 1.0, 0.68]
+theme.scheme.light = [0.199, 0.736]
+theme.scheme.dark = [0.5, 0.736]
+theme.contrast.on = [0.199, 0.779]
+theme.contrast.off = [0.5, 0.779]
+theme.accent.1 = [0.123, 0.823]
+theme.accent.2 = [0.274, 0.823]
+theme.glass.on = [0.16, 0.866]
+theme.glass.solid = [0.377, 0.866]
+reader.paragraph.start = [0.063, 0.832]
+reader.paragraph.end = [0.62, 0.882]
 
 [kpi_build]
 debug_build = 'FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Debug'

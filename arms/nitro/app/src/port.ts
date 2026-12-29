@@ -1,9 +1,9 @@
 // The port (docs/PROTOCOL.md section 4): the launch arguments onto the core hooks, and the signposts.
 import { useFocusEffect } from '@react-navigation/core'
 import { labPort, labStore } from 'app-labnative'
-import { Appearance } from 'nitro-ui-renderer'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { parseLaunch, type LabScreen, type Launch } from './launch'
+import { toggleScheme } from './theme/use'
 
 /** The floor twin (PROTOCOL.md section 1): the shell, no core. Set by env/hello.env (arms/nitro/build.sh). */
 export const HELLO = process.env.NITRO_PUBLIC_LAB_HELLO === '1'
@@ -63,16 +63,24 @@ export function PresentedSignal() {
 
 let launched = false
 
+interface ScreenExtras {
+  /** Signals `lab.ready` where the content arrives later. */
+  ready?: () => void
+  /** R6's bar button, on the Reader alone. */
+  onContents?: () => void
+}
+
 /**
  * What a screen owes the port each time it comes into focus: its navigation bar's search field and scheme toggle (SH2),
  * the reaction to the input that brought it, and `lab.ready` (`ready` where the content arrives later). A lab that failed to open signals nothing.
  */
-export function useScreen(screen: LabScreen, onSearch: (text: string) => void, ready?: () => void) {
+export function useScreen(screen: LabScreen, onSearch: (text: string) => void, { ready, onContents }: ScreenExtras = {}) {
   useFocusEffect(
     useCallback(() => {
       labPort.header(
         (text) => react(() => onSearch(text)),
-        () => react(() => Appearance.setColorScheme(Appearance.getColorScheme() === 'dark' ? 'light' : 'dark')),
+        () => react(toggleScheme),
+        onContents && (() => react(onContents)),
       )
       // The first screen of a launch answers no input; every later focus answers a tab tap or a closed sheet.
       if (launched) react()
@@ -80,6 +88,6 @@ export function useScreen(screen: LabScreen, onSearch: (text: string) => void, r
       if (port.failure) return
       if (ready) ready()
       else labPort.ready(screen)
-    }, [screen, onSearch, ready]),
+    }, [screen, onSearch, ready, onContents]),
   )
 }

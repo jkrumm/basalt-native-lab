@@ -1,5 +1,6 @@
 internal import Foundation
 internal import NitroModules
+internal import NitroUIRenderer
 internal import UIKit
 
 final class HybridLabPort: HybridLabPortSpec {
@@ -49,10 +50,27 @@ final class HybridLabPort: HybridLabPortSpec {
     ballast = Data(repeating: 0xA5, count: 200 * 1024 * 1024)
   }
 
-  func header(onSearch: any Callback<String, Void>, onScheme: any Callback<(), Void>) throws {
+  func header(
+    onSearch: any Callback<String, Void>, onScheme: any Callback<(), Void>, onContents: (any Callback<(), Void>)?
+  ) throws {
     Header.install(
       onSearch: { text in Self.report { try onSearch.callSync(text) } },
-      onScheme: { Self.report { try onScheme.callSync(()) } })
+      onScheme: { Self.report { try onScheme.callSync(()) } },
+      onContents: onContents.map { callback in { Self.report { try callback.callSync(()) } } })
+  }
+
+  func solidBars(color: Double?) throws {
+    Bars.solid(try color.map { try UIColor(rgba: $0) })
+  }
+
+  func increasedContrast() throws -> Bool {
+    UIAccessibility.isDarkerSystemColorsEnabled
+  }
+
+  func watchContrast(onChange: any Callback<Bool, Void>) throws {
+    NotificationCenter.default.addObserver(
+      forName: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil, queue: .main
+    ) { _ in Self.report { try onChange.callSync(UIAccessibility.isDarkerSystemColorsEnabled) } }
   }
 
   func boardBar(
@@ -68,7 +86,7 @@ final class HybridLabPort: HybridLabPortSpec {
     do {
       try call()
     } catch {
-      FileHandle.standardError.write(Data("lab: header: \(error)\n".utf8))
+      FileHandle.standardError.write(Data("lab: port: \(error)\n".utf8))
     }
   }
 }

@@ -37,21 +37,9 @@ final class Headless: XCTestCase {
       try see("Backlog")
       try step("board")
       try board(step)
-      app.tabBars.buttons["Reader"].tap()
-      app.staticTexts["Details"].firstMatch.tap()
-      try see("Details of reader")
-      try step("sheet")
-      let bar = app.navigationBars["Details"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-      bar.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
-      XCTAssertTrue(app.staticTexts["Details of reader"].waitForNonExistence(timeout: 5))
-      app.buttons["Toggle Color Scheme"].firstMatch.tap()
-      Thread.sleep(forTimeInterval: 1)
-      try step("dark")
-      let field = app.searchFields.firstMatch
-      field.tap()
-      field.typeText("ab")
-      try see("Search: ab")
-      try step("search")
+      try reader(step)
+      try theme(step)
+      try text(step)
       try (log.joined(separator: "\n") + "\n").write(to: output, atomically: true, encoding: .utf8)
     default:
       XCTFail("unknown verb \(verb)")
@@ -259,6 +247,106 @@ final class Headless: XCTestCase {
     }
     walk(try app.snapshot())
     return found
+  }
+
+  /// R1 to R6 on the app: few rows mounted, a held chart, find with its count, and a contents entry that jumps.
+  private func reader(_ step: (String) throws -> Void) throws {
+    app.tabBars.buttons["Reader"].tap()
+    try see("Hold the chart to read a day")
+    XCTAssertLessThan(mountedRows(), 8, "too many mounted rows")
+    try step("reader-light")
+
+    let chart = app.staticTexts["Hold the chart to read a day"].firstMatch
+    chart.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 170, dy: 110)).press(forDuration: 1)
+    XCTAssertTrue(chart.waitForNonExistence(timeout: 5), "a held finger read no day")
+    try step("chart")
+
+    let field = app.searchFields.firstMatch
+    field.tap()
+    field.typeText("the compiler")
+    let count = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 of ")).firstMatch
+    XCTAssertTrue(count.waitForExistence(timeout: 10), "no find count")
+    let total = count.label.dropFirst("1 of ".count)
+    try step("find")
+    app.staticTexts["Next"].firstMatch.tap()
+    try see("2 of \(total)")
+    try step("find-next")
+    closeSearch()
+    XCTAssertTrue(app.staticTexts["2 of \(total)"].waitForNonExistence(timeout: 5), "the find bar stayed")
+
+    app.buttons["Table of Contents"].tap()
+    let entry = app.staticTexts["Common Programming Concepts"].firstMatch
+    XCTAssertTrue(entry.waitForExistence(timeout: 10), "no contents entry")
+    try step("contents")
+    entry.tap()
+    let heading = app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", "Common Programming Concepts")).firstMatch
+    XCTAssertTrue(heading.waitForExistence(timeout: 10), "the contents entry did not jump")
+    XCTAssertLessThan(mountedRows(), 8, "too many mounted rows")
+    try step("jumped")
+  }
+
+  /// T1 to T5: each choice names the token set on show.
+  private func theme(_ step: (String) throws -> Void) throws {
+    app.tabBars.buttons["Theme"].tap()
+    func pick(_ choice: String, _ set: String) throws {
+      app.staticTexts[choice].firstMatch.tap()
+      try see("Set: \(set)")
+    }
+    try pick("Light", "light, blue")
+    try pick("Standard", "light, blue")
+    try step("theme-light")
+    try pick("Dark", "dark, blue")
+    try step("theme-dark")
+    try pick("Contrast", "dark-contrast, blue")
+    try pick("violet", "dark-contrast, violet")
+    try pick("Solid", "dark-contrast, violet")
+    try pick("Compact", "dark-contrast, violet")
+    try step("theme-contrast-violet-solid-compact")
+    try pick("Follow", "dark, violet")
+    app.tabBars.buttons["Reader"].tap()
+    try step("reader-dark")
+  }
+
+  /// A row is one text view, whose value is its text; UIKit lists the paragraphs inside it as text views with a label alone.
+  private func mountedRows() -> Int {
+    app.textViews.matching(NSPredicate(format: "value != nil AND value != ''")).count
+  }
+
+  /// The X beside an active search field.
+  private func closeSearch() {
+    app.buttons.matching(NSPredicate(format: "label ==[c] 'close' OR label ==[c] 'cancel'")).firstMatch.tap()
+  }
+
+  /// R2 and R4 from a fresh launch: the chart and a highlighted code block in both schemes, and a selection with Copy.
+  private func text(_ step: (String) throws -> Void) throws {
+    app.terminate()
+    app.launchArguments = ["--lab-goto", "reader"]
+    app.launch()
+    try see("Hold the chart to read a day")
+    let paragraph = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "Welcome to")).firstMatch
+    XCTAssertTrue(paragraph.waitForExistence(timeout: 10), "no first paragraph")
+    paragraph.press(forDuration: 1.2)
+    XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 5), "no selection with Copy")
+    try step("selected")
+    func toggle() {
+      app.buttons["Toggle Color Scheme"].firstMatch.tap()
+      Thread.sleep(forTimeInterval: 1)
+    }
+    toggle()
+    try step("chart-dark")
+    toggle()
+    for scheme in ["light", "dark"] {
+      if scheme == "dark" { toggle() }
+      let field = app.searchFields.firstMatch
+      field.tap()
+      field.typeText("let x = 5;")
+      XCTAssertTrue(
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 of ")).firstMatch.waitForExistence(timeout: 10),
+        "no find hit in code")
+      Thread.sleep(forTimeInterval: 1)
+      try step("code-\(scheme)")
+      closeSearch()
+    }
   }
 
   private func see(_ label: String) throws {

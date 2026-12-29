@@ -5,10 +5,10 @@ import { useMemo } from 'react'
 import { webLink } from '../photos/model'
 import { react } from '../port'
 import type { Routes } from '../routes'
-import { useRoles } from '../theme'
+import { useTheme } from '../theme/use'
 
 function Field({ label, value, address }: { label: string; value: string; address?: string }) {
-  const roles = useRoles()
+  const theme = useTheme()
   const link = webLink(address)
   const tap = useMemo(() => {
     if (!link) return []
@@ -21,20 +21,20 @@ function Field({ label, value, address }: { label: string; value: string; addres
   }, [link])
   return (
     <View gestureRecognizers={tap} layout={{ marginBottom: 16 }}>
-      <Text color={roles.muted} fontSize={13}>
+      <Text color={theme.muted} fontSize={13}>
         {label}
       </Text>
-      <Text color={link ? roles.accent : roles.ink}>{value}</Text>
+      <Text color={link ? theme.accent : theme.ink}>{value}</Text>
     </View>
   )
 }
 
 export function Info({ route }: { route: { params: Routes['Info'] } }) {
-  const roles = useRoles()
+  const theme = useTheme()
   const insets = useSafeAreaInsets()
   const { photo } = route.params
   return (
-    <ScrollView contentInsetAdjustmentBehavior="never" layout={{ flex: 1 }} style={{ background: roles.canvas }}>
+    <ScrollView contentInsetAdjustmentBehavior="never" layout={{ flex: 1 }} style={{ background: theme.canvas }}>
       <ScrollViewContent layout={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
         <Field label="Title" value={photo.title} />
         <Field label="Author" value={photo.author} address={photo.authorUrl} />

@@ -29,6 +29,12 @@ export interface LabCard {
   label: string
 }
 
+/** One day of the reader's series. */
+export interface LabDay {
+  date: string
+  value: number
+}
+
 /** The shared core (core/ffi, package LabCore) as far as a screen reads it. The screen rows add their calls here. */
 @iOS({ language: 'swift', implementation: { className: 'HybridLabStore' } })
 export declare class LabStore extends HybridObject {
@@ -54,6 +60,10 @@ export declare class LabStore extends HybridObject {
   /** Steps through the core's history; false when there is no step. */
   undo(): boolean
   redo(): boolean
+  /** The Markdown of the chapter at `index`. */
+  chapterText(index: number): string
+  /** The chart's 365 days. */
+  series(): LabDay[]
   /** Arms the run's positive control; the stall blocks the UI thread's next frame every 60th frame. */
   setControl(control: LabCoreControl): void
   /** Blocks for the input-delay control, else returns at once. */

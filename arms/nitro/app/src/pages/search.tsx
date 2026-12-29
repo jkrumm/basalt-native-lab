@@ -19,7 +19,7 @@ import { searchCards } from '../board/search'
 import { theBoard } from '../board/store'
 import { react } from '../port'
 import type { Routes } from '../routes'
-import { useRoles } from '../theme'
+import { useTheme } from '../theme/use'
 
 const LIMIT = 20
 
@@ -31,7 +31,7 @@ interface Result {
 type Rows = { result: Result }
 
 function ResultRow({ card, column, onPick }: Result) {
-  const roles = useRoles()
+  const theme = useTheme()
   const latest = useRef(() => onPick(card))
   latest.current = () => onPick(card)
   const tap = useMemo(() => {
@@ -41,10 +41,10 @@ function ResultRow({ card, column, onPick }: Result) {
   }, [])
   return (
     <View gestureRecognizers={tap} layout={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
-      <Text color={roles.ink} numberOfLines={1} layout={{ flex: 1 }}>
+      <Text color={theme.ink} numberOfLines={1} layout={{ flex: 1 }}>
         {card.title}
       </Text>
-      <Text color={roles.muted}>{column}</Text>
+      <Text color={theme.muted}>{column}</Text>
     </View>
   )
 }
@@ -52,7 +52,7 @@ function ResultRow({ card, column, onPick }: Result) {
 const renderers: ListRenderers<Rows> = { result: ({ item }) => <ResultRow {...item.data} /> }
 
 export function Search() {
-  const roles = useRoles()
+  const theme = useTheme()
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<StackNavigationProp<Routes>>()
   const field = useRef<TextInputRef>(null)
@@ -88,9 +88,9 @@ export function Search() {
   }, [results])
 
   return (
-    <View layout={{ flex: 1, paddingTop: insets.top + 8 }} style={{ background: roles.canvas }}>
+    <View layout={{ flex: 1, paddingTop: insets.top + 8 }} style={{ background: theme.canvas }}>
       <LabBox onReturn={() => results[0] && pick(results[0])} layout={{ paddingHorizontal: 16 }}>
-        <View layout={{ paddingHorizontal: 12 }} style={{ background: roles.field, cornerRadius: 10 }}>
+        <View layout={{ paddingHorizontal: 12 }} style={{ background: theme.field, cornerRadius: 10 }}>
           <TextInput ref={field} placeholder="Search cards" onTextChanged={(change) => react(() => setQuery(change.text))} />
         </View>
       </LabBox>

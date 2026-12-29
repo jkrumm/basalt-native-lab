@@ -9,4 +9,5 @@ export type Routes = {
   Info: { photo: LabPhoto }
   /** P2 to P4, pushed on the Photos tab's stack. */
   Viewer: undefined
+  Contents: undefined
 }

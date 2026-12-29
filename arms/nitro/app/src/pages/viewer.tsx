@@ -12,7 +12,7 @@ import { photos, usePhotos } from '../photos/store'
 import { Zoom } from '../photos/zoom'
 import { react } from '../port'
 import type { Routes } from '../routes'
-import { useRoles } from '../theme'
+import { useTheme } from '../theme/use'
 
 /** Above every photo's long edge: the core never upscales, so this is the photo at its own pixels. */
 const ORIGINAL = 16_384
@@ -47,7 +47,7 @@ function Page({ id, left, width, current, zoom }: { id: string; left: number; wi
 }
 
 export function Viewer() {
-  const roles = useRoles()
+  const theme = useTheme()
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<StackNavigationProp<Routes>>()
   const { ref, size } = useViewSize()
@@ -118,7 +118,7 @@ export function Viewer() {
   )
 
   return (
-    <View layout={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }} style={{ background: roles.canvas }}>
+    <View layout={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }} style={{ background: theme.canvas }}>
       <View ref={ref} gestureRecognizers={recognizers} layout={{ flex: 1, overflow: 'hidden' }}>
         <View ref={strip} layout={{ flex: 1 }}>
           {width > 0 &&

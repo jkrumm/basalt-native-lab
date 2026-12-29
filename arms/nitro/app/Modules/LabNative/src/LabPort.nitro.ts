@@ -29,8 +29,17 @@ export declare class LabPort extends HybridObject {
   presented(): void
   /** The hello twin's ballast: it opens no core, so it holds 200 MiB itself. */
   twinBallast(): void
-  /** SH2: the search field and the scheme toggle of the navigation bar on show, which no navigation option offers. */
-  header(onSearch: (text: string) => void, onScheme: () => void): void
+  /**
+   * SH2: the search field and the scheme toggle of the navigation bar on show, which no navigation option offers. With
+   * `onContents`, a table of contents button on its left.
+   */
+  header(onSearch: (text: string) => void, onScheme: () => void, onContents?: () => void): void
   /** The Board's bar buttons on the same navigation bar: Undo, Redo and Search Cards (also Cmd-K). */
   boardBar(onUndo: () => void, onRedo: () => void, onSearch: () => void): void
+  /** T4 on the navigation bars, their buttons and search field: `color` (`0xRRGGBBAA`) fills them, none restores glass. */
+  solidBars(color?: number): void
+  /** T2: the system's Increase Contrast, which `Appearance` does not report. */
+  increasedContrast(): boolean
+  /** Calls `onChange` when it changes, for the life of the process. */
+  watchContrast(onChange: (increased: boolean) => void): void
 }

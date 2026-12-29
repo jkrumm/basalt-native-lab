@@ -3,7 +3,7 @@
 import { List, ListDataSource, PanGestureRecognizer, TapGestureRecognizer, View, useViewSize, GestureRecognizerState, type ListRenderers } from 'nitro-ui-renderer'
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { react } from '../port'
-import { useRoles } from '../theme'
+import { useTheme } from '../theme/use'
 import { scrubIndex, STRIP_PITCH, STRIP_SIDE, tappedIndex } from './model'
 import { photos, usePhotos } from './store'
 import { Thumb } from './thumb'
@@ -11,13 +11,13 @@ import { Thumb } from './thumb'
 type Strip = { thumb: string }
 
 function StripCell({ id }: { id: string }) {
-  const roles = useRoles()
+  const theme = useTheme()
   const current = usePhotos(() => photos.current === id)
   return (
     <View layout={{ width: STRIP_PITCH, height: STRIP_SIDE, paddingHorizontal: (STRIP_PITCH - STRIP_SIDE) / 2 }}>
       <Thumb id={id} side={STRIP_SIDE} />
       {current && (
-        <View layout={{ position: 'absolute', top: 0, left: (STRIP_PITCH - STRIP_SIDE) / 2, width: STRIP_SIDE, height: STRIP_SIDE, borderWidth: 3 }} style={{ borderColor: roles.accent, cornerRadius: 6 }} />
+        <View layout={{ position: 'absolute', top: 0, left: (STRIP_PITCH - STRIP_SIDE) / 2, width: STRIP_SIDE, height: STRIP_SIDE, borderWidth: 3 }} style={{ borderColor: theme.accent, cornerRadius: 6 }} />
       )}
     </View>
   )

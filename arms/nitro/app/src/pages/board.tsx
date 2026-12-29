@@ -25,7 +25,7 @@ import { theBoard, useBoardState } from '../board/store'
 import { Page } from '../page'
 import { react, useScreen } from '../port'
 import type { Routes } from '../routes'
-import { useRoles } from '../theme'
+import { useTheme } from '../theme/use'
 
 /** The columns a page holds: the next one stays in sight, so a card can be dragged to it. */
 const PER_PAGE = 2
@@ -51,7 +51,7 @@ function useTap(onTap: () => void) {
 }
 
 function CardRow({ card, board, columns, selected, editing, onDrawn }: Row) {
-  const roles = useRoles()
+  const theme = useTheme()
   const field = useRef<TextInputRef>(null)
   const tap = useTap(() => board.tap(card.id))
   useEffect(() => onDrawn(card.columnId), [card.columnId, onDrawn])
@@ -72,19 +72,19 @@ function CardRow({ card, board, columns, selected, editing, onDrawn }: Row) {
       gestureRecognizers={tap}
       layout={{ paddingHorizontal: 6, paddingVertical: 4 }}
     >
-      <View layout={{ padding: 10, borderWidth: 2 }} style={{ background: roles.card, cornerRadius: 10, borderColor: selected ? roles.accent : roles.card }}>
+      <View layout={{ padding: 10, borderWidth: 2 }} style={{ background: theme.card, cornerRadius: 10, borderColor: selected ? theme.accent : theme.card }}>
         {editing ? (
           // UIKit draws the character; `lab.presented` is what s09 times it by.
           <TextInput key={card.id} ref={field} defaultValue={card.title} onTextChanged={() => react()} layout={{ height: 22 }} />
         ) : (
-          <Text color={roles.ink} fontWeight="semibold" numberOfLines={1}>
+          <Text color={theme.ink} fontWeight="semibold" numberOfLines={1}>
             {card.title}
           </Text>
         )}
-        <Text color={roles.muted} fontSize={14} numberOfLines={2} layout={{ marginTop: 4 }}>
+        <Text color={theme.muted} fontSize={14} numberOfLines={2} layout={{ marginTop: 4 }}>
           {card.body}
         </Text>
-        <Text color={roles.muted} fontSize={12} layout={{ marginTop: 4 }}>
+        <Text color={theme.muted} fontSize={12} layout={{ marginTop: 4 }}>
           {card.label}
         </Text>
       </View>
@@ -112,7 +112,7 @@ interface ColumnProps {
 }
 
 function Column({ board, state, column, search, width, onDrawn }: ColumnProps) {
-  const roles = useRoles()
+  const theme = useTheme()
   const [source] = useState(
     () => new ListDataSource<Rows>({ isContentEqualByType: { card: (a, b) => sameRow(a.data, b.data) } }),
   )
@@ -132,12 +132,12 @@ function Column({ board, state, column, search, width, onDrawn }: ColumnProps) {
   const anchor = shown.some((c) => c.id === reveal) ? { type: 'card' as const, key: String(reveal), alignment: 0.5 } : undefined
   return (
     <LabBox onDropCard={(id) => react(() => board.moveToEnd(id, column.id))} layout={{ width, paddingHorizontal: 4 }}>
-      <View layout={{ flex: 1, overflow: 'hidden' }} style={{ background: roles.inset, cornerRadius: 12 }}>
+      <View layout={{ flex: 1, overflow: 'hidden' }} style={{ background: theme.inset, cornerRadius: 12 }}>
         <View layout={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 }}>
-          <Text color={roles.ink} fontWeight="bold">
+          <Text color={theme.ink} fontWeight="bold">
             {column.title}
           </Text>
-          <Text color={roles.muted}>{String(shown.length)}</Text>
+          <Text color={theme.muted}>{String(shown.length)}</Text>
         </View>
         <List dataSource={source} renderers={renderers} anchorItem={anchor} estimatedItemSize={110} layout={{ flex: 1 }} />
       </View>
@@ -146,7 +146,7 @@ function Column({ board, state, column, search, width, onDrawn }: ColumnProps) {
 }
 
 function Chip({ board, column, on, onShow }: { board: Model; column: LabColumn; on: boolean; onShow: () => void }) {
-  const roles = useRoles()
+  const theme = useTheme()
   const tap = useTap(onShow)
   return (
     <LabBox
@@ -159,8 +159,8 @@ function Chip({ board, column, on, onShow }: { board: Model; column: LabColumn; 
       gestureRecognizers={tap}
       layout={{ flex: 1, paddingHorizontal: 3 }}
     >
-      <View layout={{ alignItems: 'center', paddingVertical: 8 }} style={{ background: on ? roles.accent : roles.field, cornerRadius: 17 }}>
-        <Text color={on ? roles.onAccent : roles.ink} fontSize={14} fontWeight="medium" numberOfLines={1}>
+      <View layout={{ alignItems: 'center', paddingVertical: 8 }} style={{ background: on ? theme.accent : theme.field, cornerRadius: 17 }}>
+        <Text color={on ? theme.onAccent : theme.ink} fontSize={14} fontWeight="medium" numberOfLines={1}>
           {column.title}
         </Text>
       </View>
@@ -169,7 +169,7 @@ function Chip({ board, column, on, onShow }: { board: Model; column: LabColumn; 
 }
 
 function Columns({ board }: { board: Model }) {
-  const roles = useRoles()
+  const theme = useTheme()
   const insets = useSafeAreaInsets()
   const keyboard = useKeyboardInset()
   const navigation = useNavigation<StackNavigationProp<Routes>>()
@@ -197,7 +197,7 @@ function Columns({ board }: { board: Model }) {
   const ready = useCallback(() => {
     if (drawn.current) labPort.ready('board')
   }, [])
-  useScreen('board', setSearch, ready)
+  useScreen('board', setSearch, { ready })
   useFocusEffect(
     useCallback(() => {
       labPort.boardBar(
@@ -228,7 +228,7 @@ function Columns({ board }: { board: Model }) {
   }, [reveal])
 
   return (
-    <View layout={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + keyboard }} style={{ background: roles.canvas }}>
+    <View layout={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + keyboard }} style={{ background: theme.canvas }}>
       <View layout={{ flexDirection: 'row', paddingHorizontal: 5, paddingBottom: 8 }}>
         {columns.map((column, index) => (
           <Chip
@@ -241,7 +241,7 @@ function Columns({ board }: { board: Model }) {
         ))}
       </View>
       {state.notice && (
-        <Text color={roles.ink} layout={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+        <Text color={theme.ink} layout={{ paddingHorizontal: 12, paddingBottom: 8 }}>
           {state.notice}
         </Text>
       )}

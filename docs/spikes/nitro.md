@@ -12,6 +12,8 @@ without React Native. iPhone and Android, no Mac target. Written 2026-12-29 on t
 | `nitro-ui-core`, `-renderer`, `-navigation`, `-glass`, `-runtime`, `-cli` | 0.8.0 |
 | React | 19.3.0 |
 | `@react-navigation/core` | 7.24.0 |
+| `nitro-ui-tgfx` (the Reader's chart) | 0.5.0 |
+| `marked`, `prismjs` (the Reader's Markdown and highlighting) | 18.4.4, 1.30.0 |
 | Pinned in | `arms/nitro/app/package.json` and its `bun.lock` |
 
 ## The hello

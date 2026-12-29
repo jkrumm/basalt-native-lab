@@ -2,11 +2,11 @@
 import { View } from 'nitro-ui-renderer'
 import type { LabScreen } from './launch'
 import { useScreen } from './port'
-import { useRoles } from './theme'
+import { useTheme } from './theme/use'
 
 const ignore = () => {}
 
 export function Hello({ screen }: { screen: LabScreen }) {
   useScreen(screen, ignore)
-  return <View layout={{ flex: 1 }} style={{ background: useRoles().canvas }} />
+  return <View layout={{ flex: 1 }} style={{ background: useTheme().canvas }} />
 }

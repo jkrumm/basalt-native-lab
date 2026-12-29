@@ -306,18 +306,18 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | B5 | done | The system’s context menu (`UIContextMenuInteraction` on `LabBox`) with Move to, Duplicate and Delete |
 | B6 | done | The core’s history, with Undo and Redo bar buttons from the arm’s module |
 | B7 | done | Every change is one core operation through the module; TypeScript keeps the selection and the open edit only |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| R1 | own-drawn | No Markdown component, and `Text` takes one string: an own UITextView view in the arm's module over marked's tokens, one list row per section (heading levels 1 to 3), so few rows are mounted. Seen in the simulator, not on a phone |
+| R2 | own-drawn | Prism 1.30.0 tokens as coloured runs in the own view. Rust seen in the simulator, light and dark; the corpus has no TypeScript fence, a test covers it |
+| R3 | own-drawn | No chart library: a Canvas of nitro-ui-tgfx 0.5.0 with grid and month axis; a held finger reads the day, and the reading stays when it lifts. Seen in the simulator |
+| R4 | own-drawn | `Text` is not selectable: the own view's system selection. It spans the blocks of one section (heading to heading), not two sections. The Copy menu seen in the simulator |
+| R5 | own-drawn | The system search field of the arm's module (an input method composes; kana not tried), an own bar with count and steps, highlights in the own view; the list moves to the hit. Seen in the simulator |
+| R6 | done | A `modal` screen with detents and a `List` of the level 1 and 2 headings; `anchorItem` jumps. Seen in the simulator |
+| T1 | done | `Appearance.setColorScheme` with light, dark and auto; the bar button writes the same setting. Light and dark seen in the simulator |
+| T2 | done | On, off or the system's setting, which the arm's module reads (`Appearance` has none), over the four sets. On and off seen in the simulator; following the system not switched there |
+| T3 | done | The default brand and the five presets from the tokens; the tab bar and every screen follow |
+| T4 | blocked | The floating Theme controls, the find bar, the navigation bar, its buttons and the search field go solid (the bars through UIKit: NitroUI 0.8.0 has no appearance option). The tab bar stays glass: an opaque `UITabBarAppearance` changed nothing, and `isTranslucent` off fills it only while the screen ends above it, leaving a black strip (iOS 26 simulator). No public issue tracker for UIKit |
+| T5 | done | One control height from the set, `size.row-h` when regular and `size.ctl-h` when compact: the arm's buttons and contents rows |
+| T6 | done | A swatch and name per colour role of the set on show, then the type scale |
 | C1 | todo | |
 
 ## nsh-mac

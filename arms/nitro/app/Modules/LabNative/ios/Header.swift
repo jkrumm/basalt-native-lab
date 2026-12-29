@@ -3,10 +3,10 @@ internal import UIKit
 /// SH2: `nitro-ui-navigation` 0.8.0 has a title and no search field or bar button, so the port sets UIKit's own on the
 /// navigation item of the screen on show.
 enum Header {
-  static func install(onSearch: @escaping (String) -> Void, onScheme: @escaping () -> Void) {
+  static func install(onSearch: @escaping (String) -> Void, onScheme: @escaping () -> Void, onContents: (() -> Void)?) {
     guard let item = shownItem() else { return }
     // The item keeps its field across focus changes, so typed text stays.
-    guard !(item.searchController is Search) else { return }
+    guard !(item.searchController is Search) else { return Bars.style(item) }
     let search = Search(onSearch: onSearch)
     item.searchController = search
     item.preferredSearchBarPlacement = .stacked
@@ -16,6 +16,13 @@ enum Header {
       primaryAction: UIAction { _ in onScheme() })
     toggle.accessibilityLabel = "Toggle Color Scheme"
     item.rightBarButtonItem = toggle
+    if let onContents {
+      let contents = UIBarButtonItem(
+        image: UIImage(systemName: "list.bullet"), primaryAction: UIAction { _ in onContents() })
+      contents.accessibilityLabel = "Table of Contents"
+      item.leftBarButtonItem = contents
+    }
+    Bars.style(item)
   }
 
   static var window: UIWindow? {
@@ -29,6 +36,7 @@ enum Header {
     let button = UIBarButtonItem(primaryAction: action)
     button.accessibilityLabel = label
     if leading { item.leftBarButtonItem = button } else { item.rightBarButtonItem = button }
+    Bars.style(item)
   }
 
   private static func shownItem() -> UINavigationItem? {

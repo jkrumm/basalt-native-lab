@@ -6,10 +6,12 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 
 ## Layout
 
-- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheets), `port.ts` (the lab port), one page per screen in `pages/`, the Photos
-  parts in `photos/`, the board's core logic in `board/`.
+- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheets), `port.ts` (the lab port), one page per screen in `pages/`;
+  what a screen is made of sits in `photos/`, `board/` (the core logic), `reader/` and `theme/` (the `.ts` files without
+  native imports are what `tests/` runs).
 - `app/Modules/LabNative/`: the one Nitro module. `LabPort` is PROTOCOL section 4; `LabStore` is `lab-core`; `LabBox` is a
-  container view with UIKit's drag and drop, context menu, end of text editing and paging, none of which NitroUI 0.8.0 has.
+  container view with UIKit's drag and drop, context menu, end of text editing and paging, none of which NitroUI 0.8.0
+  has; `LabTextView` is the Reader's selectable rich text.
 - `app/ios/` is the app's own Xcode project (committed). `.nitro/` and `nitrogen/generated/` are generated.
 
 ## Rules
@@ -18,6 +20,7 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
   Swift package needs iOS 17 and the generated app package is iOS 16.
 - A `LabStore` call runs on the main thread, which is also JavaScript's: anything slow (thumbnails above all) returns a promise
   and works off it.
+- A colour comes from `useTheme()` (`theme/use.ts`), which follows scheme, contrast and accent live.
 - A screen calls `useScreen(screen, onSearch)`: it installs the search field and scheme toggle and posts `lab.ready`. A
   page that loads its content later posts it when that content is on screen.
 - Wrap a gesture or callback that changes the screen in `react()`, so `lab.presented` counts it.
@@ -37,7 +40,7 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 |-|-|
 | `make nitro-check` | pins, shellcheck, types, bun tests |
 | `make nitro-build` | the simulator build |
-| `make nitro-testability` | `tree`, `a11y`, `input` with XCUITest on the simulator |
+| `make nitro-testability` | `tree`, `a11y`, `input` with XCUITest on the simulator; `input` walks Reader and Theme |
 | `make nitro-device` | the development-signed iPhone build (`LAB_HELLO=1`: the twin) |
 
 The hello twin is the same project built with `LAB_HELLO=1` (`app/env/hello.env`, `src/hello.tsx`): never build both at once.

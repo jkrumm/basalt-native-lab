@@ -17,6 +17,7 @@ enum BoardBar {
     item.leftBarButtonItems = [button("arrow.uturn.backward", "Undo", onUndo), button("arrow.uturn.forward", "Redo", onRedo)]
     let kept = (item.rightBarButtonItems ?? []).filter { $0.accessibilityLabel != "Search Cards" }
     item.rightBarButtonItems = kept + [button("magnifyingglass", "Search Cards", onSearch)]
+    Bars.style(item)
     searchKeys.setObject(Closure(onSearch), forKey: controller)
     let command = UIKeyCommand(input: "k", modifierFlags: .command, action: #selector(UIViewController.labSearchCards))
     if controller.keyCommands?.contains(where: { $0.action == command.action }) != true {

@@ -90,6 +90,14 @@ final class HybridLabStore: HybridLabStoreSpec {
     try opened().redo()
   }
 
+  func chapterText(index: Double) throws -> String {
+    try opened().readerChapter(index: UInt32(index)).text
+  }
+
+  func series() throws -> [LabDay] {
+    try opened().readerSeries().map { LabDay(date: $0.date, value: $0.value) }
+  }
+
   func setControl(control: LabCoreControl) throws {
     let core = try opened()
     switch control {
