@@ -1,0 +1,59 @@
+// SH1: the system tab bar with the four screens, each in its own stack for its navigation bar (SH2).
+import { createBottomTabNavigator, createStackNavigator, NavigationContainer, type TabBarSymbol } from 'nitro-ui-navigation'
+import type { ComponentType } from 'react'
+import { Detail } from './detail'
+import { Hello } from './hello'
+import { SCREENS, type LabScreen } from './launch'
+import { Board } from './pages/board'
+import { Photos } from './pages/photos'
+import { Reader } from './pages/reader'
+import { Theme } from './pages/theme'
+import { HELLO, port, PresentedSignal } from './port'
+import type { Routes } from './routes'
+import { useRoles } from './theme'
+
+const SCREEN: Record<LabScreen, { title: string; symbol: TabBarSymbol['sfSymbol']; page: ComponentType }> = {
+  photos: { title: 'Photos', symbol: 'photo.on.rectangle', page: Photos },
+  board: { title: 'Board', symbol: 'rectangle.split.3x1', page: Board },
+  reader: { title: 'Reader', symbol: 'book', page: Reader },
+  theme: { title: 'Theme', symbol: 'paintpalette', page: Theme },
+}
+
+function stackOf(screen: LabScreen) {
+  const Stack = createStackNavigator<Record<LabScreen, undefined>>()
+  const Page = HELLO ? () => <Hello screen={screen} /> : SCREEN[screen].page
+  return function ScreenStack() {
+    return (
+      <Stack.Navigator>
+        <Stack.Screen name={screen} component={Page} options={{ title: SCREEN[screen].title }} />
+      </Stack.Navigator>
+    )
+  }
+}
+
+const stacks = SCREENS.map((name) => ({ name, component: stackOf(name) }))
+const Tab = createBottomTabNavigator<Record<LabScreen, undefined>>()
+const Root = createStackNavigator<Routes>()
+
+function Tabs() {
+  const roles = useRoles()
+  return (
+    <Tab.Navigator initialRouteName={port.launch.goto ?? 'photos'} screenOptions={{ tabBarActiveTintColor: roles.accent }}>
+      {stacks.map(({ name, component }) => (
+        <Tab.Screen key={name} name={name} component={component} options={{ title: SCREEN[name].title, tabBarIcon: { sfSymbol: SCREEN[name].symbol } }} />
+      ))}
+    </Tab.Navigator>
+  )
+}
+
+export function App() {
+  return (
+    <NavigationContainer>
+      <Root.Navigator>
+        <Root.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+        <Root.Screen name="Detail" component={Detail} options={{ title: 'Details', presentation: 'modal', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
+      </Root.Navigator>
+      <PresentedSignal />
+    </NavigationContainer>
+  )
+}

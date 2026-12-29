@@ -1,0 +1,19 @@
+# The floor twin of nitro-ios (docs/PROTOCOL.md section 1): the same shell, empty screens. It places no target, so the drivers
+# play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "nitro-ios-hello"
+hello_of = "nitro-ios"
+platform = "ios"
+stack = "nitro-ui"
+bundle_id = "com.jkrumm.basaltlab.nitro.ios.hello"
+build = "LAB_HELLO=1 FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Release"
+app_path = "arms/nitro/build/dd-hello/Build/Products/Release-iphoneos/BasaltLab.app"
+photos = "virtualized"
+family = "single"
+pins = { nitro-ui = "0.8.0", react = "19.3.0", "@react-navigation/core" = "7.24.0" }
+
+[kpi_build]
+debug_build = 'LAB_HELLO=1 FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Debug'
+edit_file = "arms/nitro/app/src/hello.tsx"
+edit_from = 'flex: 1 }}'
+edit_to = 'flex: 1.0 }}'
+clean_dirs = ["arms/nitro/build", "arms/nitro/app/.nitro", "arms/nitro/app/Modules/LabNative/resources", "arms/nitro/app/Modules/LabNative/nitrogen/generated", "core/target", "core/ffi/build"]

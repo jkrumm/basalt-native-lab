@@ -1,0 +1,50 @@
+internal import Foundation
+internal import NitroModules
+
+final class HybridLabPort: HybridLabPortSpec {
+  /// The two result files start with the module, once a process.
+  private static let footprint: any DispatchSourceTimer = {
+    Stamps.start()
+    return Footprint.sample()
+  }()
+  private var ballast: Data?
+
+  override init() throws {
+    try super.init()
+    _ = Self.footprint
+  }
+
+  func launchArguments() throws -> [String] {
+    Array(CommandLine.arguments.dropFirst())
+  }
+
+  func prepare(reset: Bool) throws -> LabPaths {
+    try Paths.prepare(reset: reset)
+  }
+
+  func ready(screen: String) throws {
+    Clock.shared.afterNextFrame { Signposts.ready(screen) }
+  }
+
+  func presented() throws {
+    Clock.shared.afterNextFrame { Signposts.presented() }
+  }
+
+  func twinBallast() throws {
+    ballast = Data(repeating: 0xA5, count: 200 * 1024 * 1024)
+  }
+
+  func header(onSearch: any Callback<String, Void>, onScheme: any Callback<(), Void>) throws {
+    Header.install(
+      onSearch: { text in Self.report { try onSearch.callSync(text) } },
+      onScheme: { Self.report { try onScheme.callSync(()) } })
+  }
+
+  private static func report(_ call: () throws -> Void) {
+    do {
+      try call()
+    } catch {
+      FileHandle.standardError.write(Data("lab: header: \(error)\n".utf8))
+    }
+  }
+}

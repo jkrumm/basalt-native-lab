@@ -141,6 +141,17 @@ board = [
   "arms/expo/lab/src/app/(tabs)/board/index.tsx",
   "arms/expo/lab/src/app/(sheet)/search.tsx",
 ]
+[nitro]
+shell = [
+  "arms/nitro/app/src/*.ts",
+  "arms/nitro/app/src/*.tsx",
+  "arms/nitro/app/Modules/LabNative/src/*.ts",
+  "arms/nitro/app/Modules/LabNative/ios/*.swift",
+]
+photos = ["arms/nitro/app/src/pages/photos.tsx"]
+board = ["arms/nitro/app/src/pages/board.tsx"]
+reader = ["arms/nitro/app/src/pages/reader.tsx"]
+theme = ["arms/nitro/app/src/pages/theme.tsx"]
 [nsh]
 # One app for both platforms. theme.json is generated from tokens/out (make nsh-theme), so it is not listed. The Rust modules
 # behind the feature core are their screens' (library.rs, the open lab, is the photos'): the shell row is what the twin compiles.

@@ -55,6 +55,8 @@ case "$part" in
     reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
   expo) # the app imports the core's generated package and the tokens, and bundles the dataset's manifest and reader
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/build.sh mk/expo.mk" ;;
+  nitro) # the app links the core's XCFramework and reads the tokens, and bundles the dataset's manifest and reader
+    reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/nitro/app/ arms/nitro/build.sh arms/nitro/testability/ mk/nitro.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh

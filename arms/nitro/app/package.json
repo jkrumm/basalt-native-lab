@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "@react-navigation/core": "7.24.0",
+    "nitro-ui-cli": "0.8.0",
+    "nitro-ui-core": "0.8.0",
+    "nitro-ui-glass": "0.8.0",
+    "nitro-ui-navigation": "0.8.0",
+    "nitro-ui-renderer": "0.8.0",
+    "nitro-ui-runtime": "0.8.0",
+    "react": "19.3.0",
+    "app-labnative": "workspace:*"
+  },
+  "workspaces": [
+    "Modules/*"
+  ],
+  "name": "basaltlab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "nitro-ui start",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.2",
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

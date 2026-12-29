@@ -1,0 +1,34 @@
+# NitroUI arm: agent rules
+
+`app/` is one iPhone app, React and TypeScript on Hermes over UIKit views (NitroUI 0.8.0, no React Native). The API at the
+pin is newer than model training: read `docs/content/docs/` of github.com/margelo/nitro-ui at tag `v0.8.0` before writing.
+What the stack can do per SPEC item: `docs/spikes/nitro.md`.
+
+## Layout
+
+- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheet), `port.ts` (the lab port), one page per screen in `pages/`.
+- `app/Modules/LabNative/`: the one Nitro module. `LabPort` is PROTOCOL section 4; `LabStore` is `lab-core`.
+- `app/ios/` is the app's own Xcode project (committed). `.nitro/` and `nitrogen/generated/` are generated.
+
+## Rules
+
+- The module links `core/ffi`'s XCFramework and generated Swift through the symlinks `core-ffi` and `core-swift`: the core's
+  Swift package needs iOS 17 and the generated app package is iOS 16.
+- A `LabStore` call runs on the main thread, which is also JavaScript's: anything slow (thumbnails above all) returns a promise
+  and works off it.
+- A screen calls `useScreen(screen, onSearch)`: it installs the search field and scheme toggle and posts `lab.ready`. A
+  page that loads its content later posts it when that content is on screen.
+- Wrap a gesture or callback that changes the screen in `react()`, so `lab.presented` counts it.
+- Before a Photos grid, signpost or control change, read `spec/comparability.md`.
+
+## Commands
+
+| Command | Does |
+|-|-|
+| `make nitro-check` | pins, shellcheck, types, bun tests |
+| `make nitro-build` | the simulator build |
+| `make nitro-testability` | `tree`, `a11y`, `input` with XCUITest on the simulator |
+| `make nitro-device` | the development-signed iPhone build (`LAB_HELLO=1`: the twin) |
+
+The hello twin is the same project built with `LAB_HELLO=1` (`app/env/hello.env`, `src/hello.tsx`): never build both at once.
+`arm-ios.toml` has a `hold` until the App ID has the App Group; then add `ios.appGroup` to `app/app.json` and drop it.

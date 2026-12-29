@@ -281,6 +281,45 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | T6 | done | A swatch per colour role with its live value, and the type scale |
 | C1 | done | Estimate badge from the core's field, a sheet to set it from the badge, and a column header long press for "Sort by estimate" (a view sort: the core's positions stay) |
 
+## nitro-ios
+
+| Item | Mark | Note |
+|-|-|-|
+| SH1 | done | `createBottomTabNavigator` of nitro-ui-navigation 0.8.0: the system tab bar with SF Symbols |
+| SH2 | done | A stack per tab for the navigation bar. The search field (`UISearchController`) and the scheme button (`UIBarButtonItem`) are the arm's own module: the stack options at 0.8.0 have neither |
+| SH3 | n/a | |
+| SH4 | n/a | |
+| SH5 | done | A `modal` screen with `sheetAllowedDetents` half and full and a grabber; screen rows open their details in it |
+| SH6 | todo | |
+| SH7 | todo | |
+| SH8 | todo | |
+| P1 | todo | |
+| P2 | todo | |
+| P3 | todo | |
+| P4 | todo | |
+| P5 | todo | |
+| P6 | todo | |
+| B1 | todo | |
+| B2 | todo | |
+| B3 | todo | |
+| B4 | todo | |
+| B5 | todo | |
+| B6 | todo | |
+| B7 | todo | |
+| R1 | todo | |
+| R2 | todo | |
+| R3 | todo | |
+| R4 | todo | |
+| R5 | todo | |
+| R6 | todo | |
+| T1 | todo | |
+| T2 | todo | |
+| T3 | todo | |
+| T4 | todo | |
+| T5 | todo | |
+| T6 | todo | |
+| C1 | todo | |
+
 ## nsh-mac
 
 | Item | Mark | Note |

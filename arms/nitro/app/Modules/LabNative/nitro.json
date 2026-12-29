@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "labnative"
+  ],
+  "apple": {
+    "moduleName": "LabNative"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "labnative"
+    ],
+    "cxxLibName": "LabNative"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

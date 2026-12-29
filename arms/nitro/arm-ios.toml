@@ -1,0 +1,33 @@
+# The NitroUI arm on the iPhone: what delivery and the iPhone runner read.
+id = "nitro-ios"
+platform = "ios"
+stack = "nitro-ui"
+bundle_id = "com.jkrumm.basaltlab.nitro.ios"
+build = "FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Release"
+app_path = "arms/nitro/build/dd/Build/Products/Release-iphoneos/BasaltLab.app"
+photos = "virtualized"
+family = "single"
+pins = { nitro-ui = "0.8.0", react = "19.3.0", "@react-navigation/core" = "7.24.0" }
+# Delivery and the phone lane skip the arm until then. Then: ios.appGroup in app/app.json, and this line goes.
+hold = "a portal step: the App Group group.com.jkrumm.basaltlab on the App ID com.jkrumm.basaltlab.nitro.ios"
+
+# Fractions of the screen (spec/arm-toml.md), read off the simulator. The screen rows add their own.
+[targets]
+nav.photos = [0.183, 0.94]
+nav.board = [0.394, 0.94]
+nav.reader = [0.605, 0.94]
+nav.theme = [0.815, 0.94]
+
+[kpi_build]
+debug_build = 'FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Debug'
+edit_file = "arms/nitro/app/src/pages/board.tsx"
+edit_from = ' cards`'
+edit_to = ' cards ·`'
+clean_dirs = ["arms/nitro/build", "arms/nitro/app/.nitro", "arms/nitro/app/Modules/LabNative/resources", "arms/nitro/app/Modules/LabNative/nitrogen/generated", "core/target", "core/ffi/build"]
+
+[testability]
+prepare = "scripts/sim-shot.sh prepare nitro-ios && arms/nitro/testability/headless.sh prepare"
+tree = "arms/nitro/testability/headless.sh tree"
+a11y_json = "arms/nitro/testability/headless.sh a11y"
+screenshot = 'scripts/sim-shot.sh shot nitro-ios "$LAB_SHOT"'
+input = "arms/nitro/testability/headless.sh input"

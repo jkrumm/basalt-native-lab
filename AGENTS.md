@@ -1,7 +1,7 @@
 # Basalt Native Lab: agent rules
 
-A public lab that builds one fixed-spec app, Basalt Lab, in nine arms (Rune, SwiftUI + AppKit, Tauri 3 on CEF and on wry
-and Native Shell for the Mac; Rune iOS, SwiftUI, Expo and Native Shell for the iPhone) on one shared Rust core and the basalt-ui token set, and measures
+A public lab that builds one fixed-spec app, Basalt Lab, in ten arms (Rune, SwiftUI + AppKit, Tauri 3 on CEF and on wry
+and Native Shell for the Mac; Rune iOS, SwiftUI, Expo, Native Shell and NitroUI for the iPhone) on one shared Rust core and the basalt-ui token set, and measures
 them by one protocol. The outcome is a comparison Report with a desktop call and a mobile call.
 
 Read first: `docs/SPEC.md` (what every arm builds) and `docs/PROTOCOL.md` (how anything is measured). They are decided;
@@ -11,7 +11,7 @@ an arm's change never edits them.
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `probes/` (one system or rendering item tried per stack, outside the arms; read `probes/README.md` before adding one) · `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
-a11y.md, evaluation.md) · `arms/<rune|swift|tauri|expo|nsh>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
+a11y.md, evaluation.md) · `arms/<rune|swift|tauri|expo|nsh|nitro>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
@@ -57,7 +57,7 @@ checked on the dev host alone. `make nsh-check` (`lab-nsh` and every app under `
 the factory step `nsh` (`docker/step-nsh/Dockerfile`), no part of `make check`; `arm-nsh.yml` runs it in that image on Linux,
 and `make nsh-crate nsh-package` (the module's Mac lints and tests, unsigned Mac and simulator builds; the hello twins only on `workflow_dispatch`) on a hosted Mac. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
-(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri`, `arm-swift`, `expo`, `arm-rune` and `arm-nsh`; a new hosted-macOS workflow adds its name to `workflows:`.
+(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri`, `arm-swift`, `expo`, `arm-rune`, `arm-nsh` and `arm-nitro`; a new hosted-macOS workflow adds its name to `workflows:`.
 
 ## Harness
 
@@ -98,6 +98,10 @@ Before you edit anything under `arms/expo/`, Read `arms/expo/AGENTS.md`.
 ## Native Shell arm
 
 Before you edit anything under `arms/nsh/`, Read `arms/nsh/AGENTS.md`.
+
+## NitroUI arm
+
+Before you edit anything under `arms/nitro/`, Read `arms/nitro/AGENTS.md`.
 
 ## iPhone runner
 

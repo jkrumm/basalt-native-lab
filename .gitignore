@@ -6,6 +6,8 @@ target/
 DerivedData/
 build/
 *.xcodeproj/
+# The NitroUI app owns its project; the testability one is generated.
+!arms/nitro/app/ios/NitroUI.xcodeproj/
 .expo/
 ios/Pods/
 /dataset/files/

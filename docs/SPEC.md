@@ -1,6 +1,8 @@
 # Basalt Lab: the fixed spec
 
 Every arm builds exactly this. Items are numbered; `spec/PARITY.md` marks each item per arm (PROTOCOL.md section 3).
+Arms: `rune-mac`, `swift-mac`, `tauri-cef`, `tauri-wry`, `nsh-mac`, `rune-ios`, `swift-ios`, `expo-ios`, `nsh-ios` and
+`nitro-ios` (NitroUI, iPhone only).
 The look comes from the basalt tokens (DTCG export of basalt-ui) and each platform's own conventions: system materials,
 semantic colours, SF typography and Symbols on Apple stacks; Liquid Glass on navigation and floating controls only, never
 on content.
