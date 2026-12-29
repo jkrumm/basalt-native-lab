@@ -49,12 +49,14 @@ enum WalkRun {
         case let .key(keys):
             for key in keys {
                 try Desktop.promptCheck()
+                guard Desktop.isFront(pid) else { throw LabError.failed("\(bundleID) lost the front to \(Desktop.frontName()) while pressing keys") }
                 _ = try Input.key(key)
                 Clock.sleep(ms: 150)
             }
         case let .type(text):
             for c in text {
                 try Desktop.promptCheck()
+                guard Desktop.isFront(pid) else { throw LabError.failed("\(bundleID) lost the front to \(Desktop.frontName()) while typing") }
                 _ = try Input.key(KeyCombo(typing: c))
                 Clock.sleep(ms: 40)
             }
