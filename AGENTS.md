@@ -25,7 +25,7 @@ files are found through `LAB_DATASET_DIR`, else `$BASALT_LAB_HOME/dataset/images
 `make dataset-fetch` also leaves one inside a set `LAB_DATASET_DIR`.
 
 A new worktree's `core/target`, `arms/tauri/app/target` and `arms/rune/target` are clones of a seed (`scripts/target-seed.sh`,
-`cargo-target-seed`): every make target that compiles one of them (the Rune ones: `rune-check`) clones before its first cargo run, `make deploy` builds a
+`cargo-target-seed`): every make target that compiles one of them clones (Rune: the gate's `rune-check` only, the bundle targets do not) before its first cargo run, `make deploy` builds a
 missing seed for origin/master in the background, and no tool or seed means a cold build. A compile step a gate gains goes into
 `mk/seed.mk`; a source outside `options()` that a crate includes or a build.rs reads goes there, else a clone passes stale.
 
