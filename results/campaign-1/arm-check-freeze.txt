@@ -1,0 +1,42 @@
+arm-check of the Mac arms during the freeze of campaign-1 (scripts/campaign.sh), checked tree 22ed7a65, 2026-12-29.
+The tag adds only results/campaign-1/freeze.json.
+
+nsh-mac
+  tree 1 ok
+  a11y_json 1 ok
+  screenshot 0 not declared
+  input 1 ok
+  scenarios 1 ok
+  testability 4 of 5
+
+rune-mac
+  tree 1 ok
+  a11y_json 1 ok
+  screenshot 1 ok
+  input 1 ok
+  scenarios 1 ok
+  testability 5 of 5
+
+swift-mac
+  tree 1 ok
+  a11y_json 1 ok
+  screenshot 1 ok
+  input 1 ok
+  scenarios 0 s11-reader did not pass
+  testability 4 of 5
+
+tauri-cef
+  tree 1 ok
+  a11y_json 1 ok
+  screenshot 1 ok
+  input 1 ok
+  scenarios 1 ok
+  testability 5 of 5
+
+tauri-wry
+  tree 1 ok
+  a11y_json 1 ok
+  screenshot 1 ok
+  input 1 ok
+  scenarios 1 ok
+  testability 5 of 5

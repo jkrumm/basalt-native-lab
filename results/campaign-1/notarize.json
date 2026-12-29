@@ -1,0 +1,95 @@
+{
+  "tag": "campaign-1",
+  "arms": [
+    {
+      "arm": "nsh-mac-hello",
+      "version": "0.1.71",
+      "labsha": "3c792672",
+      "submission": "09efbbae-baee-4c05-9f0d-dc3d1f1312d3",
+      "status": "Accepted",
+      "seconds": 21,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "nsh-mac",
+      "version": "0.1.71",
+      "labsha": "3c792672",
+      "submission": "36ae06cc-e257-4266-9745-4c2327749d8a",
+      "status": "Accepted",
+      "seconds": 27,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "rune-mac-hello",
+      "version": "0.1.80",
+      "labsha": "3c792672",
+      "submission": "50088fcf-b054-4fdd-8029-a2f05006f937",
+      "status": "Accepted",
+      "seconds": 24,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "rune-mac",
+      "version": "0.1.80",
+      "labsha": "3c792672",
+      "submission": "90245256-12c5-4fab-8046-db002420e1e3",
+      "status": "Accepted",
+      "seconds": 28,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "swift-mac-hello",
+      "version": "0.1.88",
+      "labsha": "3c792672",
+      "submission": "5b9a1ee1-ce1c-42f2-bc24-67e3749a9fa4",
+      "status": "Accepted",
+      "seconds": 20,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "swift-mac",
+      "version": "0.1.88",
+      "labsha": "3c792672",
+      "submission": "7713155a-52be-4784-9fff-18ea0ceb0309",
+      "status": "Accepted",
+      "seconds": 28,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "tauri-cef-hello",
+      "version": "0.1.101",
+      "labsha": "3c792672",
+      "submission": "549f8264-90fb-4985-a9cf-7d6f52bfad58",
+      "status": "Accepted",
+      "seconds": 73,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "tauri-cef",
+      "version": "0.1.101",
+      "labsha": "3c792672",
+      "submission": "4809eec5-0961-4708-ad6d-86862fd5624c",
+      "status": "Accepted",
+      "seconds": 65,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "tauri-wry-hello",
+      "version": "0.1.101",
+      "labsha": "3c792672",
+      "submission": "b523a4f1-6518-481e-94b5-30ffae7cd701",
+      "status": "Accepted",
+      "seconds": 25,
+      "gatekeeper": "Notarized Developer ID"
+    },
+    {
+      "arm": "tauri-wry",
+      "version": "0.1.101",
+      "labsha": "3c792672",
+      "submission": "68dd7421-79a4-4bbd-8200-2955c93668ba",
+      "status": "Accepted",
+      "seconds": 25,
+      "gatekeeper": "Notarized Developer ID"
+    }
+  ]
+}

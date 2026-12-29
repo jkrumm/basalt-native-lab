@@ -1,0 +1,2240 @@
+[
+  {
+    "lane": "agent",
+    "arm": "nitro-ios, nitro-ios-hello",
+    "kpi": "bundle-size, loc, testability, change-cost",
+    "reason": "not run: screens were built after the tag"
+  },
+  {
+    "lane": "agent",
+    "kpi": "every runtime KPI",
+    "arm": "every arm",
+    "reason": "not run: the short finish (docs/PROTOCOL.md section 3)"
+  },
+  {
+    "lane": "phone",
+    "kpi": "every runtime KPI",
+    "arm": "every arm",
+    "reason": "not run: the short finish (docs/PROTOCOL.md section 3)"
+  },
+  {
+    "lane": "agent",
+    "kpi": "build-clean",
+    "arm": "every arm",
+    "reason": "not run: the short finish (docs/PROTOCOL.md section 3)"
+  },
+  {
+    "lane": "agent",
+    "kpi": "build-incremental",
+    "arm": "every arm",
+    "reason": "not run: the short finish (docs/PROTOCOL.md section 3)"
+  },
+  {
+    "lane": "agent",
+    "arm": "expo-ios",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "expo-ios",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "expo-ios",
+    "kpi": "hot-reload",
+    "reason": "the arm file has no hot_reload key"
+  },
+  {
+    "lane": "agent",
+    "arm": "expo-ios",
+    "kpi": "testability",
+    "reason": "a testability command ran into its 60 s limit on a host with load over 30 (exit 124), so the score would not be the arm's"
+  },
+  {
+    "lane": "agent",
+    "arm": "expo-ios-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "expo-ios-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nitro-ios",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nitro-ios",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nitro-ios",
+    "kpi": "hot-reload",
+    "reason": "the arm file has no hot_reload key"
+  },
+  {
+    "lane": "agent",
+    "arm": "nitro-ios-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nitro-ios-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-ios",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-ios",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-ios",
+    "kpi": "hot-reload",
+    "reason": "the arm file has no hot_reload key"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-ios",
+    "kpi": "testability",
+    "reason": "a testability command ran into its 60 s limit on a host with load over 30 (exit 124), so the score would not be the arm's"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-ios-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-ios-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "hot-reload",
+    "reason": "the arm file has no hot_reload key"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "nsh-mac-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-ios",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-ios",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-ios-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-ios-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "rune-mac-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-ios",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-ios",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-ios",
+    "kpi": "hot-reload",
+    "reason": "the arm file has no hot_reload key"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-ios",
+    "kpi": "testability",
+    "reason": "a testability command ran into its 60 s limit on a host with load over 30 (exit 124), so the score would not be the arm's"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-ios-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-ios-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "swift-mac-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-cef-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "build-clean",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "build-incremental",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "agent",
+    "arm": "tauri-wry-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "expo-ios",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "nitro-ios",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-ios",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "nsh-mac-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-ios",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "rune-mac-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-ios",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "swift-mac-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-cef-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "blind-rating",
+    "reason": "no rating of this arm in rating/ratings.json with its key"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "owner",
+    "arm": "tauri-wry-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "expo-ios-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nitro-ios-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "nsh-ios-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "rune-ios-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "voiceover",
+    "reason": "0 of 12 automatic items judged; 0 of 8 manual items judged"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "cold-start",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "hitch-ratio",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "idle-cpu",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "idle-mem",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "key-to-screen",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "mem-10k",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "mem-retained",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "scroll-p95",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "tti",
+    "reason": "no run recorded"
+  },
+  {
+    "lane": "phone",
+    "arm": "swift-ios-hello",
+    "kpi": "warm-start",
+    "reason": "no run recorded"
+  }
+]
