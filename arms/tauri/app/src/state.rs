@@ -30,6 +30,8 @@ impl Engine {
     pub fn arm(self) -> &'static str {
         match self {
             Self::Cef => "tauri-cef",
+            // The `full-rate` app is a second app beside the arm: its own database, and never the arm's id to a runner.
+            Self::Wry if cfg!(feature = "full-rate") => "tauri-wry120",
             Self::Wry => "tauri-wry",
         }
     }

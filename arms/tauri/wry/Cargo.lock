@@ -1855,6 +1855,9 @@ name = "lab-tauri-wry"
 version = "0.1.0"
 dependencies = [
  "lab-tauri",
+ "objc2",
+ "objc2-foundation",
+ "objc2-web-kit",
  "tauri",
  "tauri-build",
  "tauri-runtime-wry",

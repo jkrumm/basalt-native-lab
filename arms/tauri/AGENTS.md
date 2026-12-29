@@ -18,6 +18,9 @@ its reads are `web/src/queries/photos.ts` and `app/src/photos.rs`. The Board is 
 [web/DESIGN.md](web/DESIGN.md). Checks: `make tauri-web-check`, `make tauri-testability` (the arm files' Board targets against the built page), `make tauri-test`; builds:
 `scripts/apple-slot --build make tauri-build ARM=cef|wry`. `arms/tauri/hello` stays the spike's twins; the measured
 floor twins are `tauri-*-hello` (`arm-hello.toml`): this app built with `LAB_HELLO=1`, every screen `web/src/lab/hello.tsx`, an
-empty database. `testability/headless.ts` is the arm's `[testability]`: the built page in headless
+empty database. The `full-rate` cargo feature of `wry/` (`FULL_RATE=1`, overlay `wry/tauri.full-rate.conf.json`) builds
+`Basalt Lab Tauri Wry 120`: the same arm with WebKit's near-60 fps cap off through private API (`wry/src/full_rate.rs`), its
+own bundle id and data directory. It is a trial beside the arm, not an arm: nothing measures or deploys it.
+`testability/headless.ts` is the arm's `[testability]`: the built page in headless
 Chrome over a mocked Tauri IPC, so a new command the Board needs gets an answer there.
 

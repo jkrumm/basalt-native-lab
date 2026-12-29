@@ -8,6 +8,10 @@ publish = false
 # its own workspace: the two binaries live in their own workspaces beside it, one runtime each
 [workspace]
 
+[features]
+# The wry binary's second app (arms/tauri/wry, `full-rate`): its own arm id and data directory, so it never writes the arm's.
+full-rate = []
+
 [dependencies]
 lab-core = { path = "../../../core/lab-core" }
 imageio = { path = "../../../core/imageio" }

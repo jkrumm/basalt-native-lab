@@ -11,9 +11,14 @@ publish = false
 lab-tauri = { path = "../app" }
 tauri = { version = "=3.0.0-alpha.7", features = ["tray-icon"] }
 tauri-runtime-wry = "=3.0.0-alpha.7"
+objc2 = { version = "=0.6.5", optional = true }
+objc2-foundation = { version = "=0.3.2", optional = true, default-features = false, features = ["std", "NSArray", "NSString"] }
+objc2-web-kit = { version = "=0.3.2", optional = true, default-features = false, features = ["std", "WKPreferences", "WKWebViewConfiguration"] }
 
 [build-dependencies]
 tauri-build = { version = "=3.0.0-alpha.5", features = [] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
+# `Basalt Lab Tauri Wry 120`, a second app beside the measured arm (src/full_rate.rs); off by default.
+full-rate = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-web-kit", "lab-tauri/full-rate"]

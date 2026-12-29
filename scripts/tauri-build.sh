@@ -21,11 +21,20 @@ case "${2:-}" in
   *) echo "usage: tauri-build.sh <cef|wry> [debug]" >&2; exit 2 ;;
 esac
 
+# FULL_RATE=1 (wry only): the second app of arms/tauri/wry, WebKit at the display's own rate. Not an arm, never deployed.
+label=CEF
+[[ "$runtime" == cef ]] || label=Wry
+name="Basalt Lab Tauri $label"
+if [[ "${FULL_RATE:-}" == 1 ]]; then
+  [[ "$runtime" == wry && "${LAB_HELLO:-}" != 1 ]] || { echo "tauri-build: FULL_RATE=1 is the wry app, without LAB_HELLO" >&2; exit 2; }
+  flags+=(--features full-rate --config tauri.full-rate.conf.json)
+  name="Basalt Lab Tauri Wry 120"
+fi
+
 # LAB_HELLO=1: the floor twin, the same shell with empty screens, under its own name and bundle id (arm-hello.toml).
 if [[ "${LAB_HELLO:-}" == 1 ]]; then
   export LAB_HELLO VITE_LAB_HELLO=1
-  label=CEF
-  [[ "$runtime" == cef ]] || label=Wry
+  name="Basalt Lab Hello Tauri $label"
   flags+=(--config "{\"productName\":\"Basalt Lab Hello Tauri $label\",\"identifier\":\"com.jkrumm.basaltlab.tauri-$runtime.hello\"}")
 else
   unset LAB_HELLO VITE_LAB_HELLO
@@ -37,12 +46,6 @@ export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 (cd "$root/arms/tauri/web" && bun install --frozen-lockfile && bun run build)
 cd "$root/arms/tauri/$runtime"
 APPLE_SIGNING_IDENTITY=- cargo tauri build ${flags[@]+"${flags[@]}"} --bundles app -- --locked
-if [[ "${LAB_HELLO:-}" == 1 ]]; then
-  app="target/$profile/bundle/macos/Basalt Lab Hello Tauri $label.app"
-else
-  label=CEF
-  [[ "$runtime" == cef ]] || label=Wry
-  app="target/$profile/bundle/macos/Basalt Lab Tauri $label.app"
-fi
+app="target/$profile/bundle/macos/$name.app"
 codesign --verify --strict "$app"
 echo "tauri-build: $runtime $app"
