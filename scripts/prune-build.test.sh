@@ -29,7 +29,7 @@ find "$tmp/campaign" -type f ! -name .campaign-hold -exec touch -t 202001010000 
 find "$tmp/campaign" -type d -exec touch -t 202001010000 {} +
 age abandoned
 exec 9<"$tmp/held/core/target/debug/bin"
-sleep 60 <&9 &
+sleep 3600 <&9 &
 holder=$!
 exec 9<&-
 
