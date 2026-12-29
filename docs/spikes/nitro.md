@@ -33,8 +33,8 @@ through two relative symlinks.
 ## SPEC items
 
 `can`: a component or API of NitroUI at the pin does it. `own-drawn`: the arm writes it, in TypeScript or in its own
-native module or view (a module can register one with `registerView`). `not possible`: neither. Only SH1, SH2 and SH5
-are built; the rest is read from the pin's docs and sources and not tried.
+native module or view (a module can register one with `registerView`). `not possible`: neither. Only SH1, SH2, SH5, P1
+to P6 and B1 to B7 are built; the rest is read from the pin's docs and sources and not tried.
 
 ```text
 SH1 can          createBottomTabNavigator (nitro-ui-navigation), SF Symbols; built
@@ -45,19 +45,19 @@ SH5 can          stack option presentation "modal" with sheetAllowedDetents and 
 SH6 can          View.animateSpring(duration, dampingRatio, changes); navigation keeps the system's motion
 SH7 can          SharedElement and the sharedElementId stack option (iOS 18 and later)
 SH8 can          system tab and navigation bars; LiquidGlassView and ContainerView (nitro-ui-glass)
-P1 can           List (UICollectionView), one row of cells per item; Image with Images.loadFromFileAsync
-P2 own-drawn     recognizers are tap, pan and long press only, ScrollView has no zoom: pinch needs an own native view
-P3 can           List with horizontal
-P4 own-drawn     no paging on List or ScrollView: PanGestureRecognizer and View animations
-P5 own-drawn     select mode is app state; its header button comes from the arm's module
-P6 can           a modal screen with detents; nitro-links opens the link
-B1 can           a horizontal ScrollView with one List per column
-B2 own-drawn     no drag and drop: LongPressGestureRecognizer, PanGestureRecognizer and animations
-B3 can           TextInput, which reports markedTextRange
-B4 can           a modal screen with TextInput and List; matching in TypeScript
-B5 own-drawn     no context menu component: UIContextMenuInteraction in an own module or view
-B6 own-drawn     the core's history, with header buttons from the arm's module
-B7 can           calls through the Nitro module
+P1 can           List (UICollectionView), one row of cells per item; Image with an ImageLoader; built
+P2 own-drawn     recognizers are tap, pan and long press only, ScrollView has no zoom: pinch needs an own native view; built
+P3 can           List with horizontal; built
+P4 own-drawn     no paging on List or ScrollView: PanGestureRecognizer and View animations; built
+P5 own-drawn     select mode is app state; its header button comes from the arm's module; built
+P6 can           a modal screen with detents; nitro-links opens the link; built
+B1 can           a horizontal ScrollView with one List per column; paging is UIKit’s, set from the arm’s view; built
+B2 own-drawn     no drag and drop in NitroUI: UIKit’s drag and drop interactions on an own registered view; built
+B3 can           TextInput, which reports markedTextRange and no end of editing: an own view hears it; built
+B4 can           a modal screen with TextInput and List; matching in TypeScript; built
+B5 own-drawn     no context menu component: UIContextMenuInteraction on the same own view; built
+B6 own-drawn     the core’s history, with header buttons from the arm’s module; built
+B7 can           calls through the Nitro module; built
 R1 own-drawn     no Markdown component, and Text takes one string with no styled spans: an own text view
 R2 own-drawn     colored spans need the own text view of R1
 R3 own-drawn     no chart library: a Canvas of nitro-ui-tgfx

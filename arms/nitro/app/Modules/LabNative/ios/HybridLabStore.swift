@@ -54,6 +54,42 @@ final class HybridLabStore: HybridLabStoreSpec {
     Double(try opened().readerChapters().count)
   }
 
+  func columns() throws -> [LabColumn] {
+    try opened().columns().map { LabColumn(id: Double($0.id), title: $0.title) }
+  }
+
+  func cards(columnId: Double) throws -> [LabCard] {
+    try opened().cards(columnId: UInt32(columnId)).map { card in
+      LabCard(
+        id: Double(card.id), columnId: Double(card.columnId), position: Double(card.position),
+        title: card.title, body: card.body, label: card.label)
+    }
+  }
+
+  func moveCard(id: Double, toColumn: Double, position: Double) throws {
+    try opened().moveCard(id: UInt32(id), toColumn: UInt32(toColumn), toPosition: UInt32(position))
+  }
+
+  func renameCard(id: Double, title: String) throws {
+    try opened().renameCard(id: UInt32(id), title: title)
+  }
+
+  func duplicateCard(id: Double) throws {
+    _ = try opened().duplicateCard(id: UInt32(id))
+  }
+
+  func deleteCard(id: Double) throws {
+    try opened().deleteCard(id: UInt32(id))
+  }
+
+  func undo() throws -> Bool {
+    try opened().undo()
+  }
+
+  func redo() throws -> Bool {
+    try opened().redo()
+  }
+
   func setControl(control: LabCoreControl) throws {
     let core = try opened()
     switch control {

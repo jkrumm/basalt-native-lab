@@ -6,6 +6,8 @@ final class Headless: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "com.jkrumm.basaltlab.nitro.ios")
 
   func testVerb() throws {
+    // A check that failed would otherwise be followed by steps on the wrong screen.
+    continueAfterFailure = false
     let environment = ProcessInfo.processInfo.environment
     guard let verb = environment["LAB_VERB"] else { return }
     let output = URL(fileURLWithPath: try XCTUnwrap(environment["LAB_OUT"]))
@@ -32,14 +34,16 @@ final class Headless: XCTestCase {
       try step("photos")
       try photos(step)
       app.tabBars.buttons["Board"].tap()
-      try see("800 cards")
+      try see("Backlog")
       try step("board")
+      try board(step)
+      app.tabBars.buttons["Reader"].tap()
       app.staticTexts["Details"].firstMatch.tap()
-      try see("Details of board")
+      try see("Details of reader")
       try step("sheet")
       let bar = app.navigationBars["Details"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
       bar.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
-      XCTAssertTrue(app.staticTexts["Details of board"].waitForNonExistence(timeout: 5))
+      XCTAssertTrue(app.staticTexts["Details of reader"].waitForNonExistence(timeout: 5))
       app.buttons["Toggle Color Scheme"].firstMatch.tap()
       Thread.sleep(forTimeInterval: 1)
       try step("dark")
@@ -107,6 +111,154 @@ final class Headless: XCTestCase {
     XCTAssertTrue(app.staticTexts["Author"].waitForNonExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
     XCTAssertTrue(app.buttons["Select"].firstMatch.waitForExistence(timeout: 5), "no way back")
+  }
+
+  /// B2 to B7 on the Board: every change is read back from the screen, and the edit and the move after a relaunch.
+  private func board(_ step: (String) throws -> Void) throws {
+    // Move to, from the system's context menu; undo and redo.
+    let moved = try firstCard()
+    app.staticTexts[moved].firstMatch.press(forDuration: 1)
+    XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 5), "no context menu")
+    try step("menu")
+    app.buttons["Move to"].tap()
+    app.buttons["Todo"].tap()
+    try first(isNot: moved)
+    // The menu's dismissal still runs when the card has moved, and a tap during it is lost.
+    Thread.sleep(forTimeInterval: 1)
+    app.buttons["Undo"].tap()
+    try first(is: moved)
+    app.buttons["Redo"].tap()
+    try first(isNot: moved)
+
+    // Drag from the first column onto the second.
+    let dragged = try firstCard()
+    let target = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.55))
+    app.staticTexts[dragged].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .press(forDuration: 0.8, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
+    try first(isNot: dragged)
+    try step("dragged")
+
+    // Inline edit: a tap selects, a second one edits, Return commits.
+    let original = try firstCard()
+    app.staticTexts[original].firstMatch.tap()
+    app.staticTexts[original].firstMatch.tap()
+    let field = app.textFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 5), "no title field")
+    field.typeText(" qzx\n")
+    let edited = original + " qzx"
+    try see(edited)
+
+    // Both survive a relaunch, so the core holds them.
+    app.terminate()
+    app.launchArguments = ["--lab-goto", "board"]
+    app.launch()
+    try see("Backlog")
+    try first(is: edited)
+
+    // The search sheet finds the moved card and brings it on screen.
+    app.buttons["Search Cards"].tap()
+    let search = app.textFields.firstMatch
+    XCTAssertTrue(search.waitForExistence(timeout: 5), "no search field")
+    Thread.sleep(forTimeInterval: 1)
+    search.typeText(moved)
+    try see(moved)
+    try step("search-sheet")
+    search.typeText("\n")
+    XCTAssertTrue(search.waitForNonExistence(timeout: 5), "the sheet stayed")
+    try see(moved)
+    try step("found")
+
+    // The chips and a swipe page the columns, two at a time.
+    app.staticTexts["Done"].firstMatch.tap()
+    try onScreen("Backlog", false)
+    try step("page2")
+    app.swipeRight()
+    try onScreen("Backlog", true)
+
+    // Cmd-K opens the sheet too.
+    app.typeKey("k", modifierFlags: .command)
+    XCTAssertTrue(search.waitForExistence(timeout: 5), "Cmd-K opened no sheet")
+    Thread.sleep(forTimeInterval: 1)
+    search.typeText("\n")
+    XCTAssertTrue(search.waitForNonExistence(timeout: 5), "the sheet stayed")
+    app.buttons["Toggle Color Scheme"].firstMatch.tap()
+    Thread.sleep(forTimeInterval: 1)
+    try step("board-dark")
+    app.buttons["Toggle Color Scheme"].firstMatch.tap()
+    app.staticTexts["Backlog"].firstMatch.tap()
+
+    // Duplicate and Delete.
+    let copied = try firstCard()
+    app.staticTexts[copied].firstMatch.press(forDuration: 1)
+    app.buttons["Duplicate"].tap()
+    try firstColumn(holds: copied, times: 2)
+    Thread.sleep(forTimeInterval: 1)
+    app.staticTexts[copied].firstMatch.press(forDuration: 1)
+    app.buttons["Delete"].tap()
+    try firstColumn(holds: copied, times: 1)
+  }
+
+  /// Seeded titles repeat across columns, so a copy is counted in its own column.
+  private func firstColumn(holds title: String, times: Int) throws {
+    let width = app.frame.width
+    var count = 0
+    for _ in 0..<10 {
+      count = try texts().filter { $0.label == title && $0.frame.maxX < width / 2 }.count
+      if count == times { return }
+      Thread.sleep(forTimeInterval: 0.3)
+    }
+    XCTFail("\(title) is \(count) times in the first column, not \(times)")
+  }
+
+  /// The title of the top card of the first column: the first text under its header.
+  private func firstCard() throws -> String {
+    try see("Backlog")
+    let all = try texts()
+    let header = all.filter { $0.label == "Backlog" }.map(\.frame.maxY).max() ?? 0
+    let width = app.frame.width
+    let under = all.filter { $0.frame.minY > header && $0.frame.minX >= 0 && $0.frame.maxX < width / 2 }
+      .min { $0.frame.minY < $1.frame.minY }
+    return try XCTUnwrap(under, "no card").label
+  }
+
+  private func first(is title: String) throws {
+    try waitFirst { $0 == title }
+  }
+
+  private func first(isNot title: String) throws {
+    try waitFirst { $0 != title }
+  }
+
+  private func waitFirst(_ accept: (String) -> Bool) throws {
+    var found = ""
+    for _ in 0..<10 {
+      found = try firstCard()
+      if accept(found) { return }
+      Thread.sleep(forTimeInterval: 0.3)
+    }
+    XCTFail("the first card stayed \(found)")
+  }
+
+  /// A column that is paged away has only its chip left among the texts on screen.
+  private func onScreen(_ column: String, _ shown: Bool) throws {
+    let width = app.frame.width
+    for _ in 0..<10 {
+      let visible = try texts().filter { $0.label == column && $0.frame.minX >= 0 && $0.frame.maxX <= width }.count
+      if (visible == 2) == shown { return }
+      Thread.sleep(forTimeInterval: 0.3)
+    }
+    XCTFail("\(column) column \(shown ? "not " : "still ")on screen")
+  }
+
+  /// Every text on the screen, from one snapshot: asking element by element races the recycling lists.
+  private func texts() throws -> [(label: String, frame: CGRect)] {
+    var found: [(label: String, frame: CGRect)] = []
+    func walk(_ node: XCUIElementSnapshot) {
+      if node.elementType == .staticText { found.append((node.label, node.frame)) }
+      node.children.forEach(walk)
+    }
+    walk(try app.snapshot())
+    return found
   }
 
   private func see(_ label: String) throws {

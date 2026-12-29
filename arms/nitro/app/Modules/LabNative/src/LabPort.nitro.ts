@@ -31,4 +31,6 @@ export declare class LabPort extends HybridObject {
   twinBallast(): void
   /** SH2: the search field and the scheme toggle of the navigation bar on show, which no navigation option offers. */
   header(onSearch: (text: string) => void, onScheme: () => void): void
+  /** The Board's bar buttons on the same navigation bar: Undo, Redo and Search Cards (also Cmd-K). */
+  boardBar(onUndo: () => void, onRedo: () => void, onSearch: () => void): void
 }

@@ -299,13 +299,13 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | P4 | own-drawn | No paging on `List` or `ScrollView`: a `PanGestureRecognizer` moves three pages and `animateSpring` settles them. Seen in the simulator |
 | P5 | done | A Select header button (the arm’s own `UIBarButtonItem`) turns taps into toggles with a mark on the cell. Seen in the simulator |
 | P6 | done | A `modal` screen with detents for title, author, licence and source; `nitro-links` opens a web link. Sheet seen in the simulator, no link opened |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | A horizontal `ScrollView` with one `List` per column, two a page under a chip row. `ScrollView` has no paging at 0.8.0: the arm’s `LabBox` view turns on UIKit’s |
+| B2 | done | The system’s drag and drop (`UIDragInteraction`, `UIDropInteraction`) on the arm’s `LabBox` view, onto a card, a column or its chip; NitroUI has pan and long press only. Driven by XCUITest on the simulator |
+| B3 | done | `TextInput`; Return and the end of editing commit (the event is `LabBox`’s: `TextInput` has none). Japanese input not tried with a live input method |
+| B4 | done | A sheet with `TextInput` and `List` over all cards, matched by fuzzysort in TypeScript; also on Cmd-K. Return picks the first card |
+| B5 | done | The system’s context menu (`UIContextMenuInteraction` on `LabBox`) with Move to, Duplicate and Delete |
+| B6 | done | The core’s history, with Undo and Redo bar buttons from the arm’s module |
+| B7 | done | Every change is one core operation through the module; TypeScript keeps the selection and the open edit only |
 | R1 | todo | |
 | R2 | todo | |
 | R3 | todo | |

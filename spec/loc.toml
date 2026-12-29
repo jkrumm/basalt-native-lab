@@ -145,8 +145,17 @@ board = [
 shell = [
   "arms/nitro/app/src/*.ts",
   "arms/nitro/app/src/*.tsx",
-  "arms/nitro/app/Modules/LabNative/src/*.ts",
-  "arms/nitro/app/Modules/LabNative/ios/*.swift",
+  "arms/nitro/app/Modules/LabNative/src/index.ts",
+  "arms/nitro/app/Modules/LabNative/src/LabPort.nitro.ts",
+  "arms/nitro/app/Modules/LabNative/src/LabStore.nitro.ts",
+  "arms/nitro/app/Modules/LabNative/ios/Clock.swift",
+  "arms/nitro/app/Modules/LabNative/ios/Footprint.swift",
+  "arms/nitro/app/Modules/LabNative/ios/Header.swift",
+  "arms/nitro/app/Modules/LabNative/ios/HybridLabPort.swift",
+  "arms/nitro/app/Modules/LabNative/ios/HybridLabStore.swift",
+  "arms/nitro/app/Modules/LabNative/ios/Paths.swift",
+  "arms/nitro/app/Modules/LabNative/ios/Signposts.swift",
+  "arms/nitro/app/Modules/LabNative/ios/Stamps.swift",
 ]
 photos = [
   "arms/nitro/app/src/pages/photos.tsx",
@@ -155,8 +164,16 @@ photos = [
   "arms/nitro/app/src/photos/*.ts",
   "arms/nitro/app/src/photos/*.tsx",
   "arms/nitro/app/Modules/LabNative/ios/photos/*.swift",
+  "arms/nitro/app/Modules/LabNative/src/LabZoom.nitro.ts",
 ]
-board = ["arms/nitro/app/src/pages/board.tsx"]
+board = [
+  "arms/nitro/app/src/board/*.ts",
+  "arms/nitro/app/src/pages/board.tsx",
+  "arms/nitro/app/src/pages/search.tsx",
+  "arms/nitro/app/Modules/LabNative/src/LabBox*.ts",
+  "arms/nitro/app/Modules/LabNative/ios/BoardBar.swift",
+  "arms/nitro/app/Modules/LabNative/ios/HybridNativeLabBox.swift",
+]
 reader = ["arms/nitro/app/src/pages/reader.tsx"]
 theme = ["arms/nitro/app/src/pages/theme.tsx"]
 [nsh]

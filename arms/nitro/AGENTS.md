@@ -6,8 +6,10 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 
 ## Layout
 
-- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheets), `port.ts` (the lab port), one page per screen in `pages/`, the Photos parts in `photos/`.
-- `app/Modules/LabNative/`: the one Nitro module. `LabPort` is PROTOCOL section 4; `LabStore` is `lab-core`.
+- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheets), `port.ts` (the lab port), one page per screen in `pages/`, the Photos
+  parts in `photos/`, the board's core logic in `board/`.
+- `app/Modules/LabNative/`: the one Nitro module. `LabPort` is PROTOCOL section 4; `LabStore` is `lab-core`; `LabBox` is a
+  container view with UIKit's drag and drop, context menu, end of text editing and paging, none of which NitroUI 0.8.0 has.
 - `app/ios/` is the app's own Xcode project (committed). `.nitro/` and `nitrogen/generated/` are generated.
 
 ## Rules
@@ -19,10 +21,15 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 - A screen calls `useScreen(screen, onSearch)`: it installs the search field and scheme toggle and posts `lab.ready`. A
   page that loads its content later posts it when that content is on screen.
 - Wrap a gesture or callback that changes the screen in `react()`, so `lab.presented` counts it.
+- Give a sideways `ScrollViewContent` an explicit width: left to its children it stays viewport-wide, so a programmatic
+  scroll still moves it and a swipe does not.
+- `make nitro-testability`'s `input` verb (`testability/Headless.swift`) is also the Board's device test (B2 to B7, edit and
+  move after a relaunch). It reads texts from one snapshot: element-by-element queries race the recycling lists.
 - Before a Photos grid, signpost or control change, read `spec/comparability.md`.
 - Thumbnails: `ios/photos/Thumbs.swift` decodes 4 at a time off the main thread, newest request first, so visible cells go
   before those scrolled past. `Image` takes them through an `ImageLoader` that caches nothing.
-- What NitroUI has no component for stands in `ios/photos` (`LabZoom`, a view) or in `LabPort` (bar buttons).
+- What NitroUI has no component for stands in `ios/photos` (`LabZoom`, a view), in `ios/HybridNativeLabBox.swift` (`LabBox`,
+  the Board's view) or in `LabPort` (bar buttons).
 
 ## Commands
 

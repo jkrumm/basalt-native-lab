@@ -55,6 +55,15 @@ final class HybridLabPort: HybridLabPortSpec {
       onScheme: { Self.report { try onScheme.callSync(()) } })
   }
 
+  func boardBar(
+    onUndo: any Callback<(), Void>, onRedo: any Callback<(), Void>, onSearch: any Callback<(), Void>
+  ) throws {
+    BoardBar.install(
+      onUndo: { Self.report { try onUndo.callSync(()) } },
+      onRedo: { Self.report { try onRedo.callSync(()) } },
+      onSearch: { Self.report { try onSearch.callSync(()) } })
+  }
+
   private static func report(_ call: () throws -> Void) {
     do {
       try call()

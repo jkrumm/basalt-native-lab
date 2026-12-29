@@ -22,12 +22,14 @@ photos.cell = [0.123, 0.25]
 viewer.image = [0.1, 0.35, 0.8, 0.25]
 viewer.filmstrip.start = [0.1, 0.868]
 viewer.filmstrip.end = [0.9, 0.868]
+board.card = [0.027, 0.298, 0.449, 0.117]
+board.column2 = [0.52, 0.298, 0.45, 0.6]
 
 [kpi_build]
 debug_build = 'FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Debug'
 edit_file = "arms/nitro/app/src/pages/board.tsx"
-edit_from = ' cards`'
-edit_to = ' cards ·`'
+edit_from = 'String(shown.length)}'
+edit_to = 'String(shown.length)} ·'
 clean_dirs = ["arms/nitro/build", "arms/nitro/app/.nitro", "arms/nitro/app/Modules/LabNative/resources", "arms/nitro/app/Modules/LabNative/nitrogen/generated", "core/target", "core/ffi/build"]
 
 [testability]

@@ -32,11 +32,15 @@ enum Header {
   }
 
   private static func shownItem() -> UINavigationItem? {
-    guard let root = window?.rootViewController, let item = shown(in: root)?.navigationItem else {
+    guard let item = shownController()?.navigationItem else {
       FileHandle.standardError.write(Data("lab: header: no navigation bar on show\n".utf8))
       return nil
     }
     return item
+  }
+
+  static func shownController() -> UIViewController? {
+    window?.rootViewController.flatMap { shown(in: $0) }
   }
 
   /// The top screen of the deepest navigation controller on the visible path.

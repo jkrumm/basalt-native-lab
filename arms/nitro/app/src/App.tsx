@@ -8,6 +8,7 @@ import { Board } from './pages/board'
 import { Info } from './pages/info'
 import { Photos } from './pages/photos'
 import { Reader } from './pages/reader'
+import { Search } from './pages/search'
 import { Theme } from './pages/theme'
 import { Viewer } from './pages/viewer'
 import { HELLO, port, PresentedSignal } from './port'
@@ -56,6 +57,7 @@ export function App() {
         <Root.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
         <Root.Screen name="Detail" component={Detail} options={{ title: 'Details', presentation: 'modal', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
         <Root.Screen name="Info" component={Info} options={{ title: 'Photo Info', presentation: 'modal', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
+        <Root.Screen name="Search" component={Search} options={{ title: 'Search Cards', presentation: 'modal', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
       </Root.Navigator>
       <PresentedSignal />
     </NavigationContainer>
