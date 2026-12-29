@@ -293,12 +293,12 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | done | `List` (UICollectionView), one row of 96 pt cells per item; `Image` with an `ImageLoader` over the core’s thumbnails, decoded off the main thread. Seen in the simulator |
+| P2 | own-drawn | NitroUI 0.8.0 has no pinch recognizer and its `ScrollView` does not zoom: the arm’s own view (`LabZoom`, a `UIScrollView`) pinches and double-taps between fit and 1:1. Seen in the simulator; most photos are small enough that 1:1 is below fit |
+| P3 | done | A horizontal `List` under the viewer keeps the current photo in the middle (`anchorItem`); a drag scrubs and a tap picks, through recognizers on the view around it. Seen in the simulator |
+| P4 | own-drawn | No paging on `List` or `ScrollView`: a `PanGestureRecognizer` moves three pages and `animateSpring` settles them. Seen in the simulator |
+| P5 | done | A Select header button (the arm’s own `UIBarButtonItem`) turns taps into toggles with a mark on the cell. Seen in the simulator |
+| P6 | done | A `modal` screen with detents for title, author, licence and source; `nitro-links` opens a web link. Sheet seen in the simulator, no link opened |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |

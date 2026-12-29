@@ -65,9 +65,9 @@ let launched = false
 
 /**
  * What a screen owes the port each time it comes into focus: its navigation bar's search field and scheme toggle (SH2),
- * the reaction to the input that brought it, and `lab.ready`. A lab that failed to open signals nothing.
+ * the reaction to the input that brought it, and `lab.ready` (`ready` where the content arrives later). A lab that failed to open signals nothing.
  */
-export function useScreen(screen: LabScreen, onSearch: (text: string) => void) {
+export function useScreen(screen: LabScreen, onSearch: (text: string) => void, ready?: () => void) {
   useFocusEffect(
     useCallback(() => {
       labPort.header(
@@ -77,7 +77,9 @@ export function useScreen(screen: LabScreen, onSearch: (text: string) => void) {
       // The first screen of a launch answers no input; every later focus answers a tab tap or a closed sheet.
       if (launched) react()
       launched = true
-      if (!port.failure) labPort.ready(screen)
-    }, [screen, onSearch]),
+      if (port.failure) return
+      if (ready) ready()
+      else labPort.ready(screen)
+    }, [screen, onSearch, ready]),
   )
 }

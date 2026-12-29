@@ -4,11 +4,7 @@ internal import UIKit
 /// navigation item of the screen on show.
 enum Header {
   static func install(onSearch: @escaping (String) -> Void, onScheme: @escaping () -> Void) {
-    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-    guard let root = windows.first?.rootViewController, let item = shown(in: root)?.navigationItem else {
-      FileHandle.standardError.write(Data("lab: header: no navigation bar on show\n".utf8))
-      return
-    }
+    guard let item = shownItem() else { return }
     // The item keeps its field across focus changes, so typed text stays.
     guard !(item.searchController is Search) else { return }
     let search = Search(onSearch: onSearch)
@@ -20,6 +16,27 @@ enum Header {
       primaryAction: UIAction { _ in onScheme() })
     toggle.accessibilityLabel = "Toggle Color Scheme"
     item.rightBarButtonItem = toggle
+  }
+
+  static var window: UIWindow? {
+    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first
+  }
+
+  static func button(leading: Bool, title: String, symbol: String, label: String, onPress: @escaping () -> Void) {
+    guard let item = shownItem() else { return }
+    let action = UIAction(
+      title: title, image: title.isEmpty ? UIImage(systemName: symbol) : nil) { _ in onPress() }
+    let button = UIBarButtonItem(primaryAction: action)
+    button.accessibilityLabel = label
+    if leading { item.leftBarButtonItem = button } else { item.rightBarButtonItem = button }
+  }
+
+  private static func shownItem() -> UINavigationItem? {
+    guard let root = window?.rootViewController, let item = shown(in: root)?.navigationItem else {
+      FileHandle.standardError.write(Data("lab: header: no navigation bar on show\n".utf8))
+      return nil
+    }
+    return item
   }
 
   /// The top screen of the deepest navigation controller on the visible path.

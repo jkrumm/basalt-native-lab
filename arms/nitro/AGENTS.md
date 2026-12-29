@@ -6,7 +6,7 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 
 ## Layout
 
-- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheet), `port.ts` (the lab port), one page per screen in `pages/`.
+- `app/src/`: `App.tsx` (tabs, a stack per tab, the sheets), `port.ts` (the lab port), one page per screen in `pages/`, the Photos parts in `photos/`.
 - `app/Modules/LabNative/`: the one Nitro module. `LabPort` is PROTOCOL section 4; `LabStore` is `lab-core`.
 - `app/ios/` is the app's own Xcode project (committed). `.nitro/` and `nitrogen/generated/` are generated.
 
@@ -20,6 +20,9 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
   page that loads its content later posts it when that content is on screen.
 - Wrap a gesture or callback that changes the screen in `react()`, so `lab.presented` counts it.
 - Before a Photos grid, signpost or control change, read `spec/comparability.md`.
+- Thumbnails: `ios/photos/Thumbs.swift` decodes 4 at a time off the main thread, newest request first, so visible cells go
+  before those scrolled past. `Image` takes them through an `ImageLoader` that caches nothing.
+- What NitroUI has no component for stands in `ios/photos` (`LabZoom`, a view) or in `LabPort` (bar buttons).
 
 ## Commands
 

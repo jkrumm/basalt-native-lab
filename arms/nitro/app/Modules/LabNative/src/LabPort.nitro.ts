@@ -19,6 +19,12 @@ export declare class LabPort extends HybridObject {
   prepare(reset: boolean): LabPaths
   /** `lab.ready` on the frame that holds the screen's content. */
   ready(screen: string): void
+  /** `lab.ready` once `count` thumbnails on screen hold their decoded image. */
+  readyWithImages(screen: string, count: number): void
+  /** The window's scale: device pixels per point. */
+  displayScale(): number
+  /** A bar button on the screen on show, which no navigation option offers. An empty title shows the SF Symbol. */
+  button(leading: boolean, title: string, symbol: string, label: string, onPress: () => void): void
   /** `lab.presented` on the frame that holds the reaction. */
   presented(): void
   /** The hello twin's ballast: it opens no core, so it holds 200 MiB itself. */

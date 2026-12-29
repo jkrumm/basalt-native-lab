@@ -5,9 +5,11 @@ import { Detail } from './detail'
 import { Hello } from './hello'
 import { SCREENS, type LabScreen } from './launch'
 import { Board } from './pages/board'
+import { Info } from './pages/info'
 import { Photos } from './pages/photos'
 import { Reader } from './pages/reader'
 import { Theme } from './pages/theme'
+import { Viewer } from './pages/viewer'
 import { HELLO, port, PresentedSignal } from './port'
 import type { Routes } from './routes'
 import { useRoles } from './theme'
@@ -20,12 +22,13 @@ const SCREEN: Record<LabScreen, { title: string; symbol: TabBarSymbol['sfSymbol'
 }
 
 function stackOf(screen: LabScreen) {
-  const Stack = createStackNavigator<Record<LabScreen, undefined>>()
+  const Stack = createStackNavigator<Record<LabScreen | 'Viewer', undefined>>()
   const Page = HELLO ? () => <Hello screen={screen} /> : SCREEN[screen].page
   return function ScreenStack() {
     return (
       <Stack.Navigator>
         <Stack.Screen name={screen} component={Page} options={{ title: SCREEN[screen].title }} />
+        {screen === 'photos' && !HELLO && <Stack.Screen name="Viewer" component={Viewer} options={{ title: 'Photo' }} />}
       </Stack.Navigator>
     )
   }
@@ -52,6 +55,7 @@ export function App() {
       <Root.Navigator>
         <Root.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
         <Root.Screen name="Detail" component={Detail} options={{ title: 'Details', presentation: 'modal', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
+        <Root.Screen name="Info" component={Info} options={{ title: 'Photo Info', presentation: 'modal', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
       </Root.Navigator>
       <PresentedSignal />
     </NavigationContainer>

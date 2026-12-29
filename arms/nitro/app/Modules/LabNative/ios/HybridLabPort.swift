@@ -1,5 +1,6 @@
 internal import Foundation
 internal import NitroModules
+internal import UIKit
 
 final class HybridLabPort: HybridLabPortSpec {
   /// The two result files start with the module, once a process.
@@ -24,6 +25,20 @@ final class HybridLabPort: HybridLabPortSpec {
 
   func ready(screen: String) throws {
     Clock.shared.afterNextFrame { Signposts.ready(screen) }
+  }
+
+  func readyWithImages(screen: String, count: Double) throws {
+    ReadyImages.post(screen, count: Int(count))
+  }
+
+  func displayScale() throws -> Double {
+    Double(Header.window?.traitCollection.displayScale ?? UITraitCollection.current.displayScale)
+  }
+
+  func button(leading: Bool, title: String, symbol: String, label: String, onPress: any Callback<(), Void>) throws {
+    Header.button(leading: leading, title: title, symbol: symbol, label: label) {
+      Self.report { try onPress.callSync(()) }
+    }
   }
 
   func presented() throws {

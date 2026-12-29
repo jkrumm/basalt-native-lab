@@ -17,6 +17,11 @@ nav.photos = [0.183, 0.94]
 nav.board = [0.394, 0.94]
 nav.reader = [0.605, 0.94]
 nav.theme = [0.815, 0.94]
+photos.grid = [0.0, 0.22, 1.0, 0.66]
+photos.cell = [0.123, 0.25]
+viewer.image = [0.1, 0.35, 0.8, 0.25]
+viewer.filmstrip.start = [0.1, 0.868]
+viewer.filmstrip.end = [0.9, 0.868]
 
 [kpi_build]
 debug_build = 'FFI_TARGETS=aarch64-apple-ios scripts/apple-slot --build arms/nitro/build.sh kpi Debug'

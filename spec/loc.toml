@@ -148,7 +148,14 @@ shell = [
   "arms/nitro/app/Modules/LabNative/src/*.ts",
   "arms/nitro/app/Modules/LabNative/ios/*.swift",
 ]
-photos = ["arms/nitro/app/src/pages/photos.tsx"]
+photos = [
+  "arms/nitro/app/src/pages/photos.tsx",
+  "arms/nitro/app/src/pages/viewer.tsx",
+  "arms/nitro/app/src/pages/info.tsx",
+  "arms/nitro/app/src/photos/*.ts",
+  "arms/nitro/app/src/photos/*.tsx",
+  "arms/nitro/app/Modules/LabNative/ios/photos/*.swift",
+]
 board = ["arms/nitro/app/src/pages/board.tsx"]
 reader = ["arms/nitro/app/src/pages/reader.tsx"]
 theme = ["arms/nitro/app/src/pages/theme.tsx"]
