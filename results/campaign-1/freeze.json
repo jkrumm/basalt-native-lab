@@ -1,0 +1,16 @@
+{
+  "tag": "campaign-1",
+  "head": "22ed7a65aa53adc884dc384bcb67851984219261",
+  "core_sha": "446375ab1eac9da33922cfe03ada4e0db87847b5",
+  "rune_rev": "ff611433f2dd67b660a38bca3655eb675038581e",
+  "tauri": "3.0.0-alpha.7",
+  "expo": "58.1.4",
+  "xcode": "Xcode 27.1, Build version 27A9275",
+  "dataset_hash": "b38b7f9f900438f785234740a2f24b3c8a877df90868f6da09d47af2e9854fa9",
+  "short": true,
+  "skipped": {
+    "selftest": "the short finish (docs/PROTOCOL.md section 3)",
+    "stall_control": "the short finish (docs/PROTOCOL.md section 3)",
+    "ios_selftest": "the short finish (docs/PROTOCOL.md section 3)"
+  }
+}
