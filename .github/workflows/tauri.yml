@@ -25,6 +25,8 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
+      # A branch or tag push checks out no base ref, and basalt-ui doctor fails the budgets it then skips.
+      - run: git fetch --no-tags --depth=1 origin +refs/heads/master:refs/remotes/origin/master
       - run: make tauri-web-check
 
   tauri-crate:
