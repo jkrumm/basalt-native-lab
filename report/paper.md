@@ -1,4 +1,4 @@
-# One app in six stacks
+# Basalt Native Lab
 
 A lab report on Rune, SwiftUI, Tauri 3, Native Shell, Expo and NitroUI, 21 to 30 December 2026.
 
