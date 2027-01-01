@@ -10,7 +10,8 @@ tests: `make exact-module-test`.
 
 - **No linked module.** `scripts/exact.sh` copies `module.contract` and `rust/` into `arms/exact/<app>/modules/lab` (git
   ignores it) for an app whose `app.json` lists `local/lab`. Edit here, never the copy; `exact dev` does not see an edit
-  here until it restarts. `rust/Cargo.toml` names `core/` as seen from the copy, so nothing builds `rust/` in place.
+  here until it restarts. An app with a Swift provider of its own there, the hello twin, keeps it and gets no copy: a call the
+  shell starts to use goes into that stub too. `rust/Cargo.toml` names `core/` as seen from the copy, so nothing builds `rust/` in place.
 - **`rust/Cargo.lock`** is renewed in a copy (`cargo metadata --offline` with the pin's Rust), then copied back.
 - **A provider reads files only inside crates it names**: hence `dataset/Cargo.toml` and `tokens/Cargo.toml`.
 - **An `Err` loses its text on Apple hosts**, so every reply has `error: string?`, and the provider returns `Ok`.

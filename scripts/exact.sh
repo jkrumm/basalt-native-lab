@@ -33,10 +33,15 @@ if [[ ! -x "$cli" ]]; then
     CARGO_TARGET_DIR="$dir/target/lab-build" cargo install --locked --path cli --root "$dir/target/lab" >&2)
 fi
 # The arm's one module lives in arms/exact/modules/lab. Exact takes a provider in Rust only from a real folder of the app
-# (no link), so an app that lists local/lab gets a copy of what Exact reads of it, which git ignores.
-if [[ -f app.json ]] && grep -q '"local/lab"' app.json; then
+# (no link), so an app that lists local/lab gets a copy of what Exact reads of it, which git ignores. An app with a Swift
+# provider of its own under that name (the hello twin) keeps it.
+if [[ -f app.json ]] && grep -q '"local/lab"' app.json && [[ ! -d modules/lab/apple ]]; then
   mkdir -p modules/lab/rust
   rsync -rc "$repo/arms/exact/modules/lab/module.contract" modules/lab/
   rsync -rc --delete "$repo/arms/exact/modules/lab/rust/" modules/lab/rust/
 fi
-exec "$cli" "$@"
+[[ "${1:-}" == apple-tool ]] || exec "$cli" "$@"
+# exact.sh apple-tool <args..>: the checkout's own iOS linker, built on the first call. It reads paths from the checkout's root.
+shift
+cd "$dir"
+exec cargo run --locked --quiet --profile host-dev -p exact-apple-tool --bin exact-apple-tool -- "$@"

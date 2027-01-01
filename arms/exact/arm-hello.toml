@@ -1,0 +1,19 @@
+# The floor twin of exact-mac (docs/PROTOCOL.md section 1): the same shell, empty pages, no core (arms/exact/twin). It places no
+# target, so the drivers play each scenario up to its first step that needs one. Keys: spec/arm-toml.md.
+id = "exact-mac-hello"
+hello_of = "exact-mac"
+platform = "macos"
+stack = "exact"
+bundle_id = "com.jkrumm.basaltlab.exact.mac.hello"
+build = "scripts/exact-build.sh release exact-mac-hello"
+app_path = "arms/exact/twin/.exact/hello/.exact/out/macos/BasaltLabHelloexact.app"
+photos = "virtualized"
+family = "single"
+pins = { exact = "96889a9cded0507052f69af4156e39f217406ba0", rust = "1.100.1" }
+
+[kpi_build]
+debug_build = "scripts/exact-build.sh debug exact-mac-hello"
+edit_file = "arms/exact/twin/pages/board.contract"
+edit_from = 'title="Board"'
+edit_to = 'title="Board ·"'
+clean_dirs = ["arms/exact/twin/.exact"]

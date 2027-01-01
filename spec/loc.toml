@@ -1,7 +1,7 @@
 # LOC per screen (PROTOCOL.md section 2). Globs relative to the repo root; tokei counts code lines.
 # Each arm's shell row fills its section; a screen row adds its globs. Excluded everywhere: generated code,
 # tokens/out, core/, tests, hello twins.
-exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*.test.ts", "**/*Tests/**", "**/hello/**", "**/hello.tsx", "arms/expo/lab/plugins/console-log.js", "**/uniwind-types.d.ts"]
+exclude = ["**/generated/**", "**/*.generated.*", "tokens/out/**", "core/**", "**/tests/**", "**/*.test.ts", "**/*Tests/**", "**/hello/**", "**/hello.tsx", "**/*.test.contract", "arms/expo/lab/plugins/console-log.js", "**/uniwind-types.d.ts"]
 
 [rune]
 # The screen files are listed by screen, so the shell names its own.
@@ -222,3 +222,22 @@ reader = [
   "arms/nsh/ext/lab-nsh/src/reader.rs",
 ]
 theme = ["arms/nsh/app/pages/theme.tsx", "arms/nsh/ext/lab-nsh/src/theme.rs"]
+[exact]
+# One app for both platforms. app.forma is generated from tokens/out (make exact-design), so it is not listed. The module over
+# lab-core is the photos', its theme sets the theme's: the shell row is what the twin compiles.
+shell = [
+  "arms/exact/app/app.contract",
+  "arms/exact/app/components/*.contract",
+  "arms/exact/app/modules/port/module.contract",
+  "arms/exact/app/modules/port/apple/*.swift",
+]
+photos = [
+  "arms/exact/app/pages/photos.contract",
+  "arms/exact/modules/lab/module.contract",
+  "arms/exact/modules/lab/rust/*.rs",
+  "arms/exact/modules/lab/core/src/lib.rs",
+  "arms/exact/modules/lab/core/src/pool.rs",
+]
+board = ["arms/exact/app/pages/board.contract"]
+reader = ["arms/exact/app/pages/reader.contract"]
+theme = ["arms/exact/app/pages/theme.contract", "arms/exact/modules/lab/core/src/theme_sets.rs"]

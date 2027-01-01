@@ -13,6 +13,7 @@ ARMS = {
     "rune-mac": ["rune"], "rune-ios": ["rune"], "swift-mac": ["swift-mac", "swift-shared"],
     "swift-ios": ["swift-ios", "swift-shared"], "tauri-cef": ["tauri"], "tauri-wry": ["tauri"], "expo-ios": ["expo"],
     "nsh-mac": ["nsh"], "nsh-ios": ["nsh"], "nitro-ios": ["nitro"],
+    "exact-mac": ["exact"], "exact-ios": ["exact"],
 }
 
 
@@ -34,8 +35,14 @@ def count(root, globs, excluded):
     files = sorted(f for f in files if not any(e.match(f) for e in excluded))
     if not files:
         return 0, empty
-    out = subprocess.run(["tokei", "--output", "json", *files], cwd=root, check=True, capture_output=True, text=True).stdout
-    return sum(v["code"] for k, v in json.loads(out).items() if k != "Total"), empty
+    # tokei knows no Exact Contract, whose only comment is a line of //.
+    contracts = [f for f in files if f.endswith(".contract")]
+    lines = [line.strip() for f in contracts for line in (root / f).read_text().splitlines()]
+    code = sum(1 for line in lines if line and not line.startswith("//"))
+    if known := [f for f in files if f not in contracts]:
+        out = subprocess.run(["tokei", "--output", "json", *known], cwd=root, check=True, capture_output=True, text=True).stdout
+        code += sum(v["code"] for k, v in json.loads(out).items() if k != "Total")
+    return code, empty
 
 
 def main():

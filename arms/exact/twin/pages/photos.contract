@@ -1,0 +1,10 @@
+use EmptyPage from "../components/empty-page.contract"
+
+component Photos:
+  view:
+    EmptyPage(title="Photos", screen="photos")
+
+// The app's route table names it (app.contract); nothing in the twin opens it.
+component PhotoDetail:
+  view:
+    column testId="detail"

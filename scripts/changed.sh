@@ -73,6 +73,8 @@ case "$part" in
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/nitro/app/ arms/nitro/build.sh arms/nitro/testability/ mk/nitro.mk" ;;
   rune) # make rune-check, the Mac arm's clippy and tests; include_str! of both arm files, the reader test reads dataset/reader
     reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-*.sh scripts/apple-slot scripts/xcode-shim/" ;;
+  exact) # make exact-check: checks the contracts and runs the headless tests, compiles nothing of Apple's
+    reads="scripts/changed.sh scripts/lab-env.sh scripts/arms.sh scripts/exact.sh scripts/exact-build.sh tokens/out/themes.json arms/exact/ mk/exact.mk" ;;
   hosted) # scripts/hosted.test.sh
     reads="scripts/changed.sh scripts/hosted.sh scripts/hosted.test.sh mk/hosted.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files

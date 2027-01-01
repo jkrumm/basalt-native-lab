@@ -1,0 +1,19 @@
+// Board: a placeholder until its own row fills it.
+use port-mark from "local/port"
+use PageBar from "../components/page-bar.contract"
+
+component Board:
+  state query = ""
+  state reactions = 0
+  inject:
+    libraryReady: bool
+    shown: string
+  action search(value: string):
+    query = value
+    reactions = reactions + 1
+  view:
+    column testId="page-board" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+      PageBar(title="Board", screen="board", query=query, search=search)
+      column flex=1 align-items="center" justify-content="center" gap=12:
+        text "Board" font="-exact-title2" testId="title-board"
+      port-mark screen="board" ready=(libraryReady && shown == "board") reaction=reactions width=0 height=0 aria-hidden=true

@@ -1,0 +1,5 @@
+// The one call of arms/exact/modules/lab that the shell makes.
+type Opened = { photos: number, cards: number, error: string? }
+
+module:
+  read open() -> Opened

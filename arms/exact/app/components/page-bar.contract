@@ -1,0 +1,11 @@
+// The bar of a page (SH2): its title, the search field and the light and dark switch. It is the window's toolbar on the Mac
+// and the navigation bar on the iPhone. `screen` is the route's name, which Find (app.contract) focuses by.
+component PageBar(title: string, screen: string, query: string, search: action(string)):
+  inject:
+    toggleScheme: action()
+  view:
+    header display="flex" align-items="center" gap=8 padding="8px 16px":
+      text title role="heading" aria-level=1 flex=1
+      input type="search" id=`search-${screen}` value=query input=search placeholder=`Search ${title}` aria-label=`Search ${title}` testId=`search-${screen}`
+      button press=toggleScheme aria-label="Toggle color scheme" testId="scheme":
+        image "symbol:sf/circle.lefthalf.filled"

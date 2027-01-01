@@ -1,0 +1,98 @@
+// SH1 to SH5: the app around its four pages, the same on the Mac and the iPhone. The hello twin is this file with empty pages.
+use start, measure, quit, port-mark, Launch from "local/port"
+use open, Opened from "local/lab"
+use Photos, PhotoDetail from "./pages/photos.contract"
+use Board from "./pages/board.contract"
+use Reader from "./pages/reader.contract"
+use Theme from "./pages/theme.contract"
+
+type Page = { platform: string }
+type Viewport = { prefersColorScheme: string }
+
+fn counted(n: number, noun: string) -> string = `${n} ${n == 1 ? noun : noun + "s"}`
+
+routes nav:
+  tab photos "/" Photos:
+    detail "/detail" modal detents="medium,large" PhotoDetail
+  tab board "/board" Board
+  tab reader "/reader" Reader
+  tab theme "/theme" Theme
+
+component App:
+  state opened = false
+  state reactions = 0
+  state runs = 0
+  resource page = exactPage() as shape Page
+  resource viewport = exactViewport() as shape Viewport
+  resource launch = start() as shape Launch
+  resource library = open() when current(launch) as shape Opened
+  mutation run as shape string
+  mutation leave as shape string
+  derive reason = failed(launch) ? "The launch arguments could not be read." : launch.failure
+  derive libraryReady = current(library) && library.error == none
+  derive summary = libraryReady ? `${counted(library.photos, "photo")}, ${counted(library.cards, "card")}` : "Basalt Lab"
+  action show:
+    nav = select(nav, launch.screen)
+    opened = true
+  action pick(name: string):
+    nav = select(nav, name)
+    reactions = reactions + 1
+  action follow(url: string):
+    nav = go(nav, url)
+    reactions = reactions + 1
+  action toggleScheme:
+    setScheme(viewport.prefersColorScheme == "dark" ? "light" : "dark")
+    reactions = reactions + 1
+  action find:
+    focus(`search-${nav.tab}`)
+  action showWindow:
+    focus()
+  action runMeasurement:
+    send run = measure()
+  action quitApp:
+    send leave = quit()
+  task begin when current(launch) key=launch.screen:
+    change(show)
+  provide:
+    toggleScheme = toggleScheme
+    libraryReady = libraryReady
+    libraryFailed = failed(library) || (current(library) && library.error != none)
+    shown = nav.tab
+  view:
+    main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow width="100%" height="100%" display="flex" flex-direction="column" background-color="surface.canvas" color="ink.ink":
+      if reason != "":
+        column flex=1 align-items="center" justify-content="center" gap=8 padding=32:
+          text "The lab did not open" font="-exact-headline" testId="failure"
+          text reason color="ink.ink-muted"
+      elif opened:
+        column flex=1 min-height=0 position="relative":
+          outlet
+        row role="tablist" aria-label="Screens" toolbarPlacement="sidebar-adaptable":
+          button role="tab" id="tab-photos" aria-controls="panel-photos" aria-selected=(nav.tab == "photos") press=pick("photos") testId="nav-photos" flex=1:
+            image "symbol:sf/photo.on.rectangle"
+            text "Photos"
+          button role="tab" id="tab-board" aria-controls="panel-board" aria-selected=(nav.tab == "board") press=pick("board") testId="nav-board" flex=1:
+            image "symbol:sf/rectangle.split.3x1"
+            text "Board"
+          button role="tab" id="tab-reader" aria-controls="panel-reader" aria-selected=(nav.tab == "reader") press=pick("reader") testId="nav-reader" flex=1:
+            image "symbol:book"
+            text "Reader"
+          button role="tab" id="tab-theme" aria-controls="panel-theme" aria-selected=(nav.tab == "theme") press=pick("theme") testId="nav-theme" flex=1:
+            image "symbol:sf/paintpalette"
+            text "Theme"
+      port-mark screen="" ready=false reaction=reactions width=0 height=0 aria-hidden=true
+      if page.platform == "macos":
+        button -exact-menu="status" popovertarget="extra" testId="extra-button" aria-label="Basalt Lab":
+          text summary
+        column id="extra" popover="auto" role="menu":
+          button "Open Basalt Lab" press=showWindow popovertarget="extra" popovertargetaction="hide"
+          hr
+          button "Quit Basalt Lab" press=quitApp popovertarget="extra" popovertargetaction="hide"
+        button "Find" -exact-menu="edit only separator" aria-keyshortcuts="Mod+F" press=find
+        button "Toggle Color Scheme" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+L" press=toggleScheme
+        button "Photos" -exact-menu="go only" aria-keyshortcuts="Mod+1" press=pick("photos")
+        button "Board" -exact-menu="go only" aria-keyshortcuts="Mod+2" press=pick("board")
+        button "Reader" -exact-menu="go only" aria-keyshortcuts="Mod+3" press=pick("reader")
+        button "Theme" -exact-menu="go only" aria-keyshortcuts="Mod+4" press=pick("theme")
+        button "Open Basalt Lab" -exact-menu="window only separator" aria-keyshortcuts="Mod+0" press=showWindow
+        button "Run Measurement" -exact-menu="menu(Lab) only" aria-keyshortcuts="Mod+Shift+R" press=runMeasurement

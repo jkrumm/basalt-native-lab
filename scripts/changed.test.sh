@@ -116,12 +116,16 @@ tested core-apple core/imageio/src/lib.rs run
 for file in arms/rune/arm.toml arms/rune/arm-ios.toml arms/rune/app/src/lib.rs core/lab-core/src/lib.rs dataset/reader/a.md; do tested rune "$file" run; done
 tested rune arms/swift/a.swift skip
 tested core-apple arms/tauri/web/src.ts skip
+tested exact arms/exact/app/pages/board.contract run
+tested exact tokens/out/themes.json run
+tested exact arms/nsh/app/App.tsx skip
 # `make check` and `make check-branch` wait for no hosted run and reach no local Apple suite; `make apple` reaches every one.
 rules="$(make -pnq check 2>/dev/null || true)"
 suites="gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune gate-nsh"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
   [[ "$needs" != *" gate-hosted "* ]] || fail "$target waits for the hosted runs"
+  [[ "$needs" == *" gate-exact "* ]] || fail "$target does not reach gate-exact"
   for gate in $suites; do [[ "$needs" != *" $gate "* ]] || fail "$target builds $gate on this host"; done
 done
 needs=" $(sed -nE 's/^apple: //p' <<<"$rules" | xargs) "

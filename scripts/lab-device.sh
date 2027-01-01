@@ -37,3 +37,40 @@ paid_signing_setup() {
   pem_normalize "$key" >"$KEY_FILE"
   SIGNING_ARGS=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_FILE" -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer")
 }
+
+# Signs a built iPhone app that no Xcode project made: sign_with_stub <bundle id> <.app> <App Group or "">. Profile,
+# entitlements and identity come from a throwaway stub build (arms/nsh/ios-stub), which registers the App ID. Xcode signs a
+# stub that asks for no entitlement with the wildcard profile, which carries no App Group. Runs in the Apple slot, from the
+# repo root, and sets the shell's EXIT trap.
+sign_with_stub() {
+  local id="$1" app="$2" group="$3" stub identity
+  # `work` is global: the EXIT trap runs after this function returned.
+  work="$(mktemp -d "${TMPDIR:-/tmp}/lab-sign.XXXXXX")"
+  trap 'rm -rf "${work:-}"; rm -f "${KEY_FILE:-}"' EXIT
+  paid_signing_setup || return 1
+  mkdir "$work/stub"
+  cp arms/nsh/ios-stub/Stub.swift "$work/stub/"
+  sed "s/__BUNDLE_ID__/$id/" arms/nsh/ios-stub/project.yml >"$work/stub/project.yml"
+  if [[ -n "$group" ]]; then
+    printf '    entitlements:\n      path: Stub.entitlements\n      properties:\n        com.apple.security.application-groups: [%s]\n' \
+      "$group" >>"$work/stub/project.yml"
+  fi
+  (cd "$work/stub" && xcodegen generate --quiet)
+  xcodebuild -project "$work/stub/profilestub.xcodeproj" -scheme profilestub -derivedDataPath "$work/dd" \
+    -destination generic/platform=iOS "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" build >"$work/stub.log" 2>&1 ||
+    { tail -n 40 "$work/stub.log" >&2; exit 1; }
+  stub="$work/dd/Build/Products/Debug-iphoneos/profilestub.app"
+  security cms -D -i "$stub/embedded.mobileprovision" >"$work/profile.plist"
+  plutil -extract Entitlements xml1 -o "$work/ent.plist" "$work/profile.plist"
+  if [[ -n "$group" ]] && ! grep -qF "<string>$group</string>" "$work/ent.plist"; then
+    echo "lab-device: the profile of $id does not carry $group (the App ID needs it in the developer portal)" >&2
+    exit 1
+  fi
+  # A wildcard profile names no app: the signature has to.
+  plutil -replace application-identifier -string "$(plutil -extract TeamIdentifier.0 raw "$work/profile.plist").$id" "$work/ent.plist"
+  identity="$(codesign -dvv "$stub" 2>&1 | sed -nE 's/^Authority=(Apple Development: .*)$/\1/p' | head -n 1)"
+  [[ -n "$identity" ]] || { echo "lab-device: no Apple Development identity on the stub" >&2; exit 1; }
+  cp "$stub/embedded.mobileprovision" "$app/embedded.mobileprovision"
+  codesign --force --sign "$identity" --entitlements "$work/ent.plist" "$app"
+  codesign --verify --strict "$app"
+}

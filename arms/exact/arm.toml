@@ -1,0 +1,34 @@
+# The Expo Exact arm on the Mac. exact-ios (arm-ios.toml) is the same Contract app, arms/exact/app. Keys: spec/arm-toml.md.
+id = "exact-mac"
+platform = "macos"
+stack = "exact"
+bundle_id = "com.jkrumm.basaltlab.exact.mac"
+build = "scripts/exact-build.sh release exact-mac"
+app_path = "arms/exact/app/.exact/out/macos/BasaltLabexact.app"
+photos = "virtualized"
+family = "single"
+# No hot_reload: not measured, so the cell is pending.
+runner = "labdrive"
+runner_args = ["campaign", "--root", "{root}", "--lane", "owner", "--arms", "exact-mac", "--campaign", "{campaign}"]
+pins = { exact = "96889a9cded0507052f69af4156e39f217406ba0", rust = "1.100.1" }
+
+# Window fractions, read off a capture of the 1280 x 800 window. The screen rows add their own.
+[targets]
+nav.photos = [0.055, 0.0975]
+nav.board = [0.055, 0.1275]
+nav.reader = [0.055, 0.1575]
+nav.theme = [0.055, 0.1875]
+
+[kpi_build]
+debug_build = "scripts/exact-build.sh debug exact-mac"
+edit_file = "arms/exact/app/pages/board.contract"
+edit_from = 'text "Board"'
+edit_to = 'text "Board ·"'
+clean_dirs = ["arms/exact/app/.exact"]
+
+[testability]
+prepare = "arms/exact/testability/headless.sh mac prepare"
+# No a11y_json: Exact prints no accessibility tree, so the cell is pending.
+tree = "arms/exact/testability/headless.sh mac tree"
+screenshot = "arms/exact/testability/headless.sh mac shot"
+input = "arms/exact/testability/headless.sh mac input"

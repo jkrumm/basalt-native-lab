@@ -26,6 +26,7 @@ probes/nsh/app/.build/
 .exact/
 # arms/exact: the copy of the shared module that scripts/exact.sh puts into each app.
 arms/exact/*/modules/lab/
+!arms/exact/twin/modules/lab/
 probes/expo/app/ios/
 probes/expo/app/.expo/
 # scripts/campaign.sh: keeps prune-build off this checkout between verbs

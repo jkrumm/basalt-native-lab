@@ -1,0 +1,5 @@
+use EmptyPage from "../components/empty-page.contract"
+
+component Board:
+  view:
+    EmptyPage(title="Board", screen="board")

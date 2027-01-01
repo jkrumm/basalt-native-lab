@@ -1,0 +1,66 @@
+// The shell without a host (`make exact-check`): the tests answer both modules, so no window, no lab-core and no dataset.
+test "The app opens on the screen the port names":
+  answer source "start" with {"screen": "board", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  clock settle
+  expect tree has "title-board"
+  expect tree missing "title-photos"
+
+test "A launch argument that is no good opens nothing":
+  answer source "start" with {"screen": "photos", "failure": "--lab-goto: unknown screen nowhere"}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  clock settle
+  expect tree has "failure"
+  expect tree missing "nav-photos"
+
+test "A library that does not open leaves the screens usable":
+  fail call "open" as unavailable times 1
+  answer source "start" with {"screen": "photos", "failure": ""}
+  clock settle
+  expect tree has "library-failure"
+  tap "nav-board"
+  expect tree has "title-board"
+
+test "A library that says what is wrong is no library":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 0, "cards": 0, "error": "manifest.json: not found"}
+  clock settle
+  expect tree has "library-failure"
+  expect state summary == "Basalt Lab"
+
+test "The four screens are one press away":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  clock settle
+  tap "nav-board"
+  expect tree has "title-board"
+  tap "nav-reader"
+  expect tree has "title-reader"
+  tap "nav-theme"
+  expect tree has "title-theme"
+  tap "nav-photos"
+  expect tree has "title-photos"
+
+test "Every reaction the driver waits for moves the count behind lab.presented":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  clock settle
+  tap "nav-theme"
+  expect state reactions == 1
+  tap "scheme"
+  expect state reactions == 2
+
+test "The details open as a sheet and close again":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  clock settle
+  tap "open-detail"
+  expect tree has "detail"
+  tap "close-detail"
+  expect tree missing "detail"
+
+test "The menu bar extra shows the counts":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 1, "error": null}
+  clock settle
+  expect state summary == "10000 photos, 1 card"

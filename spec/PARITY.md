@@ -398,6 +398,84 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | T6 | done | A swatch and name per colour role of the set on show, then the type scale. Seen on the iPhone 15, light and dark |
 | C1 | done | Estimate badge on the card with the title's inline editor; a column menu button (nsh's `MenuButton`, the system's menu) with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on a device |
 
+## exact-mac
+
+| Item | Mark | Note |
+|-|-|-|
+| SH1 | done | The window's own sidebar (NSSplitView) from the `tablist` with `toolbarPlacement="sidebar-adaptable"`. Seen on the mini's screen |
+| SH2 | done | The page's `header` as the window toolbar, with a search field and the scheme button. Seen on the mini's screen; the search finds nothing until the screens exist |
+| SH3 | done | The system's status item (`-exact-menu="status"`) with the counts, Open and Quit. The counts read from the app, the menu not yet opened on screen |
+| SH4 | done | Menu items with key equivalents for every action of the shell; screen rows add theirs. Each shortcut answers in the hidden app, the menus not yet opened on screen |
+| SH5 | n/a | |
+| SH6 | todo | |
+| SH7 | todo | |
+| SH8 | todo | |
+| P1 | todo | |
+| P2 | todo | |
+| P3 | todo | |
+| P4 | todo | |
+| P5 | todo | |
+| P6 | todo | |
+| B1 | todo | |
+| B2 | todo | |
+| B3 | todo | |
+| B4 | todo | |
+| B5 | todo | |
+| B6 | todo | |
+| B7 | todo | |
+| R1 | todo | |
+| R2 | todo | |
+| R3 | todo | |
+| R4 | todo | |
+| R5 | todo | |
+| R6 | todo | |
+| T1 | todo | |
+| T2 | todo | |
+| T3 | todo | |
+| T4 | todo | |
+| T5 | todo | |
+| T6 | todo | |
+| C1 | todo | |
+
+## exact-ios
+
+| Item | Mark | Note |
+|-|-|-|
+| SH1 | done | The system tab bar from the same `tablist` as the Mac's sidebar; every tab opens its page. Seen in the simulator, not on a phone |
+| SH2 | done | The page's `header` as the navigation bar with a large title, the system search field and the scheme button. Seen in the simulator; the search finds nothing until the screens exist |
+| SH3 | n/a | |
+| SH4 | n/a | |
+| SH5 | done | A page presented as the system sheet: opens at medium, drags to large, closes with Done. Its text is a placeholder until the Photos screen. Seen in the simulator |
+| SH6 | todo | |
+| SH7 | todo | |
+| SH8 | todo | |
+| P1 | todo | |
+| P2 | todo | |
+| P3 | todo | |
+| P4 | todo | |
+| P5 | todo | |
+| P6 | todo | |
+| B1 | todo | |
+| B2 | todo | |
+| B3 | todo | |
+| B4 | todo | |
+| B5 | todo | |
+| B6 | todo | |
+| B7 | todo | |
+| R1 | todo | |
+| R2 | todo | |
+| R3 | todo | |
+| R4 | todo | |
+| R5 | todo | |
+| R6 | todo | |
+| T1 | todo | |
+| T2 | todo | |
+| T3 | todo | |
+| T4 | todo | |
+| T5 | todo | |
+| T6 | todo | |
+| C1 | todo | |
+
 ## Accessibility walk, Mac
 
 What `labdrive a11y` still fails after one try per gap (`spec/a11y.md`; 2026-12-28, the mini's console). rune-mac passes all 12. The three Tauri gaps (A2, A3)

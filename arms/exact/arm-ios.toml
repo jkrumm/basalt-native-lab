@@ -1,0 +1,31 @@
+# The Expo Exact arm on the iPhone: what delivery and the iPhone runner read. The app is exact-mac's, arms/exact/app.
+id = "exact-ios"
+platform = "ios"
+stack = "exact"
+bundle_id = "com.jkrumm.basaltlab.exact.ios"
+build = "scripts/exact-build.sh unsigned exact-ios"
+app_path = "arms/exact/app/.exact/out/ios/BasaltLabexact.app"
+photos = "virtualized"
+family = "single"
+pins = { exact = "96889a9cded0507052f69af4156e39f217406ba0", rust = "1.100.1" }
+# Until then `make arm-device` signs without the group and the app finds no photos on the phone (scripts/exact-build.sh).
+hold = "the App Group group.com.jkrumm.basaltlab has to be ticked for this bundle id in the developer portal"
+
+# Fractions of the screen: the system's tab bar with the same four items as the other iPhone arms. The screen rows add their own.
+[targets]
+nav.photos = [0.18, 0.932]
+nav.board = [0.394, 0.932]
+nav.reader = [0.605, 0.932]
+nav.theme = [0.815, 0.932]
+
+[kpi_build]
+debug_build = "scripts/exact-build.sh unsigned exact-ios"
+edit_file = "arms/exact/app/pages/board.contract"
+edit_from = 'text "Board"'
+edit_to = 'text "Board ·"'
+clean_dirs = ["arms/exact/app/.exact"]
+
+[testability]
+prepare = "scripts/sim-shot.sh prepare exact-ios"
+screenshot = 'scripts/sim-shot.sh shot exact-ios "$LAB_SHOT"'
+input = "arms/exact/testability/headless.sh phone input"

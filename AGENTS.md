@@ -1,7 +1,7 @@
 # Basalt Native Lab: agent rules
 
-A public lab that builds one fixed-spec app, Basalt Lab, in ten arms (Rune, SwiftUI + AppKit, Tauri 3 on CEF and on wry
-and Native Shell for the Mac; Rune iOS, SwiftUI, Expo, Native Shell and NitroUI for the iPhone) on one shared Rust core and the basalt-ui token set, and measures
+A public lab that builds one fixed-spec app, Basalt Lab, in twelve arms (Rune, SwiftUI + AppKit, Tauri 3 on CEF and on wry,
+Native Shell and Expo Exact for the Mac; Rune iOS, SwiftUI, Expo, Native Shell, NitroUI and Expo Exact for the iPhone) on one shared Rust core and the basalt-ui token set, and measures
 them by one protocol. The outcome is a comparison Report with a desktop call and a mobile call.
 
 Read first: `docs/SPEC.md` (what every arm builds) and `docs/PROTOCOL.md` (how anything is measured). They are decided;
@@ -11,7 +11,7 @@ an arm's change never edits them.
 
 `core/` (Rust workspace: lab-core, imageio, theme, ffi, cli) · `tokens/` (DTCG in, Swift, Uniwind and Rust out) ·
 `probes/` (one system or rendering item tried per stack, outside the arms; read `probes/README.md` before adding one) · `dataset/` (manifest and reader corpus; image files live outside git) · `spec/` (scenarios, PARITY.md, loc.toml,
-a11y.md, evaluation.md) · `arms/<rune|swift|tauri|expo|nsh|nitro>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
+a11y.md, evaluation.md) · `arms/<rune|swift|tauri|expo|nsh|nitro|exact>/` (each with `arm.toml` and a hello twin) · `harness/` (labdrive, ios-runner,
 sampler, stats, owner) · `results/` · `report/` · `scripts/`.
 
 ## Core
@@ -114,6 +114,10 @@ Before you edit anything under `arms/nsh/`, Read `arms/nsh/AGENTS.md`.
 ## NitroUI arm
 
 Before you edit anything under `arms/nitro/`, Read `arms/nitro/AGENTS.md`.
+
+## Exact arm
+
+Before you edit anything under `arms/exact/`, Read `arms/exact/AGENTS.md`.
 
 ## iPhone runner
 

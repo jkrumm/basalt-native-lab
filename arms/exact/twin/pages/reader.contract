@@ -1,0 +1,5 @@
+use EmptyPage from "../components/empty-page.contract"
+
+component Reader:
+  view:
+    EmptyPage(title="Reader", screen="reader")

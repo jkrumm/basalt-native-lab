@@ -1,0 +1,34 @@
+{
+  "id": "com.jkrumm.basaltlab.exact",
+  "name": "Basalt Lab exact",
+  "short_name": "Basalt Lab exact",
+  "app": {
+    "id": "com.jkrumm.basaltlab.exact.mac",
+    "name": "Basalt Lab exact"
+  },
+  "packages": [
+    "local/port",
+    "local/lab"
+  ],
+  "grants": [
+    "app.launch"
+  ],
+  "host": {
+    "ios": {
+      "bundleId": "com.jkrumm.basaltlab.exact.ios",
+      "minimumOS": "18.0",
+      "deviceFamily": [
+        "iphone"
+      ]
+    },
+    "macos": {
+      "minimumOS": "15.0",
+      "window": {
+        "width": 1280,
+        "height": 768,
+        "minWidth": 900,
+        "minHeight": 600
+      }
+    }
+  }
+}

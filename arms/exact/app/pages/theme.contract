@@ -1,0 +1,19 @@
+// Theme: a placeholder until its own row fills it.
+use port-mark from "local/port"
+use PageBar from "../components/page-bar.contract"
+
+component Theme:
+  state query = ""
+  state reactions = 0
+  inject:
+    libraryReady: bool
+    shown: string
+  action search(value: string):
+    query = value
+    reactions = reactions + 1
+  view:
+    column testId="page-theme" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+      PageBar(title="Theme", screen="theme", query=query, search=search)
+      column flex=1 align-items="center" justify-content="center" gap=12:
+        text "Theme" font="-exact-title2" testId="title-theme"
+      port-mark screen="theme" ready=(libraryReady && shown == "theme") reaction=reactions width=0 height=0 aria-hidden=true

@@ -1,0 +1,15 @@
+// The port of docs/PROTOCOL.md section 4. Swift, one source for the Mac and the iPhone.
+type Launch = {
+  screen: string,
+  failure: string,
+}
+
+module:
+  requires app.launch
+  read start() -> Launch
+  async measure() -> string
+  async quit() -> string
+  view port-mark:
+    prop screen: string
+    prop ready: boolean
+    prop reaction: number

@@ -1,0 +1,40 @@
+# Exact arm: agent notes
+
+Read before you edit anything under `arms/exact/`. Exact is younger than your training: take no Contract syntax from memory.
+Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs/site/pages/`), then let the CLI answer:
+`make exact-check` needs no Xcode and takes seconds. What Exact can do per SPEC item: `docs/spikes/exact.md`.
+
+## The app
+
+- `app/` is exact-mac and exact-ios. `twin/` holds the files laid over it for the hello twins: empty pages and a stub in place
+  of `local/lab` (`scripts/exact-build.sh`). A page belongs in `app/pages/`, never in the shell, else the
+  twin carries it and is no floor. A name the shell takes from a page or from `local/lab` has to exist in the twin too.
+- A page is one file, drawn under `PageBar` (title, search, light and dark switch), with one `port-mark`.
+- Every action is a menu item at the end of `app.contract`, beside the button that has no shortcut of its own.
+- `app.forma` holds the colour roles and is generated: after `make tokens` run `make exact-design`.
+
+## The port
+
+- `modules/port` (Swift) is docs/PROTOCOL.md section 4. `start()` runs the launch arguments before the first page shows.
+- `port-mark` posts `lab.ready` once its page's `ready` turns true and `lab.presented` when `reaction` moves, both on the frame that
+  shows the cause. Count `reactions` up in the action itself, and set `ready` from laid-out data. Those are the measured numbers:
+  read `spec/comparability.md` first.
+- `local/lab` (Rust, `arms/exact/modules/lab`, read its `AGENTS.md`) is the one way to `lab-core`. Its data lies where Exact
+  says: `LabFolders.swift` repeats that path for `--lab-reset`, so check it when the pin moves.
+
+## Contract, learned the hard way
+
+- A module call takes its arguments by name. `??` takes an option type only. An app-level `fn` is one expression.
+- `visitVisible()` works in a `when` only, so a page gets `shown` from the shell.
+- A test needs `clock settle` after its answers, and answers both modules.
+
+## Builds
+
+- The CLI refuses an iPhone app from a checkout (it wants a host pack, and a pack holds no Swift module). `exact-apple-tool`
+  links it: `scripts/exact.sh apple-tool`, used by `exact-build.sh`. Its product lies in the shared checkout, so two worktrees
+  that build for the phone at once can hand each other the wrong app.
+- A first build takes the better part of an hour, a release after it minutes. Only a debug Mac build has the control socket
+  that `testability/headless.sh` talks to.
+- While `arm-ios.toml` holds `hold`, the phone build is signed without the App Group and finds no photos. Delete `hold` once the
+  group is ticked for the bundle id.
+- `hello/` is the spike's app. It stays until the screens are done; build nothing on it.

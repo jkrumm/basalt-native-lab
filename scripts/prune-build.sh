@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # prune-build.sh [idle-minutes]: remove idle build output from the main checkout and the worktrees under .claude/worktrees,
 # so each holds its source and not gigabytes of target/ (dotfiles disk budget). Removed: target/ beside a Cargo.toml, an nsh.json or a
-# .cargo/config.toml (arms/nsh, whose builds share one), .build/ beside a Package.swift, build/ beside a project.yml or a build.sh (the Expo arm), DerivedData/. The next build recreates them.
+# .cargo/config.toml (arms/nsh, whose builds share one), .build/ beside a Package.swift, build/ beside a project.yml or a build.sh (the Expo arm), .exact/ beside an app.json, DerivedData/. The next build recreates them.
 #
 # A checkout is kept whole while a campaign holds it (.campaign-hold, up to 7 days).
 # A worktree is kept when any of its build dirs changed within the idle time (default 60), a process holds a file in one of
@@ -27,7 +27,7 @@ fi
 [[ -z "$main" ]] || main="$(cd "$main" && pwd -P)"
 
 # Command names (as lsof prints them) of what writes build output, or waits for a slot to do so.
-tools='^(cargo|cargo-.*|rustc|clippy-driver|nsh|make|gmake|lockf|xcodebuild|xcodegen|swift|swift-.*|swiftc|SWBBuildService|XCBBuildService)$'
+tools='^(cargo|cargo-.*|rustc|clippy-driver|nsh|exact|exact-apple-tool|make|gmake|lockf|xcodebuild|xcodegen|swift|swift-.*|swiftc|SWBBuildService|XCBBuildService)$'
 
 # The script and its own callers: a `make prune-build` in a worktree does not count as that worktree building.
 own=" "
@@ -40,12 +40,13 @@ done
 build_dirs() { # <checkout>: its build dirs, one per line; the worktrees inside the main checkout are not its own
   local dir parent
   find "$1" \( -name node_modules -o -name .git -o -name .claude \) -prune -o \
-    -type d \( -name target -o -name .build -o -name build -o -name DerivedData \) -print -prune |
+    -type d \( -name target -o -name .build -o -name build -o -name .exact -o -name DerivedData \) -print -prune |
     while IFS= read -r dir; do
       parent="$(dirname "$dir")"
       case "${dir##*/}" in
         target) [[ -f "$parent/Cargo.toml" || -f "$parent/nsh.json" || -f "$parent/.cargo/config.toml" ]] || continue ;;
         .build) [[ -f "$parent/Package.swift" ]] || continue ;;
+        .exact) [[ -f "$parent/app.json" ]] || continue ;;
         build) [[ -f "$parent/project.yml" || -f "$parent/build.sh" ]] || continue ;;
       esac
       echo "$dir"

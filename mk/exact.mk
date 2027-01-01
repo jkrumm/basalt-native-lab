@@ -1,5 +1,23 @@
-# The Expo Exact spike (arms/exact/hello, docs/spikes/exact.md): the pinned CLI (scripts/exact.sh) and the hello's builds.
-# No `make check` tier builds it: the CLI and a first build take the better part of an hour from nothing.
+# The Expo Exact arm (arms/exact): one Contract app for the Mac and the iPhone and its hello twin, built by the pinned CLI
+# (scripts/exact.sh) through scripts/exact-build.sh. No check tier compiles an app: a first build takes the better part of an hour.
+EXACT_SCRIPTS := scripts/exact.sh scripts/exact-build.sh scripts/doctor.d/exact.sh arms/exact/testability/headless.sh
+.PHONY: exact-check exact-sim exact-design exact-design-drift gate-exact
+
+exact-check: exact-design-drift ## The exact arm: `exact check` of the app and its twin for both targets, and the headless tests
+	@set -e; for arm in exact-mac exact-mac-hello; do scripts/exact-build.sh check $$arm; done; \
+	  cd arms/exact/app && ../../../scripts/exact.sh test app.test.contract --target macos --target ios
+
+exact-sim: ## The iPhone app for the simulator (sim-shot.sh)
+	scripts/exact-build.sh sim exact-ios
+
+exact-design: ## Write arms/exact/app/app.forma, the app's colours, from tokens/out
+	jq -r -f arms/exact/design.jq tokens/out/themes.json >arms/exact/app/app.forma
+
+check check-branch: gate-exact
+gate-exact:
+	@scripts/changed.sh exact -- $(MAKE) --no-print-directory exact-check
+
+# The spike's hello (arms/exact/hello, docs/spikes/exact.md).
 EXACT_APP := arms/exact/hello
 .PHONY: exact-mac exact-ios exact-test exact-parse exact-tokens
 
@@ -32,12 +50,15 @@ exact-module-check: ## rustfmt, clippy (warnings are errors) and the tests of th
 gate-exact-module:
 	@scripts/changed.sh exact-module -- scripts/step.sh exact-module exact-module-check
 
-# In toolchain-check (check-fast and CI): the scripts parse and the hello's colours are the token set's, nothing of Exact
+# In toolchain-check (check-fast and CI): the scripts parse and both apps' colours are the token sets', nothing of Exact
 # is downloaded.
-toolchain-check: exact-parse exact-tokens
+toolchain-check: exact-parse exact-tokens exact-design-drift
 exact-parse:
-	@for f in scripts/exact.sh scripts/doctor.d/exact.sh; do bash -n "$$f" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x scripts/exact.sh scripts/doctor.d/exact.sh || exit 1; fi
+	@for f in $(EXACT_SCRIPTS); do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x $(EXACT_SCRIPTS) || exit 1; fi
+
+exact-design-drift:
+	@jq -r -f arms/exact/design.jq tokens/out/themes.json | diff - arms/exact/app/app.forma || { echo "exact: app.forma is not what the tokens say: make exact-design" >&2; exit 1; }
 
 exact-tokens:
 	@want="$$(jq -cS '.sets[] | select(.id == "light") | .roles | {canvas: ."surface.canvas", card: ."surface.card", ink: ."ink.ink", brand: ."brand.brand-fill"}' tokens/out/themes.json)" && \
