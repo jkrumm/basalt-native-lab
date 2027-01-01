@@ -4,6 +4,8 @@ name: arm-nsh
 # and packaging for the Mac and the iOS simulator on a hosted Mac. Signing, delivery and device builds stay on the dev host.
 on:
   push:
+    # Refs of scripts/hosted.sh, which starts the run itself.
+    branches-ignore: ["hosted/**"]
     paths: &paths ["arms/nsh/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "rust-toolchain.toml", "mk/nsh.mk", "scripts/nsh*.sh", "docker/step-nsh/**", ".github/workflows/arm-nsh.yml"]
   pull_request:
     paths: *paths

@@ -2,6 +2,8 @@ name: check
 
 on:
   push:
+    # Refs of scripts/hosted.sh, which starts the Apple workflows itself.
+    branches-ignore: ["hosted/**"]
   pull_request:
 
 permissions:

@@ -4,9 +4,12 @@ name: expo
 # Signing, delivery and device builds stay on the dev host.
 on:
   push:
+    # Refs of scripts/hosted.sh, which starts the run itself.
+    branches-ignore: ["hosted/**"]
     paths: &paths ["arms/expo/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "mk/expo.mk", "mk/ffi.mk", ".github/workflows/expo.yml"]
   pull_request:
     paths: *paths
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -4,9 +4,12 @@ name: arm-rune
 # dev host.
 on:
   push:
+    # Refs of scripts/hosted.sh, which starts the run itself.
+    branches-ignore: ["hosted/**"]
     paths: &paths ["arms/rune/**", "core/**", "tokens/out/**", "mk/rune.mk", "scripts/rune-*.sh", ".github/workflows/arm-rune.yml"]
   pull_request:
     paths: *paths
+  workflow_dispatch:
 
 permissions:
   contents: read
