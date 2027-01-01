@@ -56,4 +56,13 @@ hosted || fail "a green run is red"
 [[ -z "$(refs)" ]] || fail "a green run left its ref"
 hosted || fail "proven content is red"
 [[ ! -s "$CALLS" ]] || fail "proven content was built again"
+# One red workflow keeps the greens of the others: only the red one starts again.
+mkdir -p arms/rune && echo a >arms/rune/a.rs && echo b >>arms/swift/LabMac/a.swift && commit both
+cp "$tmp/bin/gh" "$tmp/gh.all"
+sed -i.bak 's/"run view") .*/"run view") [ "$3" = 8 ] \&\& echo "completed failure 2" || echo "completed success 1" ;;/' "$tmp/bin/gh"
+sed -i.bak 's/\*) echo 7 ;; esac ;;/*arm-rune*) echo 8 ;; *) echo 7 ;; esac ;;/' "$tmp/bin/gh"
+if hosted; then fail "one red of two passed"; fi
+cp "$tmp/gh.all" "$tmp/bin/gh"
+hosted || fail "the rerun is red"
+[[ "$(started)" == arm-rune ]] || fail "after one red, '$(started)' started, want arm-rune alone"
 echo "hosted-test: ok"

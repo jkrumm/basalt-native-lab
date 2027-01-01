@@ -43,8 +43,9 @@ Makefile's last `check-fast` line.
 `make check-branch` is the gate before a landing (`checks.full`): the fast tier, the checks that need no Xcode, and
 `make hosted`: the Apple suites the branch touches (the core's Apple paths and Swift package, the Mac driver, the arms' Swift,
 Rune, Tauri crate, Expo, NitroUI and Native Shell builds and tests) on GitHub's hosted Macs, so none compiles on the dev host.
+The NitroUI testability commands are in no gate (flaky on a hosted Mac): after a change to its UI run `make nitro-testability`.
 **After you change Apple code, commit and run `make hosted`** and read the result (`gh run view <id> --log-failed`); it takes
-about an hour at most (NitroUI testability) and holds no slot. `make apple` (every Apple suite) and `make build` (release builds) run them here, by hand
+up to 45 min and holds no slot. `make apple` (every Apple suite) and `make build` (release builds) run them here, by hand
 only. Signed builds, device builds and measurements stay on the dev host.
 
 A part that was green on the same content of the files it reads, in any worktree of the last 7 days, is not run again, so a

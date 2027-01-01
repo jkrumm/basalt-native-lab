@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # hosted.sh: build and test the Apple parts the branch touches on GitHub's hosted Macs, so no landing gate compiles them on the
 # dev host (`make hosted`, part of `make check-branch`). It pushes HEAD to a ref of its own, starts one workflow per touched
-# arm (workflow_dispatch), waits for all of them and deletes the ref. Exit 0 only when every run is green; a green run leaves
+# arm (workflow_dispatch), waits for all of them and deletes the ref. Exit 0 only when every run is green; each green run leaves
 # the stamps of scripts/changed.sh, and a green run of a workflow on the same commit is not started again.
 # HOSTED_POLL: seconds between two looks (60). HOSTED_LIMIT: seconds to wait for all runs (14400). HOSTED_REQUEUE: seconds a
 # red first attempt gets to be re-run (rerun-unacquired.yml, a job that never got a runner; 120).
@@ -15,6 +15,15 @@ suites="arm-swift:ffi arm-swift:swift-mac arm-swift:swift-phone arm-swift:swift-
   arm-nitro:nitro expo:expo tauri:tauri apple:core-apple apple:labdrive"
 
 die() { echo "hosted: $*" >&2; exit 1; }
+
+# The stamps of one green workflow, at once: another one's red run keeps them.
+prove() {
+  local entry stamp
+  for entry in "${stamps[@]}"; do
+    stamp="${entry#*:}"
+    [[ "${entry%%:*}" != "$1" || "$stamp" == - ]] || { mkdir -p "${stamp%/*}" && : >"$stamp"; }
+  done
+}
 
 # One GitHub call, asked again while it fails: the account's rate limit is shared and passes within the hour.
 ask() {
@@ -31,7 +40,7 @@ for suite in $suites; do
   workflow="${suite%:*}" part="${suite#*:}"
   stamp="$(scripts/changed.sh --need "$part" -- hosted "$workflow")"
   [[ -n "$stamp" ]] || continue
-  stamps+=("$stamp")
+  stamps+=("$workflow:$stamp")
   [[ " $workflows " == *" $workflow "* ]] || workflows="$workflows $workflow"
 done
 [[ -n "$workflows" ]] || { echo "hosted: nothing of the branch needs a hosted Mac"; exit 0; }
@@ -58,6 +67,7 @@ for workflow in $workflows; do
     die "cannot list the runs of $workflow"
   if [[ -n "$green" ]]; then
     echo "hosted: $workflow is green on this commit: $green"
+    prove "$workflow"
     continue
   fi
   if [[ -z "$pushed" ]]; then
@@ -93,7 +103,9 @@ while [[ -n "$pending" ]]; do
     errors=0
     read -r status conclusion attempt <<<"$state"
     if [[ "$status" != completed ]]; then left="$left $entry"
-    elif [[ "$conclusion" == success ]]; then echo "hosted: $workflow is green"
+    elif [[ "$conclusion" == success ]]; then
+      echo "hosted: $workflow is green"
+      prove "$workflow"
     elif [[ "$attempt" == 1 && " $requeued " != *" $id "* ]]; then
       requeued="$requeued $id"
       sleep "${HOSTED_REQUEUE:-120}"
@@ -107,7 +119,4 @@ while [[ -n "$pending" ]]; do
 done
 [[ -z "$red" ]] || die "red:$red"
 
-for stamp in "${stamps[@]}"; do
-  [[ "$stamp" == - ]] || { mkdir -p "${stamp%/*}" && : >"$stamp"; }
-done
 echo "hosted: ok"
