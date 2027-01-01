@@ -11,8 +11,8 @@ check check-branch: gate-hosted
 apple: export LAB_ALL := 1
 apple: gate-nsh gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-swift-testability gate-labdrive gate-tauri gate-expo gate-nitro gate-nitro-testability gate-rune ## Every Apple suite on this host, by hand (long; Apple slot)
 
-build: swift-build-mac swift-build-phone rune-build rune-ios-build expo-build nitro-build ## Release builds of the arms on this host, by hand
-	scripts/apple-slot --build $(MAKE) --no-print-directory nsh-package (the Tauri arm: make tauri-build ARM=cef|wry)
+build: swift-build-mac swift-build-phone rune-build rune-ios-build expo-build nitro-build ## Release builds of the arms on this host, by hand (the Tauri arm: make tauri-build ARM=cef|wry)
+	scripts/apple-slot --build $(MAKE) --no-print-directory nsh-package
 
 check-fast: hosted-test
 hosted-test: ## Hermetic test of the hosted runs: stub gh, which workflows a change starts
