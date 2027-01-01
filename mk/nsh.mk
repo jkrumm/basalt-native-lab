@@ -42,3 +42,8 @@ toolchain-check: nsh-parse
 nsh-parse:
 	@for f in scripts/nsh.sh scripts/nsh-env.sh scripts/nsh-build.sh arms/nsh/testability/headless.sh; do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x scripts/nsh.sh scripts/nsh-env.sh scripts/nsh-build.sh arms/nsh/testability/headless.sh || exit 1; fi
+
+# The Mac side of the arm, as arm-nsh.yml's Mac job builds it (a part of `make apple`).
+.PHONY: gate-nsh
+gate-nsh:
+	@scripts/changed.sh nsh -- scripts/apple-slot --build $(MAKE) --no-print-directory nsh-crate nsh-package

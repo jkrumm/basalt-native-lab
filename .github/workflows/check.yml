@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The portable path of the core: fmt, clippy with warnings as errors, nextest. Apple code is checked on the dev host.
+  # The portable path of the core: fmt, clippy with warnings as errors, nextest. Apple code has its own hosted Mac workflows.
   ci-core:
     runs-on: ubuntu-latest
     timeout-minutes: 30

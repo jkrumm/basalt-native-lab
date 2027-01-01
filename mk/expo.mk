@@ -28,7 +28,7 @@ expo-all: ## core, prebuild, ios, timed
 	$(SLOT) $(EXPO_HELLO) all
 
 # The arm (nl-expo-shell, arms/expo/lab). expo-static needs nothing installed (check-fast); expo-app-check builds the core's
-# React Native package, so it is a suite of check-branch (gate-expo).
+# React Native package, so it runs on a hosted Mac (make hosted, expo.yml).
 EXPO_ARM := arms/expo
 EXPO_APP := $(EXPO_ARM)/lab
 EXPO_PORT := $(EXPO_APP)/modules/lab-port

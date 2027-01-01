@@ -114,7 +114,7 @@ tested rune arms/swift/a.swift skip
 tested core-apple arms/tauri/web/src.ts skip
 # `make check` and `make check-branch` reach the hosted runs and no local Apple suite; `make apple` reaches every one.
 rules="$(make -pnq check 2>/dev/null || true)"
-suites="gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune"
+suites="gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune gate-nsh"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
   [[ "$needs" == *" gate-hosted "* ]] || fail "$target does not reach gate-hosted"
