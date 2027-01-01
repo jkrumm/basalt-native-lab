@@ -5,8 +5,9 @@ name: basalt-native-lab
 doctor: make doctor
 ship:
   - { via: push }
-ciWorkflow: check.yml # the CI run `factory land` waits for and the merge guard judges: the portable core checks on ubuntu
-checks: { fast: make check-fast, full: make check-branch, ownSlots: true } # both start on the dev host and slot their own parts, so a step host can take one; check-branch builds Apple code on hosted Macs (scripts/hosted.sh); `make check` runs every local part whatever the branch touches; check.yml runs `make ci-core hello-core-test` on ubuntu and the merge guard demands its green run
+ciWorkflow: check.yml # the CI run of a pushed commit: the portable core checks on ubuntu; master itself is judged by `batch`
+checks: { fast: make check-fast, full: make check-branch, ownSlots: true } # both start on the dev host and slot their own parts, so a step host can take one; neither builds Apple code; `make check` runs every local part whatever the branch touches; check.yml runs `make ci-core hello-core-test` on ubuntu on every push
+batch: { changes: 10, after: 60m } # the hosted arm suites on master once for ten landed changes, or an hour after the first (.github/workflows/full.yml); the merge guard judges master by it
 steps:
   measure: { make: measure, needs: [mac, apple] } # a campaign lane drives real windows on the dev host's console
   core: { make: ci-core, needs: [network], remote: true, bun: "1.5.0", dockerfile: docker/step/Dockerfile } # the same portable checks in the step image on the VPS

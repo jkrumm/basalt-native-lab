@@ -4,19 +4,25 @@ name: tauri
 # Apple builds (CEF and wry bundles, signing) run on the dev host through scripts/apple-slot; this workflow builds neither.
 # A run whose job never got a runner is re-run once by rerun-unacquired.yml.
 on:
-  push:
-    # Refs of scripts/hosted.sh, which starts the run itself.
-    branches-ignore: ["hosted/**"]
-    paths: ["arms/tauri/**", "core/**", "tokens/**", "dataset/reader/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
   pull_request:
     paths: ["arms/tauri/**", "core/**", "tokens/**", "dataset/reader/**", "mk/tauri.mk", ".github/workflows/tauri.yml"]
+  # full.yml, the batch run on master, calls this where its files changed since the branch green.
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
   workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: tauri-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: tauri-${{ github.event_name == 'pull_request' && github.ref || inputs.sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -25,6 +31,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
@@ -37,6 +45,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
         with:
           tool: cargo-nextest@0.9.152

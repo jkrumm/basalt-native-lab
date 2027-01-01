@@ -2,8 +2,9 @@ name: check
 
 on:
   push:
-    # Refs of scripts/hosted.sh, which starts the Apple workflows itself.
-    branches-ignore: ["hosted/**"]
+    # Refs of scripts/hosted.sh, which starts the Apple workflows itself, and the branch green, which the factory moves to
+    # the newest commit full.yml passed.
+    branches-ignore: ["hosted/**", "green"]
   pull_request:
 
 permissions:

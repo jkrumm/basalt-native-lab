@@ -94,8 +94,12 @@ for part in swift-mac swift-phone ffi labdrive tauri; do
   tested "$part" arms/rune/a.rs skip
   tested "$part" arms/expo/lab/a.tsx skip
 done
+# swift-lint reads these two besides the sources.
+tested swift-mac arms/swift/.swift-format run
+tested swift-mac arms/swift/arm-ios.toml run
 tested ffi core/ffi/src/lib.rs run
 tested expo arms/expo/lab/src/a.ts run
+tested expo arms/expo/hello/package.json run
 tested expo core/ffi/src/lib.rs run
 tested ffi arms/swift/LabMac/a.swift skip
 tested labdrive arms/expo/app/arm-ios.toml run
@@ -112,12 +116,12 @@ tested core-apple core/imageio/src/lib.rs run
 for file in arms/rune/arm.toml arms/rune/arm-ios.toml arms/rune/app/src/lib.rs core/lab-core/src/lib.rs dataset/reader/a.md; do tested rune "$file" run; done
 tested rune arms/swift/a.swift skip
 tested core-apple arms/tauri/web/src.ts skip
-# `make check` and `make check-branch` reach the hosted runs and no local Apple suite; `make apple` reaches every one.
+# `make check` and `make check-branch` wait for no hosted run and reach no local Apple suite; `make apple` reaches every one.
 rules="$(make -pnq check 2>/dev/null || true)"
 suites="gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune gate-nsh"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
-  [[ "$needs" == *" gate-hosted "* ]] || fail "$target does not reach gate-hosted"
+  [[ "$needs" != *" gate-hosted "* ]] || fail "$target waits for the hosted runs"
   for gate in $suites; do [[ "$needs" != *" $gate "* ]] || fail "$target builds $gate on this host"; done
 done
 needs=" $(sed -nE 's/^apple: //p' <<<"$rules" | xargs) "

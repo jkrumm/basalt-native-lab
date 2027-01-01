@@ -19,9 +19,9 @@ check-fast: core-fmt harness-fmt ## Lead tier
 check-fast: toolchain-check gate-hello gate-core gate-harness gate-seed gate-exact-module
 
 # Every local part, whatever the branch touches: the target-specific export reaches all prerequisites. The hosted Apple suites
-# (mk/hosted.mk) follow the branch's change.
+# (mk/hosted.mk) are in no gate.
 check: export LAB_ALL := 1
-check: check-fast ## Full gate: every local part, and the hosted suites the branch touches
+check: check-fast ## Full gate: every local part
 	@echo "check: ok"
 
 # The gate of a landing (project.yaml checks.full): the full gate's parts, each only where the branch touches a file it reads

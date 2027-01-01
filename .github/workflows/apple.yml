@@ -3,19 +3,25 @@ name: apple
 # What only a Mac compiles of the shared parts: the core's Apple paths (ImageIO, signposts) and the Mac driver's tests. The
 # arms have their own workflows; scripts/hosted.sh starts all of them for a branch.
 on:
-  push:
-    # Refs of scripts/hosted.sh, which starts the run itself.
-    branches-ignore: ["hosted/**"]
-    paths: &paths ["core/**", "tokens/out/**", "dataset/**", "harness/labdrive/**", "spec/**", "docs/SPEC.md", "arms/*/arm*.toml", "mk/core.mk", "mk/ci.mk", "mk/harness.mk", ".github/workflows/apple.yml"]
   pull_request:
-    paths: *paths
+    paths: ["core/**", "tokens/out/**", "dataset/**", "harness/labdrive/**", "spec/**", "docs/SPEC.md", "arms/*/arm*.toml", "mk/core.mk", "mk/ci.mk", "mk/harness.mk", ".github/workflows/apple.yml"]
+  # full.yml, the batch run on master, calls this where its files changed since the branch green.
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
   workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: apple-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: apple-${{ github.event_name == 'pull_request' && github.ref || inputs.sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -24,6 +30,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
         with:
           tool: cargo-nextest@0.9.152
@@ -36,4 +44,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - run: make labdrive-test

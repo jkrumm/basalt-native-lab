@@ -40,32 +40,36 @@ hello-core, the Tauri web check and the slow script tests only where the branch 
 read, against origin/master; `scripts/changed.sh` lists those files. A new cargo check gets a `gate-*` target on the
 Makefile's last `check-fast` line.
 
-`make check-branch` is the gate before a landing (`checks.full`): the fast tier, the checks that need no Xcode, and
-`make hosted`: the Apple suites the branch touches (the core's Apple paths and Swift package, the Mac driver, the arms' Swift,
-Rune, Tauri crate, Expo, NitroUI and Native Shell builds and tests) on GitHub's hosted Macs, so none compiles on the dev host.
-The NitroUI testability commands are in no gate (flaky on a hosted Mac): after a change to its UI run `make nitro-testability`.
-**After you change Apple code, commit and run `make hosted`** and read the result (`gh run view <id> --log-failed`); it takes
-up to 45 min and holds no slot. `make apple` (every Apple suite) and `make build` (release builds) run them here, by hand
-only. Signed builds, device builds and measurements stay on the dev host.
+`make check-branch` is the gate before a landing (`checks.full`): the fast tier, every check that needs no Xcode. No gate waits
+for a hosted Mac: the batch judges Apple code after it landed. `full.yml` (`project.yaml` `batch`: ten landed changes or an hour
+after the first) runs on GitHub's hosted Macs and runners only the suites whose files changed since the branch `green`, the
+newest master commit a full run passed; a red suite runs again until repaired, and `land` and the merge guard judge master by
+that run. The suites: the core's Apple paths and Swift package, the Mac driver, the arms' Swift, Rune, Tauri, Expo, NitroUI and
+Native Shell builds and tests. The NitroUI testability commands and the Native Shell hello twins are in no batch (flaky, and
+slow): after a change to NitroUI's UI run `make nitro-testability`. `make hosted` starts the suites a branch touches before it
+lands, by hand, for a risky Apple change (commit first; up to 45 min, no slot). `make apple` (every Apple suite) and `make build`
+(release builds) run them here, by hand only. Signed builds, device builds and measurements stay on the dev host.
 
 A part that was green on the same content of the files it reads, in any worktree of the last 7 days, is not run again. A new Apple suite is a part in `scripts/changed.sh`, a line of `suites` in
-`scripts/hosted.sh` and a step of that workflow; a file its tests read and the list omits is a hole in the gate.
+`scripts/hosted.sh` and a step of that workflow, a new workflow also a job of `full.yml`; a file its tests read and the list
+omits is a suite no batch runs for it.
 A change of `scripts/changed.sh` counts for a part only where its list or the logic around the lists changed (`gate`, `hosted`: any change).
-`make check`, CI and a checkout without origin/master run every local part; `make hosted` follows the branch's change
-under `make check` too, and takes every suite only without origin/master.
+`make check`, CI and a checkout without origin/master run every local part; `make hosted` follows the branch's change,
+and takes every suite only without origin/master.
 
 Where `factory` exists the fast tier runs core, the Tauri web check and `statics` (Expo statics, tokens) as the
 project.yaml steps of those names (`scripts/step.sh`), which a Linux step host may take; CI and other checkouts run the same
 targets directly. What only Apple compiles of the core (ImageIO, signposts) is `make core-apple`, a job of `apple.yml`. The checks hold no outer slot (`checks.ownSlots`): a new heavy part goes through `scripts/step.sh`, an
 Apple one through `scripts/apple-slot`.
 
-`check.yml` runs `make ci-core hello-core-test` and is the run the merge guard judges; the sampler is macOS only and is
-checked on the dev host alone. Every workflow with a hosted Mac job also takes a `workflow_dispatch`, which `scripts/hosted.sh` sends on a `hosted/*` ref
-that no push trigger runs on. `make nsh-check` (`lab-nsh` and every app under `arms/nsh`, no Apple tool) is
+`check.yml` runs `make ci-core hello-core-test` on every push; the sampler is macOS only and is
+checked on the dev host alone. No workflow with a hosted Mac job runs on a push: each takes `workflow_call` (from `full.yml`) and
+`workflow_dispatch` (by hand, and `scripts/hosted.sh` on a `hosted/*` ref), both with the commit as `sha`. No workflow may start
+on a push to `green`. `make nsh-check` (`lab-nsh` and every app under `arms/nsh`, no Apple tool) is
 the factory step `nsh` (`docker/step-nsh/Dockerfile`), no part of `make check`; `arm-nsh.yml` runs it in that image on Linux,
-and `make nsh-crate nsh-package` (the module's Mac lints and tests, unsigned Mac and simulator builds; the hello twins only on `workflow_dispatch`) on a hosted Mac. `tauri.yml` runs `make tauri-web-check` on Linux and
+and `make nsh-crate nsh-package` (the module's Mac lints and tests, unsigned Mac and simulator builds; the hello twins only with the input `twins`) on a hosted Mac. `tauri.yml` runs `make tauri-web-check` on Linux and
 `make tauri-test` on a hosted Mac; a run whose failed jobs never got a runner is re-run once
-(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `tauri`, `arm-swift`, `expo`, `arm-rune`, `arm-nsh`, `arm-nitro` and `apple`; a new hosted-macOS workflow adds its name to `workflows:`.
+(`rerun-unacquired.yml`, `scripts/rerun-unacquired.sh`), so a real failure stays red. It covers `full`, `tauri`, `arm-swift`, `expo`, `arm-rune`, `arm-nsh`, `arm-nitro` and `apple`; a new hosted-macOS workflow adds its name to `workflows:`.
 
 ## Harness
 

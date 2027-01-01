@@ -5,6 +5,8 @@
 # the stamps of scripts/changed.sh, and a green run of a workflow on the same commit is not started again.
 # HOSTED_POLL: seconds between two looks (60). HOSTED_LIMIT: seconds to wait for all runs (14400). HOSTED_REQUEUE: seconds a
 # red first attempt gets to be re-run (rerun-unacquired.yml, a job that never got a runner; 120).
+# hosted.sh --since <ref>: starts nothing, prints the workflows whose files changed since <ref> (all where <ref> is unknown),
+# for .github/workflows/full.yml.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # `make check` exports LAB_ALL: a hosted run still follows the branch's own change, so it does not build every arm.
@@ -12,7 +14,7 @@ unset LAB_ALL CI
 
 # <workflow>:<part of scripts/changed.sh>. A new Apple suite is a line here and a step of that workflow.
 suites="arm-swift:ffi arm-swift:swift-mac arm-swift:swift-phone arm-swift:swift-testability arm-rune:rune arm-nsh:nsh
-  arm-nitro:nitro expo:expo tauri:tauri apple:core-apple apple:labdrive"
+  arm-nitro:nitro expo:expo expo:expo-testability tauri:tauri tauri:web apple:core-apple apple:labdrive"
 
 die() { echo "hosted: $*" >&2; exit 1; }
 
@@ -35,6 +37,12 @@ ask() {
   return 1
 }
 
+since=""
+if [[ "${1:-}" == --since ]]; then
+  since="${2:?usage: hosted.sh --since <ref>}"
+  if git rev-parse -q --verify "$since^{commit}" >/dev/null; then export LAB_BASE="$since"; else export LAB_ALL=1; fi
+fi
+
 stamps=() workflows=""
 for suite in $suites; do
   workflow="${suite%:*}" part="${suite#*:}"
@@ -43,6 +51,11 @@ for suite in $suites; do
   stamps+=("$workflow:$stamp")
   [[ " $workflows " == *" $workflow "* ]] || workflows="$workflows $workflow"
 done
+if [[ -n "$since" ]]; then
+  # shellcheck disable=SC2086 # a list of names
+  echo $workflows
+  exit 0
+fi
 [[ -n "$workflows" ]] || { echo "hosted: nothing of the branch needs a hosted Mac"; exit 0; }
 
 dirty="$(git status --porcelain)" || die "git status failed"

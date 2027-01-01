@@ -2,7 +2,7 @@
 
 Read before you edit anything under `arms/nsh/`. nsh is younger than your training: clone the tag in `pin.toml` outside the
 repo and read `website/docs/` (`coding-guides.md` first) before using an API. What it can do per SPEC item:
-`docs/spikes/nsh.md`. Test with `make nsh-test`; `make check-branch` runs only `arm-nsh.yml` (`make hosted`), so run it after a
+`docs/spikes/nsh.md`. Test with `make nsh-test`; no landing gate runs it (the batch on master runs `arm-nsh.yml` after), so run it after a
 change here or to the core's API.
 
 ## The app

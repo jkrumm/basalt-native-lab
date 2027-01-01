@@ -65,6 +65,15 @@ if hosted; then fail "one red of two passed"; fi
 cp "$tmp/gh.all" "$tmp/bin/gh"
 hosted || fail "the rerun is red"
 [[ "$(started)" == arm-rune ]] || fail "after one red, '$(started)' started, want arm-rune alone"
+# --since, which full.yml asks: one arm's change names one workflow, a proven stamp does not hide it, an unknown ref all.
+since() { : >"$CALLS"; scripts/hosted.sh --since "$1" 2>"$tmp/out" | xargs; }
+[[ "$(since HEAD)" == "" ]] || fail "nothing changed, and '$(since HEAD)' would run"
+[[ "$(since HEAD~1)" == "arm-swift arm-rune" ]] || fail "since HEAD~1: '$(since HEAD~1)'"
+echo c >>arms/rune/a.rs && commit rune
+[[ "$(since HEAD~1)" == arm-rune ]] || fail "a Rune change names '$(since HEAD~1)', want arm-rune alone"
+[[ ! -s "$CALLS" ]] || fail "--since asked GitHub"
+all="arm-swift arm-rune arm-nsh arm-nitro expo tauri apple"
+[[ "$(since origin/green)" == "$all" ]] || fail "an unknown ref names '$(since origin/green)', want every workflow"
 # A change of changed.sh counts for a part by that part's own list, and for every part by the logic around the lists.
 base() { git push -q -f origin HEAD:refs/heads/master && git fetch -q origin; }
 change() { sed -i.bak "$1" scripts/changed.sh && rm scripts/changed.sh.bak && rm -rf .git/lab-proven; }

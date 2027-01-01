@@ -1,0 +1,80 @@
+name: full
+run-name: CI full run of ${{ inputs.sha }}
+
+# The batch run on master (project.yaml batch): the factory starts it once for about ten landed changes. It calls only the
+# hosted workflows whose files changed since the branch green, the newest commit a full run passed, so a red arm runs again
+# until it is repaired. Without that branch it calls every one. check.yml stays on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  touched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      workflows: ${{ steps.touched.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - id: touched
+        shell: bash
+        run: |
+          workflows=$(scripts/hosted.sh --since origin/green)
+          echo "since green: ${workflows:-nothing}"
+          echo "workflows= $workflows " >> "$GITHUB_OUTPUT"
+  arm-swift:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' arm-swift ')
+    uses: ./.github/workflows/arm-swift.yml
+    with:
+      sha: ${{ inputs.sha }}
+  arm-rune:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' arm-rune ')
+    uses: ./.github/workflows/arm-rune.yml
+    with:
+      sha: ${{ inputs.sha }}
+  arm-nsh:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' arm-nsh ')
+    # Its prune job deletes old caches.
+    permissions:
+      actions: write
+      contents: read
+    uses: ./.github/workflows/arm-nsh.yml
+    with:
+      sha: ${{ inputs.sha }}
+  arm-nitro:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' arm-nitro ')
+    uses: ./.github/workflows/arm-nitro.yml
+    with:
+      sha: ${{ inputs.sha }}
+  expo:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' expo ')
+    uses: ./.github/workflows/expo.yml
+    with:
+      sha: ${{ inputs.sha }}
+  tauri:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' tauri ')
+    uses: ./.github/workflows/tauri.yml
+    with:
+      sha: ${{ inputs.sha }}
+  apple:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' apple ')
+    uses: ./.github/workflows/apple.yml
+    with:
+      sha: ${{ inputs.sha }}

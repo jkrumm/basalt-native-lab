@@ -3,19 +3,25 @@ name: arm-nitro
 # The NitroUI arm on a hosted Mac: pins, types, tests and the simulator build. Signing, delivery, device builds and the
 # XCUITest testability commands stay on the dev host: on hosted Macs they took 50 minutes and passed one run of three.
 on:
-  push:
-    # Refs of scripts/hosted.sh, which starts the run itself.
-    branches-ignore: ["hosted/**"]
-    paths: &paths ["arms/nitro/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "mk/nitro.mk", "mk/ffi.mk", ".github/workflows/arm-nitro.yml"]
   pull_request:
-    paths: *paths
+    paths: ["arms/nitro/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "mk/nitro.mk", "mk/ffi.mk", ".github/workflows/arm-nitro.yml"]
+  # full.yml, the batch run on master, calls this where its files changed since the branch green.
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
   workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: arm-nitro-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: arm-nitro-${{ github.event_name == 'pull_request' && github.ref || inputs.sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -24,6 +30,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0

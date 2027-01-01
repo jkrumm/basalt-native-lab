@@ -3,20 +3,34 @@ name: arm-nsh
 # The Native Shell arm off the dev host: check and headless tests in the step image on Linux; the module's Mac lints and tests
 # and packaging for the Mac and the iOS simulator on a hosted Mac. Signing, delivery and device builds stay on the dev host.
 on:
-  push:
-    # Refs of scripts/hosted.sh, which starts the run itself.
-    branches-ignore: ["hosted/**"]
-    paths: &paths ["arms/nsh/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "rust-toolchain.toml", "mk/nsh.mk", "scripts/nsh*.sh", "docker/step-nsh/**", ".github/workflows/arm-nsh.yml"]
   pull_request:
-    paths: *paths
-  # By hand, with the hello twins: a push leaves them out, they took the Mac job from about 25 to 36 minutes.
+    paths: ["arms/nsh/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "rust-toolchain.toml", "mk/nsh.mk", "scripts/nsh*.sh", "docker/step-nsh/**", ".github/workflows/arm-nsh.yml"]
+  # full.yml, the batch run on master, calls this where its files changed since the branch green.
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
+      twins:
+        description: Build the hello twins too.
+        type: boolean
+        default: false
+  # By hand and from scripts/hosted.sh, with the hello twins: the batch leaves them out, they take the Mac job from about 25 to 36 minutes.
   workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
+      twins:
+        description: Build the hello twins too.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: arm-nsh-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: arm-nsh-${{ github.event_name == 'pull_request' && github.ref || inputs.sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -26,6 +40,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - run: docker build -t step-nsh - < docker/step-nsh/Dockerfile
       # The container's cargo home and BASALT_LAB_HOME (the nsh CLI and its components) live in ~/nsh-linux on the runner.
       # The key must not start with arm-nsh-: prune keeps one cache of each prefix.
@@ -35,7 +51,7 @@ jobs:
           path: |
             ~/nsh-linux
             arms/nsh/target
-          key: nsh-linux-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'docker/step-nsh/Dockerfile', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ github.sha }}
+          key: nsh-linux-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'docker/step-nsh/Dockerfile', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ inputs.sha || github.sha }}
           restore-keys: |
             nsh-linux-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'docker/step-nsh/Dockerfile', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
             nsh-linux-
@@ -51,7 +67,7 @@ jobs:
           -v "$HOME/nsh-linux/cargo:/tmp/cargo" -v "$HOME/nsh-linux/lab:/tmp/BasaltLab"
           -v "$PWD:/work" -w /work step-nsh make nsh-check
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: always() && github.ref == 'refs/heads/master'
         with:
           path: |
             ~/nsh-linux
@@ -62,9 +78,9 @@ jobs:
   mac:
     runs-on: xcode-27
     timeout-minutes: 90
-    # One Mac for master's pushes: a running job ends, and a waiting one gives way to the newest.
+    # One Mac for master's runs: a running job ends, and a waiting one gives way to the newest.
     concurrency:
-      group: arm-nsh-mac-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'master' || github.run_id }}
+      group: arm-nsh-mac-${{ github.ref == 'refs/heads/master' && 'master' || github.run_id }}
       cancel-in-progress: false
     env:
       # One target directory for the four apps and the module: they compile the same dependencies once.
@@ -72,13 +88,15 @@ jobs:
       CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: cache
         with:
           path: |
             ~/BasaltLab/nsh
             arms/nsh/target
-          key: arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ github.sha }}
+          key: arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}-${{ inputs.sha || github.sha }}
           restore-keys: |
             arm-nsh-${{ runner.os }}-${{ hashFiles('arms/nsh/pin.toml', 'rust-toolchain.toml', 'arms/nsh/**/Cargo.lock', 'core/Cargo.lock') }}
             arm-nsh-${{ runner.os }}-
@@ -88,10 +106,10 @@ jobs:
           size=$(du -sk arms/nsh/target | cut -f1)
           echo "arms/nsh/target: $size KiB"
           if [ "$size" -gt 12000000 ]; then rm -rf arms/nsh/target; fi
-      - run: make nsh-crate nsh-package NSH_TWINS=${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+      - run: make nsh-crate nsh-package NSH_TWINS=${{ inputs.twins && '1' || '' }}
       # Only master writes, so no other ref fills the repo's 10 GB; a failed or cut-off build is kept too, else the next one is cold.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: always() && github.ref == 'refs/heads/master'
         with:
           path: |
             ~/BasaltLab/nsh
@@ -102,7 +120,7 @@ jobs:
   # Every master run saves caches of gigabytes and the repo has 10 GB for all workflows: keep the newest of each job.
   prune:
     needs: [linux, mac]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: always() && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

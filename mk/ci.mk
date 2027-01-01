@@ -12,7 +12,7 @@ gate-core:
 	@scripts/changed.sh core -- scripts/step.sh core ci-core
 
 # The step runs on Linux, which builds imageio's portable backend and no Apple cfg: what only Apple compiles is linted and
-# tested by core-apple, on a hosted Mac (make hosted, apple.yml).
+# tested by core-apple, on a hosted Mac (apple.yml).
 .PHONY: core-apple gate-core-apple
 core-apple: ## The Apple paths of the core: clippy and tests of imageio (ImageIO) and lab-ffi (signposts), macOS only
 	@scripts/target-seed.sh clone core

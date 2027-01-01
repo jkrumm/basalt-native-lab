@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # changed.sh <part> -- <command...>: the path gate of the compiles and the slow tests. Runs the command when the branch or the working tree changes
-# a file the part reads, against the merge base with origin/master; else it says so in one line and exits 0. CI set,
+# a file the part reads, against the merge base with origin/master (LAB_BASE names another ref, and then no stamp skips); else it says so in one line and exits 0. CI set,
 # LAB_ALL set (`make check`), no origin/master or a git error run everything.
 # A green run leaves a stamp named by the content of every file the part reads and the Apple toolchain (`lab-proven/` in the
 # git dir all worktrees share, 7 days). The same content is not run twice: a rebase over work the part does not read, or a
@@ -35,7 +35,7 @@ all="rust-toolchain.toml .cargo/ scripts/changed.sh"
 rust="$all scripts/lab-env.sh scripts/target-seed.sh"
 # What the Swift package of the core is built from (mk/ffi.mk); both Swift apps link it and LabKit.
 ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot scripts/xcode-shim/"
-swift="$ffi arms/swift/Packages/ arms/swift/project.yml tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
+swift="$ffi arms/swift/Packages/ arms/swift/project.yml arms/swift/.swift-format arms/swift/arm*.toml arms/swift/hello/ arms/swift/device.sh tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
 case "$part" in
   core | core-apple) # include_str! of themes.json (core/theme); tests read dataset/
     reads="$rust scripts/step.sh core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;
@@ -68,11 +68,11 @@ case "$part" in
   tauri) # the lab-tauri crate; include_str! of actions.json
     reads="$rust core/ tokens/out/themes.json arms/tauri/app/ arms/tauri/actions.json mk/tauri.mk" ;;
   expo) # the app imports the core's generated package and the tokens, and bundles the dataset's manifest and reader
-    reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/build.sh mk/expo.mk" ;;
+    reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/expo/lab/ arms/expo/hello/ arms/expo/build.sh mk/expo.mk" ;;
   nitro) # the app links the core's XCFramework and reads the tokens, and bundles the dataset's manifest and reader
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/nitro/app/ arms/nitro/build.sh arms/nitro/testability/ mk/nitro.mk" ;;
   rune) # make rune-check, the Mac arm's clippy and tests; include_str! of both arm files, the reader test reads dataset/reader
-    reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-cargo.sh scripts/apple-slot scripts/xcode-shim/" ;;
+    reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-*.sh scripts/apple-slot scripts/xcode-shim/" ;;
   hosted) # scripts/hosted.test.sh
     reads="scripts/changed.sh scripts/hosted.sh scripts/hosted.test.sh mk/hosted.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
@@ -178,7 +178,7 @@ if [[ -n "$only_key" ]]; then
 fi
 
 [[ -z "${CI:-}" && -z "${LAB_ALL:-}" ]] || run "$@"
-base="$(git merge-base origin/master HEAD 2>/dev/null)" || run "$@"
+base="$(git merge-base "${LAB_BASE:-origin/master}" HEAD 2>/dev/null)" || run "$@"
 # --no-renames: a file moved out of a part still counts for it.
 changed="$(git -c core.quotePath=false diff --name-only --no-renames "$base" &&
   git -c core.quotePath=false ls-files --others --exclude-standard)" || run "$@"
@@ -189,7 +189,7 @@ while IFS= read -r file; do
     # shellcheck disable=SC2053 # a pattern on purpose
     if [[ "$file" == $path ]]; then
       [[ "$file" != scripts/changed.sh ]] || script_counts || break
-      if proven="$(stamp "$@" 2>/dev/null)" && [[ -f "$proven" ]]; then
+      if [[ -z "${LAB_BASE:-}" ]] && proven="$(stamp "$@" 2>/dev/null)" && [[ -f "$proven" ]]; then
         say "$part: skipped, green on this content before ($(basename "$proven"))"
         exit 0
       fi
@@ -198,4 +198,4 @@ while IFS= read -r file; do
   done
 done <<<"$changed"
 
-say "$part: skipped, no change since origin/master in $reads"
+say "$part: skipped, no change since ${LAB_BASE:-origin/master} in $reads"
