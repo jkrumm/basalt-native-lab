@@ -18,9 +18,10 @@ check-fast: core-fmt harness-fmt ## Lead tier
 # cargo builds. A red run stops before the builds it does not need. A gate-* target compiles only what the branch touches.
 check-fast: toolchain-check gate-hello gate-core gate-harness gate-seed
 
-# Every part, whatever the branch touches: the target-specific export reaches all prerequisites.
+# Every local part, whatever the branch touches: the target-specific export reaches all prerequisites. The hosted Apple suites
+# (mk/hosted.mk) follow the branch's change.
 check: export LAB_ALL := 1
-check: check-fast ## Full gate, every part
+check: check-fast ## Full gate: every local part, and the hosted suites the branch touches
 	@echo "check: ok"
 
 # The gate of a landing (project.yaml checks.full): the full gate's parts, each only where the branch touches a file it reads

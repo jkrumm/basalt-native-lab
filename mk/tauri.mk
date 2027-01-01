@@ -40,7 +40,6 @@ check-fast: gate-web
 .PHONY: gate-tauri
 gate-tauri:
 	@scripts/changed.sh tauri -- $(MAKE) --no-print-directory tauri-test
-check check-branch: gate-tauri
 .PHONY: gate-tauri-testability
 gate-tauri-testability:
 	@scripts/changed.sh tauri-testability -- $(MAKE) --no-print-directory tauri-testability

@@ -100,12 +100,9 @@ swift-snap-test: ## Hermetic test of swift-snap's refusals
 .PHONY: gate-swift-mac
 gate-swift-mac:
 	@FFI_KEEP=1 scripts/changed.sh swift-mac -- $(MAKE) --no-print-directory swift-test
-check check-branch: gate-swift-mac
 .PHONY: gate-swift-phone
 gate-swift-phone:
 	@FFI_KEEP=1 scripts/changed.sh swift-phone -- $(MAKE) --no-print-directory swift-test-phone
-check check-branch: gate-swift-phone
 .PHONY: gate-swift-testability
 gate-swift-testability:
 	@FFI_KEEP=1 scripts/changed.sh swift-testability -- $(MAKE) --no-print-directory swift-testability
-check check-branch: gate-swift-testability

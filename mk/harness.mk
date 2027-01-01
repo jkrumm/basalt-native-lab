@@ -57,7 +57,6 @@ check-fast: labdrive-lint
 .PHONY: gate-labdrive
 gate-labdrive:
 	@scripts/changed.sh labdrive -- $(MAKE) --no-print-directory labdrive-test
-check check-branch: gate-labdrive
 
 labdrive-lint:
 	@for s in scripts/labdrive-build.sh scripts/measure.sh scripts/doctor.d/labdrive.sh scripts/labdrive-stamp.sh scripts/labdrive-stamp.test.sh; do bash -n "$$s" || exit 1; done

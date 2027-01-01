@@ -22,7 +22,6 @@ ffi-rn: ## The React Native package core/ffi/rn: XCFramework, TypeScript and C++
 .PHONY: gate-ffi
 gate-ffi:
 	@FFI_KEEP=1 scripts/changed.sh ffi -- $(MAKE) --no-print-directory ffi-swift-test
-check check-branch: gate-ffi
 
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
 toolchain-check: ffi-lint

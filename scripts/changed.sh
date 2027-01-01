@@ -8,7 +8,13 @@
 # changed.sh --key <part>: that content's name alone, for a build that wants to know whether its output still stands.
 set -euo pipefail
 
-only_key=""
+# changed.sh --need <part> -- <label...>: runs nothing. Where the part would run, prints the stamp a green run leaves ("-" where
+# it cannot be named), for scripts/hosted.sh to touch once the hosted run is green; else says why not on stderr.
+only_key="" only_need=""
+if [[ "${1:-}" == --need ]]; then
+  only_need=1
+  shift
+fi
 if [[ "${1:-}" == --key ]]; then
   only_key=1
   shift
@@ -45,6 +51,8 @@ case "$part" in
     reads="$swift arms/swift/LabPhone/ arms/swift/LabPhoneTests/" ;;
   swift-testability) # both apps in the test bundles of arms/swift/testability
     reads="$swift arms/swift/LabMac/ arms/swift/LabPhone/ arms/swift/testability/ arms/swift/arm.toml" ;;
+  nsh) # what arm-nsh.yml's Mac job compiles and packages
+    reads="$rust core/ tokens/out/ dataset/manifest.json dataset/reader/ arms/nsh/ mk/nsh.mk scripts/nsh*.sh docker/step-nsh/" ;;
   expo-testability) # the app's routes in jest; its core and native modules are mocked
     reads="scripts/changed.sh scripts/step.sh tokens/out/ arms/expo/testability/ arms/expo/lab/ mk/expo.mk" ;;
   labdrive) # its tests load every arm file, the scenarios and two docs
@@ -59,6 +67,8 @@ case "$part" in
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/nitro/app/ arms/nitro/build.sh arms/nitro/testability/ mk/nitro.mk" ;;
   rune) # make rune-check, the Mac arm's clippy and tests; include_str! of both arm files, the reader test reads dataset/reader
     reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-cargo.sh scripts/apple-slot scripts/xcode-shim/" ;;
+  hosted) # scripts/hosted.test.sh
+    reads="scripts/changed.sh scripts/hosted.sh scripts/hosted.test.sh mk/hosted.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
     reads="scripts/ arms/*/arm*.toml mk/deliver.mk" ;;
   runner) # harness/ios-runner/Scripts/runner.test.sh
@@ -72,6 +82,17 @@ case "$part" in
   *)
     echo "changed.sh: unknown part '$part'" >&2
     exit 2 ;;
+esac
+
+# A part a hosted Mac runs also reads its workflow.
+case "$part" in
+  ffi | swift-*) reads="$reads .github/workflows/arm-swift.yml" ;;
+  rune) reads="$reads .github/workflows/arm-rune.yml" ;;
+  nsh) reads="$reads .github/workflows/arm-nsh.yml" ;;
+  nitro) reads="$reads .github/workflows/arm-nitro.yml" ;;
+  expo) reads="$reads .github/workflows/expo.yml" ;;
+  tauri) reads="$reads .github/workflows/tauri.yml" ;;
+  core-apple | labdrive) reads="$reads .github/workflows/apple.yml" ;;
 esac
 
 # The stamp's path for the content of every file the part reads, staged, edited and new ones included; fails on a git error.
@@ -101,6 +122,10 @@ stamp() {
 # Runs the command; green on files that did not change meanwhile leaves the stamp.
 run() {
   local before after
+  if [[ -n "$only_need" ]]; then
+    stamp "$@" 2>/dev/null || echo -
+    exit 0
+  fi
   before="$(stamp "$@" 2>/dev/null)" || exec "$@"
   "$@" || exit $?
   after="$(stamp "$@" 2>/dev/null)" || exit 0
@@ -110,6 +135,9 @@ run() {
   fi
   exit 0
 }
+
+# In --need mode stdout is the answer alone.
+say() { if [[ -n "$only_need" ]]; then echo "$1" >&2; else echo "$1"; fi; }
 
 if [[ -n "$only_key" ]]; then
   key="$(stamp "$@")" || exit 1
@@ -129,7 +157,7 @@ while IFS= read -r file; do
     # shellcheck disable=SC2053 # a pattern on purpose
     if [[ "$file" == $path ]]; then
       if proven="$(stamp "$@" 2>/dev/null)" && [[ -f "$proven" ]]; then
-        echo "$part: skipped, green on this content before ($(basename "$proven"))"
+        say "$part: skipped, green on this content before ($(basename "$proven"))"
         exit 0
       fi
       run "$@"
@@ -137,4 +165,4 @@ while IFS= read -r file; do
   done
 done <<<"$changed"
 
-echo "$part: skipped, no change since origin/master in $reads"
+say "$part: skipped, no change since origin/master in $reads"

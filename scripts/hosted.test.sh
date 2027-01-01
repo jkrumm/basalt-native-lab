@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Hermetic: a temp repo with a bare origin, the real hosted.sh and changed.sh and a stub gh.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/hosted-test.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "hosted-test: $*" >&2; [[ ! -f "$tmp/out" ]] || cat "$tmp/out" >&2; exit 1; }
+
+unset CI LAB_ALL
+export HOME="$tmp/home" CALLS="$tmp/calls" GIT_CONFIG_NOSYSTEM=1 HOSTED_POLL=0 HOSTED_RETRY=0 HOSTED_REQUEUE=0 CONCLUSION=success
+export PATH="$tmp/bin:$PATH"
+mkdir -p "$HOME" "$tmp/bin"
+cat >"$tmp/bin/gh" <<'STUB'
+#!/bin/sh
+echo "$*" >>"$CALLS"
+case "$1 $2" in
+  "run list") case "$*" in *--status*) ;; *) echo 7 ;; esac ;;
+  "run view") echo "completed $CONCLUSION 1" ;;
+esac
+STUB
+chmod +x "$tmp/bin/gh"
+
+repo="$tmp/repo"
+git init -q --bare "$tmp/origin.git"
+git init -q "$repo"
+mkdir -p "$repo/scripts" "$repo/arms/swift/LabMac" "$repo/docs"
+cp "$root/scripts/changed.sh" "$root/scripts/hosted.sh" "$repo/scripts/"
+cd "$repo"
+commit() { git add -A && git -c user.name=t -c user.email=t@example.com commit -qm "$1"; }
+commit base
+git remote add origin "$tmp/origin.git"
+git push -q origin HEAD:refs/heads/master
+git fetch -q origin
+
+hosted() { : >"$CALLS"; scripts/hosted.sh >"$tmp/out" 2>&1; }
+started() { sed -nE 's/^workflow run ([a-z-]+)\.yml.*/\1/p' "$CALLS" | xargs; }
+refs() { git ls-remote --heads origin 'hosted/*'; }
+
+echo a >docs/a.md && commit docs
+hosted || fail "a docs change is red"
+[[ ! -s "$CALLS" ]] || fail "a docs change asked GitHub"
+LAB_ALL=1 hosted || fail "a docs change under make check is red"
+[[ ! -s "$CALLS" ]] || fail "make check started every hosted run"
+
+echo a >arms/swift/LabMac/a.swift
+if hosted; then fail "an uncommitted Apple change passed"; fi
+[[ -z "$(started)" ]] || fail "an uncommitted change started a run"
+commit swift
+
+CONCLUSION=failure
+if hosted; then fail "a red run passed"; fi
+[[ -z "$(refs)" ]] || fail "a red run left its ref"
+CONCLUSION=success
+hosted || fail "a green run is red"
+[[ "$(started)" == arm-swift ]] || fail "a Mac app change started '$(started)', want arm-swift once"
+[[ -z "$(refs)" ]] || fail "a green run left its ref"
+hosted || fail "proven content is red"
+[[ ! -s "$CALLS" ]] || fail "proven content was built again"
+echo "hosted-test: ok"

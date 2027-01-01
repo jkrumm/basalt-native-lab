@@ -15,6 +15,8 @@ ios/Pods/
 arms/swift/hello/Generated/
 .session-runs/
 .session-build.log
+# logs of factory land and of background checks: scripts/hosted.sh wants a clean tree
+.*.log
 harness/sampler/tests/fixtures/*/summary.json
 arms/tauri/*/gen/
 probes/*/*/gen/

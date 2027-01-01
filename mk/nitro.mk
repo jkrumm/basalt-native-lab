@@ -1,5 +1,5 @@
 # The NitroUI arm (arms/nitro). nitro-static needs nothing installed (check-fast); nitro-app-check builds the core's
-# XCFramework and the native projects' settings, so it is a suite of check-branch (gate-nitro).
+# XCFramework and the native projects' settings, so it runs on a hosted Mac (make hosted, arm-nitro.yml).
 NITRO_ARM := arms/nitro
 NITRO_APP := $(NITRO_ARM)/app
 
@@ -23,7 +23,6 @@ nitro-app-suite:
 
 gate-nitro:
 	@scripts/changed.sh nitro -- $(MAKE) --no-print-directory nitro-app-check
-check check-branch: gate-nitro
 
 nitro-testability: ## Every testability command of the NitroUI arm once (testability/headless.sh), as arm-check runs them
 	set -e; h=$(NITRO_ARM)/testability/headless.sh; $$h prepare; for v in tree a11y input; do $$h $$v >/dev/null; echo "$$v ok"; done
@@ -32,7 +31,6 @@ nitro-testability: ## Every testability command of the NitroUI arm once (testabi
 gate-nitro-testability:
 	@scripts/changed.sh nitro -- $(MAKE) --no-print-directory nitro-testability
 .PHONY: gate-nitro-testability
-check check-branch: gate-nitro-testability
 
 nitro-build: ## Release build of the NitroUI app for the simulator (compile only: no Apple slot)
 	scripts/apple-slot --build $(NITRO_ARM)/build.sh sim

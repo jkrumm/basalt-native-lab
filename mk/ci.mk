@@ -1,5 +1,5 @@
 # The portable core checks (nl-ci-base). The Linux job of check.yml and the factory's remote `core` step both run `make ci-core`.
-# Apple code stays on the dev host and in each arm's own workflow.
+# Apple code is built by the hosted Mac workflows.
 .PHONY: ci-core
 
 ci-core: core-fmt core-clippy core-test ## Portable core checks: fmt, clippy with warnings as errors, nextest (Linux CI runs this too)
@@ -12,7 +12,7 @@ gate-core:
 	@scripts/changed.sh core -- scripts/step.sh core ci-core
 
 # The step runs on Linux, which builds imageio's portable backend and no Apple cfg: what only Apple compiles is linted and
-# tested here, in the full gate.
+# tested by core-apple, on a hosted Mac (make hosted, apple.yml).
 .PHONY: core-apple gate-core-apple
 core-apple: ## The Apple paths of the core: clippy and tests of imageio (ImageIO) and lab-ffi (signposts), macOS only
 	@scripts/target-seed.sh clone core
@@ -21,7 +21,6 @@ core-apple: ## The Apple paths of the core: clippy and tests of imageio (ImageIO
 
 gate-core-apple:
 	@scripts/changed.sh core-apple -- scripts/step.sh imageio core-apple
-check check-branch: gate-core-apple
 
 check-fast: changed-test
 changed-test: ## Hermetic test of the path gate: which change compiles what

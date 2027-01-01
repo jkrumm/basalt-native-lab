@@ -11,7 +11,6 @@ PKG ?= lab-rune
 check-fast: rune-fmt
 gate-rune:
 	@scripts/changed.sh rune -- $(MAKE) --no-print-directory rune-check
-check check-branch: gate-rune
 
 # The lead gate (toolchain-check, mk/toolchain.mk) lists its scripts by hand: parse ours with it.
 toolchain-check: rune-parse

@@ -112,14 +112,16 @@ tested core-apple core/imageio/src/lib.rs run
 for file in arms/rune/arm.toml arms/rune/arm-ios.toml arms/rune/app/src/lib.rs core/lab-core/src/lib.rs dataset/reader/a.md; do tested rune "$file" run; done
 tested rune arms/swift/a.swift skip
 tested core-apple arms/tauri/web/src.ts skip
-# `make check` reaches every suite, `make check-branch` the same ones by the gate.
+# `make check` and `make check-branch` reach the hosted runs and no local Apple suite; `make apple` reaches every one.
 rules="$(make -pnq check 2>/dev/null || true)"
+suites="gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune"
 for target in check check-branch; do
   needs=" $(sed -nE "s/^$target: //p" <<<"$rules" | xargs) "
-  for gate in gate-core-apple gate-ffi gate-swift-mac gate-swift-phone gate-labdrive gate-tauri gate-expo gate-rune; do
-    [[ "$needs" == *" $gate "* ]] || fail "$target does not reach $gate"
-  done
+  [[ "$needs" == *" gate-hosted "* ]] || fail "$target does not reach gate-hosted"
+  for gate in $suites; do [[ "$needs" != *" $gate "* ]] || fail "$target builds $gate on this host"; done
 done
+needs=" $(sed -nE 's/^apple: //p' <<<"$rules" | xargs) "
+for gate in $suites; do [[ "$needs" == *" $gate "* ]] || fail "apple does not reach $gate"; done
 
 # The same content is not run twice once it was green; a red run, an edit and LAB_ALL run it.
 again() { # <want> [VAR=value...]

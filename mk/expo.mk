@@ -57,7 +57,6 @@ expo-app-suite:
 
 gate-expo:
 	@scripts/changed.sh expo -- $(MAKE) --no-print-directory expo-app-check
-check check-branch: gate-expo
 .PHONY: gate-expo-testability
 gate-expo-testability:
 	@scripts/changed.sh expo-testability -- scripts/step.sh expo-testability expo-testability
