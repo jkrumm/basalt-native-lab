@@ -1,0 +1,44 @@
+[package]
+name = "exact-lab"
+description = "All of lab-core behind the Exact arm's one module: what rust/lib.rs answers, without Exact, so cargo tests it."
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A workspace of its own: Exact builds a provider's local crates outside this repo's.
+[workspace]
+
+[dependencies]
+imageio = { path = "../../../../../core/imageio" }
+# The reader's corpus, and the cover for what core/theme includes: dataset/corpus.rs says why each is a crate.
+lab-corpus = { path = "../../../../../dataset" }
+lab-tokens-files = { path = "../../../../../tokens" }
+# Without `http`: the arm reads a fetched dataset and never downloads one.
+lab-core = { path = "../../../../../core/lab-core", default-features = false }
+theme = { path = "../../../../../core/theme" }
+
+[dev-dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
+tempfile = "=3.27.0"
+
+# As core/Cargo.toml: a debug build of the decode and resize path is too slow to test.
+[profile.dev.package.imageio]
+opt-level = 3
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+[profile.dev.package.zune-core]
+opt-level = 3
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"
+todo = "warn"

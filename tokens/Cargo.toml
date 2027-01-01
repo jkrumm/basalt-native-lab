@@ -1,0 +1,9 @@
+[package]
+name = "lab-tokens-files"
+description = "Nothing to compile: Exact lets a provider read only files inside a crate it names, and core/theme includes out/themes.json."
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "covers.rs"

@@ -1,0 +1,9 @@
+[package]
+name = "lab-corpus"
+description = "The reader's corpus compiled in, for the Exact arm (corpus.rs says why this crate sits here)."
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "corpus.rs"

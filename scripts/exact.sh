@@ -32,4 +32,11 @@ if [[ ! -x "$cli" ]]; then
   (cd "$dir" && bun install --frozen-lockfile >&2 &&
     CARGO_TARGET_DIR="$dir/target/lab-build" cargo install --locked --path cli --root "$dir/target/lab" >&2)
 fi
+# The arm's one module lives in arms/exact/modules/lab. Exact takes a provider in Rust only from a real folder of the app
+# (no link), so an app that lists local/lab gets a copy of what Exact reads of it, which git ignores.
+if [[ -f app.json ]] && grep -q '"local/lab"' app.json; then
+  mkdir -p modules/lab/rust
+  rsync -rc "$repo/arms/exact/modules/lab/module.contract" modules/lab/
+  rsync -rc --delete "$repo/arms/exact/modules/lab/rust/" modules/lab/rust/
+fi
 exec "$cli" "$@"

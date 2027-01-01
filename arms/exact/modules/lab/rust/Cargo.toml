@@ -1,0 +1,13 @@
+[package]
+name = "lab"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+# Read from the copy scripts/exact.sh puts into an app, arms/exact/<app>/modules/lab/rust: hence one level more.
+exact-lab = { path = "../../../../modules/lab/core" }
+
+[workspace]

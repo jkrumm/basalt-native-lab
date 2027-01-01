@@ -16,7 +16,7 @@ check-fast: core-fmt harness-fmt ## Lead tier
 
 # Make runs this recipe rule's prerequisites first, then those of mk/*.mk (lints, script tests, the web check), then these
 # cargo builds. A red run stops before the builds it does not need. A gate-* target compiles only what the branch touches.
-check-fast: toolchain-check gate-hello gate-core gate-harness gate-seed
+check-fast: toolchain-check gate-hello gate-core gate-harness gate-seed gate-exact-module
 
 # Every local part, whatever the branch touches: the target-specific export reaches all prerequisites. The hosted Apple suites
 # (mk/hosted.mk) follow the branch's change.

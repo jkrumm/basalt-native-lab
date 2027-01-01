@@ -1,4 +1,4 @@
-use info, Info from "local/lab"
+use open, Opened from "local/lab"
 
 // Four roles of the light set of tokens/out/themes.json: a Contract `data` file must sit in the app's folder.
 type Tokens = { canvas: string, card: string, ink: string, brand: string }
@@ -7,13 +7,15 @@ data tokens: Tokens from "./tokens.json"
 
 component App:
   state count = 0
-  resource lab = info() as shape Info
+  resource lab = open() as shape Opened
   action add:
     count = count + 1
   view:
     column width="100%" height="100%":
       if failed(lab):
         text("The lab did not open", testId="photos")
+      elif current(lab) && lab.error != none:
+        text(lab.error ?? "", testId="photos")
       elif current(lab):
         column flex=1 min-height=0 padding=16 gap=12 background-color=tokens.canvas:
           text(`${lab.photos} photos`, testId="photos", font-size=28, color=tokens.ink)

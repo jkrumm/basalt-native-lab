@@ -31,14 +31,12 @@ Exact builds apps from the checkout's sources, so the checkout is part of the pi
 
 ## lab-core bridge
 
-A direct Rust link. `arms/exact/hello/modules/lab` is an Exact module: `module.contract` declares `read info() -> Info`, and `rust/lib.rs` implements the generated `Operations` trait over `lab-core` by path, without `http`. Contract reads it as a resource. It links on macOS and the iPhone simulator. Nothing under `core/` changed, and `core/ffi` is not used (`modules/AUTHORING.md`, "Write a provider in Rust").
+A direct Rust link, without `core/ffi` and with nothing under `core/` changed. The spike's one call has since grown into the
+arm's module, `arms/exact/modules/lab`, which carries every core call; its `AGENTS.md` says what Exact asks of a provider in
+Rust (no linked module, no file read outside a named crate, no error text on Apple hosts).
 
-Two limits shape the bridge:
-
-- A provider crate may not read a file outside the local crates at build time, so neither the dataset manifest nor `core/theme` (which includes `tokens/out/themes.json`) can be compiled in. The manifest is read at run time from beside the dataset's images. The four colours are a copy in `arms/exact/hello/tokens.json`, which `make exact-tokens` compares with the token set.
-- A value crosses the bridge as a declared Contract type. Every core call an arm needs is one operation in `module.contract`.
-
-A simulator app's `HOME` is its container, so the provider takes the host's lab home from `SIMULATOR_HOST_HOME`. An iPhone device needs the dataset in the app, which is not solved here.
+A simulator app's `HOME` is its container, so the provider takes the host's lab home from `SIMULATOR_HOST_HOME`. An iPhone
+device needs the dataset's photos in the app, which the module does not solve.
 
 ## Views and accessibility
 

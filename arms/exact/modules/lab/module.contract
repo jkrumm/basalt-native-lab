@@ -1,0 +1,90 @@
+// The calls of core/ffi's LabCore. Every reply carries `error`, the core's message: on Apple hosts a provider's own Err
+// reaches the page only as "native provider declined the request". A reply with an error holds nothing else of use.
+// Reads are resources, writes are `async` (call them from a mutation, then `refresh` what they change).
+
+type Opened = { photos: number, cards: number, error: string? }
+
+type Photo = {
+  id: string,
+  url: string,
+  sha256: string,
+  bytes: number,
+  author: string,
+  authorUrl: string,
+  landingUrl: string,
+  licence: string,
+  title: string,
+}
+type Photos = { photos: Photo[], error: string? }
+type PhotoCount = { count: number, error: string? }
+type PhotoFound = { photo: Photo?, error: string? }
+type Thumb = { path: string, error: string? }
+
+type BoardColumn = { id: number, position: number, title: string }
+type Card = {
+  id: number,
+  columnId: number,
+  position: number,
+  title: string,
+  body: string,
+  label: string,
+  created: number,
+  estimate: number?,
+}
+type Columns = { columns: BoardColumn[], error: string? }
+type Cards = { cards: Card[], error: string? }
+type Done = { error: string? }
+type Duplicated = { id: number, error: string? }
+type Changed = { changed: bool, error: string? }
+
+type ChapterInfo = { file: string, title: string, words: number }
+type Chapter = { title: string, text: string }
+type Chapters = { chapters: ChapterInfo[], error: string? }
+type ChapterFound = { chapter: Chapter?, error: string? }
+type SeriesPoint = { date: string, value: number }
+type Series = { points: SeriesPoint[], error: string? }
+
+type Role = { id: string, hex: string }
+type Measure = { id: string, value: number }
+type Easing = { id: string, x1: number, y1: number, x2: number, y2: number }
+type ThemeSet = {
+  id: string,
+  dark: bool,
+  increasedContrast: bool,
+  roles: Role[],
+  scalars: Measure[],
+  easings: Easing[],
+}
+type ThemeSets = { sets: ThemeSet[], error: string? }
+type AccentSet = { set: string, roles: Role[] }
+type AccentPreset = { id: string, sets: AccentSet[] }
+type AccentPresets = { accents: AccentPreset[], error: string? }
+
+module:
+  // Opens the lab (every other call does so too) and counts it.
+  read open() -> Opened
+
+  read cataloguePage(offset: number, limit: number) -> Photos
+  read catalogueCount() -> PhotoCount
+  read photo(id: string) -> PhotoFound
+  // The JPEG file of the photo, its longer edge at most pixelSize device pixels. A stream of one value, so that decodes
+  // run on a pool, newest first: close the resource and a decode not yet started is dropped.
+  stream thumbPath(id: string, pixelSize: number): Thumb latest-value
+
+  read columns() -> Columns
+  read cards(columnId: number) -> Cards
+  async moveCard(id: number, toColumn: number, toPosition: number) -> Done
+  async renameCard(id: number, title: string) -> Done
+  async duplicateCard(id: number) -> Duplicated
+  async deleteCard(id: number) -> Done
+  // 0 to 13; a negative number clears it.
+  async setCardEstimate(id: number, estimate: number) -> Done
+  async undo() -> Changed
+  async redo() -> Changed
+
+  read readerChapters() -> Chapters
+  read readerChapter(index: number) -> ChapterFound
+  read readerSeries() -> Series
+
+  read themeSets() -> ThemeSets
+  read accentPresets() -> AccentPresets

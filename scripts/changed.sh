@@ -35,6 +35,8 @@ swift="$ffi arms/swift/Packages/ arms/swift/project.yml tokens/out/ dataset/mani
 case "$part" in
   core | core-apple) # include_str! of themes.json (core/theme); tests read dataset/
     reads="$rust scripts/step.sh core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;
+  exact-module) # arms/exact/modules/lab and what it compiles of the repo; tests read dataset/reader
+    reads="$rust scripts/step.sh arms/exact/modules/ core/ tokens/Cargo.toml tokens/covers.rs tokens/out/themes.json dataset/Cargo.toml dataset/corpus.rs dataset/reader/ mk/exact.mk" ;;
   harness) # tests hash dataset/manifest.json
     reads="$rust scripts/step.sh harness/sampler/ dataset/manifest.json mk/harness.mk" ;;
   hello)

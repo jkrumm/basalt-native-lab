@@ -13,6 +13,25 @@ exact-ios: ## The Exact hello built for the iPhone simulator, installing nothing
 exact-test: ## The Exact hello's headless test: the engine runs, the module is answered by the test
 	cd $(EXACT_APP) && ../../../scripts/exact.sh test app.test.contract
 
+# The arm's one module (arms/exact/modules/lab, read its AGENTS.md): the logic crate's lints and tests, no Exact needed. It
+# builds into core/target, where the core's dependencies already are; no seed holds its own crates, so none is stale.
+EXACT_LAB := arms/exact/modules/lab
+EXACT_LAB_CARGO := . scripts/lab-env.sh; CARGO_TARGET_DIR="$(CURDIR)/core/target" cargo
+.PHONY: exact-module-test exact-module-check gate-exact-module
+exact-module-test: ## The Exact module's Rust tests, on a temporary database
+	@scripts/target-seed.sh clone core
+	$(EXACT_LAB_CARGO) test --locked --manifest-path $(EXACT_LAB)/core/Cargo.toml
+
+exact-module-check: ## rustfmt, clippy (warnings are errors) and the tests of the Exact module
+	. scripts/lab-env.sh; cargo fmt --manifest-path $(EXACT_LAB)/core/Cargo.toml --check
+	. scripts/lab-env.sh; rustfmt --edition 2024 --check $(EXACT_LAB)/rust/lib.rs dataset/corpus.rs tokens/covers.rs
+	@scripts/target-seed.sh clone core
+	$(EXACT_LAB_CARGO) clippy --all-targets --locked --manifest-path $(EXACT_LAB)/core/Cargo.toml -- -D warnings
+	@$(MAKE) --no-print-directory exact-module-test
+
+gate-exact-module:
+	@scripts/changed.sh exact-module -- scripts/step.sh exact-module exact-module-check
+
 # In toolchain-check (check-fast and CI): the scripts parse and the hello's colours are the token set's, nothing of Exact
 # is downloaded.
 toolchain-check: exact-parse exact-tokens
