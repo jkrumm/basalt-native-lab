@@ -25,8 +25,12 @@ shift 2
 set -f # the list below holds patterns, never expanded against the tree
 
 # The one list of what each part reads. A new path dependency, include_str!, build.rs
-# input or file a test reads goes here. A path ending in / is a directory, a * matches any run of characters. This script
-# counts for every part, the toolchain pin for every Rust one.
+# input or file a test reads goes here. A path ending in / is a directory, a * matches any run of characters. Every part
+# reads this script, every Rust one the toolchain pin.
+# What stands between the two "lists:" lines is data, read per part: changed.sh itself counts for a part only when that part's
+# own list here, or anything outside them but a comment, differs from the merge base. So a new part starts nothing else.
+# It only assigns variables from "part" and reads nothing else of the script.
+# lists: begin
 all="rust-toolchain.toml .cargo/ scripts/changed.sh"
 rust="$all scripts/lab-env.sh scripts/target-seed.sh"
 # What the Swift package of the core is built from (mk/ffi.mk); both Swift apps link it and LabKit.
@@ -96,6 +100,30 @@ case "$part" in
   tauri) reads="$reads .github/workflows/tauri.yml" ;;
   core-apple | labdrive) reads="$reads .github/workflows/apple.yml" ;;
 esac
+# lists: end
+
+# view <script text>: all of it that counts for the part, its list and the logic. Fails where that cannot be told: a script
+# without the markers, or one that does not know the part. The parts "gate" and "hosted" test this script, so the whole of it
+# counts for them.
+view() {
+  local lists listed
+  [[ "$part" != gate && "$part" != hosted ]] || { printf '%s\n' "$1"; return; }
+  lists="$(sed -n '/^# lists: begin$/,/^# lists: end$/p' <<<"$1")"
+  [[ -n "$lists" ]] || return 1
+  listed="$(reads="" && eval "$lists" >/dev/null 2>&1 && echo $reads)" || return 1
+  [[ -n "$listed" ]] || return 1
+  echo "$listed"
+  sed -e '/^# lists: begin$/,/^# lists: end$/d' -e '/^[[:space:]]*#/d' -e '/^$/d' <<<"$1"
+}
+
+# Whether the change of this script since the merge base counts for the part; yes where that cannot be told.
+script_counts() {
+  local old new
+  old="$(git show "$base:scripts/changed.sh" 2>/dev/null)" || return 0
+  old="$(view "$old")" || return 0
+  new="$(view "$(<scripts/changed.sh)")" || return 0
+  [[ "$old" != "$new" ]]
+}
 
 # The stamp's path for the content of every file the part reads, staged, edited and new ones included; fails on a git error.
 stamp() {
@@ -106,9 +134,11 @@ stamp() {
   listed="$(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- $reads)" || return 1
   key="$({
     echo "$part ${*}"
+    # This script by what counts of it for the part, so a new part voids no other stamp.
+    view "$(<scripts/changed.sh)" || exit 1
     sw_vers -productVersion 2>/dev/null || true
     xcodebuild -version 2>/dev/null || true
-    listed="$(sort -u <<<"$listed")"
+    listed="$(sort -u <<<"$listed" | sed '\|^scripts/changed.sh$|d')"
     while IFS= read -r file; do
       if [[ -L "$file" ]]; then echo "$file link $(readlink "$file")"
       elif [[ -x "$file" ]]; then echo "$file x"
@@ -158,6 +188,7 @@ while IFS= read -r file; do
     [[ "$path" != */ ]] || path="$path*"
     # shellcheck disable=SC2053 # a pattern on purpose
     if [[ "$file" == $path ]]; then
+      [[ "$file" != scripts/changed.sh ]] || script_counts || break
       if proven="$(stamp "$@" 2>/dev/null)" && [[ -f "$proven" ]]; then
         say "$part: skipped, green on this content before ($(basename "$proven"))"
         exit 0

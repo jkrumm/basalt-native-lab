@@ -143,6 +143,11 @@ echo one >arms/tauri/app/a.rs && again skip
 scripts/changed.sh tauri -- sh -c 'echo three >arms/tauri/app/a.rs' && again run
 [[ "$(scripts/changed.sh --key tauri)" == "$(scripts/changed.sh --key tauri)" ]] || fail "--key is not stable"
 git checkout -q . && git clean -qfd -e node_modules
+# Another part's list voids no stamp; this part's list does.
+mkdir -p arms/tauri/app && echo four >arms/tauri/app/a.rs && again run
+sed -i.bak 's|arms/nitro/app/ |&arms/other/ |' scripts/changed.sh && rm scripts/changed.sh.bak && again skip
+sed -i.bak 's|arms/tauri/actions.json |&arms/other/ |' scripts/changed.sh && rm scripts/changed.sh.bak && again run
+git checkout -q . && git clean -qfd -e node_modules
 tested delivery arms/swift/arm-ios.toml run
 tested delivery arms/tauri/cef/arm.toml run
 tested delivery scripts/deploy.sh run

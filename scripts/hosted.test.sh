@@ -65,4 +65,32 @@ if hosted; then fail "one red of two passed"; fi
 cp "$tmp/gh.all" "$tmp/bin/gh"
 hosted || fail "the rerun is red"
 [[ "$(started)" == arm-rune ]] || fail "after one red, '$(started)' started, want arm-rune alone"
+# A change of changed.sh counts for a part by that part's own list, and for every part by the logic around the lists.
+base() { git push -q -f origin HEAD:refs/heads/master && git fetch -q origin; }
+change() { sed -i.bak "$1" scripts/changed.sh && rm scripts/changed.sh.bak && rm -rf .git/lab-proven; }
+base
+change 's|^  hosted) # scripts/hosted.test.sh$|  extra) reads="$rust arms/extra/" ;;\n&|'
+mkdir -p arms/extra && echo a >arms/extra/a.rs && commit part
+hosted || fail "a new part is red"
+[[ ! -s "$CALLS" ]] || fail "a new part started '$(started)'"
+change 's|^# changed.sh <part> .*|# reworded|'
+commit comment
+hosted || fail "a comment is red"
+[[ ! -s "$CALLS" ]] || fail "a comment started '$(started)'"
+change 's|arms/nitro/app/ |&arms/extra/ |'
+commit nitro-list
+hosted || fail "the nitro list is red"
+[[ "$(started)" == arm-nitro ]] || fail "the nitro list started '$(started)', want arm-nitro"
+change 's|^set -euo pipefail$|&\n:|'
+commit logic
+hosted || fail "the logic is red"
+every="arm-swift arm-rune arm-nsh arm-nitro expo tauri apple"
+[[ "$(started)" == "$every" ]] || fail "the logic started '$(started)', want '$every'"
+# Where the old script cannot answer, the part runs.
+change '/^# lists: begin$/d'
+commit unmarked && base
+change 's|^  hosted) # scripts/hosted.test.sh$|  more) reads="arms/extra/" ;;\n&|'
+commit more
+hosted || fail "an unmarked base is red"
+[[ "$(started)" == "$every" ]] || fail "an unmarked base started '$(started)', want '$every'"
 echo "hosted-test: ok"

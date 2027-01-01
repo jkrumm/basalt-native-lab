@@ -48,9 +48,9 @@ The NitroUI testability commands are in no gate (flaky on a hosted Mac): after a
 up to 45 min and holds no slot. `make apple` (every Apple suite) and `make build` (release builds) run them here, by hand
 only. Signed builds, device builds and measurements stay on the dev host.
 
-A part that was green on the same content of the files it reads, in any worktree of the last 7 days, is not run again, so a
-rebase over other work costs nothing. A new Apple suite is a part in `scripts/changed.sh`, a line of `suites` in
+A part that was green on the same content of the files it reads, in any worktree of the last 7 days, is not run again. A new Apple suite is a part in `scripts/changed.sh`, a line of `suites` in
 `scripts/hosted.sh` and a step of that workflow; a file its tests read and the list omits is a hole in the gate.
+A change of `scripts/changed.sh` counts for a part only where its list or the logic around the lists changed (`gate`, `hosted`: any change).
 `make check`, CI and a checkout without origin/master run every local part; `make hosted` follows the branch's change
 under `make check` too, and takes every suite only without origin/master.
 
