@@ -20,6 +20,8 @@ arms/tauri/*/gen/
 probes/*/*/gen/
 probes/nsh/app/.nsh/
 probes/nsh/app/.build/
+# arms/exact: Exact's build output and session state.
+.exact/
 probes/expo/app/ios/
 probes/expo/app/.expo/
 # scripts/campaign.sh: keeps prune-build off this checkout between verbs

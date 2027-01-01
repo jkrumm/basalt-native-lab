@@ -1,0 +1,4 @@
+# The one Expo Exact commit this arm builds with (github.com/expo/exact). It moves only in a row that names the bump.
+commit = "96889a9cded0507052f69af4156e39f217406ba0"
+# rust-toolchain.toml of that commit; scripts/exact.sh builds with this Rust, not the repo's.
+rust = "1.100.1"

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# exact.sh <args..>: the `exact` CLI of the commit in arms/exact/pin.toml. The first call clones Exact into
+# BASALT_LAB_HOME/exact/<commit> (default ~/BasaltLab) and builds the CLI into that folder: nothing on PATH, nothing in
+# ~/.cargo/bin. Exact builds apps from that checkout's sources, so a checkout on another commit is refused.
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lab-env.sh
+source "$repo/scripts/lab-env.sh"
+pin() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" "$repo/arms/exact/pin.toml"; }
+commit="$(pin commit)"
+rust="$(pin rust)"
+[[ -n "$commit" && -n "$rust" ]] || { echo "exact: arms/exact/pin.toml names no commit or rust" >&2; exit 1; }
+base="${BASALT_LAB_HOME:-$HOME/BasaltLab}/exact"
+dir="$base/$commit"
+
+if [[ ! -d "$dir/.git" ]]; then
+  git init -q "$dir"
+  git -C "$dir" remote add origin https://github.com/expo/exact.git
+  git -C "$dir" fetch -q --depth 1 origin "$commit"
+  git -C "$dir" checkout -q --detach FETCH_HEAD
+fi
+head="$(git -C "$dir" rev-parse HEAD)"
+[[ "$head" == "$commit" ]] || { echo "exact: $dir is on $head, pin.toml says $commit" >&2; exit 1; }
+
+# Rustup takes this over every rust-toolchain.toml, the app's repo included: Exact is built with its own Rust.
+export RUSTUP_TOOLCHAIN="$rust"
+export EXACT_NATIVE_CACHE="$base/cache"
+cli="$dir/target/lab/bin/exact"
+if [[ ! -x "$cli" ]]; then
+  rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy,rust-src \
+    --target wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim >&2
+  (cd "$dir" && bun install --frozen-lockfile >&2 &&
+    CARGO_TARGET_DIR="$dir/target/lab-build" cargo install --locked --path cli --root "$dir/target/lab" >&2)
+fi
+exec "$cli" "$@"

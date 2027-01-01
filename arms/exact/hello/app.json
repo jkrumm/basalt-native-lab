@@ -1,0 +1,26 @@
+{
+  "app": {
+    "id": "com.jkrumm.basaltlab.exact.hello",
+    "name": "Lab Hello"
+  },
+  "host": {
+    "ios": {
+      "minimumOS": "18.0"
+    },
+    "macos": {
+      "minimumOS": "15.0",
+      "window": {
+        "height": 760,
+        "minHeight": 420,
+        "minWidth": 320,
+        "width": 480
+      }
+    }
+  },
+  "id": "com.jkrumm.basaltlab.exact.hello",
+  "name": "Lab Hello",
+  "packages": [
+    "local/lab"
+  ],
+  "short_name": "Lab Hello"
+}

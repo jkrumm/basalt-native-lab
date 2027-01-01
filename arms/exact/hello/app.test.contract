@@ -1,0 +1,6 @@
+// Runs without a host (`exact test app.test.contract`): the test answers the module, so no lab-core and no dataset.
+test "The count button counts":
+  answer source "info" with {"photos": 10000}
+  expect text "photos" == "10000 photos"
+  tap "count"
+  expect name "count" == "Count 1"
