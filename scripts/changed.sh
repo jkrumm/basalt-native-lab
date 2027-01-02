@@ -35,7 +35,7 @@ all="rust-toolchain.toml .cargo/ scripts/changed.sh"
 rust="$all scripts/lab-env.sh scripts/target-seed.sh"
 # What the Swift package of the core is built from (mk/ffi.mk); both Swift apps link it and LabKit.
 ffi="$rust core/ tokens/out/themes.json mk/ffi.mk scripts/apple-slot scripts/xcode-shim/"
-swift="$ffi arms/swift/Packages/ arms/swift/project.yml arms/swift/.swift-format arms/swift/arm*.toml arms/swift/hello/ arms/swift/device.sh tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
+swift="$ffi arms/nitro/testability/slim-sim.sh arms/swift/Packages/ arms/swift/project.yml arms/swift/.swift-format arms/swift/arm*.toml arms/swift/hello/ arms/swift/device.sh tokens/out/ dataset/manifest.json dataset/reader/ mk/swift.mk"
 case "$part" in
   core | core-apple) # include_str! of themes.json (core/theme); tests read dataset/
     reads="$rust scripts/step.sh core/ tokens/out/themes.json dataset/ mk/core.mk mk/ci.mk" ;;

@@ -29,6 +29,9 @@ jobs:
   swift:
     runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      # One boot for the phone tests and the iPhone verbs: without factory, apple-slot shuts the simulator down after each step.
+      KEEP_SIM: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,4 +40,6 @@ jobs:
         with:
           workspaces: core
       - run: brew install xcodegen
+      # Before the first boot: the kept simulator shares the Mac with the builds that follow.
+      - run: arms/nitro/testability/slim-sim.sh
       - run: make ffi-swift-test swift-build-mac swift-test swift-test-phone swift-lint swift-testability

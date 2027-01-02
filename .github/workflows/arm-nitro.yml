@@ -51,6 +51,8 @@ jobs:
       # Xcode's compilation cache (arms/nitro/build.sh).
       LAB_CAS: /Users/runner/work/lab-cas
       LAB_LOG: /Users/runner/work/lab-log
+      # One boot for the three verbs: without factory, apple-slot shuts the simulator down after each step.
+      KEEP_SIM: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

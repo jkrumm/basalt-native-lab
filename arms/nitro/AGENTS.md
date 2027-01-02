@@ -31,7 +31,7 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
 - iOS 27 never calls an app with a context menu up idle, and XCUITest sits out 60 s per event: in `Headless.swift` every
   event on a menu goes through `menu(on:)`, which skips that wait and pauses instead.
 - `testability/slim-sim.sh` is for the hosted Mac: it switches off the simulator's background services before its first
-  boot, without which the tests starve there. Never run it against the dev host's simulator.
+  boot, without which the tests starve there; `arm-swift.yml` runs it too. Never run it against the dev host's simulator.
 - Before a Photos grid, signpost or control change, read `spec/comparability.md`.
 - Thumbnails: `ios/photos/Thumbs.swift` decodes 4 at a time off the main thread, newest request first, so visible cells go
   before those scrolled past. `Image` takes them through an `ImageLoader` that caches nothing.
