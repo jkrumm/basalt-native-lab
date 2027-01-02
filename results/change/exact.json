@@ -10,5 +10,13 @@
   "lines_removed": 11,
   "lines": 128,
   "spec_correct_at_green": true,
-  "fixes": []
+  "fixes": [
+    {
+      "sha": "7e3afdaa63ba3f9062965b8c90dd1e9cb25b7abc",
+      "files": 1,
+      "lines_added": 3,
+      "lines_removed": 1,
+      "lines": 4
+    }
+  ]
 }
