@@ -44,7 +44,18 @@ type Chapter = { title: string, text: string }
 type Chapters = { chapters: ChapterInfo[], error: string? }
 type ChapterFound = { chapter: Chapter?, error: string? }
 type SeriesPoint = { date: string, value: number }
-type Series = { points: SeriesPoint[], error: string? }
+type Series = { points: SeriesPoint[], low: number, high: number, error: string? }
+
+// The corpus as the Reader draws it. A section is one row of its list; a piece is one `text`: a block's inline Markdown,
+// what it reads as (decorations count in that string) and, for code, its highlighting in UTF-16 units.
+type ReaderSpan = { name: string, start: number, end: number }
+type ReaderPiece = { id: number, md: string, plain: string, spans: ReaderSpan[] }
+// `kind`: heading, paragraph, item, code, head or row (of a table). `id` counts within its section.
+type ReaderBlock = { id: number, kind: string, quote: bool, level: number, marker: string, pieces: ReaderPiece[] }
+type ReaderSection = { key: string, level: number, title: string, blocks: ReaderBlock[] }
+type ReaderDocument = { sections: ReaderSection[], error: string? }
+type ReaderHit = { section: number, block: number, piece: number, start: number, end: number }
+type ReaderFound = { count: number, index: number, hit: ReaderHit?, error: string? }
 
 type Role = { id: string, hex: string }
 type Measure = { id: string, value: number }
@@ -90,6 +101,9 @@ module:
   read readerChapters() -> Chapters
   read readerChapter(index: number) -> ChapterFound
   read readerSeries() -> Series
+  read readerDocument() -> ReaderDocument
+  // Match `index` of `query`, ignoring case; `index` wraps. Answered to a mutation, whose `then` scrolls to it.
+  async readerFind(query: string, index: number) -> ReaderFound
 
   read themeSets() -> ThemeSets
   read accentPresets() -> AccentPresets

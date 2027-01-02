@@ -1,0 +1,35 @@
+// The line chart of series.csv with its axes and a readout under the pointer or finger (R3). Contract has no chart, so
+// the line is one SVG path and the labels are text.
+use SeriesPoint from "local/lab"
+
+component ReaderChart(points: SeriesPoint[], low: number, high: number):
+  derive days = points.slice(0, 400)
+  state width = 0
+  state at = -1
+  derive span = high > low ? high - low : 1
+  // x in steps of 2, so the 365 days fill the viewBox of 728.
+  derive line = days.map((p, i) => `${i == 0 ? "M" : "L"}${i * 2} ${156 - (p.value - low) / span * 152}`).join("")
+  derive readout = at < 0 ? `${points.length} daily values` : `${points.at(at)?.date ?? ""}: ${points.at(at)?.value ?? 0}`
+  action sized(w: number, h: number):
+    width = w
+  action probe(e: PointerEvent):
+    if width > 0 && points.length > 0:
+      at = max(0, min(points.length - 1, floor(e.offsetX / width * points.length)))
+  view:
+    column testId="reader-chart" width="100%" max-width=760 align-self="center" padding="16px 24px" gap=6 box-sizing="border-box":
+      text readout testId="reader-readout" font="-exact-footnote" color="ink.ink-muted"
+      row gap=8:
+        column justify-content="space-between" height=160 width="2.75rem" font="-exact-caption1" color="ink.ink-muted":
+          text `${floor(high)}`
+          text `${floor((low + high) / 2)}`
+          text `${floor(low)}`
+        column flex=1 min-width=0 height=160 position="relative":
+          svg width="100%" height=160 viewBox="0 0 728 160" preserveAspectRatio="none" aria-label="Daily values over one year":
+            path d=line stroke="viz.chart-1" stroke-width=2 fill="none"
+            if at >= 0:
+              line x1=at * 2 x2=at * 2 y1=0 y2=160 stroke="viz.line" stroke-width=1
+          box testId="reader-plot" position="absolute" inset=0 resize=sized pointerdown=probe pointermove=probe
+      row justify-content="space-between" padding-left=52 font="-exact-caption1" color="ink.ink-muted":
+        text points.at(0)?.date ?? ""
+        text points.at(floor(points.length / 2))?.date ?? ""
+        text points.at(points.length - 1)?.date ?? ""

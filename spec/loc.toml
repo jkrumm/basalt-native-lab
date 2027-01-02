@@ -241,7 +241,11 @@ photos = [
   "arms/exact/modules/lab/core/src/window.rs",
 ]
 board = ["arms/exact/app/pages/board.contract"]
-reader = ["arms/exact/app/pages/reader.contract"]
+reader = [
+  "arms/exact/app/pages/reader*.contract",
+  "arms/exact/modules/lab/core/src/text.rs",
+  "arms/exact/modules/lab/core/src/text/*.rs",
+]
 theme = [
   "arms/exact/app/pages/theme.contract",
   "arms/exact/app/components/theme-*.contract",

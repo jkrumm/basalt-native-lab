@@ -5,6 +5,7 @@
 //! core's message.
 
 mod pool;
+mod text;
 mod theme_sets;
 mod window;
 
@@ -20,6 +21,7 @@ pub use lab_core::board::{Card, Column};
 pub use lab_core::photos::Photo;
 pub use lab_core::reader::{Chapter, SeriesPoint};
 pub use pool::Pool;
+pub use text::{Block, Found, Hit, Kind, Piece, Section, Span, blocks, find, sections};
 pub use theme_sets::{AccentPreset, AccentSet, Easing, Measure, Role, ThemeSet, accents, sets};
 pub use window::{Thumbnail, Window};
 
@@ -85,6 +87,8 @@ pub struct Lab {
     names: Mutex<HashMap<(String, i64), String>>,
     /// Read on first use and kept: the corpus never changes under a running app.
     chapters: OnceLock<Vec<reader::Chapter>>,
+    /// The corpus as the Reader draws it, made on first use.
+    sections: OnceLock<Vec<Section>>,
 }
 
 fn message(e: impl Display) -> String {
@@ -128,6 +132,7 @@ impl Lab {
             cache,
             names: Mutex::default(),
             chapters: OnceLock::new(),
+            sections: OnceLock::new(),
         }))
     }
 
@@ -255,6 +260,20 @@ impl Lab {
             .get(natural::<usize>(index)?)
             .cloned()
             .ok_or_else(|| format!("chapter {index} not found"))
+    }
+
+    /// The whole corpus as the Reader draws it.
+    pub fn reader_document(&self) -> Result<&[Section], String> {
+        if let Some(sections) = self.sections.get() {
+            return Ok(sections);
+        }
+        let made = text::sections(self.corpus()?.iter().map(|c| c.text.as_str()));
+        Ok(self.sections.get_or_init(|| made))
+    }
+
+    /// Match `index` of `query` in [`Lab::reader_document`], ignoring case; `index` wraps at both ends.
+    pub fn reader_find(&self, query: &str, index: i64) -> Result<Found, String> {
+        Ok(text::find(self.reader_document()?, query, index))
     }
 
     /// The daily points of the reader's chart.

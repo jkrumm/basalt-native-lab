@@ -403,7 +403,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | Item | Mark | Note |
 |-|-|-|
 | SH1 | done | The window's own sidebar (NSSplitView) from the `tablist` with `toolbarPlacement="sidebar-adaptable"`. Seen on the mini's screen |
-| SH2 | done | The page’s `header` as the window toolbar, with a search field and the scheme button. Seen on the mini’s screen; the search filters Photos by title and author |
+| SH2 | done | The page’s `header` as the window toolbar, with a search field and the scheme button. Seen on the mini’s screen; the search filters Photos by title and author, and the Reader searches by its text |
 | SH3 | done | The system's status item (`-exact-menu="status"`) with the counts, Open and Quit. The counts read from the app, the menu not yet opened on screen |
 | SH4 | done | Menu items with key equivalents for every action of the shell; screen rows add theirs. Each shortcut answers in the hidden app, the menus not yet opened on screen |
 | SH5 | n/a | |
@@ -423,12 +423,12 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | The corpus as one row per heading section in a virtualized `list`; headings, lists, tables, quotes and code are Contract elements built from blocks the core parses. Seen in the debug build |
+| R2 | done | The core highlights Rust and TypeScript into coloured spans. The corpus has no TypeScript fence; a core test covers it |
+| R3 | own-drawn | Contract has no chart: one SVG path with text axis labels, and a readout and rule under a dragged pointer |
+| R4 | done | `user-select="text"` on the list: per Exact's docs a selection crosses paragraphs and chapters, rows off screen included. No selection was dragged or copied here |
+| R5 | own-drawn | The toolbar's search field with our own count, next and previous (Cmd-G, Cmd-Shift-G); the match is highlighted and scrolled into view. IME input not tried |
+| R6 | done | Level-1 and level-2 headings in a panel over the text; a row jumps with `scrollIntoView` |
 | T1 | done | `setScheme` with light, dark and system, from the Theme panel and the toolbar button. Light and dark seen on screen and in a snapshot |
 | T2 | done | On, off or the system’s answer (`exactViewport().prefersContrast`) picks one of the four sets through the `increased` mode of app.forma. On and off seen in a snapshot of the hidden app; the system’s Increase Contrast was not switched |
 | T3 | done | The default brand and the five shipped presets through the `accent` mode of app.forma, and `accent-color` on the root; a colour role such as `AccentColor` may not vary by a mode. Default and violet seen on screen. The window’s sidebar and toolbar keep the Mac’s own system accent |
@@ -442,7 +442,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | Item | Mark | Note |
 |-|-|-|
 | SH1 | done | The system tab bar from the same `tablist` as the Mac's sidebar; every tab opens its page. Seen in the simulator, not on a phone |
-| SH2 | done | The page’s `header` as the navigation bar with a large title, the system search field and the scheme button. Seen in the simulator; the search filters Photos by title and author |
+| SH2 | done | The page’s `header` as the navigation bar with a large title, the system search field and the scheme button. Seen in the simulator; the search filters Photos by title and author, and the Reader searches by its text |
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | done | A page presented as the system sheet: opens at medium, drags to large, closes with Done. It holds the photo’s info. Seen in the simulator |
@@ -462,12 +462,12 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | B5 | todo | |
 | B6 | todo | |
 | B7 | todo | |
-| R1 | todo | |
-| R2 | todo | |
-| R3 | todo | |
-| R4 | todo | |
-| R5 | todo | |
-| R6 | todo | |
+| R1 | done | The corpus as one row per heading section in a virtualized `list`; headings, lists, quotes and code are Contract elements built from blocks the core parses. Seen in the simulator, not on a phone |
+| R2 | done | The core highlights Rust and TypeScript into coloured spans. The corpus has no TypeScript fence; a core test covers it |
+| R3 | own-drawn | Contract has no chart: one SVG path with text axis labels. The readout under a finger was not touched in the simulator |
+| R4 | done | `user-select="text"` on each section's column: per Exact's docs a selection crosses the paragraphs of one section, not two sections or chapters (iOS refuses it on a `list`). Not tried by hand |
+| R5 | own-drawn | The navigation bar's search field with our own count, next and previous; the match is highlighted and scrolled into view. IME input not tried |
+| R6 | done | Level-1 and level-2 headings in a panel over the text; a row jumps with `scrollIntoView`, repeated 200 ms later because the first one aims by estimated row heights and stops short |
 | T1 | done | `setScheme` with light, dark and system, from the Theme panel and the navigation bar button. The system setting seen followed in the simulator, not on a phone |
 | T2 | done | On, off or the system’s answer over the four sets. The system’s Increase Contrast seen followed in the simulator; on and off only in the headless tests |
 | T3 | done | The same `accent` mode as on the Mac; the tab bar takes the brand colour. Seen in the simulator with the default accent; another preset only in the headless tests, not on a phone |

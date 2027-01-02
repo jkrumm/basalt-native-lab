@@ -1,0 +1,42 @@
+// One row of the Reader's list: the blocks under one heading (R1), code highlighted (R2), the current match marked (R5).
+// The column lets a selection cross its paragraphs (R4).
+use ReaderSection, ReaderBlock, ReaderPiece, ReaderHit from "local/lab"
+
+decoration kw color="light-dark(#306495, #a2c3f0)"
+decoration ty color="light-dark(#875600, #f3b148)"
+decoration fun color="light-dark(#7343bd, #ceb8e6)"
+decoration str color="light-dark(#246d42, #65d38d)"
+decoration num color="light-dark(#aa3636, #ffa59c)"
+decoration com color="light-dark(#656569, #a1a1a5)"
+decoration found background-color="light-dark(#ffe08a, #7a5c00)"
+
+// What is painted on a piece: its highlighting, then the match, which wins where they meet.
+fn painted(piece: ReaderPiece, mark: ReaderHit?) -> TextDecorations = TextDecorations(value=piece.plain, spans=piece.spans.slice(0, 2000).map(s => TextDecorationSpan(name=s.name, start=s.start, end=s.end)).concat((mark?.piece ?? -1) == piece.id ? [TextDecorationSpan(name="found", start=mark?.start ?? 0, end=mark?.end ?? 0)] : []))
+
+component ReaderSectionRow(section: ReaderSection, mark: ReaderHit?):
+  view:
+    column testId=`row-${section.key}` width="100%" max-width=760 align-self="center" padding="8px 24px" gap=10 box-sizing="border-box" user-select="text":
+      for b in section.blocks.slice(0, 500) key=b.id:
+        ReaderBlockView(block=b, mark=mark)
+
+component ReaderBlockView(block: ReaderBlock, mark: ReaderHit?):
+  view:
+    column border-left=(block.quote ? "3px solid light-dark(#a5a5a9, #59595c)" : "none") padding-left=(block.quote ? 12 : 0):
+      if block.kind == "heading":
+        for p in block.pieces.slice(0, 16) key=p.id:
+          text p.md markup="markdown" decorations=painted(p, mark) role="heading" aria-level=block.level font=(block.level == 1 ? "-exact-title1" : block.level == 2 ? "-exact-title2" : "-exact-headline") padding-top=8
+      elif block.kind == "code":
+        for p in block.pieces.slice(0, 16) key=p.id:
+          text p.md decorations=painted(p, mark) white-space="pre-wrap" font-family="ui-monospace, monospace" font-size=13 line-height=1.45 background-color="surface.inset" border-radius=8 padding=12
+      elif block.kind == "item":
+        row gap=8 padding-left=block.level * 22:
+          text block.marker width="1.4rem" color="ink.ink-muted" user-select="none"
+          for p in block.pieces.slice(0, 16) key=p.id:
+            text p.md markup="markdown" decorations=painted(p, mark) flex=1 min-width=0
+      elif block.kind == "head" || block.kind == "row":
+        row gap=12 padding="4px 0" border-bottom="1px solid light-dark(#a5a5a9, #59595c)" font-weight=(block.kind == "head" ? 600 : 400):
+          for p in block.pieces.slice(0, 16) key=p.id:
+            text p.md markup="markdown" decorations=painted(p, mark) flex=1 flex-basis=0 min-width=0
+      else:
+        for p in block.pieces.slice(0, 16) key=p.id:
+          text p.md markup="markdown" decorations=painted(p, mark) line-height=1.55

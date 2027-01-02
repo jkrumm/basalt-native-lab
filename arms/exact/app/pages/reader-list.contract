@@ -1,0 +1,4 @@
+// The list's own selection (R4). Only macOS selects through the rows of a list; iOS takes no `user-select` there, so a
+// selection stays inside one section's column. The Mac reads reader-list.macos.contract.
+style ReaderList:
+  min-width=0

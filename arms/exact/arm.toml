@@ -32,6 +32,9 @@ viewer.image = [0.1563, 0.1175, 0.8437, 0.7825]
 # 986 points apart, 14.5 cells of 68: a drag from end to start scrubs 14 photos.
 viewer.filmstrip.start = [0.2156, 0.95]
 viewer.filmstrip.end = [0.9859, 0.95]
+reader.body = [0.3, 0.118, 0.556, 0.882]
+reader.paragraph.start = [0.303, 0.951]
+reader.paragraph.end = [0.373, 0.978]
 
 [kpi_build]
 debug_build = "scripts/exact-build.sh debug exact-mac"

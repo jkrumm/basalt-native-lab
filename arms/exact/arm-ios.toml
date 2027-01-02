@@ -30,6 +30,9 @@ photos.cell = [0.123, 0.31]
 viewer.image = [0.0, 0.33, 1.0, 0.48]
 viewer.filmstrip.start = [0.10, 0.868]
 viewer.filmstrip.end = [0.90, 0.868]
+reader.body = [0.0, 0.31, 1.0, 0.58]
+reader.paragraph.start = [0.084, 0.79]
+reader.paragraph.end = [0.31, 0.88]
 
 [kpi_build]
 debug_build = "scripts/exact-build.sh unsigned exact-ios"

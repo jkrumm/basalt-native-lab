@@ -1,19 +1,107 @@
-// Reader: a placeholder until its own row fills it.
+// The Reader (R1 to R6): the chart, then the whole corpus as sections in one virtualized list, the contents beside it.
 use port-mark from "local/port"
+use readerDocument, readerSeries, readerFind, ReaderDocument, Series, ReaderSection, ReaderFound from "local/lab"
 use PageBar from "../components/page-bar.contract"
+use ReaderChart from "./reader-chart.contract"
+use ReaderSectionRow from "./reader-section.contract"
+use { ReaderList } from "./reader-list.contract" by platform
+
+type Page = { platform: string }
+
+// The row of the chart, which is no section of the book.
+fn chartRow() -> ReaderSection = ReaderSection(key="chart", level=0, title="", blocks=[])
+
+// The rows of the list: the sections, with the one that holds the match cut before its block, so a jump lands on it.
+fn cut(sections: ReaderSection[], at: number, block: number) -> ReaderSection[] = block <= 0 ? sections : sections.slice(0, at).concat(sections.slice(at, at + 1).map(s => ReaderSection(key=s.key, level=s.level, title=s.title, blocks=s.blocks.slice(0, block)))).concat(sections.slice(at, at + 1).map(s => ReaderSection(key=`${s.key}~`, level=s.level, title=s.title, blocks=s.blocks.slice(block, s.blocks.length)))).concat(sections.slice(at + 1, sections.length))
 
 component Reader:
   state query = ""
   state reactions = 0
+  state contents = false
+  state visited = false
+  state aim = ""
+  state jumps = 0
   inject:
     libraryReady: bool
     shown: string
+  resource page = exactPage() as shape Page
+  resource document = readerDocument() when libraryReady && visited as shape ReaderDocument
+  resource series = readerSeries() when libraryReady && visited as shape Series
+  mutation found as shape ReaderFound then landed
+  // The caps only bound the evaluation: the book is 64 sections.
+  derive sections = current(document) ? document.sections.slice(0, 500) : []
+  derive hit = query == "" ? none : found?.hit
+  derive rows = [chartRow()].concat(cut(sections, hit?.section ?? 0, hit?.block ?? 0))
+  derive headings = sections.filter(s => s.level <= 2)
+  derive matches = query == "" ? "" : pending(found) ? "Searching" : (found?.count ?? 0) == 0 ? "No matches" : `${(found?.index ?? 0) + 1} of ${found?.count ?? 0}`
+  action arrive:
+    visited = true
   action search(value: string):
     query = value
     reactions = reactions + 1
+    if value != "":
+      send found = readerFind(query=value, index=0)
+  action next:
+    if query != "":
+      reactions = reactions + 1
+      send found = readerFind(query=query, index=(found?.index ?? 0) + 1)
+  action previous:
+    if query != "":
+      reactions = reactions + 1
+      send found = readerFind(query=query, index=(found?.index ?? 0) - 1)
+  action landed(reply: ReaderFound):
+    if (reply.count) > 0:
+      land(`s${reply.hit?.section ?? 0}${(reply.hit?.block ?? 0) > 0 ? "~" : ""}`)
+  action toggleContents:
+    contents = !contents
+    reactions = reactions + 1
+  action jump(key: string):
+    contents = false
+    reactions = reactions + 1
+    land(key)
+  // A long jump aims by estimated row heights and stops short on the iPhone, so it scrolls again once the rows
+  // there are measured.
+  action land(key: string):
+    aim = key
+    jumps = jumps + 1
+    scrollIntoView("reader-list", key, block="start", behavior="instant")
+  action settle:
+    scrollIntoView("reader-list", aim, block="start", behavior="instant")
+    aim = ""
+  task again when aim != "" key=`${jumps}`:
+    after(200, settle)
+  // The book is read at the first visit, not at the launch, and stays when another tab is picked.
+  task visit when shown == "reader" key=shown:
+    change(arrive)
   view:
     column testId="page-reader" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
       PageBar(title="Reader", screen="reader", query=query, search=search)
-      column flex=1 align-items="center" justify-content="center" gap=12:
-        text "Reader" font="-exact-title2" testId="title-reader"
-      port-mark screen="reader" ready=(libraryReady && shown == "reader") reaction=reactions width=0 height=0 aria-hidden=true
+      row align-items="center" gap=8 padding="0 16px 8px":
+        button "Contents" press=toggleContents aria-expanded=contents testId="toc-toggle"
+        column flex=1
+        if query != "":
+          text matches testId="find-count" color="ink.ink-muted"
+          button press=previous aria-label="Previous match" testId="find-previous":
+            image "symbol:sf/chevron.up"
+          button press=next aria-label="Next match" testId="find-next":
+            image "symbol:sf/chevron.down"
+      // The contents lie over the text, so opening them lays the book out again nowhere, on the iPhone neither.
+      row flex=1 min-height=0 position="relative":
+        list id="reader-list" testId="reader-list" virtualized=true listStyle="none" class=ReaderList flex=1 height="100%" estimated-item-height=400:
+          for s in rows key=s.key:
+            column width="100%":
+              if s.key == "chart":
+                if current(series):
+                  ReaderChart(points=series.points, low=series.low, high=series.high)
+              else:
+                ReaderSectionRow(section=s, mark=hit)
+        if contents:
+          column position="absolute" top=0 bottom=0 right=0 width="18rem" background-color="surface.canvas":
+            list virtualized=true listStyle="none" testId="toc" height="100%" estimated-item-height=32:
+              for s in headings key=s.key:
+                button s.title press=jump(s.key) testId=`toc-${s.key}` text-align="left" appearance="none" padding="6px 12px" padding-left=(s.level == 1 ? 12 : 28) font-weight=(s.level == 1 ? 600 : 400)
+      if page.platform == "macos":
+        button "Find Next" -exact-menu="edit only" aria-keyshortcuts="Mod+G" press=next
+        button "Find Previous" -exact-menu="edit only" aria-keyshortcuts="Mod+Shift+G" press=previous
+        button "Table of Contents" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+T" press=toggleContents
+      port-mark screen="reader" ready=(current(document) && current(series) && shown == "reader") reaction=reactions width=0 height=0 aria-hidden=true

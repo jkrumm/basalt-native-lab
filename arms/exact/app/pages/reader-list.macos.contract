@@ -1,0 +1,4 @@
+// See reader-list.contract: on the Mac a selection goes through the rows and stays while they scroll away.
+style ReaderList:
+  min-width=0
+  user-select="text"

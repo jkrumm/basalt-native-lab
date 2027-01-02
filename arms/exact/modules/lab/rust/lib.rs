@@ -34,6 +34,44 @@ impl Provider {
     }
 }
 
+fn section_of(section: &exact_lab::Section) -> ReaderSection {
+    ReaderSection {
+        key: section.key.clone(),
+        level: number(section.level),
+        title: section.title.clone(),
+        blocks: section
+            .blocks
+            .iter()
+            .enumerate()
+            .map(|(id, block)| ReaderBlock {
+                id: number(id),
+                kind: block.kind.name().to_owned(),
+                quote: block.quote,
+                level: number(block.level),
+                marker: block.marker.clone(),
+                pieces: block
+                    .pieces
+                    .iter()
+                    .map(|piece| ReaderPiece {
+                        id: number(piece.id),
+                        md: piece.md.clone(),
+                        plain: piece.plain.clone(),
+                        spans: piece
+                            .spans
+                            .iter()
+                            .map(|span| ReaderSpan {
+                                name: span.name.to_owned(),
+                                start: number(span.start),
+                                end: number(span.end),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+    }
+}
+
 /// A reply's value and error out of the core's result.
 fn split<T>(result: Result<T, String>) -> (Option<T>, Option<String>) {
     match result {
@@ -372,15 +410,56 @@ impl Operations for Provider {
 
     fn reader_series(&mut self, context: &Context, _: ReaderSeriesArgs) -> Result<Series, String> {
         let (points, error) = split(self.lab(context).and_then(|lab| lab.reader_series()));
+        let points = points.unwrap_or_default();
+        let values = || points.iter().map(|p| p.value);
         Ok(Series {
+            low: values().reduce(f64::min).unwrap_or_default(),
+            high: values().reduce(f64::max).unwrap_or_default(),
             points: points
-                .unwrap_or_default()
                 .into_iter()
                 .map(|p| SeriesPoint {
                     date: p.date,
                     value: p.value,
                 })
                 .collect(),
+            error,
+        })
+    }
+
+    fn reader_document(
+        &mut self,
+        context: &Context,
+        _: ReaderDocumentArgs,
+    ) -> Result<ReaderDocument, String> {
+        let (sections, error) = split(self.lab(context).and_then(|lab| {
+            lab.reader_document()
+                .map(|s| s.iter().map(section_of).collect())
+        }));
+        Ok(ReaderDocument {
+            sections: sections.unwrap_or_default(),
+            error,
+        })
+    }
+
+    fn reader_find(
+        &mut self,
+        context: &Context,
+        args: ReaderFindArgs,
+    ) -> Result<ReaderFound, String> {
+        let (found, error) = split(
+            self.lab(context)
+                .and_then(|lab| lab.reader_find(&args.query, whole(args.index)?)),
+        );
+        Ok(ReaderFound {
+            count: found.map_or(0.0, |f| number(f.count)),
+            index: found.map_or(0.0, |f| number(f.index)),
+            hit: found.and_then(|f| f.hit).map(|h| ReaderHit {
+                section: number(h.section),
+                block: number(h.block),
+                piece: number(h.piece),
+                start: number(h.start),
+                end: number(h.end),
+            }),
             error,
         })
     }
