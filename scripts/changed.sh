@@ -75,6 +75,8 @@ case "$part" in
     reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-*.sh scripts/apple-slot scripts/xcode-shim/" ;;
   exact) # make exact-check: checks the contracts and runs the headless tests, compiles nothing of Apple's
     reads="scripts/changed.sh scripts/lab-env.sh scripts/arms.sh scripts/exact.sh scripts/exact-build.sh tokens/out/themes.json arms/exact/ mk/exact.mk" ;;
+  exact-apple) # what arm-exact.yml compiles: the apps, their module and the core behind it
+    reads="$all scripts/lab-env.sh scripts/apple-slot scripts/xcode-shim/ scripts/arms.sh scripts/exact.sh scripts/exact-build.sh core/ tokens/out/ tokens/Cargo.toml tokens/covers.rs dataset/manifest.json dataset/reader/ dataset/Cargo.toml dataset/corpus.rs arms/exact/ mk/exact.mk" ;;
   hosted) # scripts/hosted.test.sh
     reads="scripts/changed.sh scripts/hosted.sh scripts/hosted.test.sh mk/hosted.mk" ;;
   delivery) # scripts/deliver.test.sh reads the arm files
@@ -98,6 +100,7 @@ case "$part" in
   rune) reads="$reads .github/workflows/arm-rune.yml" ;;
   nsh) reads="$reads .github/workflows/arm-nsh.yml" ;;
   nitro) reads="$reads .github/workflows/arm-nitro.yml" ;;
+  exact-apple) reads="$reads .github/workflows/arm-exact.yml" ;;
   expo) reads="$reads .github/workflows/expo.yml" ;;
   tauri) reads="$reads .github/workflows/tauri.yml" ;;
   core-apple | labdrive) reads="$reads .github/workflows/apple.yml" ;;

@@ -1,0 +1,102 @@
+name: arm-exact
+
+# The Expo Exact arm on a hosted Mac: the contract check and headless tests, the Mac app (ad-hoc signed) and the iPhone
+# simulator app. A first Exact build compiles its engine, which stays off the dev host. Signing, delivery, device builds and
+# the testability commands stay there.
+on:
+  pull_request:
+    paths: ["arms/exact/**", "core/**", "tokens/out/**", "tokens/Cargo.toml", "tokens/covers.rs", "dataset/manifest.json", "dataset/reader/**", "dataset/Cargo.toml", "dataset/corpus.rs", "mk/exact.mk", "scripts/exact.sh", "scripts/exact-build.sh", ".github/workflows/arm-exact.yml"]
+  # full.yml, the batch run on master, calls this where its files changed since the branch green.
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
+      twins:
+        description: Build the hello twins too.
+        type: boolean
+        default: false
+  # By hand and from scripts/hosted.sh, with the hello twins.
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test; empty is the head of the ref.
+        type: string
+      twins:
+        description: Build the hello twins too.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm-exact-${{ github.event_name == 'pull_request' && github.ref || inputs.sha || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    # One Mac for master's runs: a running job ends, and a waiting one gives way to the newest.
+    concurrency:
+      group: arm-exact-mac-${{ github.ref == 'refs/heads/master' && 'master' || github.run_id }}
+      cancel-in-progress: false
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      # ~/BasaltLab/exact is the pinned clone with its installed CLI and its cargo targets (scripts/exact.sh).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: cache
+        with:
+          path: |
+            ~/BasaltLab/exact
+            arms/exact/app/.exact
+          key: arm-exact-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}-${{ hashFiles('arms/exact/modules/**/Cargo.lock', 'core/Cargo.lock') }}-${{ inputs.sha || github.sha }}
+          restore-keys: |
+            arm-exact-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}-${{ hashFiles('arms/exact/modules/**/Cargo.lock', 'core/Cargo.lock') }}-
+            arm-exact-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}-
+      # Every run saves what it restored plus what it built, and cargo removes nothing: start over before it fills the cache.
+      - run: |
+          mkdir -p ~/BasaltLab/exact arms/exact/app/.exact
+          size=$(du -skc ~/BasaltLab/exact arms/exact/app/.exact | tail -1 | cut -f1)
+          echo "~/BasaltLab/exact and arms/exact/app/.exact: $size KiB"
+          if [ "$size" -gt 12000000 ]; then rm -rf ~/BasaltLab/exact arms/exact/app/.exact; fi
+      - run: make exact-check
+      - run: make exact-package EXACT_TWINS=${{ inputs.twins && '1' || '' }}
+      # The objects of the CLI's own build: the installed binary stays.
+      - if: always()
+        run: |
+          rm -rf ~/BasaltLab/exact/*/target/lab-build
+          du -sk ~/BasaltLab/exact/*/target/* arms/exact/app/.exact || true
+      # Only master writes, so no other ref fills the repo's 10 GB; a failed or cut-off build is kept too, else the next one is cold.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: always() && github.ref == 'refs/heads/master'
+        with:
+          path: |
+            ~/BasaltLab/exact
+            arms/exact/app/.exact
+          # The restore step's key: the build may write more Cargo.lock files, which a second hashFiles would count.
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # Every master run saves a cache of gigabytes and the repo has 10 GB for all workflows: keep the newest.
+  prune:
+    needs: [mac]
+    if: always() && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key arm-exact- --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
+            while read -r id; do gh cache delete "$id" --repo "$GITHUB_REPOSITORY"; done

@@ -14,7 +14,7 @@ unset LAB_ALL CI
 
 # <workflow>:<part of scripts/changed.sh>. A new Apple suite is a line here and a step of that workflow.
 suites="arm-swift:ffi arm-swift:swift-mac arm-swift:swift-phone arm-swift:swift-testability arm-rune:rune arm-nsh:nsh
-  arm-nitro:nitro expo:expo expo:expo-testability tauri:tauri tauri:web apple:core-apple apple:labdrive"
+  arm-nitro:nitro arm-exact:exact-apple expo:expo expo:expo-testability tauri:tauri tauri:web apple:core-apple apple:labdrive"
 
 die() { echo "hosted: $*" >&2; exit 1; }
 

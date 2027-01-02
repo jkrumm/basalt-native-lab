@@ -72,7 +72,7 @@ since() { : >"$CALLS"; scripts/hosted.sh --since "$1" 2>"$tmp/out" | xargs; }
 echo c >>arms/rune/a.rs && commit rune
 [[ "$(since HEAD~1)" == arm-rune ]] || fail "a Rune change names '$(since HEAD~1)', want arm-rune alone"
 [[ ! -s "$CALLS" ]] || fail "--since asked GitHub"
-all="arm-swift arm-rune arm-nsh arm-nitro expo tauri apple"
+all="arm-swift arm-rune arm-nsh arm-nitro arm-exact expo tauri apple"
 [[ "$(since origin/green)" == "$all" ]] || fail "an unknown ref names '$(since origin/green)', want every workflow"
 # A change of changed.sh counts for a part by that part's own list, and for every part by the logic around the lists.
 base() { git push -q -f origin HEAD:refs/heads/master && git fetch -q origin; }
@@ -93,7 +93,7 @@ hosted || fail "the nitro list is red"
 change 's|^set -euo pipefail$|&\n:|'
 commit logic
 hosted || fail "the logic is red"
-every="arm-swift arm-rune arm-nsh arm-nitro expo tauri apple"
+every="arm-swift arm-rune arm-nsh arm-nitro arm-exact expo tauri apple"
 [[ "$(started)" == "$every" ]] || fail "the logic started '$(started)', want '$every'"
 # Where the old script cannot answer, the part runs.
 change '/^# lists: begin$/d'

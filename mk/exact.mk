@@ -10,6 +10,14 @@ exact-check: exact-design-drift ## The exact arm: `exact check` of the app and i
 exact-sim: ## The iPhone app for the simulator (sim-shot.sh)
 	scripts/exact-build.sh sim exact-ios
 
+# What arm-exact.yml builds on a hosted Mac; EXACT_TWINS=1 adds the hello twins.
+EXACT_TWINS ?=
+.PHONY: exact-package
+exact-package: ## The exact arm's Mac app (ad-hoc signed) and simulator app
+	scripts/exact-build.sh release exact-mac
+	scripts/exact-build.sh sim exact-ios
+	@if [ -n "$(EXACT_TWINS)" ]; then set -ex; scripts/exact-build.sh release exact-mac-hello; scripts/exact-build.sh sim exact-ios-hello; fi
+
 exact-design: ## Write arms/exact/app/app.forma, the app's colours, from tokens/out
 	jq -r -f arms/exact/design.jq tokens/out/themes.json >arms/exact/app/app.forma
 

@@ -26,9 +26,12 @@ head="$(git -C "$dir" rev-parse HEAD)"
 export RUSTUP_TOOLCHAIN="$rust"
 export EXACT_NATIVE_CACHE="$base/cache"
 cli="$dir/target/lab/bin/exact"
-if [[ ! -x "$cli" ]]; then
+# On CI also beside a restored CLI: the runner's rustup holds none of it.
+if [[ ! -x "$cli" || -n "${CI:-}" ]]; then
   rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy,rust-src \
     --target wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim >&2
+fi
+if [[ ! -x "$cli" ]]; then
   (cd "$dir" && bun install --frozen-lockfile >&2 &&
     CARGO_TARGET_DIR="$dir/target/lab-build" cargo install --locked --path cli --root "$dir/target/lab" >&2)
 fi

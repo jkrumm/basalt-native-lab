@@ -60,6 +60,16 @@ jobs:
     uses: ./.github/workflows/arm-nitro.yml
     with:
       sha: ${{ inputs.sha }}
+  arm-exact:
+    needs: touched
+    if: contains(needs.touched.outputs.workflows, ' arm-exact ')
+    # Its prune job deletes old caches.
+    permissions:
+      actions: write
+      contents: read
+    uses: ./.github/workflows/arm-exact.yml
+    with:
+      sha: ${{ inputs.sha }}
   expo:
     needs: touched
     if: contains(needs.touched.outputs.workflows, ' expo ')
