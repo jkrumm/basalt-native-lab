@@ -67,31 +67,10 @@ bundle() {
     return
   fi
 
-  # A profile for the bundle id, the app's with the App Group: a throwaway stub build registers the App ID and fetches it.
-  local dev dd stub profile identity
-  work="$(mktemp -d "${TMPDIR:-/tmp}/rune-ios.XXXXXX")"
-  trap 'rm -rf "${work:-}"; rm -f "${KEY_FILE:-}"' EXIT
-  dev="$(device_id)"
-  paid_signing_setup # TEAM_ID, SIGNING_ARGS, KEY_FILE
-  mkdir -p "$work/stub"
-  cp "$RUNE_DIR/ios/Stub.swift" "$work/stub/"
-  sed "s/__BUNDLE_ID__/$id/" "$RUNE_DIR/ios/project.yml" >"$work/stub/project.yml"
-  # The floor twin opens no data, so it asks for no App Group, which its App ID does not have.
-  if [ "$pkg" = lab-rune-hello ]; then sed -i '' '/^    entitlements:/,/application-groups/d' "$work/stub/project.yml"; fi
-  (cd "$work/stub" && xcodegen generate --quiet)
-  dd="$work/dd"
-  xcodebuild -project "$work/stub/profilestub.xcodeproj" -scheme profilestub -configuration Debug -derivedDataPath "$dd" \
-    -destination "id=$dev" "${SIGNING_ARGS[@]}" DEVELOPMENT_TEAM="$TEAM_ID" build >"$work/stub.log" 2>&1 \
-    || { tail -n 40 "$work/stub.log" >&2; exit 1; }
-  stub="$dd/Build/Products/Debug-iphoneos/profilestub.app"
-  profile="$stub/embedded.mobileprovision"
-  security cms -D -i "$profile" >"$work/profile.plist"
-  plutil -extract Entitlements xml1 -o "$work/ent.plist" "$work/profile.plist"
-  identity="$(codesign -dvv "$stub" 2>&1 | sed -nE 's/^Authority=(Apple Development: .*)$/\1/p' | head -n 1)"
-  [ -n "$identity" ] || { echo "rune-ios: no Apple Development identity on the stub" >&2; exit 1; }
-  cp "$profile" "$app/embedded.mobileprovision"
-  codesign --force --sign "$identity" --entitlements "$work/ent.plist" "$app"
-  codesign --verify --strict "$app"
+  # The shared stub signing of scripts/lab-device.sh. The app carries the photos' App Group; its twin asks for none.
+  local group=group.com.jkrumm.basaltlab
+  [ "$pkg" != lab-rune-hello ] || group=""
+  sign_with_stub "$id" "$app" "$group"
   echo "rune-ios: $app"
 }
 
