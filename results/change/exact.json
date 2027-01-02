@@ -1,0 +1,14 @@
+{
+  "arm": "exact",
+  "base": "320ff47a51f9896ab9f21f560f5bb73a0cec6ddd",
+  "started": "2027-01-02T10:37:39Z",
+  "green": "2027-01-02T10:39:22Z",
+  "head": "e621926b0437820568603a365b992c257576a6ce",
+  "minutes": 1.7,
+  "files": 2,
+  "lines_added": 117,
+  "lines_removed": 11,
+  "lines": 128,
+  "spec_correct_at_green": true,
+  "fixes": []
+}
