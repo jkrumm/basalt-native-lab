@@ -26,15 +26,24 @@ head="$(git -C "$dir" rev-parse HEAD)"
 export RUSTUP_TOOLCHAIN="$rust"
 export EXACT_NATIVE_CACHE="$base/cache"
 cli="$dir/target/lab/bin/exact"
+# The checkout's own iOS linker, for `apple-tool`. On CI it is built with the CLI, so one cache holds both.
+tool="$dir/target/lab/bin/exact-apple-tool"
+install() { # <crate folder of the checkout>
+  CARGO_TARGET_DIR="$dir/target/lab-build" cargo install --locked --path "$1" --root "$dir/target/lab" >&2
+}
 # On CI also beside a restored CLI: the runner's rustup holds none of it.
 if [[ ! -x "$cli" || -n "${CI:-}" ]]; then
   rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy,rust-src \
     --target wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim >&2
 fi
 if [[ ! -x "$cli" ]]; then
-  (cd "$dir" && bun install --frozen-lockfile >&2 &&
-    CARGO_TARGET_DIR="$dir/target/lab-build" cargo install --locked --path cli --root "$dir/target/lab" >&2)
+  (cd "$dir" && bun install --frozen-lockfile >&2 && install cli)
 fi
+if [[ ! -x "$tool" && (-n "${CI:-}" || "${1:-}" == apple-tool) ]]; then
+  (cd "$dir" && install apple/tool)
+fi
+# Exact builds apps with --offline, and beside a restored CLI the runner's cargo holds none of the crates.
+if [[ -n "${CI:-}" ]]; then (cd "$dir" && cargo fetch --locked >&2); fi
 # The arm's one module lives in arms/exact/modules/lab. Exact takes a provider in Rust only from a real folder of the app
 # (no link), so an app that lists local/lab gets a copy of what Exact reads of it, which git ignores. An app with a Swift
 # provider of its own under that name (the hello twin) keeps it.
@@ -44,7 +53,7 @@ if [[ -f app.json ]] && grep -q '"local/lab"' app.json && [[ ! -d modules/lab/ap
   rsync -rc --delete "$repo/arms/exact/modules/lab/rust/" modules/lab/rust/
 fi
 [[ "${1:-}" == apple-tool ]] || exec "$cli" "$@"
-# exact.sh apple-tool <args..>: the checkout's own iOS linker, built on the first call. It reads paths from the checkout's root.
+# exact.sh apple-tool <args..>: that linker. It reads paths from the checkout's root.
 shift
 cd "$dir"
-exec cargo run --locked --quiet --profile host-dev -p exact-apple-tool --bin exact-apple-tool -- "$@"
+exec "$tool" "$@"
