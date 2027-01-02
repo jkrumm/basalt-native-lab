@@ -1,5 +1,6 @@
 // The Theme page's controls: one row each, drawn, so that their height is the density's and their fill the accent's.
 use ThemeSet, AccentPresets from "local/lab"
+use Tint, Grow from "../motion.contract"
 
 // The brand fill a preset gives a set; the default accent is the set's own.
 fn fill(set: ThemeSet, presets: AccentPresets, id: string) -> string = id == "blue" ? set.roles.slice(0, 200).filter(r => r.id == "brand.brand-fill").map(r => r.hex).join("") : presets.accents.slice(0, 10).filter(p => p.id == id).map(p => p.sets.slice(0, 4).filter(s => s.set == set.id).map(s => s.roles.slice(0, 40).filter(r => r.id == "brand-fill").map(r => r.hex).join("")).join("")).join("")
@@ -15,7 +16,7 @@ component Segment(name: string, value: string, on: bool, choose: action(string),
   action press:
     choose(value)
   view:
-    button press=press testId=`theme-${name}-${value}` aria-pressed=on appearance="none" width=80 flex-shrink=1 height=height border="none" border-radius="8px" background-color=(on ? "brand.brand-fill" : "surface.segment"):
+    button class=Tint press=press testId=`theme-${name}-${value}` aria-pressed=on appearance="none" width=80 flex-shrink=1 height=height border="none" border-radius="8px" background-color=(on ? "brand.brand-fill" : "surface.segment"):
       text value font-size=13 color=(on ? "brand.on-brand" : "ink.ink")
 
 component Swatches(presets: AccentPresets, set: ThemeSet, selected: string, choose: action(string), height: number):
@@ -29,4 +30,4 @@ component Swatch(id: string, hex: string, on: bool, choose: action(string), heig
   action press:
     choose(id)
   view:
-    button press=press testId=`theme-accent-${id}` aria-label=`Accent ${id}` aria-pressed=on appearance="none" width=height height=height box-sizing="border-box" padding=0 border-radius=999 background-color=hex border-width=3 border-style="solid" border-color=(on ? "ink.ink" : hex)
+    button class=Grow scale=(on ? 1.12 : 1) press=press testId=`theme-accent-${id}` aria-label=`Accent ${id}` aria-pressed=on appearance="none" width=height height=height box-sizing="border-box" padding=0 border-radius=999 background-color=hex border-width=3 border-style="solid" border-color=(on ? "ink.ink" : hex)

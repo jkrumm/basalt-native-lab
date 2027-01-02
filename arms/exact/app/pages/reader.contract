@@ -1,5 +1,6 @@
 // The Reader (R1 to R6): the chart, then the whole corpus as sections in one virtualized list, the contents beside it.
 use port-mark from "local/port"
+use Fade from "../motion.contract"
 use readerDocument, readerSeries, readerFind, ReaderDocument, Series, ReaderSection, ReaderFound from "local/lab"
 use PageBar from "../components/page-bar.contract"
 use ReaderChart from "./reader-chart.contract"
@@ -24,6 +25,7 @@ component Reader:
   inject:
     libraryReady: bool
     shown: string
+    glass: string
   resource page = exactPage() as shape Page
   resource document = readerDocument() when libraryReady && visited as shape ReaderDocument
   resource series = readerSeries() when libraryReady && visited as shape Series
@@ -76,7 +78,7 @@ component Reader:
   task visit when shown == "reader" key=shown:
     change(arrive)
   view:
-    column testId="page-reader" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+    column testId="page-reader" class=Fade opacity=(shown == "reader" ? 1 : 0) position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
       PageBar(title="Reader", screen="reader", query=query, search=search)
       row align-items="center" gap=8 padding="0 16px 8px":
         button "Contents" press=toggleContents aria-expanded=contents testId="toc-toggle"
@@ -102,7 +104,7 @@ component Reader:
               else:
                 ReaderSectionRow(section=s, mark=hit)
         if contents:
-          column position="absolute" top=0 bottom=0 right=0 width="18rem" background-color="surface.canvas":
+          column position="absolute" top=0 bottom=0 right=0 width="18rem" backgroundMaterial=(glass == "on" ? "glass" : "none") background-color=(glass == "on" ? "transparent" : "surface.canvas"):
             list virtualized=true listStyle="none" testId="toc" height="100%" estimated-item-height=32:
               for s in headings key=s.key:
                 button s.title press=jump(s.key) testId=`toc-${s.key}` text-align="left" appearance="none" padding="6px 12px" padding-left=(s.level == 1 ? 12 : 28) font-weight=(s.level == 1 ? 600 : 400)

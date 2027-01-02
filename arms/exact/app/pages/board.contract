@@ -1,6 +1,7 @@
 // The Board, B1 to B7: four columns of cards from the core, one virtualized list each. The iPhone shows two columns a page
 // under a chip row. Every change is a core call, and the board is read again after it.
 use port-mark from "local/port"
+use Move, Fade from "../motion.contract"
 use board, search, moveCard, renameCard, duplicateCard, deleteCard, undo, redo, Board, Card, ColumnCards, PaletteHit, Hits, Done, Duplicated, Changed from "local/lab"
 use PageBar from "../components/page-bar.contract"
 
@@ -259,7 +260,7 @@ component Board:
     enterOnColumn = enterColumn
     dropCard = dropOn
   view:
-    column testId="page-board" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+    column testId="page-board" class=Fade opacity=(shown == "board" ? 1 : 0) position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
       PageBar(title="Board", screen="board", query=query, search=narrow)
       text "Board" font="-exact-headline" testId="title-board" padding="0 12px" display="none"
       if problem != "":
@@ -349,7 +350,8 @@ component Column(column: ColumnCards):
         text `${cards.length}` color="ink.ink-muted"
       list id=`cards-${column.id}` virtualized=true flex=1 min-height=0 keep-mounted=[editingCard] estimated-item-height=68:
         for card in rows key=card.id:
-          column padding="4px 8px" dropAccept="x-exact/card" dragover=enterOnCard(card.id, card.columnId, card.position) drop=dropCard(card.columnId, card.position):
+          // A card that changes place slides (SH6). Not under a drag: the gap has to stand where the pointer aims.
+          column class=(catching ? none : Move) padding="4px 8px" dropAccept="x-exact/card" dragover=enterOnCard(card.id, card.columnId, card.position) drop=dropCard(card.columnId, card.position):
             if card.id == 0:
               box height=52 border="1px dashed" border-color="brand.brand" border-radius=8 testId="gap"
             elif editingCard == card.id:
@@ -359,8 +361,9 @@ component Column(column: ColumnCards):
             else:
               // On the Mac a release on a link drops nothing. While a card is dragged, a box over it takes the release.
               column position="relative":
-                link href="/board" draggable=true dataTransfer=DataTransfer(type="x-exact/card", data=`${card.id}`, effectAllowed="move") dragstart=grabCard(card.id, card.columnId, card.position) dragend=endDrag press=tapCard(card.id, card.title) contextmenu=aimCard(card.id, card.columnId) contextPopover="card-menu" testId=`card-${card.id}` display="flex" flex-direction="column" gap=4 padding=10 background-color="surface.card" color="ink.ink" border="2px solid" border-color=(selectedCard == card.id ? "brand.brand" : "surface.card") border-radius=8:
+                link href="/board" position="relative" draggable=true dataTransfer=DataTransfer(type="x-exact/card", data=`${card.id}`, effectAllowed="move") dragstart=grabCard(card.id, card.columnId, card.position) dragend=endDrag press=tapCard(card.id, card.title) contextmenu=aimCard(card.id, card.columnId) contextPopover="card-menu" testId=`card-${card.id}` display="flex" flex-direction="column" gap=4 padding=10 background-color="surface.card" color="ink.ink" border="2px solid" border-color="surface.card" border-radius=8:
                   text card.title testId=`title-${card.id}` white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
                   text card.label font="-exact-caption1" color="ink.ink-muted"
+                  box class=Fade position="absolute" top=-2 left=-2 right=-2 bottom=-2 border="2px solid" border-color="brand.brand" border-radius=8 opacity=(selectedCard == card.id ? 1 : 0) pointer-events="none"
                 if catching:
                   box position="absolute" top=0 left=0 right=0 bottom=0 testId="catch"

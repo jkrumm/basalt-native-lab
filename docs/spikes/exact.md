@@ -29,6 +29,9 @@ Exact builds apps from the checkout's sources, so the checkout is part of the pi
 
 `exact build ios --sdk simulator` refuses a source checkout (`build.stamp-refused`, it wants a host pack), so `make exact-ios` runs `exact dev ios --once`. A standalone simulator app is built from the checkout (`cargo run -p exact-apple-tool -- build simulator`); that was not tried.
 
+The hello (`arms/exact/hello` with `make exact-mac`, `exact-ios` and `exact-test`) is gone: the arm's app,
+`arms/exact/app`, replaced it, and git history before the springs landed still holds it. The table above is what it showed then.
+
 ## lab-core bridge
 
 A direct Rust link, without `core/ffi` and with nothing under `core/` changed. The spike's one call has since grown into the

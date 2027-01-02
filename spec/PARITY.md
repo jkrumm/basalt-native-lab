@@ -407,9 +407,9 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | SH3 | done | The system's status item (`-exact-menu="status"`) with the counts, Open and Quit. The counts read from the app, the menu not yet opened on screen |
 | SH4 | done | Menu items with key equivalents for every action of the shell; screen rows add theirs. Each shortcut answers in the hidden app, the menus not yet opened on screen |
 | SH5 | n/a | |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | One `-exact-spring` for 0.35 s and 0.85 (`app/motion.contract`) on selection rings, chosen segments and swatches, cards that change place in a column and a page coming back on show. The sidebar switch itself is the system’s, a page’s first visit does not fade, and a card moved to another column appears there. Of these only the viewer’s travel (SH7) was watched on a screen |
+| SH7 | done | Exact’s `sharedElement` with a layout transition on the same spring: the picture grows from its cell into the viewer and back to the current photo’s cell, and an open turned around halfway follows at once. Filmed in a macOS VM; Reduce Motion not switched there |
+| SH8 | done | The window’s sidebar and toolbar are the system’s glass; the Theme panel, the viewer’s two bars and the contents panel take `backgroundMaterial="glass"`, solid when glass is off. The viewer’s bars seen in a macOS VM, the contents panel not opened there |
 | P1 | own-drawn | A virtualized `list` of rows of buttons, the column count from the width; thumbnails of all 10,000 from `imageio` in `lab-core`, asked in one window a range. Checked in the hidden development app |
 | P2 | own-drawn | Pinch, scroll and double click up to 1:1, with the image’s frame computed by the arm. 1:1 and back checked in the hidden app; the gestures are not yet tried by hand |
 | P3 | done | A strip of cells recentred on the current photo that scrubs by drag. It follows the arrow keys in the hidden app; the drag is not yet tried |
@@ -446,9 +446,9 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | SH3 | n/a | |
 | SH4 | n/a | |
 | SH5 | done | A page presented as the system sheet: opens at medium, drags to large, closes with Done. It holds the photo’s info. Seen in the simulator |
-| SH6 | todo | |
-| SH7 | todo | |
-| SH8 | todo | |
+| SH6 | done | The same styles as on the Mac. The tab bar switch is the system’s and a page’s first visit does not fade. Of these only the viewer’s travel (SH7) was watched |
+| SH7 | done | The same `sharedElement` move as on the Mac, from the cell into the viewer and back. Filmed in the simulator with a temporary timer opening and closing the photo, not on a phone |
+| SH8 | done | The navigation bar and tab bar are the system’s glass; the Theme panel, the viewer’s two bars and the contents panel take `backgroundMaterial="glass"`, solid when glass is off. The viewer’s bars seen in the simulator, not on a phone |
 | P1 | own-drawn | A virtualized `list` of rows of buttons, four to a row on the iPhone 17, thumbnails from `imageio` in `lab-core`. Seen in the simulator, not on a phone |
 | P2 | own-drawn | Pinch and double tap up to 1:1, with the image’s frame computed by the arm; 1:1 of a dataset photo is below its fit on this screen. The button’s 1:1 and back seen in the simulator, the gestures not tried |
 | P3 | done | A strip of cells recentred on the current photo that scrubs by drag. Follows and scrubs in the simulator |

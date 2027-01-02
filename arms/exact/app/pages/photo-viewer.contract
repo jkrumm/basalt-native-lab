@@ -1,7 +1,8 @@
 // The viewer (P2 to P4): one photo between fit and 1:1 over its filmstrip. It draws what Photos hands it and asks for nothing.
 use Stage, Strip from "./photo-surfaces.contract" by platform
+use Move, Fade from "../motion.contract"
 
-component PhotoViewer(title: string, src: string, scale: number, zoom: number, ids: string[], at: number, reach: number, stripSide: number, stripNames: string[], stripPaths: string[], close: action(), info: action(), actualSize: action(), zoomTo: action(number), step: action(number), show: action(number), stripMeasured: action(number, number)):
+component PhotoViewer(title: string, photoId: string, src: string, scale: number, zoom: number, ids: string[], at: number, reach: number, stripSide: number, stripNames: string[], stripPaths: string[], close: action(), info: action(), actualSize: action(), zoomTo: action(number), step: action(number), show: action(number), stripMeasured: action(number, number)):
   // The photo's own pixels and the room it has.
   state naturalWidth = 0
   state naturalHeight = 0
@@ -13,6 +14,8 @@ component PhotoViewer(title: string, src: string, scale: number, zoom: number, i
   // The photo a scrub started from, and how far its drag has gone: `pan` reports each move, not the whole way.
   state scrubFrom = -1
   state scrubbedBy = 0
+  inject:
+    glass: string
   derive fit = naturalWidth > 0 && naturalHeight > 0 ? min(areaWidth / naturalWidth, areaHeight / naturalHeight) : 1
   derive actual = scale > 0 ? 1 / scale : 1
   derive shownWidth = naturalWidth * zoom
@@ -72,7 +75,8 @@ component PhotoViewer(title: string, src: string, scale: number, zoom: number, i
     scrubbedBy = 0
   view:
     column testId="viewer" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
-      row align-items="center" gap=8 padding="4px 8px":
+      // SH8: the two bars of controls float as glass; the picture between them has none.
+      row align-items="center" gap=8 padding="4px 8px" margin="8px 8px 0" border-radius="14px" backgroundMaterial=(glass == "on" ? "glass" : "none") background-color=(glass == "on" ? "transparent" : "surface.raised"):
         button press=close aria-label="Close photo" testId="viewer-close":
           image "symbol:back" alt=""
         text title flex=1 min-width=0 line-clamp=1
@@ -82,12 +86,13 @@ component PhotoViewer(title: string, src: string, scale: number, zoom: number, i
       Stage(title=title, sized=sized, double=double, moved=moved, dropped=dropped, pinching=pinching, pinched=pinched, wheeled=wheeled):
         if src != "":
           if zoom > 0:
-            image src alt="" position="absolute" left=left top=topEdge width=shownWidth height=shownHeight load=loaded
+            image src alt="" position="absolute" left=left top=topEdge width=shownWidth height=shownHeight sharedElement=`photo-${photoId}` class=Move load=loaded testId="viewer-picture"
           else:
-            image src alt="" position="absolute" left=0 top=0 width="100%" height="100%" object-fit="contain" load=loaded
-      Strip(extent=stripSide + 16, measured=stripMeasured, scrubbed=scrubbed, ended=scrubEnded):
-        for offset in range(min(65, reach * 2 + 1)) key=offset:
-          FilmCell(index=at - reach + offset, ids=ids, current=at, side=stripSide, stripNames=stripNames, stripPaths=stripPaths, show=show)
+            image src alt="" position="absolute" left=0 top=0 width="100%" height="100%" object-fit="contain" sharedElement=`photo-${photoId}` class=Move load=loaded testId="viewer-picture"
+      column margin="0 8px 8px" border-radius="14px" backgroundMaterial=(glass == "on" ? "glass" : "none") background-color=(glass == "on" ? "transparent" : "surface.raised"):
+        Strip(extent=stripSide + 16, measured=stripMeasured, scrubbed=scrubbed, ended=scrubEnded):
+          for offset in range(min(65, reach * 2 + 1)) key=offset:
+            FilmCell(index=at - reach + offset, ids=ids, current=at, side=stripSide, stripNames=stripNames, stripPaths=stripPaths, show=show)
 
 component FilmCell(index: number, ids: string[], current: number, side: number, stripNames: string[], stripPaths: string[], show: action(number)):
   derive id = index >= 0 ? (ids.at(index) ?? "") : ""
@@ -99,5 +104,4 @@ component FilmCell(index: number, ids: string[], current: number, side: number, 
         button press=show(index) appearance="none" width=side height=side padding=0 border-width=0 overflow="hidden" border-radius=6 background-color="surface.card" aria-label=`Photo ${index + 1}` aria-pressed=(index == current) testId=`strip-${id}`:
           if src != "":
             image src alt="" width=side height=side object-fit="cover"
-        if index == current:
-          box position="absolute" inset=0 border-width=3 border-style="solid" border-color="brand.brand-fill" border-radius=6 pointer-events="none"
+        box class=Fade position="absolute" inset=0 border-width=3 border-style="solid" border-color="brand.brand-fill" border-radius=6 opacity=(index == current ? 1 : 0) pointer-events="none"

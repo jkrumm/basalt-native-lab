@@ -390,3 +390,40 @@ test "board_palette_finds_card":
   tap "hit-3"
   clock settle
   expect tree missing "hit-3"
+
+// SH6: response 0.35 s and damping fraction 0.85. The engine plays no layout spring and reads no transition, so the test
+// pins the numbers and `make exact-check` holds every style to this literal.
+test "motion_spring_params":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 3, "cards": 800, "error": null}
+  answer source "cataloguePage" with {"photos": [], "error": null}
+  clock settle
+  expect state spring == "-exact-spring(322.3, 30.5, 1)"
+
+// SH7: an open turned around halfway. The engine shows the end of each motion, so this holds what has to be true of it:
+// the picture is in one place under its one name, and the close wins at once. The travel itself is seen on a screen.
+test "motion_interrupted_open_closes":
+  answer source "start" with {"screen": "photos", "failure": ""}
+  answer source "open" with {"photos": 3, "cards": 800, "error": null}
+  answer source "cataloguePage" with {"photos":[{"id":"p0","url":"https://example.com/p.jpg","sha256":"00","bytes":1,"author":"Ada","authorUrl":"https://example.com/a","landingUrl":"https://example.com/l","licence":"https://example.com/by","title":"Photo 0"},{"id":"p1","url":"https://example.com/p.jpg","sha256":"00","bytes":1,"author":"Ada","authorUrl":"https://example.com/a","landingUrl":"https://example.com/l","licence":"https://example.com/by","title":"Photo 1"},{"id":"p2","url":"https://example.com/p.jpg","sha256":"00","bytes":1,"author":"Ada","authorUrl":"https://example.com/a","landingUrl":"https://example.com/l","licence":"https://example.com/by","title":"Photo 2"}],"error":null}
+  clock settle
+  resize 900x700
+  emit "photos-mark" scaled with 2
+  answer events "thumbs" with [at 0 {"thumbs":[{"id":"p0","path":"/tmp/p0.jpg"},{"id":"p1","path":"/tmp/p1.jpg"},{"id":"p2","path":"/tmp/p2.jpg"}],"error":null}]
+  clock settle
+  expect tree has "picture-p1"
+  tap "photo-p1"
+  on macos
+    // A Mac opens on the second click, which the engine has no step for: the menu's command.
+    tap "open-photo"
+  answer events "original" with [at 0 {"path":"/tmp/p1-full.jpg","error":null}]
+  clock +100
+  expect tree has "viewer-picture"
+  expect tree missing "picture-p1"
+  expect tree has "picture-p0"
+  tap "viewer-close"
+  expect tree missing "viewer"
+  expect tree has "picture-p1"
+  clock settle
+  expect tree missing "viewer"
+  expect tree has "picture-p1"

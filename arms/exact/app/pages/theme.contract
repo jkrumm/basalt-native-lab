@@ -1,6 +1,7 @@
 // Theme (T1 to T6): the controls in a floating panel over every colour role and the type scale of the set on show. The
 // choices live in the shell (app.contract); the colours of the app are app.forma's, the values listed here lab-core's.
 use port-mark from "local/port"
+use Fade from "../motion.contract"
 use themeSets, accentPresets, ThemeSets, ThemeSet, AccentPresets, Role, Measure from "local/lab"
 use PageBar from "../components/page-bar.contract"
 use Segments, Swatches from "../components/theme-controls.contract"
@@ -37,7 +38,7 @@ component Theme:
     query = value
     reactions = reactions + 1
   view:
-    column testId="page-theme" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+    column testId="page-theme" class=Fade opacity=(shown == "theme" ? 1 : 0) position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
       PageBar(title="Theme", screen="theme", query=query, search=search)
       text "Theme" testId="title-theme" width=0 height=0 opacity=0 aria-hidden=true
       if broken:

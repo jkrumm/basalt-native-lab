@@ -17,6 +17,16 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
   modes (`setMode`); a colour role such as `AccentColor` may not vary by one, so the root's `accent-color` tints the controls.
 - The Theme choices (scheme, contrast, accent, glass, density) are states of the shell and reach a page by `inject`.
 
+## Motion
+
+- `app/motion.contract` holds every motion (SH6, SH7): take one of its styles, write no curve of your own. Styles take
+  literals only, and `make exact-motion-drift` holds each to the literal the test `motion_spring_params` expects.
+- A computed `transition` (a `when env.reducedMotion:` rule too) is refused on the Apple hosts, which end transitions at once
+  under Reduce Motion by themselves. The Mac transitions no `border-color`: a selection ring is a box that fades.
+- SH7 is one `sharedElement` name in one place at a time: the grid cell drops its picture while the viewer shows that photo.
+  A change that swaps the name without a move (a step in the viewer) runs `motion(transition="none")`.
+- `exact test` plays no spring and no shared element, and a hidden window runs no animation: watch motion on a screen.
+
 ## The port
 
 - `modules/port` (Swift) is docs/PROTOCOL.md section 4. `start()` runs the launch arguments before the first page shows.
@@ -64,4 +74,3 @@ Measured with real mouse events in a macOS VM; the control socket cannot drag.
   that `testability/headless.sh` talks to.
 - While `arm-ios.toml` holds `hold`, the phone build is signed without the App Group and finds no photos. Delete `hold` once the
   group is ticked for the bundle id.
-- `hello/` is the spike's app. It stays until the screens are done; build nothing on it.

@@ -1,0 +1,26 @@
+// SH6 and SH7: every motion of the app is this one spring, response 0.35 s and damping fraction 0.85 as Exact's
+// stiffness, damping and mass: (2π / 0.35)², 4π · 0.85 / 0.35 and 1. A view takes one of these styles, never a curve of its
+// own. The Mac and iOS hosts end every transition at once under Reduce Motion (a computed `transition` is refused there, so
+// no style says it again); `Move` also says it for the layout.
+
+// The styles below take literals only. This derives the one spring from SPEC's two numbers, for the test
+// `motion_spring_params`, and `make exact-check` refuses a style literal that differs from what the test expects.
+fn springOf(response: number, fraction: number) -> string = `-exact-spring(${round(394.78417604 / (response * response)) / 10}, ${round(125.663706144 * fraction / response) / 10}, 1)`
+
+// A box that changes place or size, and a picture that travels between two places by its `sharedElement` name.
+style Move:
+  -exact-layout-transition="-exact-spring(322.3, 30.5, 1)"
+  when env.reducedMotion:
+    -exact-layout-transition="none"
+
+// A selection ring, and a page as it comes on show.
+style Fade:
+  transition="opacity -exact-spring(322.3, 30.5, 1)"
+
+// A selection that is a fill: a chosen segment. The Mac transitions no border colour, so a ring is a box that fades.
+style Tint:
+  transition="background-color -exact-spring(322.3, 30.5, 1)"
+
+// A chosen swatch, which grows a little.
+style Grow:
+  transition="scale -exact-spring(322.3, 30.5, 1)"

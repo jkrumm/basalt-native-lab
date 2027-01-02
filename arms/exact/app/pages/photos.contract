@@ -5,6 +5,7 @@ use cataloguePage, photo, Photo, PhotoFound, Thumbs, Photos as Catalogue from "l
 use PageBar from "../components/page-bar.contract"
 use PhotoViewer from "./photo-viewer.contract"
 use PhotoInfo from "./photo-info.contract"
+use Move, Fade from "../motion.contract"
 
 type Page = { platform: string }
 type Port = { visibleKeys: number[] }
@@ -49,6 +50,8 @@ component Photos:
   // into a local once, and neither `at` nor `ids` after that.
   derive ids = photos.map(p => p.id)
   derive at = ids.indexOf(current)
+  // SH7: what the viewer draws until the photo is decoded, and so what travels there from the cell.
+  derive standIn = thumbIds.includes(current) ? (thumbs.thumbs.at(thumbIds.indexOf(current))?.path ?? "") : ""
 
   derive smallest = mac ? 140 : 96
   derive gap = mac ? 4 : 2
@@ -126,6 +129,9 @@ component Photos:
       let next = min(max(index, 0), list.length - 1)
       let id = list.at(next) ?? ""
       if id != current:
+        // A step in the viewer swaps the picture; only opening and closing it move one (SH7).
+        if viewing:
+          motion(transition="none")
         scrollIntoView("photo-grid", floor(next / columns), block="nearest", behavior="instant")
         current = id
         anchor = id
@@ -198,14 +204,14 @@ component Photos:
       closeViewer()
 
   view:
-    column testId="page-photos" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+    column testId="page-photos" class=Fade opacity=(shown == "photos" ? 1 : 0) position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
       PageBar(title="Photos", screen="photos", query=query, search=search):
         if !mac:
           button (selecting ? "Done" : "Select") press=toggleSelecting testId="select"
         button press=info aria-label="Photo info" testId="info":
           image "symbol:info" alt=""
       row flex=1 min-height=0 align-items="stretch":
-        column id="photos-keys" tabindex=0 keydown=press flex=1 min-width=0 position="relative" resize=measured:
+        column id="photos-keys" testId="photos-keys" tabindex=0 keydown=press flex=1 min-width=0 position="relative" resize=measured:
           if libraryFailed:
             text "The photo library could not be opened." color="ink.ink-muted" padding=16 testId="library-failure"
           elif current(found) && found.error != none:
@@ -216,17 +222,17 @@ component Photos:
                 row gap=gap padding=0 padding-left=inset height=(side + gap) align-items="flex-start":
                   for p in photos.slice(line * columns, line * columns + columns) key=p.id:
                     button press=click(p.id) appearance="none" width=side height=side flex-shrink=0 padding=0 border-width=0 position="relative" overflow="hidden" border-radius=6 background-color="surface.card" aria-label=`${p.title}, by ${p.author}` aria-pressed=marked(selected, p.id) testId=`photo-${p.id}`:
-                      if thumbIds.includes(p.id):
-                        image (thumbs.thumbs.at(thumbIds.indexOf(p.id))?.path ?? "") alt="" width=side height=side object-fit="cover" load=loaded(p.id, line)
-                      if marked(selected, p.id):
-                        box position="absolute" inset=0 border-width=3 border-style="solid" border-color="brand.brand-fill" border-radius=6 pointer-events="none" testId=`selected-${p.id}`
+                      // While the viewer shows this photo its picture is there: one `sharedElement` name, one place.
+                      if thumbIds.includes(p.id) && !(viewing && p.id == current):
+                        image (thumbs.thumbs.at(thumbIds.indexOf(p.id))?.path ?? "") alt="" width=side height=side object-fit="cover" sharedElement=`photo-${p.id}` class=Move load=loaded(p.id, line) testId=`picture-${p.id}`
+                      box class=Fade position="absolute" inset=0 border-width=3 border-style="solid" border-color="brand.brand-fill" border-radius=6 opacity=(marked(selected, p.id) ? 1 : 0) pointer-events="none" testId=(marked(selected, p.id) ? `selected-${p.id}` : `ring-${p.id}`)
           if viewing:
-            PhotoViewer(title=(photos.at(at)?.title ?? "Photo"), src=original, scale=scale, zoom=zoom, ids=ids, at=at, reach=reach, stripSide=stripSide, stripNames=stripNames, stripPaths=stripPaths, close=closeViewer, info=info, actualSize=actualSize, zoomTo=zoomTo, step=step, show=show, stripMeasured=stripMeasured)
+            PhotoViewer(title=(photos.at(at)?.title ?? "Photo"), photoId=current, src=(original != "" ? original : standIn), scale=scale, zoom=zoom, ids=ids, at=at, reach=reach, stripSide=stripSide, stripNames=stripNames, stripPaths=stripPaths, close=closeViewer, info=info, actualSize=actualSize, zoomTo=zoomTo, step=step, show=show, stripMeasured=stripMeasured)
         if mac && inspecting:
           column width=260 flex-shrink=0 testId="inspector":
             PhotoInfo(photo=(at < 0 ? none : photos.at(at)))
       if mac && shown == "photos":
-        button "Open Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Enter" press=open
+        button "Open Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Enter" press=open testId="open-photo"
         button "Close Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+[" press=closeViewer
         button "Extend Selection Back" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Shift+ArrowLeft" press=extend(-1) testId="extend-back"
         button "Extend Selection Forward" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Shift+ArrowRight" press=extend(1) testId="extend-forward"
@@ -234,7 +240,7 @@ component Photos:
         button "Next Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+ArrowRight" press=step(1)
         button "Actual Size" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Alt+0" press=actualSize
         button "Photo Info" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+I" press=info
-      port-mark screen="photos" ready=(libraryReady && shown == "photos" && current(found) && decodedCount >= min(20, ids.length)) reaction=reactions scaled=scaled width=0 height=0 aria-hidden=true
+      port-mark screen="photos" ready=(libraryReady && shown == "photos" && current(found) && decodedCount >= min(20, ids.length)) reaction=reactions scaled=scaled testId="photos-mark" width=0 height=0 aria-hidden=true
 
 // The iPhone's sheet of one photo (SH5, P6).
 component PhotoDetail(id: string):

@@ -5,6 +5,7 @@ use Photos, PhotoDetail from "./pages/photos.contract"
 use Board from "./pages/board.contract"
 use Reader from "./pages/reader.contract"
 use Theme from "./pages/theme.contract"
+use springOf from "./motion.contract"
 
 type Page = { platform: string }
 type Viewport = { prefersColorScheme: string, prefersContrast: string }
@@ -69,6 +70,8 @@ component App:
   // What is on show, from the choices and the system's settings: the Theme page lists that set.
   derive dark = scheme == "dark" || (scheme == "system" && viewport.prefersColorScheme == "dark")
   derive increased = increasedFor(contrast, viewport.prefersContrast) == "on"
+  // SH6, for the test that holds motion.contract to SPEC's response and damping fraction.
+  derive spring = springOf(0.35, 0.85)
   action chooseScheme(value: string):
     scheme = value
     setScheme(value)

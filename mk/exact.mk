@@ -3,7 +3,7 @@
 EXACT_SCRIPTS := scripts/exact.sh scripts/exact-build.sh scripts/doctor.d/exact.sh arms/exact/testability/headless.sh
 .PHONY: exact-check exact-swift-check exact-sim exact-design exact-design-drift gate-exact
 
-exact-check: exact-design-drift ## The exact arm: `exact check` of the app and its twin for both targets, and the headless tests
+exact-check: exact-design-drift exact-motion-drift ## The exact arm: `exact check` of the app and its twin for both targets, and the headless tests
 	@set -e; for arm in exact-mac exact-mac-hello; do scripts/exact-build.sh check $$arm; done; \
 	  cd arms/exact/app && ../../../scripts/exact.sh test app.test.contract --target macos --target ios
 
@@ -30,19 +30,7 @@ check check-branch: gate-exact
 gate-exact:
 	@scripts/changed.sh exact -- $(MAKE) --no-print-directory exact-check exact-swift-check
 
-# The spike's hello (arms/exact/hello, docs/spikes/exact.md).
-EXACT_APP := arms/exact/hello
-.PHONY: exact-mac exact-ios exact-test exact-parse exact-tokens
-
-exact-mac: ## The Exact hello for the Mac, unsigned: $(EXACT_APP)/.exact/build/macos
-	cd $(EXACT_APP) && ../../../scripts/apple-slot --build ../../../scripts/exact.sh build macos --unsigned
-
-# `exact build ios --sdk simulator` refuses a source checkout (it wants a host pack); the development build is what links.
-exact-ios: ## The Exact hello built for the iPhone simulator, installing nothing: $(EXACT_APP)/.exact/dev-ios
-	cd $(EXACT_APP) && ../../../scripts/apple-slot --sim ../../../scripts/exact.sh dev ios --once --sim "iPhone 17" --no-interactive
-
-exact-test: ## The Exact hello's headless test: the engine runs, the module is answered by the test
-	cd $(EXACT_APP) && ../../../scripts/exact.sh test app.test.contract
+.PHONY: exact-parse
 
 # The arm's one module (arms/exact/modules/lab, read its AGENTS.md): the logic crate's lints and tests, no Exact needed. It
 # builds into core/target, where the core's dependencies already are; no seed holds its own crates, so none is stale.
@@ -63,9 +51,9 @@ exact-module-check: ## rustfmt, clippy (warnings are errors) and the tests of th
 gate-exact-module:
 	@scripts/changed.sh exact-module -- scripts/step.sh exact-module exact-module-check
 
-# In toolchain-check (check-fast and CI): the scripts parse and both apps' colours are the token sets', nothing of Exact
-# is downloaded.
-toolchain-check: exact-parse exact-tokens exact-design-drift
+# In toolchain-check (check-fast and CI): the scripts parse, the app's colours are the token sets' and its springs are one,
+# nothing of Exact is downloaded.
+toolchain-check: exact-parse exact-design-drift exact-motion-drift
 exact-parse:
 	@for f in $(EXACT_SCRIPTS); do bash -n "$$f" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning -x $(EXACT_SCRIPTS) || exit 1; fi
@@ -74,7 +62,9 @@ exact-design-drift:
 	@jq -r -f arms/exact/design.jq tokens/out/themes.json | diff - arms/exact/app/app.forma || { echo "exact: app.forma is not what the tokens say: make exact-design" >&2; exit 1; }
 	@for accent in $$(sed -n 's/^  accent = //p' arms/exact/app/app.forma | tr -d '|'); do grep -q "\"$$accent\"" arms/exact/app/app.contract || { echo "exact: app.contract's after() does not know the accent $$accent" >&2; exit 1; }; done
 
-exact-tokens:
-	@want="$$(jq -cS '.sets[] | select(.id == "light") | .roles | {canvas: ."surface.canvas", card: ."surface.card", ink: ."ink.ink", brand: ."brand.brand-fill"}' tokens/out/themes.json)" && \
-	  have="$$(jq -cS . $(EXACT_APP)/tokens.json)" && \
-	  { [ "$$want" = "$$have" ] || { echo "exact: $(EXACT_APP)/tokens.json is $$have, the light token set says $$want" >&2; exit 1; }; }
+# SH6: the styles of the app take literals, so each is held to the one spring the test motion_spring_params expects.
+.PHONY: exact-motion-drift
+exact-motion-drift:
+	@want="$$(sed -n 's/^  expect state spring == "\(.*\)"$$/\1/p' arms/exact/app/app.test.contract)"; \
+	  have="$$(grep -rhoE --include='*.contract' --exclude='*.test.contract' -- '-exact-spring\([0-9][^)]*\)' arms/exact/app | sort -u)"; \
+	  { [ -n "$$want" ] && [ "$$want" = "$$have" ]; } || { echo "exact: the app's springs are '$$have', SPEC SH6 is '$$want'" >&2; exit 1; }
