@@ -2,7 +2,7 @@
 // under a chip row. Every change is a core call, and the board is read again after it.
 use port-mark from "local/port"
 use Move, Fade from "../motion.contract"
-use board, search, moveCard, renameCard, duplicateCard, deleteCard, undo, redo, Board, Card, ColumnCards, PaletteHit, Hits, Done, Duplicated, Changed from "local/lab"
+use board, search, moveCard, renameCard, setCardEstimate, duplicateCard, deleteCard, undo, redo, Board, Card, ColumnCards, PaletteHit, Hits, Done, Duplicated, Changed from "local/lab"
 use PageBar from "../components/page-bar.contract"
 
 type BoardPage = { platform: string }
@@ -17,6 +17,10 @@ component Board:
   state editing = 0
   state draft = ""
   state original = ""
+  // What the open field edits: the title, or the estimate (C1).
+  state field = "title"
+  // The columns shown by estimate: a view, the core's positions stay.
+  state sorted: number[8] = []
   state dragged = 0
   state dragFrom = 0
   state dragPos = 0
@@ -48,9 +52,15 @@ component Board:
   // An action reads the values from before it, so only the outermost one counts the reaction.
   action save:
     if editing != 0:
-      let title = draft.trim()
-      if title != "" && title != original:
-        send wrote = renameCard(id=editing, title=title)
+      let text = draft.trim()
+      if field == "title":
+        if text != "" && text != original:
+          send wrote = renameCard(id=editing, title=text)
+      elif text != original:
+        // An empty field clears the estimate (a negative number); anything but a whole number 0 to 13 leaves it.
+        let value = parseNumber(text) ?? -1
+        if text == "" || (value >= 0 && value <= 13 && floor(value) == value):
+          send wrote = setCardEstimate(id=editing, estimate=(text == "" ? -1 : value))
       editing = 0
   action commit:
     if editing != 0:
@@ -68,9 +78,22 @@ component Board:
     save()
     selected = id
     reveal = 0
+    field = "title"
     editing = id
     draft = title
     original = title
+    reactions = reactions + 1
+  action score(id: number, estimate: string):
+    save()
+    selected = id
+    reveal = 0
+    field = "estimate"
+    editing = id
+    draft = estimate
+    original = estimate
+    reactions = reactions + 1
+  action toggleSort(column: number):
+    sorted = sorted.some(id => id == column) ? sorted.filter(id => id != column) : sorted.concat([column])
     reactions = reactions + 1
   // A double click on the Mac, a tap on the selected card on the iPhone, edits the title.
   action tap(id: number, title: string, e: MouseEvent):
@@ -92,6 +115,22 @@ component Board:
             editing = 0
       case none:
         editing = 0
+  action scoreSelected:
+    match lab.columns.find(c => c.cards.some(k => k.id == selected)):
+      case some(column):
+        match column.cards.find(k => k.id == selected):
+          case some(card):
+            score(card.id, card.estimate == none ? "" : `${card.estimate ?? 0}`)
+          case none:
+            editing = 0
+      case none:
+        editing = 0
+  action sortSelected:
+    match lab.columns.find(c => c.cards.some(k => k.id == selected)):
+      case some(column):
+        toggleSort(column.id)
+      case none:
+        reactions = reactions + 1
   action grab(id: number, column: number, position: number):
     dragged = id
     dragFrom = column
@@ -132,7 +171,8 @@ component Board:
           case some(card):
             match lab.columns.find(c => c.position == from.position + columns):
               case some(to):
-                if columns != 0 || card.position + rows >= 0:
+                // A sorted column does not show the core's order, so it takes no step up or down.
+                if columns != 0 || (card.position + rows >= 0 && !sorted.some(id => id == from.id)):
                   send wrote = moveCard(id=card.id, toColumn=to.id, toPosition=card.position + rows)
                   reveal = card.id
                   revealColumn = to.id
@@ -246,6 +286,10 @@ component Board:
     editingCard = editing
     editingText = draft
     draggedCard = dragged
+    editingField = field
+    sortedColumns = sorted
+    scoreCard = score
+    sortColumn = toggleSort
     catching = dragged != 0 && page.platform == "macos"
     overColumn = overColumn
     overPosition = overAt
@@ -268,13 +312,15 @@ component Board:
       if page.platform == "macos":
         row flex=1 min-height=0 gap=8 padding=8:
           for column in lab.columns key=column.id:
-            Column(column=column)
+            Column(column=column, group=0)
         // The page stays mounted under the other tabs, so its menu buttons exist only while the board is shown.
         if shown == "board":
           button "Search Cards" -exact-menu="edit only separator" aria-keyshortcuts="Mod+K" press=openPalette testId="open-palette"
           button "Undo Board Change" -exact-menu="edit only" aria-keyshortcuts="Mod+Z" disabled=(editing != 0) press=stepBack testId="undo"
           button "Redo Board Change" -exact-menu="edit only" aria-keyshortcuts="Mod+Shift+Z" disabled=(editing != 0) press=stepForward testId="redo"
           button "Edit Title" -exact-menu="edit only separator" aria-keyshortcuts="Mod+Enter" disabled=(selected == 0) press=editSelected testId="edit-title"
+          button "Edit Estimate" -exact-menu="edit only" aria-keyshortcuts="Mod+E" disabled=(selected == 0) press=scoreSelected testId="edit-estimate"
+          button "Sort Column by Estimate" -exact-menu="edit only" aria-keyshortcuts="Mod+Shift+E" disabled=(selected == 0) press=sortSelected testId="sort-selected"
           button "Duplicate Card" -exact-menu="edit only" aria-keyshortcuts="Mod+D" disabled=(selected == 0) press=duplicate testId="duplicate"
           button "Delete Card" -exact-menu="edit only" aria-keyshortcuts="Mod+Backspace" disabled=(selected == 0 || editing != 0) press=remove testId="delete"
           button "Move Card Left" -exact-menu="edit only separator" aria-keyshortcuts="Physical+Alt+Mod+ArrowLeft" disabled=(selected == 0) press=nudge(-1, 0) testId="move-left"
@@ -298,7 +344,7 @@ component Board:
               for column in lab.columns.slice(first, first + 2) key=column.id:
                 // A width of its own: sized by its flex share, a column takes its longest title's.
                 column width=(viewport.width - 24) / 2 flex-shrink=0 display="flex" flex-direction="column":
-                  Column(column=column)
+                  Column(column=column, group=first)
       column id="card-menu" popover="auto" role="menu":
         button "Move to" popovertarget="card-columns" testId="move-menu"
         button "Duplicate" press=duplicate popovertarget="card-menu" popovertargetaction="hide"
@@ -318,13 +364,17 @@ component Board:
                 text hit.context color="ink.ink-muted"
       port-mark screen="board" ready=(libraryReady && shown == "board" && current(lab) && lab.error == none) reaction=(reactions + lab.revision) width=0 height=0 aria-hidden=true
 
-component Column(column: ColumnCards):
+component Column(column: ColumnCards, group: number):
   inject:
     boardQuery: string
     selectedCard: number
     editingCard: number
     editingText: string
     draggedCard: number
+    editingField: string
+    sortedColumns: number[]
+    scoreCard: action(number, string)
+    sortColumn: action(number)
     catching: bool
     overColumn: number
     overPosition: number
@@ -343,11 +393,21 @@ component Column(column: ColumnCards):
     // The gap is a row of its own, with no card's id. A gap drawn inside a card's row grows it, and on the Mac a release
     // on the card moved down by it then drops nothing.
     let gap = Card(id=0, columnId=column.id, position=overPosition, title="", body="", label="", created=0, estimate=none)
-    let rows = overColumn == column.id ? cards.filter(c => c.position < overPosition).concat([gap]).concat(cards.filter(c => c.position >= overPosition)) : cards
+    let byEstimate = sortedColumns.some(id => id == column.id)
+    // Smallest first, unestimated last; a sorted column shows no gap, which stands at a position of the core's order.
+    let ordered = byEstimate ? sortBy(cards, c => c.estimate ?? 14) : cards
+    let rows = overColumn == column.id && !byEstimate ? cards.filter(c => c.position < overPosition).concat([gap]).concat(cards.filter(c => c.position >= overPosition)) : ordered
     column flex=1 min-width=0 min-height=0 display="flex" flex-direction="column" background-color="surface.inset" border-radius=12 dropAccept="x-exact/card" dragenter=enterOnColumn(column.id, column.cards.length) drop=dropCard(column.id, column.cards.length) aria-label=column.title testId=`column-${column.position}`:
       row padding="10px 12px 6px" gap=8:
         text column.title font="-exact-headline" role="heading" aria-level=2 flex=1
         text `${cards.length}` color="ink.ink-muted"
+        // The menu beside its button, one box a column: UIKit wants that of a menu opened in a loop, its id
+        // holding every loop around it.
+        box:
+          button popovertarget=`column-menu-${group}-${column.id}` aria-label=`${column.title} menu` testId=`column-menu-button-${column.position}`:
+            image "symbol:ellipsis"
+          column id=`column-menu-${group}-${column.id}` popover="auto" role="menu":
+            button "Sort by estimate" role="menuitemcheckbox" aria-checked=byEstimate press=sortColumn(column.id) popovertarget=`column-menu-${group}-${column.id}` popovertargetaction="hide" testId=`sort-${column.position}`
       list id=`cards-${column.id}` virtualized=true flex=1 min-height=0 keep-mounted=[editingCard] estimated-item-height=68:
         for card in rows key=card.id:
           // A card that changes place slides (SH6). Not under a drag: the gap has to stand where the pointer aims.
@@ -356,8 +416,12 @@ component Column(column: ColumnCards):
               box height=52 border="1px dashed" border-color="brand.brand" border-radius=8 testId="gap"
             elif editingCard == card.id:
               column padding=10 gap=4 background-color="surface.card" border="2px solid" border-color="brand.brand" border-radius=8:
-                input id="title-field" autofocus=true value=editingText input=writeTitle submit=commitTitle blur=commitTitle keydown=fieldKey aria-label="Title" testId="title-field"
-                text card.label font="-exact-caption1" color="ink.ink-muted"
+                if editingField == "title":
+                  input id="title-field" autofocus=true value=editingText input=writeTitle submit=commitTitle blur=commitTitle keydown=fieldKey aria-label="Title" testId="title-field"
+                  text card.label font="-exact-caption1" color="ink.ink-muted"
+                else:
+                  text card.title white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                  input id="estimate-field" inputmode="numeric" autofocus=true value=editingText input=writeTitle submit=commitTitle blur=commitTitle keydown=fieldKey aria-label="Estimate" testId="estimate-field"
             else:
               // On the Mac a release on a link drops nothing. While a card is dragged, a box over it takes the release.
               column position="relative":
@@ -365,5 +429,8 @@ component Column(column: ColumnCards):
                   text card.title testId=`title-${card.id}` white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
                   text card.label font="-exact-caption1" color="ink.ink-muted"
                   box class=Fade position="absolute" top=-2 left=-2 right=-2 bottom=-2 border="2px solid" border-color="brand.brand" border-radius=8 opacity=(selectedCard == card.id ? 1 : 0) pointer-events="none"
+                // Beside the link, not in it: a press on the badge edits the estimate and does not select or drag.
+                button press=scoreCard(card.id, card.estimate == none ? "" : `${card.estimate ?? 0}`) aria-label=(card.estimate == none ? "No estimate" : `Estimate ${card.estimate ?? 0}`) testId=`badge-${card.id}` position="absolute" right=8 bottom=8 padding="0 8px" background-color="surface.inset" border-radius=8:
+                  text (card.estimate == none ? "–" : `${card.estimate ?? 0}`) font="-exact-caption1" testId=`estimate-${card.id}`
                 if catching:
                   box position="absolute" top=0 left=0 right=0 bottom=0 testId="catch"

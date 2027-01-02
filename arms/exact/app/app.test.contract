@@ -355,6 +355,45 @@ test "board_edit_persists":
   expect tree missing "title-field"
   expect text "title-1" == "Alpha, renamed"
 
+test "estimate_badge_edit_sort":
+  size 1280x800
+  answer source "start" with {"screen": "board", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 2, "error": null}
+  answer source "cataloguePage" with {"photos": [], "error": null}
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":3}]},{"id":2,"position":1,"title":"Doing","cards":[]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  clock settle
+  expect text "estimate-1" == "–"
+  expect text "estimate-2" == "3"
+  answer source "setCardEstimate" with {"error": null}
+  tap "badge-1"
+  clock settle
+  type "estimate-field" "8"
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha","body":"","label":"core","created":0,"estimate":8},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":3}]},{"id":2,"position":1,"title":"Doing","cards":[]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  tap "card-2"
+  clock settle
+  expect sent setCardEstimate times == 1
+  expect sent setCardEstimate.0.id == 1
+  expect sent setCardEstimate.0.estimate == 8
+  expect tree missing "estimate-field"
+  expect text "estimate-1" == "8"
+  // Above 13 leaves the estimate as it is.
+  tap "badge-1"
+  clock settle
+  type "estimate-field" "14"
+  tap "card-2"
+  clock settle
+  expect sent setCardEstimate times == 1
+  // Smallest first: Beta (3) moves above Alpha (8), and back with the sort off.
+  expect layout "card-1" y <= layout "card-2" y - 1
+  tap "column-menu-button-0"
+  tap "sort-0"
+  clock settle
+  expect layout "card-2" y <= layout "card-1" y - 1
+  tap "column-menu-button-0"
+  tap "sort-0"
+  clock settle
+  expect layout "card-1" y <= layout "card-2" y - 1
+
 test "board_undo_redo":
   size 1280x800
   answer source "start" with {"screen": "board", "failure": ""}
