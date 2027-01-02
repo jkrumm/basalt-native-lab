@@ -1,0 +1,26 @@
+// P6: who took the photo, under which licence, and where it came from. The Mac's side panel and the iPhone's sheet.
+use Photo from "local/lab"
+
+// Web links only: the manifest is data, and a press must not open a file or another app.
+fn web(address: string) -> bool = address.startsWith("https://") || address.startsWith("http://")
+
+component PhotoInfo(photo: Photo?):
+  view:
+    column gap=12 padding=16 testId="photo-info":
+      match photo:
+        case some(p):
+          InfoRow(label="Title", value=p.title, address="")
+          InfoRow(label="Author", value=p.author, address=p.authorUrl)
+          InfoRow(label="Licence", value=p.licence, address=p.licence)
+          InfoRow(label="Source", value=p.landingUrl, address=p.landingUrl)
+        case none:
+          text "No photo selected" color="ink.ink-muted"
+
+component InfoRow(label: string, value: string, address: string):
+  view:
+    column gap=2:
+      text label font="-exact-caption1" color="ink.ink-muted"
+      if web(address):
+        link value href=address testId=`info-${label}`
+      else:
+        text value user-select="text" testId=`info-${label}`

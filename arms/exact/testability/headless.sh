@@ -72,7 +72,7 @@ case "${1:-} ${2:-}" in
     start
     for screen in board reader theme photos; do
       must "{\"op\":\"press\",\"testId\":\"nav-$screen\"}" >/dev/null
-      until_laid_out "title-$screen"
+      until_laid_out "$([[ $screen == photos ]] && echo photo-grid || echo "title-$screen")"
     done
     must '{"op":"type","testId":"search-photos","text":"lake"}'
     ;;

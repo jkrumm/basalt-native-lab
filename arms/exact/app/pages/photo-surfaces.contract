@@ -1,0 +1,14 @@
+// The two surfaces of the viewer that a pointer drags. The Mac's file; photo-surfaces.ios.contract is UIKit's, which
+// takes the same gestures in another form and has no wheel.
+
+component Stage(title: string, sized: action(number, number), double: action(), moved: action(number, number), dropped: action(number, number), pinching: action(number, number, number), pinched: action(number, number, number), wheeled: action(WheelEvent)):
+  slot
+  view:
+    box flex=1 min-height=0 position="relative" overflow="hidden" resize=sized dblclick=double pan=moved pinch=pinching pinchrelease=pinched wheel=wheeled gesture="pinch; tap(taps=2)" role="img" aria-label=title testId="viewer-image":
+      children
+
+component Strip(extent: number, measured: action(number, number), scrubbed: action(number, number), ended: action(number, number)):
+  slot
+  view:
+    row justify-content="center" align-items="center" gap=4 height=extent overflow="hidden" resize=measured pan=scrubbed panrelease=ended testId="filmstrip":
+      children

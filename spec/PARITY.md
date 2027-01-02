@@ -403,19 +403,19 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | Item | Mark | Note |
 |-|-|-|
 | SH1 | done | The window's own sidebar (NSSplitView) from the `tablist` with `toolbarPlacement="sidebar-adaptable"`. Seen on the mini's screen |
-| SH2 | done | The page's `header` as the window toolbar, with a search field and the scheme button. Seen on the mini's screen; the search finds nothing until the screens exist |
+| SH2 | done | The page’s `header` as the window toolbar, with a search field and the scheme button. Seen on the mini’s screen; the search filters Photos by title and author |
 | SH3 | done | The system's status item (`-exact-menu="status"`) with the counts, Open and Quit. The counts read from the app, the menu not yet opened on screen |
 | SH4 | done | Menu items with key equivalents for every action of the shell; screen rows add theirs. Each shortcut answers in the hidden app, the menus not yet opened on screen |
 | SH5 | n/a | |
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | own-drawn | A virtualized `list` of rows of buttons, the column count from the width; thumbnails of all 10,000 from `imageio` in `lab-core`, asked in one window a range. Checked in the hidden development app |
+| P2 | own-drawn | Pinch, scroll and double click up to 1:1, with the image’s frame computed by the arm. 1:1 and back checked in the hidden app; the gestures are not yet tried by hand |
+| P3 | done | A strip of cells recentred on the current photo that scrubs by drag. It follows the arrow keys in the hidden app; the drag is not yet tried |
+| P4 | done | Arrow keys in the grid and the viewer, and the same moves as menu items |
+| P5 | own-drawn | Shift and command clicks with the arm’s own selection and ring; the menu extends it from the keyboard. The modified clicks are not yet tried by hand |
+| P6 | own-drawn | A column beside the grid or the viewer with title, author, licence and source links. Seen in the hidden app |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |
@@ -442,19 +442,19 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | Item | Mark | Note |
 |-|-|-|
 | SH1 | done | The system tab bar from the same `tablist` as the Mac's sidebar; every tab opens its page. Seen in the simulator, not on a phone |
-| SH2 | done | The page's `header` as the navigation bar with a large title, the system search field and the scheme button. Seen in the simulator; the search finds nothing until the screens exist |
+| SH2 | done | The page’s `header` as the navigation bar with a large title, the system search field and the scheme button. Seen in the simulator; the search filters Photos by title and author |
 | SH3 | n/a | |
 | SH4 | n/a | |
-| SH5 | done | A page presented as the system sheet: opens at medium, drags to large, closes with Done. Its text is a placeholder until the Photos screen. Seen in the simulator |
+| SH5 | done | A page presented as the system sheet: opens at medium, drags to large, closes with Done. It holds the photo’s info. Seen in the simulator |
 | SH6 | todo | |
 | SH7 | todo | |
 | SH8 | todo | |
-| P1 | todo | |
-| P2 | todo | |
-| P3 | todo | |
-| P4 | todo | |
-| P5 | todo | |
-| P6 | todo | |
+| P1 | own-drawn | A virtualized `list` of rows of buttons, four to a row on the iPhone 17, thumbnails from `imageio` in `lab-core`. Seen in the simulator, not on a phone |
+| P2 | own-drawn | Pinch and double tap up to 1:1, with the image’s frame computed by the arm; 1:1 of a dataset photo is below its fit on this screen. The button’s 1:1 and back seen in the simulator, the gestures not tried |
+| P3 | done | A strip of cells recentred on the current photo that scrubs by drag. Follows and scrubs in the simulator |
+| P4 | own-drawn | A sideways drag of more than 64 points turns the page, the arm’s own rule and not the system pager. Seen in the simulator |
+| P5 | own-drawn | A Select button and a ring on each chosen photo. Seen in the simulator |
+| P6 | done | The system sheet with title, author, licence and source links. Seen in the simulator |
 | B1 | todo | |
 | B2 | todo | |
 | B3 | todo | |

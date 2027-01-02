@@ -1,6 +1,6 @@
 // SH1 to SH5: the app around its four pages, the same on the Mac and the iPhone. The hello twin is this file with empty pages.
 use start, measure, quit, port-mark, Launch from "local/port"
-use open, Opened from "local/lab"
+use open, thumbPath, thumbPaths, Opened, Thumb, Thumbs from "local/lab"
 use Photos, PhotoDetail from "./pages/photos.contract"
 use Board from "./pages/board.contract"
 use Reader from "./pages/reader.contract"
@@ -16,7 +16,7 @@ fn counted(n: number, noun: string) -> string = `${n} ${n == 1 ? noun : noun + "
 
 routes nav:
   tab photos "/" Photos:
-    detail "/detail" modal detents="medium,large" PhotoDetail
+    detail "/detail/:id" modal detents="medium,large" PhotoDetail
   tab board "/board" Board
   tab reader "/reader" Reader
   tab theme "/theme" Theme
@@ -35,11 +35,28 @@ component App:
   resource viewport = exactViewport() as shape Viewport
   resource launch = start() as shape Launch
   resource library = open() when current(launch) as shape Opened
+  // The Photos page's pictures: native hosts open a module's stream only here, so the page says what it shows.
+  state cells = ""
+  state cellPixels = 0
+  state film = ""
+  state filmPixels = 0
+  state viewed = ""
+  resource thumbs = thumbPaths(ids=cells, pixelSize=cellPixels) when cells != "" as shape Thumbs
+  resource filmThumbs = thumbPaths(ids=film, pixelSize=filmPixels) when film != "" as shape Thumbs
+  // Above every photo's longer edge: the core never upscales, so this is the photo at its own pixels.
+  resource original = thumbPath(id=viewed, pixelSize=16384) when viewed != "" as shape Thumb
   mutation run as shape string
   mutation leave as shape string
   derive reason = failed(launch) ? "The launch arguments could not be read." : launch.failure
   derive libraryReady = current(library) && library.error == none
   derive summary = libraryReady ? `${counted(library.photos, "photo")}, ${counted(library.cards, "card")}` : "Basalt Lab"
+  action wantCells(ids: string, pixels: number):
+    cells = ids
+    cellPixels = pixels
+  action wantViewer(photo: string, strip: string, pixels: number):
+    viewed = photo
+    film = strip
+    filmPixels = pixels
   action show:
     nav = select(nav, launch.screen)
     opened = true
@@ -115,6 +132,11 @@ component App:
     libraryReady = libraryReady
     libraryFailed = failed(library) || (current(library) && library.error != none)
     shown = nav.tab
+    thumbs = thumbs
+    filmThumbs = filmThumbs
+    original = current(original) ? original.path : ""
+    wantCells = wantCells
+    wantViewer = wantViewer
   view:
     main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow width="100%" height="100%" display="flex" flex-direction="column" background-color="surface.canvas" color="ink.ink" accent-color="brand.brand-fill":
       if reason != "":

@@ -13,3 +13,4 @@ module:
     prop screen: string
     prop ready: boolean
     prop reaction: number
+    event scaled(value: number)

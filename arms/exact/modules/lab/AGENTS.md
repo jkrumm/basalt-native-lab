@@ -18,5 +18,9 @@ tests: `make exact-module-test`.
 - **Numbers are `number`** (a Rust provider takes no `int` field); `core/` refuses a fraction. No optional argument on the
   iPhone: a negative estimate clears.
 - **Calls take keyword arguments** in Contract: `cards(columnId=1)`.
-- **`thumbPath` is a stream of one value**: the decodes run on a pool of one thread per core, newest first, on both
+- **`thumbPath` and `thumbPaths` are streams**: the decodes run on a pool of one thread per core, newest first, on both
   platforms (`context.later` runs inline on the iPhone). The other calls run on the module's own thread, one at a time.
+- **An `image` reads only `app:/data`, `cache` and `tmp`**, so thumbnails lie under the app's data folder, outside this
+  module's own, and are handed out as `app:/data/thumbs/…`.
+- **A list row owns no resource, and only the root component opens a stream**: the grid and the filmstrip each ask for a
+  window of ids in one `thumbPaths` call held by `app.contract`.

@@ -15,10 +15,12 @@ type Photo = {
   licence: string,
   title: string,
 }
-type Photos = { photos: Photo[], error: string? }
+type Photos = { photos: Photo[10000], error: string? }
 type PhotoCount = { count: number, error: string? }
 type PhotoFound = { photo: Photo?, error: string? }
 type Thumb = { path: string, error: string? }
+type Thumbnail = { id: string, path: string }
+type Thumbs = { thumbs: Thumbnail[], error: string? }
 
 type BoardColumn = { id: number, position: number, title: string }
 type Card = {
@@ -70,6 +72,9 @@ module:
   // The JPEG file of the photo, its longer edge at most pixelSize device pixels. A stream of one value, so that decodes
   // run on a pool, newest first: close the resource and a decode not yet started is dropped.
   stream thumbPath(id: string, pixelSize: number): Thumb latest-value
+  // The same for the photos `ids`, joined by "|", as a list cannot ask per row: what is known at once, then the whole
+  // list again after each decode. The last id is decoded first.
+  stream thumbPaths(ids: string, pixelSize: number): Thumbs latest-value
 
   read columns() -> Columns
   read cards(columnId: number) -> Cards

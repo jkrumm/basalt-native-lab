@@ -5,9 +5,10 @@
     reason = "the fixture's helpers are test code outside a #[test] function"
 )]
 
-use exact_lab::{Lab, Paths, accents, sets, whole};
+use exact_lab::{Lab, Paths, Pool, Thumbnail, Window, accents, sets, whole};
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::mpsc::channel;
 use tempfile::TempDir;
 
 const IDS: [&str; 5] = ["p0", "p1", "p2", "p3", "p4"];
@@ -45,6 +46,7 @@ fn open(dir: &Path) -> Arc<Lab> {
     let dataset = dir.join("dataset");
     Lab::open(&Paths {
         data: dir.join("data"),
+        thumbs: dir.join("thumbs"),
         manifest: dataset.join("manifest.json"),
         images: dataset.join("images"),
     })
@@ -70,7 +72,7 @@ fn start(lab: &Lab) -> (i64, i64, i64) {
 
 #[test]
 fn photos_page_and_thumb() {
-    let (_dir, lab) = lab();
+    let (dir, lab) = lab();
     assert_eq!(lab.catalogue_count(), Ok(5));
     let page: Vec<String> = lab
         .catalogue_page(1, 2)
@@ -80,7 +82,8 @@ fn photos_page_and_thumb() {
         .collect();
     assert_eq!(page, IDS[1..3]);
     let path = lab.thumb_path("p0", 100).unwrap();
-    let file = image::open(&path).unwrap();
+    let name = path.strip_prefix("app:/data/thumbs/").unwrap();
+    let file = image::open(dir.path().join("thumbs").join(name)).unwrap();
     assert_eq!((file.width(), file.height()), (100, 75));
     assert_eq!(
         lab.thumb_path("nope", 100),
@@ -92,6 +95,39 @@ fn photos_page_and_thumb() {
         lab.catalogue_page(-1, 2),
         Err("-1 is out of range".to_owned())
     );
+}
+
+#[test]
+fn a_window_names_the_known_at_once_and_the_rest_as_decoded() {
+    let (_dir, lab) = lab();
+    let first = lab.thumb_path("p0", 100).unwrap();
+    let pool = Pool::new(1).unwrap();
+    let (send, sent) = channel();
+    lab.thumbnail_window(
+        &pool,
+        "p0|p1|nope",
+        100,
+        || false,
+        move |window: Window| send.send(window).unwrap(),
+    );
+    let at_once = sent.recv().unwrap();
+    assert_eq!(
+        at_once.thumbnails,
+        [Thumbnail {
+            id: "p0".to_owned(),
+            path: first
+        }]
+    );
+    let last = sent.iter().take(2).last().unwrap();
+    let ids: Vec<&str> = last.thumbnails.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, ["p0", "p1"]);
+    assert_eq!(last.error, Some("photo nope not found".to_owned()));
+}
+
+#[test]
+fn thumbnails_lie_where_an_image_can_read_them() {
+    let paths = Paths::new(Path::new("/support/modules/lab"));
+    assert_eq!(paths.thumbs, Path::new("/support/data/thumbs"));
 }
 
 #[test]

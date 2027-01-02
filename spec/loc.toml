@@ -233,10 +233,12 @@ shell = [
 ]
 photos = [
   "arms/exact/app/pages/photos.contract",
+  "arms/exact/app/pages/photo-*.contract",
   "arms/exact/modules/lab/module.contract",
   "arms/exact/modules/lab/rust/*.rs",
   "arms/exact/modules/lab/core/src/lib.rs",
   "arms/exact/modules/lab/core/src/pool.rs",
+  "arms/exact/modules/lab/core/src/window.rs",
 ]
 board = ["arms/exact/app/pages/board.contract"]
 reader = ["arms/exact/app/pages/reader.contract"]

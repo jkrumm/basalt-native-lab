@@ -26,6 +26,12 @@ theme.accent.1 = [0.25, 0.203]
 theme.accent.2 = [0.28, 0.203]
 theme.glass.on = [0.268, 0.25]
 theme.glass.solid = [0.336, 0.25]
+photos.grid = [0.1563, 0.065, 0.8437, 0.935]
+photos.cell = [0.2207, 0.1581]
+viewer.image = [0.1563, 0.1175, 0.8437, 0.7825]
+# 986 points apart, 14.5 cells of 68: a drag from end to start scrubs 14 photos.
+viewer.filmstrip.start = [0.2156, 0.95]
+viewer.filmstrip.end = [0.9859, 0.95]
 
 [kpi_build]
 debug_build = "scripts/exact-build.sh debug exact-mac"

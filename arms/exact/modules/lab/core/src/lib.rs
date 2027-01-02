@@ -6,7 +6,9 @@
 
 mod pool;
 mod theme_sets;
+mod window;
 
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -19,6 +21,7 @@ pub use lab_core::photos::Photo;
 pub use lab_core::reader::{Chapter, SeriesPoint};
 pub use pool::Pool;
 pub use theme_sets::{AccentPreset, AccentSet, Easing, Measure, Role, ThemeSet, accents, sets};
+pub use window::{Thumbnail, Window};
 
 /// The thumbnail cache's cap: 1 GiB, as the lab sets it for every arm.
 const CACHE_CAP: u64 = 1 << 30;
@@ -26,8 +29,11 @@ const CACHE_CAP: u64 = 1 << 30;
 /// Where the arm's data and the dataset are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
-    /// The module's own folder: the database, the thumbnails and the reader's corpus.
+    /// The module's own folder: the database and the reader's corpus.
     pub data: PathBuf,
+    /// The thumbnail cache. An Exact `image` reads the app's files only under `app:/data/`, the folder `data` beside the
+    /// modules' folder, so the cache lies there and not in `data` above.
+    pub thumbs: PathBuf,
     /// The dataset's `manifest.json`.
     pub manifest: PathBuf,
     /// The dataset's `<id>.jpg` files.
@@ -46,8 +52,11 @@ impl Paths {
             }
             _ => dataset::default_dir(),
         };
+        // `data` is `<app support>/modules/lab`.
+        let support = data.ancestors().nth(2).unwrap_or(data);
         Self {
             data: data.to_owned(),
+            thumbs: support.join("data/thumbs"),
             manifest: images.with_file_name("manifest.json"),
             images,
         }
@@ -70,7 +79,10 @@ pub struct Lab {
     db: Mutex<Db>,
     images: PathBuf,
     reader: PathBuf,
+    thumbs: PathBuf,
     cache: Cache,
+    /// The names `thumb_path` has answered, by id and size.
+    names: Mutex<HashMap<(String, i64), String>>,
     /// Read on first use and kept: the corpus never changes under a running app.
     chapters: OnceLock<Vec<reader::Chapter>>,
 }
@@ -105,15 +117,16 @@ impl Lab {
         let file = paths.data.join("lab.sqlite");
         let mut db = Db::open(&file).map_err(|e| at(&file)(&e))?;
         lab_core::seed(&mut db, &paths.manifest).map_err(|e| at(&paths.manifest)(&e))?;
-        let thumbs = paths.data.join("thumbs");
-        let cache = Cache::open(&thumbs, CACHE_CAP).map_err(|e| at(&thumbs)(&e))?;
+        let cache = Cache::open(&paths.thumbs, CACHE_CAP).map_err(|e| at(&paths.thumbs)(&e))?;
         let reader = paths.data.join("reader");
         lab_corpus::write(&reader).map_err(|e| at(&reader)(&e))?;
         Ok(Arc::new(Self {
             db: Mutex::new(db),
             images: paths.images.clone(),
             reader,
+            thumbs: paths.thumbs.clone(),
             cache,
+            names: Mutex::default(),
             chapters: OnceLock::new(),
         }))
     }
@@ -137,8 +150,8 @@ impl Lab {
         photos::get(&self.db(), id).map_err(message)
     }
 
-    /// The JPEG file of photo `id` whose longer edge is at most `pixel_size` device pixels (never upscaled). A miss
-    /// decodes on the calling thread: call it on a [`Pool`].
+    /// The JPEG file of photo `id` whose longer edge is at most `pixel_size` device pixels (never upscaled), as the
+    /// `app:/data/` name an `image` takes. A miss decodes on the calling thread: call it on a [`Pool`].
     pub fn thumb_path(&self, id: &str, pixel_size: i64) -> Result<String, String> {
         // The database lock ends with this statement: decodes run in parallel.
         let sha256 = photos::get(&self.db(), id).map_err(message)?.sha256;
@@ -147,9 +160,26 @@ impl Lab {
             .cache
             .thumb_path(&sha256, natural(pixel_size)?, || std::fs::read(&source))
             .map_err(message)?;
-        path.into_os_string()
-            .into_string()
-            .map_err(|p| format!("{} is not UTF-8", p.display()))
+        let name = path
+            .strip_prefix(&self.thumbs)
+            .ok()
+            .and_then(Path::to_str)
+            .map(|name| format!("app:/data/thumbs/{name}"))
+            .ok_or_else(|| format!("{} is no name under app:/data/", path.display()))?;
+        self.names()
+            .insert((id.to_owned(), pixel_size), name.clone());
+        Ok(name)
+    }
+
+    fn names(&self) -> MutexGuard<'_, HashMap<(String, i64), String>> {
+        self.names.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The name `thumb_path` gave before, while the cache still holds its file.
+    fn named(&self, id: &str, pixel_size: i64) -> Option<String> {
+        let name = self.names().get(&(id.to_owned(), pixel_size)).cloned()?;
+        let file = self.thumbs.join(name.strip_prefix("app:/data/thumbs/")?);
+        file.is_file().then_some(name)
     }
 
     /// The board's columns, left to right.

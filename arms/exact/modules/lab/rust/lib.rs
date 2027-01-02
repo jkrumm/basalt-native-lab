@@ -193,6 +193,50 @@ impl Operations for Provider {
         Ok(())
     }
 
+    fn thumb_paths(
+        &mut self,
+        context: &Context,
+        args: ThumbPathsArgs,
+        sender: Sender<Thumbs>,
+    ) -> Result<(), String> {
+        let sender = Arc::new(sender);
+        let failed = |sender: &Sender<Thumbs>, e: String| {
+            let _ = sender.send(Thumbs {
+                thumbs: Vec::new(),
+                error: Some(e),
+            });
+        };
+        let lab = self.lab(context);
+        let opened = lab.and_then(|lab| Ok((lab, whole(args.pixel_size)?, self.pool()?)));
+        match opened {
+            Ok((lab, size, pool)) => {
+                let open = Arc::clone(&sender);
+                lab.thumbnail_window(
+                    pool,
+                    &args.ids,
+                    size,
+                    move || open.closed(),
+                    move |window| {
+                        // A closed page is not told; there is nobody left to tell.
+                        let _ = sender.send(Thumbs {
+                            thumbs: window
+                                .thumbnails
+                                .into_iter()
+                                .map(|t| Thumbnail {
+                                    id: t.id,
+                                    path: t.path,
+                                })
+                                .collect(),
+                            error: window.error,
+                        });
+                    },
+                );
+            }
+            Err(e) => failed(&sender, e),
+        }
+        Ok(())
+    }
+
     fn columns(&mut self, context: &Context, _: ColumnsArgs) -> Result<Columns, String> {
         let (columns, error) = split(self.lab(context).and_then(|lab| lab.columns()));
         Ok(Columns {

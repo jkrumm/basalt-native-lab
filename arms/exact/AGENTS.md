@@ -10,7 +10,7 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
   of `local/lab` (`scripts/exact-build.sh`). A page belongs in `app/pages/`, never in the shell, else the
   twin carries it and is no floor. A name the shell takes from a page or from `local/lab` has to exist in the twin too.
 - A page is one file, drawn under `PageBar` (title, search, light and dark switch), with one `port-mark`.
-- Every action is a menu item at the end of `app.contract`, beside the button that has no shortcut of its own.
+- Every action is a menu item at the end of `app.contract`, beside the button that has no shortcut of its own; a page's own actions are menu buttons in the page.
 - `app.forma` holds the colour roles and is generated: after `make tokens` run `make exact-design`. Contrast and accent are its
   modes (`setMode`); a colour role such as `AccentColor` may not vary by one, so the root's `accent-color` tints the controls.
 - The Theme choices (scheme, contrast, accent, glass, density) are states of the shell and reach a page by `inject`.
@@ -26,9 +26,15 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
 
 ## Contract, learned the hard way
 
+- An action pays a `derive`'s list steps again on each read and may take 65,536: over the 10,000 photos, read the list
+  into a local once (`pages/photos.contract`). Past the limit the action is refused, which only a run shows.
+- `pan=` reports the distance since its last call (add it up), a `gesture`'s `PanEvent` the whole travel.
+- iOS and macOS take different pointer attributes: `pages/photo-surfaces(.ios).contract`, picked `by platform`.
+- The debug Mac app's control socket (`testability/headless.sh`) presses, keys and snapshots; a menu-only button is not
+  there to press.
 - A module call takes its arguments by name. `??` takes an option type only. An app-level `fn` is one expression.
 - `visitVisible()` works in a `when` only, so a page gets `shown` from the shell.
-- A test needs `clock settle` after its answers, and answers both modules; one that opens Theme answers `themeSets` and
+- A test needs `clock settle` after its answers, and answers both modules (`cataloguePage` too, whatever screen it opens); one that opens Theme answers `themeSets` and
   `accentPresets` too.
 - An action reads a state as it was before the action, also through the actions it calls (`analyze-read-after-assign`).
 

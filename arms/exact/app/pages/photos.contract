@@ -1,36 +1,248 @@
-// Photos: a placeholder until its own row fills it.
+// Photos (P1 to P6): the grid of the whole catalogue, the viewer over it and the info of a photo. Every request to the
+// core is here: a row of a list cannot ask with its own state. Cell sizes are spec/comparability.md.
 use port-mark from "local/port"
+use cataloguePage, photo, Photo, PhotoFound, Thumbs, Photos as Catalogue from "local/lab"
 use PageBar from "../components/page-bar.contract"
+use PhotoViewer from "./photo-viewer.contract"
+use PhotoInfo from "./photo-info.contract"
+
+type Page = { platform: string }
+type Port = { visibleKeys: number[] }
+type Seen = { scroll: Port? }
+
+// A set of photo ids as one text, "|a|b|": `includes` on a text costs no list steps, on a list it would for every cell.
+fn marked(set: string, id: string) -> bool = set.includes(`|${id}|`)
+fn toggled(set: string, id: string) -> string = marked(set, id) ? set.replaceAll(`|${id}|`, "|") : (set == "" ? `|${id}|` : `${set}${id}|`)
 
 component Photos:
   state query = ""
   state reactions = 0
+  // The window's scale, 0 until the port has read it; nothing asks for a thumbnail before.
+  state scale = 0
+  state width = 0
+  state stripWidth = 0
+  state current = ""
+  state anchor = ""
+  state selected = ""
+  state selecting = false
+  state viewing = false
+  state inspecting = false
+  // Points per image pixel in the viewer; 0 is fit.
+  state zoom = 0
+  state decoded = "|"
+  state decodedCount = 0
   inject:
     libraryReady: bool
     libraryFailed: bool
     shown: string
+    thumbs: Thumbs
+    filmThumbs: Thumbs
+    original: string
+    wantCells: action(string, number)
+    wantViewer: action(string, string, number)
+  resource page = exactPage() as shape Page
+  derive mac = page.platform == "macos"
+  resource found = cataloguePage(offset=0, limit=100000) when libraryReady as shape Catalogue
+  derive needle = query.toLowerCase()
+  derive photos = needle == "" ? found.photos : found.photos.filter(p => p.title.toLowerCase().includes(needle) || p.author.toLowerCase().includes(needle))
+  // An action pays this pass over the catalogue again on each read, and may take 65,536 list steps: it reads `ids`
+  // into a local once, and neither `at` nor `ids` after that.
+  derive ids = photos.map(p => p.id)
+  derive at = ids.indexOf(current)
+
+  derive smallest = mac ? 140 : 96
+  derive gap = mac ? 4 : 2
+  derive inset = mac ? 8 : 0
+  derive columns = max(1, floor((width - 2 * inset + gap) / (smallest + gap)))
+  derive side = max(0, (width - 2 * inset - gap * (columns - 1)) / columns)
+  derive pixels = ceil(side * scale)
+  derive lines = range(width > 0 ? min(10000, ceil(ids.length / columns)) : 0)
+  resource seen = exactGeometry("photo-grid", threshold=0.01) as shape Seen
+  derive rows = seen.scroll?.visibleKeys ?? []
+  // Before the first layout report, the top of the list.
+  derive top = rows.at(0) ?? 0
+  derive bottom = rows.at(-1) ?? 5
+  // The decode pool takes the newest request first, so the visible cells come last here and are served first.
+  derive wanted = pixels > 0 ? ids.slice(max(0, top - 2) * columns, top * columns).concat(ids.slice((bottom + 1) * columns, (bottom + 3) * columns)).concat(ids.slice(top * columns, (bottom + 1) * columns)) : []
+  derive thumbIds = thumbs.thumbs.slice(0, 1024).map(t => t.id)
+  task askCells when wanted.length > 0 key=`${pixels}:${wanted.join("|")}`:
+    change(askCells)
+
+  // The filmstrip: the current photo in the middle, as many cells to each side as fill the width.
+  derive stripSide = mac ? 64 : 48
+  derive reach = min(32, ceil(stripWidth / (stripSide + 4) / 2) + 1)
+  derive stripIds = viewing && scale > 0 && at >= 0 ? ids.slice(max(0, at - reach), at + reach + 1) : []
+  derive stripNames = filmThumbs.thumbs.slice(0, 65).map(t => t.id)
+  derive stripPaths = filmThumbs.thumbs.slice(0, 65).map(t => t.path)
+  task askViewer key=`${viewing}:${scale}:${reach}:${current}`:
+    change(askViewer)
+
+  action askCells:
+    wantCells(wanted.join("|"), pixels)
+  action askViewer:
+    wantViewer(viewing ? current : "", stripIds.join("|"), ceil(stripSide * scale))
   action search(value: string):
     query = value
     reactions = reactions + 1
-  action openDetail:
-    nav = push(nav, path("detail"))
+  action scaled(value: number):
+    scale = value
+  action measured(w: number, h: number):
+    width = w
+  action stripMeasured(w: number, h: number):
+    stripWidth = w
+  action loaded(id: string, line: number):
+    if decodedCount < 20 && line >= top && line <= bottom && !marked(decoded, id):
+      decoded = `${decoded}${id}|`
+      decodedCount = decodedCount + 1
+  action click(id: string, e: MouseEvent):
+    let list = ids
+    if mac:
+      let from = list.indexOf(anchor)
+      if e.shiftKey && from >= 0:
+        let to = list.indexOf(id)
+        selected = `|${list.slice(min(from, to), max(from, to) + 1).join("|")}|`
+      elif e.metaKey:
+        selected = toggled(selected, id)
+        anchor = id
+      else:
+        selected = `|${id}|`
+        anchor = id
+      current = id
+      if e.detail == 2:
+        viewing = true
+        zoom = 0
+    elif selecting:
+      selected = toggled(selected, id)
+    else:
+      current = id
+      viewing = true
+      zoom = 0
     reactions = reactions + 1
+    focus("photos-keys")
+  // Makes the photo at `index` of `list` the current one, and the grid follows.
+  action land(list: string[], index: number):
+    if list.length > 0:
+      let next = min(max(index, 0), list.length - 1)
+      let id = list.at(next) ?? ""
+      if id != current:
+        scrollIntoView("photo-grid", floor(next / columns), block="nearest", behavior="instant")
+        current = id
+        anchor = id
+        selected = selecting ? selected : `|${id}|`
+        zoom = 0
+        reactions = reactions + 1
+  action show(index: number):
+    land(ids, index)
+  action step(delta: number):
+    let list = ids
+    let here = list.indexOf(current)
+    land(list, here < 0 ? 0 : here + delta)
+  // The range from the anchor, which stays, to the photo `delta` from the current one: the menu's extend commands.
+  action extend(delta: number):
+    let list = ids
+    if list.length > 0:
+      let from = max(0, list.indexOf(anchor))
+      let next = min(max(list.indexOf(current) + delta, 0), list.length - 1)
+      selected = `|${list.slice(min(from, next), max(from, next) + 1).join("|")}|`
+      current = list.at(next) ?? ""
+      reactions = reactions + 1
+  action open:
+    let list = ids
+    if list.length > 0:
+      let id = list.includes(current) ? current : (list.at(0) ?? "")
+      current = id
+      selected = marked(selected, id) ? selected : `|${id}|`
+      viewing = true
+      zoom = 0
+      reactions = reactions + 1
+  action closeViewer:
+    viewing = false
+    zoom = 0
+    reactions = reactions + 1
+  action zoomTo(value: number):
+    zoom = value
+    reactions = reactions + 1
+  action actualSize:
+    zoom = zoom == 1 / scale ? 0 : 1 / scale
+    reactions = reactions + 1
+  action info:
+    if mac:
+      inspecting = !inspecting
+      reactions = reactions + 1
+    elif current != "":
+      nav = push(nav, path("detail", current))
+      reactions = reactions + 1
+  action toggleSelecting:
+    selecting = !selecting
+    selected = ""
+    reactions = reactions + 1
+  action press(key: string):
+    if key == "ArrowLeft":
+      preventDefault()
+      step(-1)
+    elif key == "ArrowRight":
+      preventDefault()
+      step(1)
+    elif key == "ArrowUp" && !viewing:
+      preventDefault()
+      step(-columns)
+    elif key == "ArrowDown" && !viewing:
+      preventDefault()
+      step(columns)
+    elif key == "Enter" && !viewing:
+      preventDefault()
+      open()
+    elif key == "Escape" && viewing:
+      preventDefault()
+      closeViewer()
+
   view:
     column testId="page-photos" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
-      PageBar(title="Photos", screen="photos", query=query, search=search)
-      column flex=1 align-items="center" justify-content="center" gap=12:
-        text "Photos" font="-exact-title2" testId="title-photos"
-        if libraryFailed:
-          text "The photo library could not be opened." color="ink.ink-muted" testId="library-failure"
-        button "Show details" press=openDetail testId="open-detail"
-      port-mark screen="photos" ready=(libraryReady && shown == "photos") reaction=reactions width=0 height=0 aria-hidden=true
+      PageBar(title="Photos", screen="photos", query=query, search=search):
+        if !mac:
+          button (selecting ? "Done" : "Select") press=toggleSelecting testId="select"
+        button press=info aria-label="Photo info" testId="info":
+          image "symbol:info" alt=""
+      row flex=1 min-height=0 align-items="stretch":
+        column id="photos-keys" tabindex=0 keydown=press flex=1 min-width=0 position="relative" resize=measured:
+          if libraryFailed:
+            text "The photo library could not be opened." color="ink.ink-muted" padding=16 testId="library-failure"
+          elif current(found) && found.error != none:
+            text (found.error ?? "") color="ink.ink-muted" padding=16 testId="library-failure"
+          else:
+            list id="photo-grid" virtualized=true listStyle="none" flex=1 min-height=0 estimated-item-height=120 aria-label="Photos" testId="photo-grid":
+              for line in lines key=line:
+                row gap=gap padding=0 padding-left=inset height=(side + gap) align-items="flex-start":
+                  for p in photos.slice(line * columns, line * columns + columns) key=p.id:
+                    button press=click(p.id) appearance="none" width=side height=side flex-shrink=0 padding=0 border-width=0 position="relative" overflow="hidden" border-radius=6 background-color="surface.card" aria-label=`${p.title}, by ${p.author}` aria-pressed=marked(selected, p.id) testId=`photo-${p.id}`:
+                      if thumbIds.includes(p.id):
+                        image (thumbs.thumbs.at(thumbIds.indexOf(p.id))?.path ?? "") alt="" width=side height=side object-fit="cover" load=loaded(p.id, line)
+                      if marked(selected, p.id):
+                        box position="absolute" inset=0 border-width=3 border-style="solid" border-color="brand.brand-fill" border-radius=6 pointer-events="none" testId=`selected-${p.id}`
+          if viewing:
+            PhotoViewer(title=(photos.at(at)?.title ?? "Photo"), src=original, scale=scale, zoom=zoom, ids=ids, at=at, reach=reach, stripSide=stripSide, stripNames=stripNames, stripPaths=stripPaths, close=closeViewer, info=info, actualSize=actualSize, zoomTo=zoomTo, step=step, show=show, stripMeasured=stripMeasured)
+        if mac && inspecting:
+          column width=260 flex-shrink=0 testId="inspector":
+            PhotoInfo(photo=(at < 0 ? none : photos.at(at)))
+      if mac && shown == "photos":
+        button "Open Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Enter" press=open
+        button "Close Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+[" press=closeViewer
+        button "Extend Selection Back" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Shift+ArrowLeft" press=extend(-1) testId="extend-back"
+        button "Extend Selection Forward" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Shift+ArrowRight" press=extend(1) testId="extend-forward"
+        button "Previous Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+ArrowLeft" press=step(-1)
+        button "Next Photo" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+ArrowRight" press=step(1)
+        button "Actual Size" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+Alt+0" press=actualSize
+        button "Photo Info" -exact-menu="menu(Photo) only" aria-keyshortcuts="Mod+I" press=info
+      port-mark screen="photos" ready=(libraryReady && shown == "photos" && current(found) && decodedCount >= min(20, ids.length)) reaction=reactions scaled=scaled width=0 height=0 aria-hidden=true
 
-component PhotoDetail:
+// The iPhone's sheet of one photo (SH5, P6).
+component PhotoDetail(id: string):
+  resource one = photo(id=id) as shape PhotoFound
   action close:
     nav = back(nav)
   view:
     column testId="detail" position="absolute" inset=0 background-color="surface.canvas":
       header display="flex" align-items="center" gap=8 padding="8px 16px":
         button "Done" id="back" press=close testId="close-detail"
-        text "Details" role="heading" aria-level=1 flex=1
-      text "No photo selected" color="ink.ink-muted" padding=16
+        text "Photo Info" role="heading" aria-level=1 flex=1
+      PhotoInfo(photo=one.photo)

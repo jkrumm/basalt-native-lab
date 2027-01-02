@@ -5,6 +5,6 @@ component Photos:
     EmptyPage(title="Photos", screen="photos")
 
 // The app's route table names it (app.contract); nothing in the twin opens it.
-component PhotoDetail:
+component PhotoDetail(id: string):
   view:
     column testId="detail"

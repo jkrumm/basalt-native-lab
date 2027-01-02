@@ -1,0 +1,17 @@
+// UIKit's form of photo-surfaces.contract: a drag moves the picture itself and reports where it was let go, and there is
+// no wheel.
+
+component Stage(title: string, sized: action(number, number), double: action(), moved: action(number, number), dropped: action(number, number), pinching: action(number, number, number), pinched: action(number, number, number), wheeled: action(WheelEvent)):
+  slot
+  action let(vx: number, vy: number, e: PanEvent):
+    dropped(e.dx, e.dy)
+  view:
+    box flex=1 min-height=0 position="relative" overflow="hidden" resize=sized testId="viewer-image":
+      box position="absolute" inset=0 panrelease=let pinch=pinching pinchrelease=pinched dblclick=double gesture="pan(any); pinch; tap(taps=2); simultaneous(0, 1)" role="img" aria-label=title:
+        children
+
+component Strip(extent: number, measured: action(number, number), scrubbed: action(number, number), ended: action(number, number)):
+  slot
+  view:
+    row justify-content="center" align-items="center" gap=4 height=extent overflow="hidden" resize=measured pan=scrubbed panrelease=ended testId="filmstrip":
+      children

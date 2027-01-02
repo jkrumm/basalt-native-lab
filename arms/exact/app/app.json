@@ -11,7 +11,8 @@
     "local/lab"
   ],
   "grants": [
-    "app.launch"
+    "app.launch",
+    "fs.read app:/data"
   ],
   "host": {
     "ios": {

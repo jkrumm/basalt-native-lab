@@ -1,0 +1,103 @@
+// The viewer (P2 to P4): one photo between fit and 1:1 over its filmstrip. It draws what Photos hands it and asks for nothing.
+use Stage, Strip from "./photo-surfaces.contract" by platform
+
+component PhotoViewer(title: string, src: string, scale: number, zoom: number, ids: string[], at: number, reach: number, stripSide: number, stripNames: string[], stripPaths: string[], close: action(), info: action(), actualSize: action(), zoomTo: action(number), step: action(number), show: action(number), stripMeasured: action(number, number)):
+  // The photo's own pixels and the room it has.
+  state naturalWidth = 0
+  state naturalHeight = 0
+  state areaWidth = 0
+  state areaHeight = 0
+  state panX = 0
+  state panY = 0
+  state pinchFrom = 0
+  // The photo a scrub started from, and how far its drag has gone: `pan` reports each move, not the whole way.
+  state scrubFrom = -1
+  state scrubbedBy = 0
+  derive fit = naturalWidth > 0 && naturalHeight > 0 ? min(areaWidth / naturalWidth, areaHeight / naturalHeight) : 1
+  derive actual = scale > 0 ? 1 / scale : 1
+  derive shownWidth = naturalWidth * zoom
+  derive shownHeight = naturalHeight * zoom
+  derive spanX = max(0, (shownWidth - areaWidth) / 2)
+  derive spanY = max(0, (shownHeight - areaHeight) / 2)
+  derive left = (areaWidth - shownWidth) / 2 + max(-spanX, min(spanX, panX))
+  derive topEdge = (areaHeight - shownHeight) / 2 + max(-spanY, min(spanY, panY))
+  action loaded(e: ImageLoadEvent):
+    naturalWidth = e.naturalWidth
+    naturalHeight = e.naturalHeight
+    panX = 0
+    panY = 0
+  action sized(w: number, h: number):
+    areaWidth = w
+    areaHeight = h
+  // Between fit and 1:1, whichever is larger: a small photo's 1:1 is below its fit.
+  action zoomWithin(value: number):
+    zoomTo(max(min(fit, actual), min(max(fit, actual), value)))
+  action pinching(factor: number, x: number, y: number):
+    let from = pinchFrom > 0 ? pinchFrom : (zoom > 0 ? zoom : fit)
+    pinchFrom = from
+    zoomWithin(from * factor)
+  action pinched(factor: number, x: number, y: number):
+    pinchFrom = 0
+  action wheeled(e: WheelEvent):
+    preventDefault()
+    zoomWithin((zoom > 0 ? zoom : fit) * max(0.5, min(2, 1 - e.deltaY * 0.005)))
+  action double:
+    panX = 0
+    panY = 0
+    actualSize()
+  // A zoomed photo follows the drag, and stops at its edges.
+  action moved(dx: number, dy: number):
+    if zoom > 0:
+      panX = max(-spanX, min(spanX, panX + dx))
+      panY = max(-spanY, min(spanY, panY + dy))
+  // UIKit moves the picture with the finger by itself and says where it was let go. At fit a sideways drag turns the page.
+  action dropped(dx: number, dy: number):
+    if zoom > 0:
+      panX = max(-spanX, min(spanX, panX + dx))
+      panY = max(-spanY, min(spanY, panY + dy))
+    elif dx < -64:
+      step(1)
+    elif dx > 64:
+      step(-1)
+  // A drag on the strip scrubs: dragging left pulls later photos in.
+  action scrubbed(dx: number, dy: number):
+    let from = scrubFrom < 0 ? at : scrubFrom
+    let travel = scrubbedBy + dx
+    scrubFrom = from
+    scrubbedBy = travel
+    let pitches = travel / (stripSide + 4)
+    show(from - (pitches < 0 ? ceil(pitches) : floor(pitches)))
+  action scrubEnded(vx: number, vy: number):
+    scrubFrom = -1
+    scrubbedBy = 0
+  view:
+    column testId="viewer" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
+      row align-items="center" gap=8 padding="4px 8px":
+        button press=close aria-label="Close photo" testId="viewer-close":
+          image "symbol:back" alt=""
+        text title flex=1 min-width=0 line-clamp=1
+        button (zoom > 0 && zoom == actual ? "Fit" : "1:1") press=actualSize testId="viewer-actual"
+        button press=info aria-label="Photo info" testId="viewer-info":
+          image "symbol:info" alt=""
+      Stage(title=title, sized=sized, double=double, moved=moved, dropped=dropped, pinching=pinching, pinched=pinched, wheeled=wheeled):
+        if src != "":
+          if zoom > 0:
+            image src alt="" position="absolute" left=left top=topEdge width=shownWidth height=shownHeight load=loaded
+          else:
+            image src alt="" position="absolute" left=0 top=0 width="100%" height="100%" object-fit="contain" load=loaded
+      Strip(extent=stripSide + 16, measured=stripMeasured, scrubbed=scrubbed, ended=scrubEnded):
+        for offset in range(min(65, reach * 2 + 1)) key=offset:
+          FilmCell(index=at - reach + offset, ids=ids, current=at, side=stripSide, stripNames=stripNames, stripPaths=stripPaths, show=show)
+
+component FilmCell(index: number, ids: string[], current: number, side: number, stripNames: string[], stripPaths: string[], show: action(number)):
+  derive id = index >= 0 ? (ids.at(index) ?? "") : ""
+  derive slot = id == "" ? -1 : stripNames.indexOf(id)
+  derive src = slot < 0 ? "" : (stripPaths.at(slot) ?? "")
+  view:
+    box width=side height=side flex-shrink=0 position="relative":
+      if id != "":
+        button press=show(index) appearance="none" width=side height=side padding=0 border-width=0 overflow="hidden" border-radius=6 background-color="surface.card" aria-label=`Photo ${index + 1}` aria-pressed=(index == current) testId=`strip-${id}`:
+          if src != "":
+            image src alt="" width=side height=side object-fit="cover"
+        if index == current:
+          box position="absolute" inset=0 border-width=3 border-style="solid" border-color="brand.brand-fill" border-radius=6 pointer-events="none"

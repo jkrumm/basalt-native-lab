@@ -7,8 +7,10 @@ struct LabFolders {
   private static let imagesVariable = "LAB_DATASET_DIR"
 
   let home: URL
-  /// The database and the thumbnails. Exact names this folder (apple/native-views/ModuleWorker.swift at the pin).
+  /// The database. Exact names this folder (apple/native-views/ModuleWorker.swift at the pin).
   let data: URL
+  /// The thumbnails, where `app:/data/` is (apple/image-pipeline/ExactAppFiles.swift at the pin): an `image` reads only there.
+  let thumbs: URL
 
   init() {
     home =
@@ -19,6 +21,7 @@ struct LabFolders {
       support.append(path: Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName)
     #endif
     data = support.appending(path: "modules/lab", directoryHint: .isDirectory)
+    thumbs = support.appending(path: "data/thumbs", directoryHint: .isDirectory)
   }
 
   /// Tells `local/lab` where the iPhone's photos are. A set `LAB_DATASET_DIR` wins; the Mac and the simulator read the
@@ -34,7 +37,8 @@ struct LabFolders {
   /// `--lab-reset`: the database, the thumbnails and the process's own web and image cache, all a first launch lacks.
   func wipe() throws {
     URLCache.shared.removeAllCachedResponses()
-    guard FileManager.default.fileExists(atPath: data.path) else { return }
-    try FileManager.default.removeItem(at: data)
+    for folder in [data, thumbs] where FileManager.default.fileExists(atPath: folder.path) {
+      try FileManager.default.removeItem(at: folder)
+    }
   }
 }

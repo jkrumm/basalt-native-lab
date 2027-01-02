@@ -1,5 +1,10 @@
-// The one call of arms/exact/modules/lab that the shell makes.
+// The calls of arms/exact/modules/lab that the shell makes.
 type Opened = { photos: number, cards: number, error: string? }
+type Thumb = { path: string, error: string? }
+type Thumbnail = { id: string, path: string }
+type Thumbs = { thumbs: Thumbnail[], error: string? }
 
 module:
   read open() -> Opened
+  stream thumbPath(id: string, pixelSize: number): Thumb latest-value
+  stream thumbPaths(ids: string, pixelSize: number): Thumbs latest-value
