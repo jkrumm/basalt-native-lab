@@ -37,7 +37,8 @@ concurrency:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 120
+    # A cold run with the twins takes 110 minutes: the CLI and the engine are compiled from source.
+    timeout-minutes: 180
     # One Mac for master's runs: a running job ends, and a waiting one gives way to the newest.
     concurrency:
       group: arm-exact-mac-${{ github.ref == 'refs/heads/master' && 'master' || github.run_id }}
