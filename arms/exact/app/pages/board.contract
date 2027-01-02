@@ -158,7 +158,9 @@ component Board:
   // A card dropped on a card lands before it, where the gap showed; dropped on a column it goes to the end.
   action dropOn(column: number, position: number):
     let to = column == dragFrom && dragPos < position ? position - 1 : position
-    if dragged != 0 && (column != dragFrom || to != dragPos):
+    // Inside a sorted column a drop would move the core's position without showing it.
+    let hidden = column == dragFrom && sorted.some(id => id == column)
+    if dragged != 0 && !hidden && (column != dragFrom || to != dragPos):
       send wrote = moveCard(id=dragged, toColumn=column, toPosition=to)
     selected = dragged
     reveal = 0
