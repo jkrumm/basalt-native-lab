@@ -27,7 +27,7 @@ Exact builds apps from the checkout's sources, so the checkout is part of the pi
 | Headless test (`make exact-test`) | 1 passed; the test answers the module |
 | iPhone device | not tried |
 
-`exact build ios --sdk simulator` refuses a source checkout (`build.stamp-refused`, it wants a host pack), so `make exact-ios` runs `exact dev ios --once`. A standalone simulator app is built from the checkout (`cargo run -p exact-apple-tool -- build simulator`); that was not tried.
+`exact build ios --sdk simulator` refuses a source checkout (`build.stamp-refused`, it wants a host pack), so the hello's `make exact-ios` ran `exact dev ios --once`. A standalone simulator app is built from the checkout (`cargo run -p exact-apple-tool -- build simulator`); that was not tried.
 
 The hello (`arms/exact/hello` with `make exact-mac`, `exact-ios` and `exact-test`) is gone: the arm's app,
 `arms/exact/app`, replaced it, and git history before the springs landed still holds it. The table above is what it showed then.
@@ -61,7 +61,7 @@ AXWindow "Lab Hello"
 
 ## Theme
 
-Colours are ordinary values in Contract. The hello reads `tokens.json` with `data tokens: Tokens from "./tokens.json"`, which is compiled in. It has the light set only. Four token sets, switched while the app runs, are the arm's work.
+Colours are ordinary values in Contract. The hello read `tokens.json` with `data tokens: Tokens from "./tokens.json"`, which is compiled in. It had the light set only. Four token sets, switched while the app runs, are the arm's work.
 
 ## Testability
 
@@ -135,6 +135,6 @@ T6 can [read]. App layout over the tokens. `styles.md`.
 
 - **The pin is a commit.** A move of it can change the language; read `docs/site/pages` there first.
 - **Not the repo's Rust.** Exact brings 1.100.1, so the arm compiles `lab-core` with another compiler than the other arms. `docs/PROTOCOL.md` section 3 has to say whether that is acceptable.
-- **Build cost.** A cold machine spends most of an hour on the CLI and the first two hosts. No `make check` tier builds the hello.
+- **Build cost.** A cold machine spends most of an hour on the CLI and the first two hosts. No `make check` tier builds an Exact app.
 - **The driver.** `testId` reaches accessibility on the Mac. An outside client and `labdrive` are untried.
 - **Upstream candidates, not filed:** `exact dev ios` ignoring SIGINT, no `exact test ios` with a Rust provider.
