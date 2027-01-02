@@ -1,7 +1,8 @@
 # The Exact arm's module: agent notes
 
 One module, `local/lab`, over all of `lab-core`, `imageio` and `core/theme`, shared by every app under `arms/exact/`.
-`module.contract` is its surface (the names of `core/ffi`), `rust/lib.rs` only converts types, `core/` holds the logic and its
+`module.contract` is its surface (the names of `core/ffi`, plus `board` and `search`, which
+answer what one screen needs in one call), `rust/lib.rs` only converts types, `core/` holds the logic and its
 tests: `make exact-module-test`.
 `core/ffi`'s `set_control`, `stall_tick`, `input_delay` and signpost calls are left out on purpose: they are the lab port's
 (launch arguments, `lab.stall`), which the arm's shell row owns and wires per platform. `check-fast` runs `exact-module-check`; only an `exact build` or `dev` compiles `rust/lib.rs`.

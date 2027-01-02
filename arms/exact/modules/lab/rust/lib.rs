@@ -302,6 +302,47 @@ impl Operations for Provider {
         })
     }
 
+    fn board(&mut self, context: &Context, _: BoardArgs) -> Result<Board, String> {
+        let (board, error) = split(self.lab(context).and_then(|lab| lab.board()));
+        let (revision, columns) = board.unwrap_or_default();
+        Ok(Board {
+            revision: number(revision),
+            columns: columns
+                .into_iter()
+                .map(|(column, cards)| ColumnCards {
+                    id: number(column.id),
+                    position: number(column.position),
+                    title: column.title,
+                    cards: cards.into_iter().map(card_of).collect(),
+                })
+                .collect(),
+            error,
+        })
+    }
+
+    fn search(&mut self, context: &Context, args: SearchArgs) -> Result<Hits, String> {
+        let hits = self.lab(context).and_then(|lab| {
+            let limit = usize::try_from(whole(args.limit)?).map_err(|e| e.to_string())?;
+            lab.search(&args.query, limit, args.commands)
+        });
+        let (hits, error) = split(hits);
+        Ok(Hits {
+            hits: hits
+                .unwrap_or_default()
+                .into_iter()
+                .map(|hit| PaletteHit {
+                    key: format!("{}{}", hit.command, hit.card),
+                    command: hit.command.to_owned(),
+                    card: number(hit.card),
+                    column: number(hit.column),
+                    title: hit.title,
+                    context: hit.context,
+                })
+                .collect(),
+            error,
+        })
+    }
+
     fn move_card(&mut self, context: &Context, args: MoveCardArgs) -> Result<Done, String> {
         let moved = self.lab(context).and_then(|lab| {
             let (id, column) = (whole(args.id)?, whole(args.to_column)?);

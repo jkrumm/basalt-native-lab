@@ -174,6 +174,36 @@ fn board_undo_redo() {
 }
 
 #[test]
+fn board_reads_every_column_and_moves_its_revision() {
+    let (_dir, lab) = lab();
+    let (from, to, id) = start(&lab);
+    let (before, columns) = lab.board().unwrap();
+    assert_eq!(columns.len(), 4);
+    assert_eq!(columns[0].1.len(), ids(&lab, from).len());
+    lab.move_card(id, to, 0).unwrap();
+    let (after, columns) = lab.board().unwrap();
+    assert!(after > before);
+    assert_eq!(columns[1].1[0].id, id);
+    assert!(lab.move_card(-1, to, 0).is_err());
+    assert_eq!(lab.board().unwrap().0, after);
+}
+
+#[test]
+fn board_palette_finds_card() {
+    let (_dir, lab) = lab();
+    let (_from, to, id) = start(&lab);
+    lab.move_card(id, to, 0).unwrap();
+    lab.rename_card(id, "Zebra crossing").unwrap();
+    let first = |query: &str| lab.search(query, 5, true).unwrap().remove(0);
+    assert_eq!((first("zebra").card, first("zebra").column), (id, to));
+    assert_eq!(first("zbr crs").card, id);
+    assert_eq!(first("undo").command, "undo");
+    assert_eq!(lab.search("", 20, true).unwrap().len(), 9);
+    assert!(lab.search("", 20, false).unwrap().is_empty());
+    assert!(lab.search("qqqqqq", 5, true).unwrap().is_empty());
+}
+
+#[test]
 fn reader_has_30_chapters() {
     let (_dir, lab) = lab();
     let chapters = lab.reader_chapters().unwrap();

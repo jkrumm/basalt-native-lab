@@ -1,19 +1,366 @@
-// Board: a placeholder until its own row fills it.
+// The Board, B1 to B7: four columns of cards from the core, one virtualized list each. The iPhone shows two columns a page
+// under a chip row. Every change is a core call, and the board is read again after it.
 use port-mark from "local/port"
+use board, search, moveCard, renameCard, duplicateCard, deleteCard, undo, redo, Board, Card, ColumnCards, PaletteHit, Hits, Done, Duplicated, Changed from "local/lab"
 use PageBar from "../components/page-bar.contract"
+
+type BoardPage = { platform: string }
+type BoardViewport = { width: number }
 
 component Board:
   state query = ""
+  // The board is read on the first visit, not at launch: the tab is mounted from the start.
+  state visited = false
   state reactions = 0
+  state selected = 0
+  state editing = 0
+  state draft = ""
+  state original = ""
+  state dragged = 0
+  state dragFrom = 0
+  state dragPos = 0
+  // Where the dragged card would land: the column, and the position in it.
+  state overColumn = 0
+  state overAt = 0
+  state aimed = 0
+  state reveal = 0
+  state revealColumn = 0
+  state palette = false
+  state typed = ""
+  state marked = 0
   inject:
     libraryReady: bool
     shown: string
-  action search(value: string):
+    toggleScheme: action()
+  resource page = exactPage() as shape BoardPage
+  resource viewport = exactViewport() as shape BoardViewport
+  resource lab = board() when visited as shape Board
+  resource found = search(query=typed, limit=20, commands=page.platform == "macos") when palette as shape Hits
+  mutation wrote as shape Done queue refreshes lab
+  mutation copied as shape Duplicated queue refreshes lab
+  mutation stepped as shape Changed queue refreshes lab
+  derive problem = lab.error ?? wrote?.error ?? copied?.error ?? stepped?.error ?? ""
+  action narrow(value: string):
     query = value
     reactions = reactions + 1
+  // The title being edited is saved when its editing ends: Return, or the focus leaving the field.
+  // An action reads the values from before it, so only the outermost one counts the reaction.
+  action save:
+    if editing != 0:
+      let title = draft.trim()
+      if title != "" && title != original:
+        send wrote = renameCard(id=editing, title=title)
+      editing = 0
+  action commit:
+    if editing != 0:
+      save()
+      reactions = reactions + 1
+  action write(value: string):
+    draft = value
+    reactions = reactions + 1
+  action leaveField(key: string):
+    if key == "Escape":
+      preventDefault()
+      editing = 0
+      reactions = reactions + 1
+  action begin(id: number, title: string):
+    save()
+    selected = id
+    reveal = 0
+    editing = id
+    draft = title
+    original = title
+    reactions = reactions + 1
+  // A double click on the Mac, a tap on the selected card on the iPhone, edits the title.
+  action tap(id: number, title: string, e: MouseEvent):
+    let again = page.platform == "macos" ? e.detail == 2 : selected == id
+    if again:
+      begin(id, title)
+    else:
+      save()
+      selected = id
+      reveal = 0
+      reactions = reactions + 1
+  action editSelected:
+    match lab.columns.find(c => c.cards.some(k => k.id == selected)):
+      case some(column):
+        match column.cards.find(k => k.id == selected):
+          case some(card):
+            begin(card.id, card.title)
+          case none:
+            editing = 0
+      case none:
+        editing = 0
+  action grab(id: number, column: number, position: number):
+    dragged = id
+    dragFrom = column
+    dragPos = position
+  action dragDone:
+    dragged = 0
+    overColumn = 0
+  // Exact on the Mac drops a drag event that arrives right after the page changed. A card therefore listens to
+  // `dragover`, which repeats with every move of the pointer, and there is no `dragleave`: the next card moves the gap and
+  // the drag's end removes it.
+  // A card below the gap sends the gap past it, so the pointer is on the gap after every move, which is where a
+  // release is taken.
+  action enterCard(id: number, column: number, position: number):
+    // The gap is card 0: entering it moves nothing.
+    if id != 0:
+      let at = column == overColumn && position >= overAt ? position + 1 : position
+      if column != overColumn || at != overAt:
+        overAt = at
+        overColumn = column
+        reactions = reactions + 1
+  action enterColumn(id: number, length: number):
+    overColumn = id
+    overAt = length
+    reactions = reactions + 1
+  // A card dropped on a card lands before it, where the gap showed; dropped on a column it goes to the end.
+  action dropOn(column: number, position: number):
+    let to = column == dragFrom && dragPos < position ? position - 1 : position
+    if dragged != 0 && (column != dragFrom || to != dragPos):
+      send wrote = moveCard(id=dragged, toColumn=column, toPosition=to)
+    selected = dragged
+    reveal = 0
+    dragDone()
+  // The keyboard alternative to dragging: one step up or down, or to the neighbouring column at the same height.
+  action nudge(columns: number, rows: number):
+    match lab.columns.find(c => c.cards.some(k => k.id == selected)):
+      case some(from):
+        match from.cards.find(k => k.id == selected):
+          case some(card):
+            match lab.columns.find(c => c.position == from.position + columns):
+              case some(to):
+                if columns != 0 || card.position + rows >= 0:
+                  send wrote = moveCard(id=card.id, toColumn=to.id, toPosition=card.position + rows)
+                  reveal = card.id
+                  revealColumn = to.id
+              case none:
+                reactions = reactions + 1
+          case none:
+            reactions = reactions + 1
+      case none:
+        reactions = reactions + 1
+  action aim(id: number, column: number):
+    selected = id
+    aimed = column
+  action moveToEnd(column: number):
+    match lab.columns.find(c => c.id == column):
+      case some(to):
+        send wrote = moveCard(id=selected, toColumn=column, toPosition=to.cards.length)
+      case none:
+        reactions = reactions + 1
+  action duplicate:
+    if selected != 0:
+      send copied = duplicateCard(id=selected)
+  action remove:
+    if selected != 0:
+      send wrote = deleteCard(id=selected)
+      selected = 0
+      editing = 0
+  action stepBack:
+    editing = 0
+    send stepped = undo()
+  action stepForward:
+    editing = 0
+    send stepped = redo()
+  action turn(column: number):
+    scrollIntoView(`board-page-${floor(column / 2)}`, inline="start", behavior="smooth")
+    reactions = reactions + 1
+  action show(columnId: number, card: number):
+    match lab.columns.find(c => c.id == columnId):
+      case some(column):
+        if page.platform != "macos":
+          scrollIntoView(`board-page-${floor(column.position / 2)}`, inline="start")
+        scrollIntoView(`cards-${column.id}`, card, block="center")
+      case none:
+        scrollIntoView(`cards-${columnId}`, card, block="center")
+  action showMoved:
+    show(revealColumn, reveal)
+  action openPalette:
+    save()
+    typed = ""
+    marked = 0
+    palette = true
+    showModal("palette")
+    reactions = reactions + 1
+  action closedPalette:
+    palette = false
+    reactions = reactions + 1
+  action look(value: string):
+    typed = value
+    marked = 0
+    reactions = reactions + 1
+  action markBy(key: string):
+    if key == "ArrowDown" && marked + 1 < found.hits.length:
+      preventDefault()
+      marked = marked + 1
+      reactions = reactions + 1
+    elif key == "ArrowUp" && marked > 0:
+      preventDefault()
+      marked = marked - 1
+      reactions = reactions + 1
+  action pick(command: string, card: number, column: number):
+    close("palette")
+    palette = false
+    if command == "":
+      query = ""
+      selected = card
+      reveal = 0
+      show(column, card)
+    elif command == "undo":
+      stepBack()
+    elif command == "redo":
+      stepForward()
+    elif command == "duplicate":
+      duplicate()
+    elif command == "delete":
+      remove()
+    elif command == "scheme":
+      toggleScheme()
+    // Editing counts its own reaction.
+    if command == "edit":
+      editSelected()
+    else:
+      reactions = reactions + 1
+      if command == "photos" || command == "reader" || command == "theme":
+        nav = select(nav, command)
+  action pickMarked:
+    match found.hits.at(marked):
+      case some(hit):
+        pick(hit.command, hit.card, hit.column)
+      case none:
+        reactions = reactions + 1
+  action visit:
+    if shown == "board":
+      visited = true
+  task arrive key=shown:
+    change(visit)
+  // After the board was read again: a card moved by key is brought into view.
+  task follow when reveal != 0 key=lab.revision:
+    change(showMoved)
+  provide:
+    boardQuery = query
+    selectedCard = selected
+    editingCard = editing
+    editingText = draft
+    draggedCard = dragged
+    catching = dragged != 0 && page.platform == "macos"
+    overColumn = overColumn
+    overPosition = overAt
+    tapCard = tap
+    aimCard = aim
+    writeTitle = write
+    commitTitle = commit
+    fieldKey = leaveField
+    grabCard = grab
+    endDrag = dragDone
+    enterOnCard = enterCard
+    enterOnColumn = enterColumn
+    dropCard = dropOn
   view:
     column testId="page-board" position="absolute" inset=0 display="flex" flex-direction="column" background-color="surface.canvas":
-      PageBar(title="Board", screen="board", query=query, search=search)
-      column flex=1 align-items="center" justify-content="center" gap=12:
-        text "Board" font="-exact-title2" testId="title-board"
-      port-mark screen="board" ready=(libraryReady && shown == "board") reaction=reactions width=0 height=0 aria-hidden=true
+      PageBar(title="Board", screen="board", query=query, search=narrow)
+      text "Board" font="-exact-headline" testId="title-board" padding="0 12px" display="none"
+      if problem != "":
+        text problem color="status.bad" padding="4px 12px" testId="board-problem"
+      if page.platform == "macos":
+        row flex=1 min-height=0 gap=8 padding=8:
+          for column in lab.columns key=column.id:
+            Column(column=column)
+        // The page stays mounted under the other tabs, so its menu buttons exist only while the board is shown.
+        if shown == "board":
+          button "Search Cards" -exact-menu="edit only separator" aria-keyshortcuts="Mod+K" press=openPalette testId="open-palette"
+          button "Undo Board Change" -exact-menu="edit only" aria-keyshortcuts="Mod+Z" disabled=(editing != 0) press=stepBack testId="undo"
+          button "Redo Board Change" -exact-menu="edit only" aria-keyshortcuts="Mod+Shift+Z" disabled=(editing != 0) press=stepForward testId="redo"
+          button "Edit Title" -exact-menu="edit only separator" aria-keyshortcuts="Mod+Enter" disabled=(selected == 0) press=editSelected testId="edit-title"
+          button "Duplicate Card" -exact-menu="edit only" aria-keyshortcuts="Mod+D" disabled=(selected == 0) press=duplicate testId="duplicate"
+          button "Delete Card" -exact-menu="edit only" aria-keyshortcuts="Mod+Backspace" disabled=(selected == 0 || editing != 0) press=remove testId="delete"
+          button "Move Card Left" -exact-menu="edit only separator" aria-keyshortcuts="Physical+Alt+Mod+ArrowLeft" disabled=(selected == 0) press=nudge(-1, 0) testId="move-left"
+          button "Move Card Right" -exact-menu="edit only" aria-keyshortcuts="Physical+Alt+Mod+ArrowRight" disabled=(selected == 0) press=nudge(1, 0) testId="move-right"
+          button "Move Card Up" -exact-menu="edit only" aria-keyshortcuts="Alt+Mod+ArrowUp" disabled=(selected == 0) press=nudge(0, -1) testId="move-up"
+          button "Move Card Down" -exact-menu="edit only" aria-keyshortcuts="Alt+Mod+ArrowDown" disabled=(selected == 0) press=nudge(0, 1) testId="move-down"
+      else:
+        row align-items="center" gap=0 padding="4px 8px":
+          for column in lab.columns key=column.id:
+            button column.title press=turn(column.position) white-space="nowrap" flex-shrink=0 font="-exact-subheadline" padding="6px 4px" testId=`chip-${column.position}`
+          box flex=1
+          button press=stepBack aria-label="Undo" testId="undo":
+            image "symbol:sf/arrow.uturn.backward"
+          button press=stepForward aria-label="Redo" testId="redo":
+            image "symbol:sf/arrow.uturn.forward"
+          button press=openPalette aria-label="Search cards" testId="open-palette":
+            image "symbol:search"
+        scroll id="board-pager" flex=1 min-height=0 display="flex" flex-direction="row" overflow-x="scroll" overflow-y="hidden" scroll-snap-type="x mandatory":
+          for first in [0, 2] key=first:
+            row id=`board-page-${first / 2}` width=viewport.width height="100%" flex-shrink=0 scroll-snap-align="start" gap=8 padding="0 8px":
+              for column in lab.columns.slice(first, first + 2) key=column.id:
+                // A width of its own: sized by its flex share, a column takes its longest title's.
+                column width=(viewport.width - 24) / 2 flex-shrink=0 display="flex" flex-direction="column":
+                  Column(column=column)
+      column id="card-menu" popover="auto" role="menu":
+        button "Move to" popovertarget="card-columns" testId="move-menu"
+        button "Duplicate" press=duplicate popovertarget="card-menu" popovertargetaction="hide"
+        button "Delete" destructive=true press=remove popovertarget="card-menu" popovertargetaction="hide"
+      column id="card-columns" popover="auto" role="menu":
+        for column in lab.columns key=column.id:
+          button column.title disabled=(column.id == aimed) press=moveToEnd(column.id) popovertarget="card-menu" popovertargetaction="hide" testId=`move-to-${column.position}`
+      dialog id="palette" aria-label="Search" close=closedPalette closedby="any":
+        column width=(page.platform == "macos" ? 520 : viewport.width) height=400 padding=12 gap=8:
+          input type="search" id="palette-field" autofocus=true value=typed input=look submit=pickMarked keydown=markBy placeholder=(page.platform == "macos" ? "Search cards and commands" : "Search cards") aria-label="Search cards" testId="palette-field"
+          if (found.error ?? "") != "":
+            text found.error ?? "" color="status.bad" testId="palette-problem"
+          list virtualized=true flex=1 min-height=0 estimated-item-height=36:
+            for hit in found.hits key=hit.key:
+              button press=pick(hit.command, hit.card, hit.column) testId=`hit-${hit.key}` display="flex" align-items="center" gap=8 padding="8px 10px" min-height=36:
+                text hit.title flex=1 text-align="left"
+                text hit.context color="ink.ink-muted"
+      port-mark screen="board" ready=(libraryReady && shown == "board" && current(lab) && lab.error == none) reaction=(reactions + lab.revision) width=0 height=0 aria-hidden=true
+
+component Column(column: ColumnCards):
+  inject:
+    boardQuery: string
+    selectedCard: number
+    editingCard: number
+    editingText: string
+    draggedCard: number
+    catching: bool
+    overColumn: number
+    overPosition: number
+    tapCard: action(number, string, MouseEvent)
+    aimCard: action(number, number)
+    writeTitle: action(string)
+    commitTitle: action()
+    fieldKey: action(string)
+    grabCard: action(number, number, number)
+    endDrag: action()
+    enterOnCard: action(number, number, number)
+    enterOnColumn: action(number, number)
+    dropCard: action(number, number)
+  view:
+    let cards = boardQuery == "" ? column.cards : column.cards.filter(c => c.title.toLowerCase().includes(boardQuery.toLowerCase()))
+    // The gap is a row of its own, with no card's id. A gap drawn inside a card's row grows it, and on the Mac a release
+    // on the card moved down by it then drops nothing.
+    let gap = Card(id=0, columnId=column.id, position=overPosition, title="", body="", label="", created=0, estimate=none)
+    let rows = overColumn == column.id ? cards.filter(c => c.position < overPosition).concat([gap]).concat(cards.filter(c => c.position >= overPosition)) : cards
+    column flex=1 min-width=0 min-height=0 display="flex" flex-direction="column" background-color="surface.inset" border-radius=12 dropAccept="x-exact/card" dragenter=enterOnColumn(column.id, column.cards.length) drop=dropCard(column.id, column.cards.length) aria-label=column.title testId=`column-${column.position}`:
+      row padding="10px 12px 6px" gap=8:
+        text column.title font="-exact-headline" role="heading" aria-level=2 flex=1
+        text `${cards.length}` color="ink.ink-muted"
+      list id=`cards-${column.id}` virtualized=true flex=1 min-height=0 keep-mounted=[editingCard] estimated-item-height=68:
+        for card in rows key=card.id:
+          column padding="4px 8px" dropAccept="x-exact/card" dragover=enterOnCard(card.id, card.columnId, card.position) drop=dropCard(card.columnId, card.position):
+            if card.id == 0:
+              box height=52 border="1px dashed" border-color="brand.brand" border-radius=8 testId="gap"
+            elif editingCard == card.id:
+              column padding=10 gap=4 background-color="surface.card" border="2px solid" border-color="brand.brand" border-radius=8:
+                input id="title-field" autofocus=true value=editingText input=writeTitle submit=commitTitle blur=commitTitle keydown=fieldKey aria-label="Title" testId="title-field"
+                text card.label font="-exact-caption1" color="ink.ink-muted"
+            else:
+              // On the Mac a release on a link drops nothing. While a card is dragged, a box over it takes the release.
+              column position="relative":
+                link href="/board" draggable=true dataTransfer=DataTransfer(type="x-exact/card", data=`${card.id}`, effectAllowed="move") dragstart=grabCard(card.id, card.columnId, card.position) dragend=endDrag press=tapCard(card.id, card.title) contextmenu=aimCard(card.id, card.columnId) contextPopover="card-menu" testId=`card-${card.id}` display="flex" flex-direction="column" gap=4 padding=10 background-color="surface.card" color="ink.ink" border="2px solid" border-color=(selectedCard == card.id ? "brand.brand" : "surface.card") border-radius=8:
+                  text card.title testId=`title-${card.id}` white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                  text card.label font="-exact-caption1" color="ink.ink-muted"
+                if catching:
+                  box position="absolute" top=0 left=0 right=0 bottom=0 testId="catch"

@@ -240,7 +240,7 @@ photos = [
   "arms/exact/modules/lab/core/src/pool.rs",
   "arms/exact/modules/lab/core/src/window.rs",
 ]
-board = ["arms/exact/app/pages/board.contract"]
+board = ["arms/exact/app/pages/board.contract", "arms/exact/modules/lab/core/src/board_page.rs"]
 reader = [
   "arms/exact/app/pages/reader*.contract",
   "arms/exact/modules/lab/core/src/text.rs",

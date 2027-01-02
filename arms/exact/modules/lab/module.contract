@@ -35,6 +35,12 @@ type Card = {
 }
 type Columns = { columns: BoardColumn[], error: string? }
 type Cards = { cards: Card[], error: string? }
+// The whole board in one read. `revision` moves with every change of it.
+type ColumnCards = { id: number, position: number, title: string, cards: Card[2000] }
+type Board = { revision: number, columns: ColumnCards[8], error: string? }
+// A palette match: a command (its id in `command`, `card` 0) or a card (`command` empty).
+type PaletteHit = { key: string, command: string, card: number, column: number, title: string, context: string }
+type Hits = { hits: PaletteHit[20], error: string? }
 type Done = { error: string? }
 type Duplicated = { id: number, error: string? }
 type Changed = { changed: bool, error: string? }
@@ -89,6 +95,9 @@ module:
 
   read columns() -> Columns
   read cards(columnId: number) -> Cards
+  read board() -> Board
+  // The best matches of the query among the cards, and the Mac palette's commands when asked; an empty query lists those.
+  read search(query: string, limit: number, commands: bool) -> Hits
   async moveCard(id: number, toColumn: number, toPosition: number) -> Done
   async renameCard(id: number, title: string) -> Done
   async duplicateCard(id: number) -> Duplicated

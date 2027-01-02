@@ -416,13 +416,13 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | P4 | done | Arrow keys in the grid and the viewer, and the same moves as menu items |
 | P5 | own-drawn | Shift and command clicks with the arm’s own selection and ring; the menu extends it from the keyboard. The modified clicks are not yet tried by hand |
 | P6 | own-drawn | A column beside the grid or the viewer with title, author, licence and source links. Seen in the hidden app |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | One virtualized `list` per column, 4 x 200 cards. Seen in a macOS VM |
+| B2 | blocked | A release on a `link` runs no drop (expo/exact#18693); a box over each card takes it during a drag. A long drag across several columns can still stop receiving its events and drop nothing. Short drags and Opt-Cmd-arrows move and save |
+| B3 | done | The title becomes a field, saved on Return or blur, Escape drops it. Kana was submitted through the debug control socket; kana to kanji conversion is not tried until ex-drive |
+| B4 | done | Cmd-K opens a dialog over cards and commands, fuzzy match in `local/lab`; no platform control. Opened with a real Cmd-K in a macOS VM |
+| B5 | done | The system context menu with a Move to submenu, Duplicate and Delete. Seen in a macOS VM |
+| B6 | done | The core's undo and redo, Cmd-Z and Cmd-Shift-Z |
+| B7 | done | Every change is a core call; the board re-reads on the core's revision |
 | R1 | done | The corpus as one row per heading section in a virtualized `list`; headings, lists, tables, quotes and code are Contract elements built from blocks the core parses. Seen in the debug build |
 | R2 | done | The core highlights Rust and TypeScript into coloured spans. The corpus has no TypeScript fence; a core test covers it |
 | R3 | own-drawn | Contract has no chart: one SVG path with text axis labels, and a readout and rule under a dragged pointer |
@@ -455,13 +455,13 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | P4 | own-drawn | A sideways drag of more than 64 points turns the page, the arm’s own rule and not the system pager. Seen in the simulator |
 | P5 | own-drawn | A Select button and a ring on each chosen photo. Seen in the simulator |
 | P6 | done | The system sheet with title, author, licence and source links. Seen in the simulator |
-| B1 | todo | |
-| B2 | todo | |
-| B3 | todo | |
-| B4 | todo | |
-| B5 | todo | |
-| B6 | todo | |
-| B7 | todo | |
+| B1 | done | One virtualized `list` per column, two columns a page under a chip row. Seen in the simulator, not on a phone |
+| B2 | done | Draggable links with a gap at the landing place. Built, not dragged: no scripted drag in the simulator, and no phone run yet |
+| B3 | done | The same inline field as the Mac, on the second tap. Covered by the headless test, not typed on a phone; kana to kanji not tried |
+| B4 | done | A search sheet over cards. Covered by the headless test, not opened in the simulator |
+| B5 | done | The system context menu on long press, with Move to, Duplicate and Delete. Covered by the headless test, not opened in the simulator, and its long press beside a drag not tried |
+| B6 | done | The core's undo and redo, as two buttons above the board |
+| B7 | done | Every change is a core call, as on the Mac |
 | R1 | done | The corpus as one row per heading section in a virtualized `list`; headings, lists, quotes and code are Contract elements built from blocks the core parses. Seen in the simulator, not on a phone |
 | R2 | done | The core highlights Rust and TypeScript into coloured spans. The corpus has no TypeScript fence; a core test covers it |
 | R3 | own-drawn | Contract has no chart: one SVG path with text axis labels. The readout under a finger was not touched in the simulator |

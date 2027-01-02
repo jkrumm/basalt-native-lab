@@ -33,6 +33,8 @@ viewer.filmstrip.end = [0.90, 0.868]
 reader.body = [0.0, 0.31, 1.0, 0.58]
 reader.paragraph.start = [0.084, 0.79]
 reader.paragraph.end = [0.31, 0.88]
+board.card = [0.04, 0.3505, 0.43, 0.0734]         # first card of the first column
+board.column2 = [0.5114, 0.3505, 0.4675, 0.554]   # card area of the second column
 
 [kpi_build]
 debug_build = "scripts/exact-build.sh unsigned exact-ios"

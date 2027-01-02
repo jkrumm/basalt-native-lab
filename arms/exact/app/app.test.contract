@@ -1,5 +1,6 @@
 // The shell without a host (`make exact-check`): the tests answer both modules, so no window, no lab-core and no dataset.
 test "The app opens on the screen the port names":
+  answer source "board" with {"revision":1,"columns":[],"error":null}
   answer source "start" with {"screen": "board", "failure": ""}
   answer source "open" with {"photos": 10000, "cards": 800, "error": null}
   answer source "cataloguePage" with {"photos": [], "error": null}
@@ -16,6 +17,7 @@ test "A launch argument that is no good opens nothing":
   expect tree missing "nav-photos"
 
 test "A library that does not open leaves the screens usable":
+  answer source "board" with {"revision":1,"columns":[],"error":null}
   fail call "open" as unavailable times 1
   answer source "start" with {"screen": "photos", "failure": ""}
   answer source "cataloguePage" with {"photos": [], "error": null}
@@ -33,6 +35,7 @@ test "A library that says what is wrong is no library":
   expect state summary == "Basalt Lab"
 
 test "The four screens are one press away":
+  answer source "board" with {"revision":1,"columns":[],"error":null}
   answer source "start" with {"screen": "photos", "failure": ""}
   answer source "open" with {"photos": 10000, "cards": 800, "error": null}
   answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
@@ -305,3 +308,85 @@ test "A Reader read that fails says so":
   type "search-reader" "ownership"
   clock settle
   expect text "find-count" == "find: failed"
+
+test "board_move_persists":
+  size 1280x800
+  answer source "start" with {"screen": "board", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 3, "error": null}
+  answer source "cataloguePage" with {"photos": [], "error": null}
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  clock settle
+  answer source "moveCard" with {"error": null}
+  expect text "title-1" == "Alpha"
+  tap "card-1" contextmenu keyboard
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":2,"columnId":1,"position":0,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null},{"id":1,"columnId":2,"position":1,"title":"Read again","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  tap "move-menu"
+  tap "move-to-1"
+  clock settle
+  expect sent moveCard times == 1
+  expect sent moveCard.0.id == 1
+  expect sent moveCard.0.toColumn == 2
+  expect sent moveCard.0.toPosition == 1
+  expect text "title-1" == "Read again"
+  // The card stands in the second column now.
+  expect layout "card-1" x >= 320
+
+test "board_edit_persists":
+  size 1280x800
+  answer source "start" with {"screen": "board", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 3, "error": null}
+  answer source "cataloguePage" with {"photos": [], "error": null}
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  clock settle
+  answer source "renameCard" with {"error": null}
+  answer source "search" with {"error":null,"hits":[{"key":"edit0","command":"edit","card":0,"column":0,"title":"Edit Title","context":"Command"}]}
+  tap "card-1"
+  tap "open-palette"
+  clock settle
+  tap "hit-edit0"
+  clock settle
+  type "title-field" "Alpha, renamed"
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha, renamed","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  tap "card-2"
+  clock settle
+  expect sent renameCard times == 1
+  expect sent renameCard.0.id == 1
+  expect sent renameCard.0.title == "Alpha, renamed"
+  expect tree missing "title-field"
+  expect text "title-1" == "Alpha, renamed"
+
+test "board_undo_redo":
+  size 1280x800
+  answer source "start" with {"screen": "board", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 3, "error": null}
+  answer source "cataloguePage" with {"photos": [], "error": null}
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  clock settle
+  answer source "undo" with {"changed": true, "error": null}
+  answer source "redo" with {"changed": true, "error": null}
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Undone","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  tap "undo"
+  clock settle
+  expect sent undo times == 1
+  expect text "title-1" == "Undone"
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Redone","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  tap "redo"
+  clock settle
+  expect sent redo times == 1
+  expect text "title-1" == "Redone"
+
+test "board_palette_finds_card":
+  size 1280x800
+  answer source "start" with {"screen": "board", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 3, "error": null}
+  answer source "cataloguePage" with {"photos": [], "error": null}
+  answer source "board" with {"revision":1,"error":null,"columns":[{"id":1,"position":0,"title":"Backlog","cards":[{"id":1,"columnId":1,"position":0,"title":"Alpha","body":"","label":"core","created":0,"estimate":null},{"id":2,"columnId":1,"position":1,"title":"Beta","body":"","label":"core","created":0,"estimate":null}]},{"id":2,"position":1,"title":"Doing","cards":[{"id":3,"columnId":2,"position":0,"title":"Gamma","body":"","label":"core","created":0,"estimate":null}]},{"id":3,"position":2,"title":"Review","cards":[]},{"id":4,"position":3,"title":"Done","cards":[]}]}
+  clock settle
+  answer source "search" with {"error":null,"hits":[{"key":"3","command":"","card":3,"column":2,"title":"Gamma","context":"Doing"}]}
+  tap "open-palette"
+  type "palette-field" "gam"
+  clock settle
+  expect tree has "hit-3"
+  tap "hit-3"
+  clock settle
+  expect tree missing "hit-3"

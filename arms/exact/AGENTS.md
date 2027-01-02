@@ -40,6 +40,17 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
 - An action reads a state as it was before the action, also through the actions it calls (`analyze-read-after-assign`).
 - On the iPhone `scrollIntoView` to rows a virtualized list has not measured stops short: scroll again 200 ms later
   (`app/pages/reader.contract`, `land`).
+- A virtualized `list` holds exactly one `for`, and its row takes no `position`. A row of another kind is an item of the
+  list with an id of its own.
+- A test sees no `read` call in `expect sent`, and opens a context menu with `tap "id" contextmenu keyboard`.
+
+## Drag on the Mac
+
+Measured with real mouse events in a macOS VM; the control socket cannot drag.
+
+- A release on a `link` runs no `drop` (expo/exact#18693). The board lays a box over each card while one is dragged.
+- A drag event that arrives right after the page changed can be lost: aim with `dragover`, which repeats, and use no
+  `dragleave`. A long fast drag can still stop receiving events, which is why B2 is `blocked`.
 
 ## Builds
 

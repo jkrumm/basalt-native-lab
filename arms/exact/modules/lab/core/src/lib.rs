@@ -4,6 +4,7 @@
 //! Contract sends every number as an `f64`: [`whole`] turns one into the `i64` the methods check. Every error is the
 //! core's message.
 
+mod board_page;
 mod pool;
 mod text;
 mod theme_sets;
@@ -12,11 +13,13 @@ mod window;
 use std::collections::HashMap;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use imageio::cache::Cache;
 use lab_core::{Db, board, dataset, photos, reader};
 
+pub use board_page::{ColumnCards, PaletteHit};
 pub use lab_core::board::{Card, Column};
 pub use lab_core::photos::Photo;
 pub use lab_core::reader::{Chapter, SeriesPoint};
@@ -89,6 +92,8 @@ pub struct Lab {
     chapters: OnceLock<Vec<reader::Chapter>>,
     /// The corpus as the Reader draws it, made on first use.
     sections: OnceLock<Vec<Section>>,
+    /// Moves with every change of the board.
+    revision: AtomicU64,
 }
 
 fn message(e: impl Display) -> String {
@@ -133,11 +138,19 @@ impl Lab {
             names: Mutex::default(),
             chapters: OnceLock::new(),
             sections: OnceLock::new(),
+            revision: AtomicU64::new(0),
         }))
     }
 
     fn db(&self) -> MutexGuard<'_, Db> {
         self.db.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// One write of the board: a success moves the revision.
+    fn change<T>(&self, write: impl FnOnce(&mut Db) -> Result<T, String>) -> Result<T, String> {
+        let done = write(&mut self.db())?;
+        self.revision.fetch_add(1, Ordering::Release);
+        Ok(done)
     }
 
     /// Up to `limit` photos from display position `offset`.
@@ -199,38 +212,39 @@ impl Lab {
 
     /// Moves a card to `to_position` of `to_column` (clamped to the end), within or across columns.
     pub fn move_card(&self, id: i64, to_column: i64, to_position: i64) -> Result<(), String> {
-        board::move_card(&mut self.db(), id, to_column, natural(to_position)?).map_err(message)
+        let to_position = natural(to_position)?;
+        self.change(|db| board::move_card(db, id, to_column, to_position).map_err(message))
     }
 
     /// Changes a card's title.
     pub fn rename_card(&self, id: i64, title: &str) -> Result<(), String> {
-        board::rename_card(&mut self.db(), id, title).map_err(message)
+        self.change(|db| board::rename_card(db, id, title).map_err(message))
     }
 
     /// Inserts a copy of a card right below it and returns the copy's id.
     pub fn duplicate_card(&self, id: i64) -> Result<i64, String> {
-        board::duplicate_card(&mut self.db(), id).map_err(message)
+        self.change(|db| board::duplicate_card(db, id).map_err(message))
     }
 
     /// Deletes a card.
     pub fn delete_card(&self, id: i64) -> Result<(), String> {
-        board::delete_card(&mut self.db(), id).map_err(message)
+        self.change(|db| board::delete_card(db, id).map_err(message))
     }
 
     /// Sets a card's estimate to 0 to 13; a negative number clears it (Exact's iPhone host takes no optional argument).
     pub fn set_card_estimate(&self, id: i64, estimate: i64) -> Result<(), String> {
         let estimate = (estimate >= 0).then(|| natural(estimate)).transpose()?;
-        board::set_estimate(&mut self.db(), id, estimate).map_err(message)
+        self.change(|db| board::set_estimate(db, id, estimate).map_err(message))
     }
 
     /// Reverts the latest board edit still applied; `false` when there is none. The history survives a restart.
     pub fn undo(&self) -> Result<bool, String> {
-        board::undo(&mut self.db()).map_err(message)
+        self.change(|db| board::undo(db).map_err(message))
     }
 
     /// Re-applies the board edit undo reverted last; `false` when there is none.
     pub fn redo(&self) -> Result<bool, String> {
-        board::redo(&mut self.db()).map_err(message)
+        self.change(|db| board::redo(db).map_err(message))
     }
 
     fn corpus(&self) -> Result<&[reader::Chapter], String> {
