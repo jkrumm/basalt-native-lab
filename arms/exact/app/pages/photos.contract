@@ -86,8 +86,9 @@ component Photos:
     reactions = reactions + 1
   action scaled(value: number):
     scale = value
+  // The width the rows fit in: the column's, less a legacy scroll bar, which takes its space from the rows.
   action measured(w: number, h: number):
-    width = w
+    width = (match scrollMetrics("photo-grid") { case some(m) => m.clientWidth, case none => w })
   action stripMeasured(w: number, h: number):
     stripWidth = w
   action loaded(id: string, line: number):
