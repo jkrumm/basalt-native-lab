@@ -33,7 +33,9 @@ component Reader:
   derive hit = query == "" ? none : found?.hit
   derive rows = [chartRow()].concat(cut(sections, hit?.section ?? 0, hit?.block ?? 0))
   derive headings = sections.filter(s => s.level <= 2)
-  derive matches = query == "" ? "" : pending(found) ? "Searching" : (found?.count ?? 0) == 0 ? "No matches" : `${(found?.index ?? 0) + 1} of ${found?.count ?? 0}`
+  derive matches = query == "" ? "" : pending(found) ? "Searching" : found?.error != none ? (found?.error ?? "") : (found?.count ?? 0) == 0 ? "No matches" : `${(found?.index ?? 0) + 1} of ${found?.count ?? 0}`
+  // A read that failed says why and never counts as ready (module.contract: such a reply holds nothing else).
+  derive failure = current(document) ? document.error : none
   action arrive:
     visited = true
   action search(value: string):
@@ -87,11 +89,15 @@ component Reader:
             image "symbol:sf/chevron.down"
       // The contents lie over the text, so opening them lays the book out again nowhere, on the iPhone neither.
       row flex=1 min-height=0 position="relative":
+        if failure != none:
+          text (failure ?? "") color="ink.ink-muted" padding=16 testId="reader-failure"
         list id="reader-list" testId="reader-list" virtualized=true listStyle="none" class=ReaderList flex=1 height="100%" estimated-item-height=400:
           for s in rows key=s.key:
             column width="100%":
               if s.key == "chart":
-                if current(series):
+                if current(series) && series.error != none:
+                  text (series.error ?? "") color="ink.ink-muted" padding=16 testId="chart-failure"
+                elif current(series):
                   ReaderChart(points=series.points, low=series.low, high=series.high)
               else:
                 ReaderSectionRow(section=s, mark=hit)
@@ -104,4 +110,4 @@ component Reader:
         button "Find Next" -exact-menu="edit only" aria-keyshortcuts="Mod+G" press=next
         button "Find Previous" -exact-menu="edit only" aria-keyshortcuts="Mod+Shift+G" press=previous
         button "Table of Contents" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+T" press=toggleContents
-      port-mark screen="reader" ready=(current(document) && current(series) && shown == "reader") reaction=reactions width=0 height=0 aria-hidden=true
+      port-mark screen="reader" ready=(current(document) && document.error == none && current(series) && series.error == none && shown == "reader") reaction=reactions width=0 height=0 aria-hidden=true
