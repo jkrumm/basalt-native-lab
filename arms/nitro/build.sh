@@ -5,6 +5,7 @@
 #   sim      prepare, a Release build for the simulator
 #   device   prepare, a development-signed Release build for the iPhone, stamped with LAB_VERSION and LAB_SHA
 #   kpi      the two builds of scripts/kpi-build.sh: an unsigned device build; prepare only when it has not run
+# LAB_CAS=<dir>: Xcode's compilation cache there (arm-nitro.yml carries it from run to run; unset, there is none).
 # LAB_HELLO=1: the floor twin (arm-ios-hello.toml), the same project with empty screens, in a derived-data folder of its own.
 # The settings `nitro-ui prepare` writes are shared, so the two never build at the same time.
 set -euo pipefail
@@ -47,7 +48,8 @@ xcb() { # <destination> <build settings...>
   shift
   xcodebuild -quiet -project "$app/ios/NitroUI.xcodeproj" -scheme NitroUI -configuration "$configuration" \
     -derivedDataPath "$dd" -destination "$destination" PRODUCT_BUNDLE_IDENTIFIER="$bundle" \
-    MARKETING_VERSION="${LAB_VERSION:-0.0.1}" LAB_SHA="${LAB_SHA:-dev}" ${signing_override[@]+"${signing_override[@]}"} "$@" build
+    MARKETING_VERSION="${LAB_VERSION:-0.0.1}" LAB_SHA="${LAB_SHA:-dev}" ${signing_override[@]+"${signing_override[@]}"} \
+    ${LAB_CAS:+COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$LAB_CAS"} "$@" build
 }
 
 case "${1:-}" in

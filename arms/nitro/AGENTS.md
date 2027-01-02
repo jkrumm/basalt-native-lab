@@ -28,6 +28,10 @@ What the stack can do per SPEC item: `docs/spikes/nitro.md`.
   scroll still moves it and a swipe does not.
 - `make nitro-testability`'s `input` verb (`testability/Headless.swift`) is also the Board's device test (B2 to B7, edit and
   move after a relaunch). It reads texts from one snapshot: element-by-element queries race the recycling lists.
+- iOS 27 never calls an app with a context menu up idle, and XCUITest sits out 60 s per event: in `Headless.swift` every
+  event on a menu goes through `menu(on:)`, which skips that wait and pauses instead.
+- `testability/slim-sim.sh` is for the hosted Mac: it switches off the simulator's background services before its first
+  boot, without which the tests starve there. Never run it against the dev host's simulator.
 - Before a Photos grid, signpost or control change, read `spec/comparability.md`.
 - Thumbnails: `ios/photos/Thumbs.swift` decodes 4 at a time off the main thread, newest request first, so visible cells go
   before those scrolled past. `Image` takes them through an `ImageLoader` that caches nothing.

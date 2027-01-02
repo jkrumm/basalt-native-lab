@@ -105,14 +105,8 @@ final class Headless: XCTestCase {
   private func board(_ step: (String) throws -> Void) throws {
     // Move to, from the system's context menu; undo and redo.
     let moved = try firstCard()
-    app.staticTexts[moved].firstMatch.press(forDuration: 1)
-    XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 5), "no context menu")
-    try step("menu")
-    app.buttons["Move to"].tap()
-    app.buttons["Todo"].tap()
+    try menu(on: moved, tap: ["Move to", "Todo"]) { try step("menu") }
     try first(isNot: moved)
-    // The menu's dismissal still runs when the card has moved, and a tap during it is lost.
-    Thread.sleep(forTimeInterval: 1)
     app.buttons["Undo"].tap()
     try first(is: moved)
     app.buttons["Redo"].tap()
@@ -177,13 +171,42 @@ final class Headless: XCTestCase {
 
     // Duplicate and Delete.
     let copied = try firstCard()
-    app.staticTexts[copied].firstMatch.press(forDuration: 1)
-    app.buttons["Duplicate"].tap()
+    try menu(on: copied, tap: ["Duplicate"])
     try firstColumn(holds: copied, times: 2)
-    Thread.sleep(forTimeInterval: 1)
-    app.staticTexts[copied].firstMatch.press(forDuration: 1)
-    app.buttons["Delete"].tap()
+    try menu(on: copied, tap: ["Delete"])
     try firstColumn(holds: copied, times: 1)
+  }
+
+  /// A card's context menu: a long press, then each item in turn. iOS 27 never calls an app with a context menu up idle, so
+  /// XCUITest would sit out 60 s before and after every one of these events. They run without that wait and pause instead:
+  /// a tap while the menu still opens or closes is lost.
+  private func menu(on card: String, tap items: [String], opened: () throws -> Void = {}) throws {
+    try withoutIdleWait {
+      app.staticTexts[card].firstMatch.press(forDuration: 1)
+      for (index, item) in items.enumerated() {
+        XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 10), "no \(item) in the context menu")
+        Thread.sleep(forTimeInterval: 1)
+        if index == 0 { try opened() }
+        app.buttons[item].tap()
+      }
+      Thread.sleep(forTimeInterval: 2)
+    }
+  }
+
+  /// XCUITest has no public switch for its idle wait. A renamed method fails here rather than bringing the 60 s back.
+  private func withoutIdleWait(_ events: () throws -> Void) throws {
+    let method = try XCTUnwrap(
+      NSClassFromString("XCUIApplicationProcess").flatMap {
+        class_getInstanceMethod($0, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:"))
+      }, "XCUITest has no idle wait of that name any more")
+    let nothing: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in }
+    let replacement = imp_implementationWithBlock(nothing)
+    let original = method_setImplementation(method, replacement)
+    defer {
+      method_setImplementation(method, original)
+      imp_removeBlock(replacement)
+    }
+    try events()
   }
 
   /// Seeded titles repeat across columns, so a copy is counted in its own column.

@@ -8,8 +8,8 @@ NITRO_APP := $(NITRO_ARM)/app
 nitro-check: nitro-static nitro-app-check ## The NitroUI arm: script and pin checks, TypeScript, tests
 
 nitro-static:
-	@bash -n $(NITRO_ARM)/build.sh
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning $(NITRO_ARM)/build.sh || exit 1; fi
+	@for f in $(NITRO_ARM)/build.sh $(NITRO_ARM)/testability/*.sh; do bash -n "$$f" || exit 1; done
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning $(NITRO_ARM)/build.sh $(NITRO_ARM)/testability/*.sh || exit 1; fi
 	@! jq -r '.dependencies + .devDependencies | to_entries[] | select(.value != "workspace:*") | .value' $(NITRO_APP)/package.json | grep -Ev '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "nitro-static: a dependency is not pinned exactly" >&2; exit 1; }
 check-fast: nitro-static
 

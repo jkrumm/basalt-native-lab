@@ -1,7 +1,7 @@
 name: arm-nitro
 
-# The NitroUI arm on a hosted Mac: pins, types, tests and the simulator build. Signing, delivery, device builds and the
-# XCUITest testability commands stay on the dev host: on hosted Macs they took 50 minutes and passed one run of three.
+# The NitroUI arm on a hosted Mac: pins, types, tests, the simulator build and the XCUITest testability commands on the
+# simulator. Signing, delivery and device builds stay on the dev host.
 on:
   pull_request:
     paths: ["arms/nitro/**", "core/**", "tokens/out/**", "dataset/manifest.json", "dataset/reader/**", "mk/nitro.mk", "mk/ffi.mk", ".github/workflows/arm-nitro.yml"]
@@ -39,3 +39,48 @@ jobs:
         with:
           workspaces: core
       - run: make nitro-check nitro-build
+  # A runner of its own: on one machine with the build above the runner stopped answering.
+  testability:
+    # The batch and a hand start only: no pull request waits half an hour for it.
+    if: github.event_name != 'pull_request'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      # Only the slice the simulator links.
+      FFI_TARGETS: aarch64-apple-ios-sim
+      # Xcode's compilation cache (arms/nitro/build.sh).
+      LAB_CAS: /Users/runner/work/lab-cas
+      LAB_LOG: /Users/runner/work/lab-log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: core
+      - id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ { print $3 }')" >>"$GITHUB_OUTPUT"
+      # An exact key and no fallback: a fallback would carry old entries into each new one and grow without end.
+      - id: cas
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.LAB_CAS }}
+          key: nitro-cas-${{ steps.xcode.outputs.build }}-${{ hashFiles('arms/nitro/app/bun.lock') }}
+      - run: command -v xcodegen >/dev/null || brew install xcodegen
+      - run: mkdir -p "$LAB_LOG" && arms/nitro/testability/slim-sim.sh
+      - run: make nitro-testability
+        timeout-minutes: 35
+      # Saved by the batch on master alone: every ref reads master's entry, and the repo's cache quota is shared.
+      - if: steps.cas.outputs.cache-hit != 'true' && github.ref == 'refs/heads/master'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.LAB_CAS }}
+          key: ${{ steps.cas.outputs.cache-primary-key }}
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: nitro-testability-log
+          path: ${{ env.LAB_LOG }}

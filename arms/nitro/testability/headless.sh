@@ -29,7 +29,10 @@ export TEST_RUNNER_LAB_DATASET_DIR="${LAB_DATASET_DIR:-${BASALT_LAB_HOME:-$HOME/
 [[ -z "${LAB_SHOTS:-}" ]] || export TEST_RUNNER_LAB_SHOTS="$LAB_SHOTS"
 # shellcheck disable=SC2016
 "$root/scripts/apple-slot" --sim sh -c 'xcrun simctl bootstatus "$0" -b >/dev/null && xcrun simctl install "$0" "$1" && shift && exec "$@"' \
-  "$sim" "$app" xcodebuild -quiet -xctestrun "$xctestrun" -destination "$destination" -parallel-testing-enabled NO \
-  -collect-test-diagnostics never test-without-building >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; exit 1; }
+  "$sim" "$app" xcodebuild -xctestrun "$xctestrun" -destination "$destination" -parallel-testing-enabled NO \
+  -collect-test-diagnostics never test-without-building >"$tmp/log" 2>&1 && status=0 || status=$?
+# Not -quiet: only this log names the check that failed, and times each XCUITest action.
+[[ -z "${LAB_LOG:-}" ]] || cp "$tmp/log" "$LAB_LOG/$verb.log"
+(( status == 0 )) || { cat "$tmp/log" >&2; exit 1; }
 [[ -s "$tmp/out" ]] || { cat "$tmp/log" >&2; echo "headless.sh: the test wrote nothing" >&2; exit 1; }
 cat "$tmp/out"

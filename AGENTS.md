@@ -45,8 +45,9 @@ for a hosted Mac: the batch judges Apple code after it landed. `full.yml` (`proj
 after the first) runs on GitHub's hosted Macs and runners only the suites whose files changed since the branch `green`, the
 newest master commit a full run passed; a red suite runs again until repaired, and `land` and the merge guard judge master by
 that run. The suites: the core's Apple paths and Swift package, the Mac driver, the arms' Swift, Rune, Tauri, Expo, NitroUI and
-Native Shell builds and tests, and the Exact arm's check, Mac app and simulator app (`arm-exact.yml`, `make exact-check exact-package`; its hello twins only by hand). The NitroUI testability commands and the Native Shell hello twins are in no batch (flaky, and
-slow): after a change to NitroUI's UI run `make nitro-testability`. `make hosted` starts the suites a branch touches before it
+Native Shell builds and tests, NitroUI's testability commands (a job of its own in `arm-nitro.yml`), and the Exact arm's check,
+Mac app and simulator app (`arm-exact.yml`, `make exact-check exact-package`; its hello twins only by hand). The Native Shell
+hello twins are in no batch. `make hosted` starts the suites a branch touches before it
 lands, by hand, for a risky Apple change (commit first; up to 45 min, no slot). `make apple` (every Apple suite) and `make build`
 (release builds) run them here, by hand only. Signed builds, device builds and measurements stay on the dev host.
 
