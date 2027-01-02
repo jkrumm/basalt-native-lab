@@ -58,6 +58,8 @@ Measured with real mouse events in a macOS VM; the control socket cannot drag.
 - The CLI refuses an iPhone app from a checkout (it wants a host pack, and a pack holds no Swift module). `exact-apple-tool`
   links it: `scripts/exact.sh apple-tool`, used by `exact-build.sh`. Its product lies in the shared checkout, so two worktrees
   that build for the phone at once can hand each other the wrong app.
+- A release-profile build (`exact-build.sh release`, `unsigned`, `sim`, `device`) runs one cargo job for its memory peak
+  (not on CI); a cold Mac release then takes about 20 min on a busy host.
 - A first build takes the better part of an hour, a release after it minutes. Only a debug Mac build has the control socket
   that `testability/headless.sh` talks to.
 - While `arm-ios.toml` holds `hold`, the phone build is signed without the App Group and finds no photos. Delete `hold` once the

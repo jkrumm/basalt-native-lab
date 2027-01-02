@@ -29,6 +29,14 @@ if [[ "$arm" == *-hello ]]; then
   rsync -a --checksum --exclude /.exact arms/exact/twin/ "$dir/"
 fi
 
+# Every build but debug compiles Exact's release profile: single rustc processes of 2 to 3 GiB (the fat LTO link, core-plan
+# and its build script), so one cargo job, else they run side by side at 4.5 to 6 GiB. Set over an outer apple-slot's number;
+# Uncapped with APPLE_JOBS=0 (kpi-build, build seconds are a lab figure) and on CI, whose hosted Mac builds cold under a job
+# time limit and is not the host whose memory this protects.
+case "$verb" in
+  release | unsigned | sim | device) [[ "${APPLE_JOBS:-}" == 0 || -n "${CI:-}" ]] || export CARGO_BUILD_JOBS=1 ;;
+esac
+
 # From the app's folder, where exact.sh puts the module into the app.
 in_app() { # <exact.sh args..>
   scripts/apple-slot --build sh -c 'cd "$1" && shift && exec "$@"' sh "$dir" "$exact" "$@"
