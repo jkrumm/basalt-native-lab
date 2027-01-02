@@ -8,11 +8,11 @@ final class LabModule: ExactModule {
   }
 
   // Never asked: the twin's pages show no photo.
-  func thumbPath(context: CallContext, args: LocalLab_ThumbPathArgs) -> AsyncStream<Thumb> {
+  func thumbPath(context: CallContext, args: LocalLab_ThumbPathStreamInput) -> AsyncStream<Thumb> {
     AsyncStream { $0.finish() }
   }
 
-  func thumbPaths(context: CallContext, args: LocalLab_ThumbPathsArgs) -> AsyncStream<Thumbs> {
+  func thumbPaths(context: CallContext, args: LocalLab_ThumbPathsStreamInput) -> AsyncStream<Thumbs> {
     AsyncStream { $0.finish() }
   }
 }
