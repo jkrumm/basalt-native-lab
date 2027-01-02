@@ -40,7 +40,7 @@ hello-core, the Tauri web check and the slow script tests only where the branch 
 read, against origin/master; `scripts/changed.sh` lists those files. A new cargo check gets a `gate-*` target on the
 Makefile's last `check-fast` line.
 
-`make check-branch` is the gate before a landing (`checks.full`): the fast tier, every check that needs no Xcode. No gate waits
+`make check-branch` is the gate before a landing (`checks.full`): the fast tier, every check that needs no Xcode, and `make exact-swift-check`. No gate waits
 for a hosted Mac: the batch judges Apple code after it landed. `full.yml` (`project.yaml` `batch`: ten landed changes or an hour
 after the first) runs on GitHub's hosted Macs and runners only the suites whose files changed since the branch `green`, the
 newest master commit a full run passed; a red suite runs again until repaired, and `land` and the merge guard judge master by

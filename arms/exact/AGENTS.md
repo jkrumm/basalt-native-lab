@@ -7,7 +7,8 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
 ## The app
 
 - `app/` is exact-mac and exact-ios. `twin/` holds the files laid over it for the hello twins: empty pages and a stub in place
-  of `local/lab` (`scripts/exact-build.sh`). A page belongs in `app/pages/`, never in the shell, else the
+  of `local/lab` (`scripts/exact-build.sh`). `exact check` compiles no Swift: after a change to the twin or `app/modules` run
+  `make exact-swift-check` (part of `make check-branch`). A page belongs in `app/pages/`, never in the shell, else the
   twin carries it and is no floor. A name the shell takes from a page or from `local/lab` has to exist in the twin too.
 - A page is drawn under `PageBar` (title, search, light and dark switch) and has one `port-mark`. Its own parts lie beside it
   as `pages/<page>-<part>.contract`: `components/` is the shell's, and the twin carries it.

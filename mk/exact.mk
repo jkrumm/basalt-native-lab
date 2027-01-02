@@ -1,11 +1,16 @@
 # The Expo Exact arm (arms/exact): one Contract app for the Mac and the iPhone and its hello twin, built by the pinned CLI
-# (scripts/exact.sh) through scripts/exact-build.sh. No check tier compiles an app: a first build takes the better part of an hour.
+# (scripts/exact.sh) through scripts/exact-build.sh. No check tier builds an app: a first build takes the better part of an hour.
 EXACT_SCRIPTS := scripts/exact.sh scripts/exact-build.sh scripts/doctor.d/exact.sh arms/exact/testability/headless.sh
-.PHONY: exact-check exact-sim exact-design exact-design-drift gate-exact
+.PHONY: exact-check exact-swift-check exact-sim exact-design exact-design-drift gate-exact
 
 exact-check: exact-design-drift ## The exact arm: `exact check` of the app and its twin for both targets, and the headless tests
 	@set -e; for arm in exact-mac exact-mac-hello; do scripts/exact-build.sh check $$arm; done; \
 	  cd arms/exact/app && ../../../scripts/exact.sh test app.test.contract --target macos --target ios
+
+# Exact's Swift module test compiles the providers of the app it is run in, without the engine: about a minute, in an ordinary
+# slot. `exact check` compiles no Swift, and only a build of the twin would else read its stub.
+exact-swift-check: ## The hello twin's Swift (the stub and the port) against the types Exact generates; needs Xcode
+	@if [ "$$(uname)" = Darwin ]; then scripts/exact-build.sh swift exact-mac-hello; else echo "exact-swift-check: skipped, needs a Mac"; fi
 
 exact-sim: ## The iPhone app for the simulator (sim-shot.sh)
 	scripts/exact-build.sh sim exact-ios
@@ -23,7 +28,7 @@ exact-design: ## Write arms/exact/app/app.forma, the app's colours, from tokens/
 
 check check-branch: gate-exact
 gate-exact:
-	@scripts/changed.sh exact -- $(MAKE) --no-print-directory exact-check
+	@scripts/changed.sh exact -- $(MAKE) --no-print-directory exact-check exact-swift-check
 
 # The spike's hello (arms/exact/hello, docs/spikes/exact.md).
 EXACT_APP := arms/exact/hello

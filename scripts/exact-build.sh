@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# exact-build.sh release|debug|unsigned|sim|device|check <arm id>: an app of the Exact arm (arms/exact), built by the pinned CLI
+# exact-build.sh release|debug|unsigned|sim|device|check|swift <arm id>: an app of the Exact arm (arms/exact), built by the pinned CLI
 # (scripts/exact.sh). A `-hello` id is the floor twin: arms/exact/app with the files of arms/exact/twin laid over it, which
 # empty the pages and replace the core by a Swift stub. It is put together in arms/exact/twin/.exact/hello.
 #   release   the Mac app at app_path, optimized and ad-hoc signed; delivery stamps and signs it
@@ -8,10 +8,11 @@
 #   sim       the iPhone app for the simulator, in simulator/ beside app_path
 #   device    the iPhone app at app_path, stamped with LAB_VERSION and LAB_SHA and development signed
 #   check     `exact check` for both targets, no slot and no Xcode
+#   swift     compile the app's Swift modules and run modules/lab/tests (`exact module test lab`): the twin's stub
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
-usage() { echo "usage: scripts/exact-build.sh release|debug|unsigned|sim|device|check <arm id>" >&2; exit 2; }
+usage() { echo "usage: scripts/exact-build.sh release|debug|unsigned|sim|device|check|swift <arm id>" >&2; exit 2; }
 [[ $# == 2 ]] || usage
 verb="$1" arm="$2"
 app="$(scripts/arms.sh app "$arm")"
@@ -81,6 +82,10 @@ case "$verb" in
     scripts/apple-slot scripts/exact-build.sh _sign "$arm"
     ;;
   _sign) sign_phone ;;
+  swift)
+    [[ "$arm" == *-hello ]] || { echo "exact-build: only the twin's lab module is Swift" >&2; exit 2; }
+    in_app module test lab
+    ;;
   check) for target in macos ios; do (cd "$dir" && "$exact" check "$target"); done ;;
   *) usage ;;
 esac

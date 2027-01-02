@@ -73,8 +73,8 @@ case "$part" in
     reads="$ffi scripts/step.sh tokens/out/ dataset/manifest.json dataset/reader/ arms/nitro/app/ arms/nitro/build.sh arms/nitro/testability/ mk/nitro.mk" ;;
   rune) # make rune-check, the Mac arm's clippy and tests; include_str! of both arm files, the reader test reads dataset/reader
     reads="$rust core/ tokens/out/themes.json dataset/manifest.json dataset/reader/ arms/rune/ mk/rune.mk scripts/rune-*.sh scripts/apple-slot scripts/xcode-shim/" ;;
-  exact) # make exact-check: checks the contracts and runs the headless tests, compiles nothing of Apple's
-    reads="scripts/changed.sh scripts/lab-env.sh scripts/arms.sh scripts/exact.sh scripts/exact-build.sh tokens/out/themes.json arms/exact/ mk/exact.mk" ;;
+  exact) # make exact-check (contracts, headless tests) and exact-swift-check (the twin's Swift, in an ordinary slot)
+    reads="scripts/changed.sh scripts/apple-slot scripts/xcode-shim/ scripts/lab-env.sh scripts/arms.sh scripts/exact.sh scripts/exact-build.sh tokens/out/themes.json arms/exact/ mk/exact.mk" ;;
   exact-apple) # what arm-exact.yml compiles: the apps, their module and the core behind it
     reads="$all scripts/lab-env.sh scripts/apple-slot scripts/xcode-shim/ scripts/arms.sh scripts/exact.sh scripts/exact-build.sh core/ tokens/out/ tokens/Cargo.toml tokens/covers.rs dataset/manifest.json dataset/reader/ dataset/Cargo.toml dataset/corpus.rs arms/exact/ mk/exact.mk" ;;
   hosted) # scripts/hosted.test.sh
