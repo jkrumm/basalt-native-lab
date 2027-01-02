@@ -72,5 +72,3 @@ Measured with real mouse events in a macOS VM; the control socket cannot drag.
   (not on CI); a cold Mac release then takes about 20 min on a busy host.
 - A first build takes the better part of an hour, a release after it minutes. Only a debug Mac build has the control socket
   that `testability/headless.sh` talks to.
-- While `arm-ios.toml` holds `hold`, the phone build is signed without the App Group and finds no photos. Delete `hold` once the
-  group is ticked for the bundle id.

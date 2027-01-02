@@ -8,8 +8,6 @@ app_path = "arms/exact/app/.exact/out/ios/BasaltLabexact.app"
 photos = "virtualized"
 family = "single"
 pins = { exact = "96889a9cded0507052f69af4156e39f217406ba0", rust = "1.100.1" }
-# Until then `make arm-device` signs without the group and the app finds no photos on the phone (scripts/exact-build.sh).
-hold = "the App Group group.com.jkrumm.basaltlab has to be ticked for this bundle id in the developer portal"
 
 # Fractions of the screen: the system's tab bar with the same four items as the other iPhone arms. The screen rows add their own.
 [targets]
