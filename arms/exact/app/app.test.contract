@@ -31,6 +31,8 @@ test "A library that says what is wrong is no library":
 test "The four screens are one press away":
   answer source "start" with {"screen": "photos", "failure": ""}
   answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
   clock settle
   tap "nav-board"
   expect tree has "title-board"
@@ -44,6 +46,8 @@ test "The four screens are one press away":
 test "Every reaction the driver waits for moves the count behind lab.presented":
   answer source "start" with {"screen": "photos", "failure": ""}
   answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
   clock settle
   tap "nav-theme"
   expect state reactions == 1
@@ -64,3 +68,93 @@ test "The menu bar extra shows the counts":
   answer source "open" with {"photos": 10000, "cards": 1, "error": null}
   clock settle
   expect state summary == "10000 photos, 1 card"
+
+test "theme_scheme_switch":
+  answer source "start" with {"screen": "theme", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
+  clock settle
+  expect text "theme-set" == "light"
+  expect text "theme-hex-surface.card" == "#000001"
+  tap "theme-scheme-dark"
+  expect text "theme-set" == "dark"
+  expect text "theme-hex-surface.card" == "#000002"
+  tap "theme-scheme-light"
+  expect text "theme-set" == "light"
+  tap "scheme"
+  expect state scheme == "dark"
+  expect text "theme-set" == "dark"
+  tap "theme-scheme-system"
+  expect state scheme == "system"
+  // The window itself follows: the toolbar's switch turns away from what the window shows, not from the choice.
+  tap "theme-scheme-dark"
+  tap "scheme"
+  expect state scheme == "light"
+
+test "theme_accent_follows":
+  answer source "start" with {"screen": "theme", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
+  clock settle
+  expect text "theme-hex-brand.brand-fill" == "#0000a1"
+  tap "theme-accent-violet"
+  expect state accent == "violet"
+  expect text "theme-hex-brand.brand-fill" == "#0000b1"
+  expect text "theme-hex-surface.card" == "#000001"
+  tap "theme-scheme-dark"
+  expect text "theme-hex-brand.brand-fill" == "#0000b2"
+  tap "theme-accent-blue"
+  expect text "theme-hex-brand.brand-fill" == "#0000a2"
+
+test "theme_contrast_picks_set":
+  answer source "start" with {"screen": "theme", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
+  clock settle
+  tap "theme-contrast-on"
+  expect text "theme-set" == "light-contrast"
+  expect text "theme-hex-surface.card" == "#000003"
+  tap "theme-scheme-dark"
+  expect text "theme-set" == "dark-contrast"
+  tap "theme-contrast-off"
+  expect text "theme-set" == "dark"
+  tap "theme-contrast-system"
+  expect text "theme-set" == "dark"
+
+test "theme_density_scales":
+  answer source "start" with {"screen": "theme", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
+  clock settle
+  expect layout "theme-scheme-light" height == 32
+  expect layout "theme-row-density" height == 32
+  tap "theme-density-compact"
+  expect layout "theme-scheme-light" height == 28
+  expect layout "theme-row-density" height == 28
+  tap "theme-density-regular"
+  expect layout "theme-scheme-light" height == 32
+
+test "Glass and solid are one press each":
+  answer source "start" with {"screen": "theme", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [{"id": "light", "dark": false, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a1"}, {"id": "surface.card", "hex": "#000001"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark", "dark": true, "increasedContrast": false, "roles": [{"id": "brand.brand-fill", "hex": "#0000a2"}, {"id": "surface.card", "hex": "#000002"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "light-contrast", "dark": false, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a3"}, {"id": "surface.card", "hex": "#000003"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}, {"id": "dark-contrast", "dark": true, "increasedContrast": true, "roles": [{"id": "brand.brand-fill", "hex": "#0000a4"}, {"id": "surface.card", "hex": "#000004"}], "scalars": [{"id": "size.ctl-h", "value": 28}, {"id": "size.row-h", "value": 32}, {"id": "text.md.size", "value": 15}], "easings": []}], "error": null}
+  answer source "accentPresets" with {"accents": [{"id": "violet", "sets": [{"set": "light", "roles": [{"id": "brand-fill", "hex": "#0000b1"}]}, {"set": "dark", "roles": [{"id": "brand-fill", "hex": "#0000b2"}]}, {"set": "light-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b3"}]}, {"set": "dark-contrast", "roles": [{"id": "brand-fill", "hex": "#0000b4"}]}]}], "error": null}
+  clock settle
+  tap "theme-glass-solid"
+  expect state glass == "solid"
+  tap "theme-glass-on"
+  expect state glass == "on"
+  expect tree has "theme-type-md"
+
+test "Token lists that cannot be read say so":
+  answer source "start" with {"screen": "theme", "failure": ""}
+  answer source "open" with {"photos": 10000, "cards": 800, "error": null}
+  answer source "themeSets" with {"sets": [], "error": "themes.json: not JSON"}
+  answer source "accentPresets" with {"accents": [], "error": null}
+  clock settle
+  expect tree has "theme-failure"
+  expect tree missing "theme-controls"

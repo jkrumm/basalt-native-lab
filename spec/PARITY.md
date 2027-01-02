@@ -429,12 +429,12 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | `setScheme` with light, dark and system, from the Theme panel and the toolbar button. Light and dark seen on screen and in a snapshot |
+| T2 | done | On, off or the system’s answer (`exactViewport().prefersContrast`) picks one of the four sets through the `increased` mode of app.forma. On and off seen in a snapshot of the hidden app; the system’s Increase Contrast was not switched |
+| T3 | done | The default brand and the five shipped presets through the `accent` mode of app.forma, and `accent-color` on the root; a colour role such as `AccentColor` may not vary by a mode. Default and violet seen on screen. The window’s sidebar and toolbar keep the Mac’s own system accent |
+| T4 | done | Liquid Glass (`backgroundMaterial="glass"`) or a solid fill on the floating Theme panel. Both seen on screen. The window’s sidebar and toolbar are the system’s and stay glass |
+| T5 | done | The panel’s rows and controls take `size.row-h` when regular and `size.ctl-h` when compact. Both seen on screen. System controls, the sidebar and the toolbar keep the system’s size: a mode changes only colours in a native app |
+| T6 | done | A swatch, name and value per colour role of the set on show, then the type scale. The roles seen on screen, light and dark |
 | C1 | todo | |
 
 ## exact-ios
@@ -468,12 +468,12 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | R4 | todo | |
 | R5 | todo | |
 | R6 | todo | |
-| T1 | todo | |
-| T2 | todo | |
-| T3 | todo | |
-| T4 | todo | |
-| T5 | todo | |
-| T6 | todo | |
+| T1 | done | `setScheme` with light, dark and system, from the Theme panel and the navigation bar button. The system setting seen followed in the simulator, not on a phone |
+| T2 | done | On, off or the system’s answer over the four sets. The system’s Increase Contrast seen followed in the simulator; on and off only in the headless tests |
+| T3 | done | The same `accent` mode as on the Mac; the tab bar takes the brand colour. Seen in the simulator with the default accent; another preset only in the headless tests, not on a phone |
+| T4 | done | Liquid Glass or a solid fill on the floating Theme panel. The navigation bar and tab bar are the system’s and stay glass. Glass seen in the simulator, solid only in the headless tests |
+| T5 | done | The panel’s rows and controls take `size.row-h` when regular and `size.ctl-h` when compact. System bars keep the system’s size. Regular seen in the simulator, compact only in the headless tests |
+| T6 | done | A swatch, name and value per colour role of the set on show, then the type scale. The roles seen in the simulator, light and dark |
 | C1 | todo | |
 
 ## Accessibility walk, Mac

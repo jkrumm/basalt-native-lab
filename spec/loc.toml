@@ -227,7 +227,7 @@ theme = ["arms/nsh/app/pages/theme.tsx", "arms/nsh/ext/lab-nsh/src/theme.rs"]
 # lab-core is the photos', its theme sets the theme's: the shell row is what the twin compiles.
 shell = [
   "arms/exact/app/app.contract",
-  "arms/exact/app/components/*.contract",
+  "arms/exact/app/components/page-bar.contract",
   "arms/exact/app/modules/port/module.contract",
   "arms/exact/app/modules/port/apple/*.swift",
 ]
@@ -240,4 +240,8 @@ photos = [
 ]
 board = ["arms/exact/app/pages/board.contract"]
 reader = ["arms/exact/app/pages/reader.contract"]
-theme = ["arms/exact/app/pages/theme.contract", "arms/exact/modules/lab/core/src/theme_sets.rs"]
+theme = [
+  "arms/exact/app/pages/theme.contract",
+  "arms/exact/app/components/theme-*.contract",
+  "arms/exact/modules/lab/core/src/theme_sets.rs",
+]

@@ -1,0 +1,23 @@
+// T6: every colour role of the set on show with its name and value, under the accent, then the type scale.
+use ThemeSet, AccentPresets, Role, Measure from "local/lab"
+
+// What a preset gives a role: its keys are the role's last word (`brand-fill`, `chart-1`, `info`).
+fn value(role: Role, overrides: Role[]) -> string = overrides.slice(0, 40).filter(o => role.id.endsWith(`.${o.id}`)).map(o => o.hex).join("") == "" ? role.hex : overrides.slice(0, 40).filter(o => role.id.endsWith(`.${o.id}`)).map(o => o.hex).join("")
+fn scalar(set: ThemeSet, id: string) -> number = sum(set.scalars.slice(0, 100).filter(m => m.id == id).map(m => m.value))
+
+component Preview(set: ThemeSet, presets: AccentPresets, accent: string):
+  derive overrides = presets.accents.slice(0, 10).filter(p => p.id == accent).map(p => p.sets.slice(0, 4).filter(s => s.set == set.id).map(s => s.roles.slice(0, 40)).flat()).flat()
+  view:
+    column gap=4:
+      text set.id testId="theme-set" font-size=13 color="ink.ink-muted"
+      for role in set.roles.slice(0, 200).filter(r => !r.id.startsWith("accent.")) key=role.id:
+        RoleRow(id=role.id, hex=value(role, overrides))
+      for step in ["micro", "xs", "sm", "md", "base", "lg", "display"] key=step:
+        text `${step} ${scalar(set, `text.${step}.size`)}` testId=`theme-type-${step}` font-size=scalar(set, `text.${step}.size`) color="ink.ink"
+
+component RoleRow(id: string, hex: string):
+  view:
+    row testId=`theme-role-${id}` align-items="center" gap=8:
+      box width=32 height=20 border-radius="5px" border="1px solid ink.ink-faint" background-color=hex
+      text id flex=1 font-size=13 color="ink.ink"
+      text hex testId=`theme-hex-${id}` font-size=13 color="ink.ink-muted"

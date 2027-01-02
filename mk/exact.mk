@@ -67,6 +67,7 @@ exact-parse:
 
 exact-design-drift:
 	@jq -r -f arms/exact/design.jq tokens/out/themes.json | diff - arms/exact/app/app.forma || { echo "exact: app.forma is not what the tokens say: make exact-design" >&2; exit 1; }
+	@for accent in $$(sed -n 's/^  accent = //p' arms/exact/app/app.forma | tr -d '|'); do grep -q "\"$$accent\"" arms/exact/app/app.contract || { echo "exact: app.contract's after() does not know the accent $$accent" >&2; exit 1; }; done
 
 exact-tokens:
 	@want="$$(jq -cS '.sets[] | select(.id == "light") | .roles | {canvas: ."surface.canvas", card: ."surface.card", ink: ."ink.ink", brand: ."brand.brand-fill"}' tokens/out/themes.json)" && \

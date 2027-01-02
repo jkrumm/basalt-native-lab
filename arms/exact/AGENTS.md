@@ -11,7 +11,9 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
   twin carries it and is no floor. A name the shell takes from a page or from `local/lab` has to exist in the twin too.
 - A page is one file, drawn under `PageBar` (title, search, light and dark switch), with one `port-mark`.
 - Every action is a menu item at the end of `app.contract`, beside the button that has no shortcut of its own.
-- `app.forma` holds the colour roles and is generated: after `make tokens` run `make exact-design`.
+- `app.forma` holds the colour roles and is generated: after `make tokens` run `make exact-design`. Contrast and accent are its
+  modes (`setMode`); a colour role such as `AccentColor` may not vary by one, so the root's `accent-color` tints the controls.
+- The Theme choices (scheme, contrast, accent, glass, density) are states of the shell and reach a page by `inject`.
 
 ## The port
 
@@ -26,7 +28,9 @@ Read the guide in the pinned clone (`~/BasaltLab/exact/<commit of pin.toml>/docs
 
 - A module call takes its arguments by name. `??` takes an option type only. An app-level `fn` is one expression.
 - `visitVisible()` works in a `when` only, so a page gets `shown` from the shell.
-- A test needs `clock settle` after its answers, and answers both modules.
+- A test needs `clock settle` after its answers, and answers both modules; one that opens Theme answers `themeSets` and
+  `accentPresets` too.
+- An action reads a state as it was before the action, also through the actions it calls (`analyze-read-after-assign`).
 
 ## Builds
 

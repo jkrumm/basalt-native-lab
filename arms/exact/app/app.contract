@@ -7,8 +7,11 @@ use Reader from "./pages/reader.contract"
 use Theme from "./pages/theme.contract"
 
 type Page = { platform: string }
-type Viewport = { prefersColorScheme: string }
+type Viewport = { prefersColorScheme: string, prefersContrast: string }
 
+fn increasedFor(choice: string, system: string) -> string = choice == "on" || (choice == "system" && system == "more") ? "on" : "off"
+// The accents of app.forma's `accent` axis, round.
+fn after(accent: string) -> string = accent == "blue" ? "violet" : accent == "violet" ? "rose" : accent == "rose" ? "orange" : accent == "orange" ? "green" : accent == "green" ? "teal" : "blue"
 fn counted(n: number, noun: string) -> string = `${n} ${n == 1 ? noun : noun + "s"}`
 
 routes nav:
@@ -22,6 +25,12 @@ component App:
   state opened = false
   state reactions = 0
   state runs = 0
+  // T1 to T5: the choices of this launch. They live here so they hold on every page.
+  state scheme = "system"
+  state contrast = "system"
+  state accent = "blue"
+  state glass = "on"
+  state density = "regular"
   resource page = exactPage() as shape Page
   resource viewport = exactViewport() as shape Viewport
   resource launch = start() as shape Launch
@@ -40,9 +49,43 @@ component App:
   action follow(url: string):
     nav = go(nav, url)
     reactions = reactions + 1
-  action toggleScheme:
-    setScheme(viewport.prefersColorScheme == "dark" ? "light" : "dark")
+  // What is on show, from the choices and the system's settings: the Theme page lists that set.
+  derive dark = scheme == "dark" || (scheme == "system" && viewport.prefersColorScheme == "dark")
+  derive increased = increasedFor(contrast, viewport.prefersContrast) == "on"
+  action chooseScheme(value: string):
+    scheme = value
+    setScheme(value)
     reactions = reactions + 1
+  action toggleScheme:
+    let next = dark ? "light" : "dark"
+    scheme = next
+    setScheme(next)
+    reactions = reactions + 1
+  action chooseContrast(value: string):
+    contrast = value
+    setMode("increased", increasedFor(value, viewport.prefersContrast))
+    reactions = reactions + 1
+  // The system's own Increase Contrast can change while the app runs.
+  action followContrast:
+    setMode("increased", increasedFor(contrast, viewport.prefersContrast))
+  action chooseAccent(value: string):
+    accent = value
+    setMode("accent", value)
+    reactions = reactions + 1
+  action chooseGlass(value: string):
+    glass = value
+    reactions = reactions + 1
+  action chooseDensity(value: string):
+    density = value
+    reactions = reactions + 1
+  action cycleContrast:
+    chooseContrast(contrast == "on" ? "off" : contrast == "off" ? "system" : "on")
+  action nextAccent:
+    chooseAccent(after(accent))
+  action toggleGlass:
+    chooseGlass(glass == "on" ? "solid" : "on")
+  action toggleDensity:
+    chooseDensity(density == "compact" ? "regular" : "compact")
   action find:
     focus(`search-${nav.tab}`)
   action showWindow:
@@ -53,13 +96,27 @@ component App:
     send leave = quit()
   task begin when current(launch) key=launch.screen:
     change(show)
+  task contrasting key=viewport.prefersContrast:
+    change(followContrast)
   provide:
     toggleScheme = toggleScheme
+    scheme = scheme
+    contrast = contrast
+    accent = accent
+    glass = glass
+    density = density
+    dark = dark
+    increased = increased
+    chooseScheme = chooseScheme
+    chooseContrast = chooseContrast
+    chooseAccent = chooseAccent
+    chooseGlass = chooseGlass
+    chooseDensity = chooseDensity
     libraryReady = libraryReady
     libraryFailed = failed(library) || (current(library) && library.error != none)
     shown = nav.tab
   view:
-    main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow width="100%" height="100%" display="flex" flex-direction="column" background-color="surface.canvas" color="ink.ink":
+    main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow width="100%" height="100%" display="flex" flex-direction="column" background-color="surface.canvas" color="ink.ink" accent-color="brand.brand-fill":
       if reason != "":
         column flex=1 align-items="center" justify-content="center" gap=8 padding=32:
           text "The lab did not open" font="-exact-headline" testId="failure"
@@ -67,7 +124,7 @@ component App:
       elif opened:
         column flex=1 min-height=0 position="relative":
           outlet
-        row role="tablist" aria-label="Screens" toolbarPlacement="sidebar-adaptable":
+        row role="tablist" aria-label="Screens" toolbarPlacement="sidebar-adaptable" accent-color="brand.brand-fill":
           button role="tab" id="tab-photos" aria-controls="panel-photos" aria-selected=(nav.tab == "photos") press=pick("photos") testId="nav-photos" flex=1:
             image "symbol:sf/photo.on.rectangle"
             text "Photos"
@@ -90,6 +147,10 @@ component App:
           button "Quit Basalt Lab" press=quitApp popovertarget="extra" popovertargetaction="hide"
         button "Find" -exact-menu="edit only separator" aria-keyshortcuts="Mod+F" press=find
         button "Toggle Color Scheme" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+L" press=toggleScheme
+        button "Cycle Contrast" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+C" press=cycleContrast
+        button "Next Accent" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+A" press=nextAccent
+        button "Toggle Glass" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+M" press=toggleGlass
+        button "Toggle Density" -exact-menu="view only" aria-keyshortcuts="Mod+Shift+D" press=toggleDensity
         button "Photos" -exact-menu="go only" aria-keyshortcuts="Mod+1" press=pick("photos")
         button "Board" -exact-menu="go only" aria-keyshortcuts="Mod+2" press=pick("board")
         button "Reader" -exact-menu="go only" aria-keyshortcuts="Mod+3" press=pick("reader")
