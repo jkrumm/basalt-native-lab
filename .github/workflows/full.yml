@@ -63,10 +63,6 @@ jobs:
   arm-exact:
     needs: touched
     if: contains(needs.touched.outputs.workflows, ' arm-exact ')
-    # Its prune job deletes old caches.
-    permissions:
-      actions: write
-      contents: read
     uses: ./.github/workflows/arm-exact.yml
     with:
       sha: ${{ inputs.sha }}

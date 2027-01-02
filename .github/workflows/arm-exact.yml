@@ -52,52 +52,29 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
-      # ~/BasaltLab/exact is the pinned clone with its installed CLI and its cargo targets (scripts/exact.sh).
+      # ~/BasaltLab/exact is the pinned clone with its installed CLI (scripts/exact.sh). The cargo targets are left out: a
+      # cache with them filled the runner's disk while it was restored.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: cache
         with:
-          path: |
-            ~/BasaltLab/exact
-            arms/exact/app/.exact
-          key: arm-exact-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}-${{ hashFiles('arms/exact/modules/**/Cargo.lock', 'core/Cargo.lock') }}-${{ inputs.sha || github.sha }}
-          restore-keys: |
-            arm-exact-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}-${{ hashFiles('arms/exact/modules/**/Cargo.lock', 'core/Cargo.lock') }}-
-            arm-exact-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}-
-      # Every run saves what it restored plus what it built, and cargo removes nothing: start over before it fills the cache.
-      - run: |
-          mkdir -p ~/BasaltLab/exact arms/exact/app/.exact
-          size=$(du -skc ~/BasaltLab/exact arms/exact/app/.exact | tail -1 | cut -f1)
-          echo "~/BasaltLab/exact and arms/exact/app/.exact: $size KiB"
-          if [ "$size" -gt 12000000 ]; then rm -rf ~/BasaltLab/exact arms/exact/app/.exact; fi
+          path: ~/BasaltLab/exact
+          key: arm-exact-cli-${{ runner.os }}-${{ hashFiles('arms/exact/pin.toml') }}
+      - run: df -h /
       - run: make exact-check
       - run: make exact-package EXACT_TWINS=${{ inputs.twins && '1' || '' }}
-      # The objects of the CLI's own build: the installed binary stays.
+      # Free space after the builds, then only the CLI stays of what they wrote.
       - if: always()
+        id: trim
         run: |
-          rm -rf ~/BasaltLab/exact/*/target/lab-build
-          du -sk ~/BasaltLab/exact/*/target/* arms/exact/app/.exact || true
-      # Only master writes, so no other ref fills the repo's 10 GB; a failed or cut-off build is kept too, else the next one is cold.
+          df -h /
+          du -sk ~/BasaltLab/exact/*/target/* ~/BasaltLab/exact/cache arms/exact/app/.exact || true
+          rm -rf ~/BasaltLab/exact/cache
+          if [ -d ~/BasaltLab/exact ]; then find ~/BasaltLab/exact/*/target -mindepth 1 -maxdepth 1 ! -name lab -exec rm -rf {} +; fi
+          du -sk ~/BasaltLab/exact || true
+          if [ -x "$(echo ~/BasaltLab/exact/*/target/lab/bin/exact)" ]; then echo "cli=1" >> "$GITHUB_OUTPUT"; fi
+      # Only master writes, so no other ref fills the repo's 10 GB; one cache per pin, also from a run that failed after the CLI was built.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: always() && github.ref == 'refs/heads/master'
+        if: always() && github.ref == 'refs/heads/master' && steps.cache.outputs.cache-hit != 'true' && steps.trim.outputs.cli == '1'
         with:
-          path: |
-            ~/BasaltLab/exact
-            arms/exact/app/.exact
-          # The restore step's key: the build may write more Cargo.lock files, which a second hashFiles would count.
+          path: ~/BasaltLab/exact
           key: ${{ steps.cache.outputs.cache-primary-key }}
-
-  # Every master run saves a cache of gigabytes and the repo has 10 GB for all workflows: keep the newest.
-  prune:
-    needs: [mac]
-    if: always() && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/master --key arm-exact- --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
-            while read -r id; do gh cache delete "$id" --repo "$GITHUB_REPOSITORY"; done
