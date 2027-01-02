@@ -435,7 +435,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | T4 | done | Liquid Glass (`backgroundMaterial="glass"`) or a solid fill on the floating Theme panel. Both seen on screen. The window’s sidebar and toolbar are the system’s and stay glass |
 | T5 | done | The panel’s rows and controls take `size.row-h` when regular and `size.ctl-h` when compact. Both seen on screen. System controls, the sidebar and the toolbar keep the system’s size: a mode changes only colours in a native app |
 | T6 | done | A swatch, name and value per colour role of the set on show, then the type scale. The roles seen on screen, light and dark |
-| C1 | done | Estimate badge on the card, edited in place of the card's title line; a column menu button with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on a screen |
+| C1 | done | Estimate badge on the card, edited in a field under the card's title; a column menu button with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on a screen |
 
 ## exact-ios
 
@@ -474,7 +474,7 @@ and closed the palette on Return; no iPhone arm has run it with this query.
 | T4 | done | Liquid Glass or a solid fill on the floating Theme panel. The navigation bar and tab bar are the system’s and stay glass. Glass seen in the simulator, solid only in the headless tests |
 | T5 | done | The panel’s rows and controls take `size.row-h` when regular and `size.ctl-h` when compact. System bars keep the system’s size. Regular seen in the simulator, compact only in the headless tests |
 | T6 | done | A swatch, name and value per colour role of the set on show, then the type scale. The roles seen in the simulator, light and dark |
-| C1 | done | Estimate badge on the card, edited in place of the card's title line; a column menu button with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on a screen |
+| C1 | done | Estimate badge on the card, edited in a field under the card's title; a column menu button with "Sort by estimate" (a view sort: the core's positions stay). Headless only, not yet seen on a screen |
 
 ## Accessibility walk, Mac
 
