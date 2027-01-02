@@ -3,8 +3,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/prune-build-test.XXXXXX")" && pwd -P)"
-holder=""
-trap '[[ -z "$holder" ]] || kill "$holder" 2>/dev/null; rm -rf "$tmp"' EXIT
+holder="" runner=""
+trap '[[ -z "$holder$runner" ]] || kill $holder $runner 2>/dev/null; rm -rf "$tmp"' EXIT
 fail() { echo "prune-build.test: $*" >&2; exit 1; }
 command -v lsof >/dev/null 2>&1 || { echo "prune-build.test: skipped, no lsof"; exit 0; }
 
@@ -63,6 +63,35 @@ app="$tmp/main/arms/a/target"
 [[ -e "$app/bundle/My App.app/Contents/bin" && -e "$app/debug/tool" ]] || fail "an app an arm file names was removed"
 [[ ! -e "$app/release" && ! -e "$app/debug/deps" && ! -e "$app/.rustc_info.json" ]] || fail "idle intermediates beside an app stayed"
 [[ -e "$tmp/main/core/target" && -e "$tmp/main/.claude/worktrees/wt/core/target" ]] || fail "a fresh build dir went with the main checkout"
+
+# The shared Exact checkouts: the CLI and the sources stay, idle cargo output and the cache go.
+make_exact() { # <commit>
+  mkdir -p "$tmp/.exact-home/$1/target/lab/bin" "$tmp/.exact-home/$1/target/host-dev" "$tmp/.exact-home/$1/target/skelios" "$tmp/.exact-home/$1/cli"
+  touch "$tmp/.exact-home/$1/target/lab/bin/exact" "$tmp/.exact-home/$1/target/host-dev/tool" "$tmp/.exact-home/$1/target/skelios/lib"
+}
+prune_exact() { LAB_PRUNE_ROOT="$tmp" LAB_PRUNE_EXACT="$tmp/.exact-home" "$here/prune-build.sh" 60 >/dev/null; }
+make_exact idle
+make_exact fresh
+make_exact running
+mkdir -p "$tmp/.exact-home/cache"
+age .exact-home
+touch "$tmp/.exact-home/fresh/target/skelios/lib"
+exec 9<"$tmp/.exact-home/running/target/lab/bin/exact"
+sleep 3600 <&9 &
+runner=$!
+exec 9<&-
+prune_exact
+[[ -e "$tmp/.exact-home/idle/target/host-dev" ]] || fail "Exact output went during a campaign"
+rm "$tmp/campaign/.campaign-hold"
+prune_exact
+kill "$runner"
+wait "$runner" 2>/dev/null || true
+runner=""
+idle_exact="$tmp/.exact-home/idle"
+[[ ! -e "$idle_exact/target/host-dev" && ! -e "$idle_exact/target/skelios" && ! -e "$tmp/.exact-home/cache" ]] || fail "idle Exact output stayed"
+[[ -e "$idle_exact/target/lab/bin/exact" && -e "$idle_exact/cli" ]] || fail "the Exact CLI or source was removed"
+[[ -e "$tmp/.exact-home/fresh/target/host-dev" ]] || fail "a fresh Exact checkout was pruned"
+[[ -e "$tmp/.exact-home/running/target/host-dev" ]] || fail "the output of a running Exact CLI was removed"
 
 kill "$holder"
 wait "$holder" 2>/dev/null || true

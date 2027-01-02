@@ -166,5 +166,5 @@ Before you change anything under `tokens/`, Read `tokens/AGENTS.md`: the DTCG ex
   simulator down before its step.
   A simulator is booted inside the slot step that uses it and an existing one is reused, none is created per run (a first boot
   costs the host minutes).
-- **Build output idle for 60 minutes is deleted**, in worktrees and the main checkout (outbox job, `scripts/prune-build.sh`): the next build recreates it. The apps the arm files name stay in the main checkout, and a checkout a campaign holds (`.campaign-hold`, up to 7 days) is left whole.
+- **Build output idle for 60 minutes is deleted**, in worktrees, the main checkout and the shared Exact checkouts under `~/BasaltLab/exact` (all of `target/` but the CLI, so the next Exact build is cold; outbox job, `scripts/prune-build.sh`): the next build recreates it. The apps the arm files name stay in the main checkout, and a checkout a campaign holds (`.campaign-hold`, up to 7 days) is left whole.
 - Conventional commits with an empty scope.

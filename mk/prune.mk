@@ -1,7 +1,7 @@
 # Disk: idle build output of the main checkout and its worktrees (scripts/prune-build.sh; the outbox job runs it every 600 s).
 .PHONY: prune-build prune-lint
 
-prune-build: ## Remove build output idle for IDLE minutes (default 60) from the main checkout and the worktrees, with no build running
+prune-build: ## Remove build output idle for IDLE minutes (default 60) from the main checkout, the worktrees and the Exact checkouts, with no build running
 	@scripts/prune-build.sh $(IDLE)
 
 check-fast: prune-lint

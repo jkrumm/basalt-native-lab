@@ -2,6 +2,8 @@
 # prune-build.sh [idle-minutes]: remove idle build output from the main checkout and the worktrees under .claude/worktrees,
 # so each holds its source and not gigabytes of target/ (dotfiles disk budget). Removed: target/ beside a Cargo.toml, an nsh.json or a
 # .cargo/config.toml (arms/nsh, whose builds share one), .build/ beside a Package.swift, build/ beside a project.yml or a build.sh (the Expo arm), .exact/ beside an app.json, DerivedData/. The next build recreates them.
+# Also the cargo output of the shared Exact checkouts (BASALT_LAB_HOME/exact, scripts/exact.sh): everything in their target/
+# but lab/, which holds the installed CLI, and the cache/ beside them. One idle checkout at a time; a campaign hold anywhere keeps all.
 #
 # A checkout is kept whole while a campaign holds it (.campaign-hold, up to 7 days).
 # A worktree is kept when any of its build dirs changed within the idle time (default 60), a process holds a file in one of
@@ -10,7 +12,7 @@
 # nothing is removed. In the main checkout the packaged apps the arm files name (app_path, and a target/debug/ binary a
 # command runs) stay: a campaign builds them and launches them hours later. An arm file without a readable app_path leaves the
 # main checkout's build output alone. LAB_PRUNE_ROOT (tests) replaces the worktrees directory, and the main checkout is then only the one
-# LAB_PRUNE_MAIN names.
+# LAB_PRUNE_MAIN names, and the Exact home the one LAB_PRUNE_EXACT names.
 set -euo pipefail
 
 idle="${1:-60}"
@@ -18,13 +20,15 @@ idle="${1:-60}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -n "${LAB_PRUNE_ROOT:-}" ]]; then
-  root="$LAB_PRUNE_ROOT" main="${LAB_PRUNE_MAIN:-}"
+  root="$LAB_PRUNE_ROOT" main="${LAB_PRUNE_MAIN:-}" exact="${LAB_PRUNE_EXACT:-}"
 else
   main="$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")"
   root="$main/.claude/worktrees"
+  exact="${BASALT_LAB_HOME:-$HOME/BasaltLab}/exact"
 fi
 [[ ! -d "$root" ]] || root="$(cd "$root" && pwd -P)"
 [[ -z "$main" ]] || main="$(cd "$main" && pwd -P)"
+[[ ! -d "$exact" ]] || exact="$(cd "$exact" && pwd -P)"
 
 # Command names (as lsof prints them) of what writes build output, or waits for a slot to do so.
 tools='^(cargo|cargo-.*|rustc|clippy-driver|nsh|exact|exact-apple-tool|make|gmake|lockf|xcodebuild|xcodegen|swift|swift-.*|swiftc|SWBBuildService|XCBBuildService)$'
@@ -145,6 +149,31 @@ if [[ -n "$main" ]] && ! held "$main"; then
   else
     echo "prune-build: main checkout left alone" >&2
     failed=1
+  fi
+fi
+# A running exact CLI holds its own file under target/lab, which stays but counts as the checkout in use.
+campaign=0
+for wt in ${main:+"$main"} "$root"/*; do
+  if held "$wt"; then campaign=1; fi
+done
+if [[ -d "$exact" ]] && (( !campaign )); then
+  for checkout in "$exact"/*; do
+    [[ -d "$checkout/target" ]] || continue
+    dirs=()
+    for dir in "$checkout"/target/*; do
+      [[ -d "$dir" && "${dir##*/}" != lab ]] && dirs+=("$dir")
+    done
+    (( ${#dirs[@]} )) || continue
+    if changed "${dirs[@]}"; then continue; fi
+    if busy "$checkout" "" "${dirs[@]}" "$checkout/target/lab"; then continue; fi
+    rm -rf -- "${dirs[@]}"
+    removed=$((removed + ${#dirs[@]}))
+    echo "prune-build: Exact checkout ${checkout##*/}: removed ${#dirs[@]} build dir(s)"
+  done
+  if [[ -d "$exact/cache" ]] && ! changed "$exact/cache" && ! busy "$exact" "" "$exact/cache"; then
+    rm -rf -- "$exact/cache"
+    removed=$((removed + 1))
+    echo "prune-build: removed the Exact cache"
   fi
 fi
 echo "prune-build: $removed build dir(s) removed"
